@@ -48,6 +48,8 @@ final class LauncherModel: ObservableObject {
     @Published var canRecoverSettings = false
     @Published var isBusy = false
     @Published var actionsVisible = false
+    private(set) var actionsGeneration: UInt = 0
+    private var actionsTargetID: String?
     @Published var isSuspended = false
     let preferences: LauncherPreferences
     let host: PluginHost
@@ -61,6 +63,7 @@ final class LauncherModel: ObservableObject {
     var hideForHandoff: () -> Void = {}
     var showSettings: () -> Void = {}
     var onCompletion: (() -> Void)?
+    var onActionsClosed: ((Bool) -> Void)?
 
     init(host: PluginHost, defaults: UserDefaults = .standard,
          systemSettings: (() -> [LauncherSystemSetting])? = nil) {
@@ -106,9 +109,38 @@ final class LauncherModel: ObservableObject {
     func reset() {
         isPresented = false
         lifetime = UUID()
+        actionsGeneration &+= 1
+        actionsTargetID = nil
         openingTask?.cancel(); openingTask = nil
         query = ""; results = []; selectedID = nil; feedback = nil
         isBusy = false; actionsVisible = false; isSuspended = false; canRecoverSettings = false
+    }
+    @discardableResult
+    func openActions(for id: String? = nil) -> Bool {
+        guard !isBusy, isPresented else { return false }
+        if let id { guard results.contains(where: { $0.id == id }) else { return false }; selectedID = id }
+        guard selected != nil else { return false }
+        if !actionsVisible || actionsTargetID != selectedID { actionsGeneration &+= 1 }
+        actionsTargetID = selectedID
+        actionsVisible = true
+        return true
+    }
+    func finishActions(generation: UInt, targetID: String, action: String?, restoringFocus: Bool) {
+        guard generation == actionsGeneration else { return }
+        actionsVisible = false
+        isSuspended = false
+        if action == "settings" { showSettings(); return }
+        if let action, results.contains(where: { $0.id == targetID }) {
+            selectedID = targetID
+            if action == "favorite" { favorite() } else { activate(actionID: action) }
+        }
+        guard isPresented, !isBusy else { return }
+        onActionsClosed?(restoringFocus || action == "favorite")
+        focusSearch()
+    }
+    func focusSearch() {
+        guard isPresented, !isBusy else { return }
+        focusRequestID &+= 1
     }
     func back() {
         if actionsVisible { actionsVisible = false } else { dismiss() }

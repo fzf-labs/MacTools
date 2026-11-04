@@ -15,6 +15,7 @@ struct CommandPaletteSearchField: NSViewRepresentable {
     private let onMarkedTextChange: (Bool) -> Void
     private let completion: () -> String?
     private let inputState: CommandPaletteSearchInputState?
+    private let onTrailingRightArrow: (() -> Bool)?
 
     init(
         text: Binding<String>,
@@ -27,7 +28,8 @@ struct CommandPaletteSearchField: NSViewRepresentable {
         preservesText: @escaping (String) -> Bool,
         onMarkedTextChange: @escaping (Bool) -> Void,
         completion: @escaping () -> String? = { nil },
-        inputState: CommandPaletteSearchInputState? = nil
+        inputState: CommandPaletteSearchInputState? = nil,
+        onTrailingRightArrow: (() -> Bool)? = nil
     ) {
         _text = text
         self.placeholder = placeholder
@@ -40,6 +42,7 @@ struct CommandPaletteSearchField: NSViewRepresentable {
         self.onMarkedTextChange = onMarkedTextChange
         self.completion = completion
         self.inputState = inputState
+        self.onTrailingRightArrow = onTrailingRightArrow
     }
 
     func makeCoordinator() -> Coordinator {
@@ -97,6 +100,12 @@ struct CommandPaletteSearchField: NSViewRepresentable {
         field.setAccessibilityIdentifier(accessibilityIdentifier)
         guard let field = field as? SearchTextField else { return }
         field.alternateSubmitModifier = alternateSubmitModifier
+    }
+
+    static func canOpenTrailingActions(text: String, selection: NSRange,
+                                       hasMarkedText: Bool, modifiers: NSEvent.ModifierFlags) -> Bool {
+        !hasMarkedText && selection.length == 0 && selection.location == text.utf16.count
+            && modifiers.intersection([.command, .option, .control, .shift]).isEmpty
     }
 
     static func normalizedSingleLineText(_ text: String) -> String {
@@ -277,6 +286,10 @@ struct CommandPaletteSearchField: NSViewRepresentable {
                 parent.text = completed
                 return true
             }
+            if selector == #selector(NSResponder.moveRight(_:)),
+               CommandPaletteSearchField.canOpenTrailingActions(text: textView.string, selection: textView.selectedRange(),
+                   hasMarkedText: textView.hasMarkedText() || hasMarkedText, modifiers: modifiers),
+               parent.onTrailingRightArrow?() == true { return true }
             guard let command = PluginPaletteSearchField.command(
                 for: selector,
                 hasMarkedText: textView.hasMarkedText(),

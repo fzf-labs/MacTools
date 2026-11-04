@@ -45,6 +45,7 @@ private struct LauncherSettingsContent: View {
     let category: LauncherCategory?
     @State private var filter = ""
     @State private var showingScopes = false
+    @State private var shortcutEntry: LauncherResult?
 
     init(model: LauncherSettingsModel, category: LauncherCategory?) {
         self.model = model
@@ -141,6 +142,11 @@ private struct LauncherSettingsContent: View {
             if category == nil || category == .systemSettings { model.host.systemSettingsCatalog.loadIfNeeded() }
         }
         .sheet(isPresented: $showingScopes) { LauncherSearchScopesView(catalog: catalog) }
+        .sheet(item: $shortcutEntry) { entry in
+            if case let .action(reference) = entry.target {
+                LauncherShortcutSettingsSheet(host: model.host, title: entry.title, reference: reference)
+            }
+        }
     }
 
     private var isRefreshing: Bool {
@@ -257,6 +263,9 @@ private struct LauncherSettingsContent: View {
             Button(preferences.personalization.favorites.contains(entry.id) ? LauncherText.removeFavorite : LauncherText.favorite) {
                 preferences.toggleFavorite(entry.id)
             }
+            if case .action = entry.target {
+                Button(LauncherText.shortcut) { shortcutEntry = entry }
+            }
         }
     }
 
@@ -365,5 +374,35 @@ private struct LauncherSearchScopesView: View {
             }
         }
         .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
+    }
+}
+
+private struct LauncherShortcutSettingsSheet: View {
+    @ObservedObject var host: PluginHost
+    let title: String
+    let reference: ActionReference
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.section) {
+            Text(title).font(PluginSettingsTheme.Typography.sectionTitle)
+            HStack {
+                Text(LauncherText.shortcut)
+                Spacer()
+                PluginShortcutRecorder(title: title, displayText: host.actionShortcutSettingsItem(for: reference)?.bindingText ?? "",
+                    onRecord: { binding in
+                        switch host.setActionShortcutBinding(binding, to: reference) {
+                        case .success: return .accepted
+                        case let .failure(error): return .rejected(error.localizedDescription)
+                        }
+                    })
+                if host.actionShortcutSettingsItem(for: reference)?.assignment.binding != nil {
+                    Button(LauncherText.remove) { host.clearActionShortcut(for: reference) }
+                }
+            }
+            HStack { Spacer(); Button(LauncherText.done) { dismiss() }.keyboardShortcut(.defaultAction) }
+        }
+        .padding(PluginSettingsTheme.Spacing.pagePadding).frame(width: 420)
+        .buttonStyle(.bordered).controlSize(.small)
     }
 }

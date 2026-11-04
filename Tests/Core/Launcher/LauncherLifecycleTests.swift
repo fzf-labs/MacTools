@@ -114,6 +114,33 @@ final class LauncherLifecycleTests: XCTestCase {
         XCTAssertEqual(model.results.map(\.title), ["Other Tool"])
         model.reset()
     }
+    func testActionsRequireLiveResultAndCannotOpenDuringExecutionOrAfterDismissal() throws {
+        let defaults = try defaults()
+        let host = host([DeclaredLauncherTestPlugin()], defaults: defaults)
+        let model = LauncherModel(host: host, defaults: defaults, systemSettings: { [] })
+        XCTAssertFalse(model.openActions())
+        model.present()
+        XCTAssertFalse(model.openActions())
+        model.query = "Tool"
+        XCTAssertFalse(model.openActions(for: "missing"))
+        XCTAssertTrue(model.openActions())
+        let oldGeneration = model.actionsGeneration
+        let targetID = try XCTUnwrap(model.selectedID)
+        model.back()
+        XCTAssertFalse(model.actionsVisible)
+        XCTAssertFalse(model.query.isEmpty)
+        XCTAssertTrue(model.openActions())
+        model.finishActions(generation: oldGeneration, targetID: targetID, action: "favorite", restoringFocus: true)
+        XCTAssertTrue(model.actionsVisible)
+        XCTAssertFalse(model.preferences.personalization.favorites.contains(targetID))
+        model.finishActions(generation: model.actionsGeneration, targetID: targetID, action: nil, restoringFocus: true)
+        XCTAssertFalse(model.actionsVisible)
+        model.isBusy = true
+        XCTAssertFalse(model.openActions())
+        model.reset()
+        XCTAssertFalse(model.openActions())
+    }
+
     func testPreparedOperationsAreOneUseAndReleaseOrInvalidateSafely() async throws {
         let operations = LauncherOperationRegistry(providerID: "test")
         var didRun = false

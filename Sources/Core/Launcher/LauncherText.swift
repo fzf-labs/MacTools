@@ -5,6 +5,7 @@ import MacToolsPluginKit
 enum LauncherText {
     static var about: String { PluginRuntimeLocalization.string("launcher.about", defaultValue: "About", table: "Launcher", bundle: .main) }
     static var accessibility: String { PluginRuntimeLocalization.string("launcher.accessibility", defaultValue: "Accessibility", table: "Launcher", bundle: .main) }
+    static var moreActions: String { PluginRuntimeLocalization.string("launcher.moreActions", defaultValue: "More Actions (→)", table: "Launcher", bundle: .main) }
     static var actions: String { PluginRuntimeLocalization.string("launcher.actions", defaultValue: "Actions", table: "Launcher", bundle: .main) }
     static var addScope: String { PluginRuntimeLocalization.string("launcher.addScope", defaultValue: "Add Folder or Application…", table: "Launcher", bundle: .main) }
     static var alias: String { PluginRuntimeLocalization.string("launcher.alias", defaultValue: "Alias", table: "Launcher", bundle: .main) }

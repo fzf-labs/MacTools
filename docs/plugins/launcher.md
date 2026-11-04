@@ -1,6 +1,8 @@
 # Launcher integration
 
-The launcher is a shortcut to existing capabilities: applications, macOS System Settings pages, system operations, and enabled plugin features. Option-Space toggles it. An empty query shows only favorites and recent successful operations; a new installation shows a search prompt. Command-K opens actions, Escape dismisses actions or the launcher, and Command-comma opens its independent Settings category.
+The launcher is a shortcut to existing capabilities: applications, macOS System Settings pages, system operations, and enabled plugin features. Option-Space toggles it. An empty query shows only favorites and recent successful operations; a new installation shows a search prompt. Right Arrow at a trailing, unselected caret opens the selected row’s action menu; marked text and ordinary cursor editing remain with the input method. Context-click, row more buttons, and Command-K open the same menu. Left Arrow or Escape closes the menu. Command-comma opens its independent Settings category.
+
+The panel cannot be dragged and opens at the center of the pointer’s display working area. Its size stays stable during search and feedback; small displays constrain the frame and results scroll. Old stored positions are ignored. The header contains search only, and there is no persistent footer. Row menus contain execution and favorites; aliases, inclusion, and shortcut recording live in Launcher Settings.
 
 ## Built-in system actions
 
