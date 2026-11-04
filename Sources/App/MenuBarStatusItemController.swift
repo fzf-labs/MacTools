@@ -653,6 +653,7 @@ final class MenuBarStatusItemController: NSObject {
         let invocation = MenuBarStatusItemInvocation.invocation(for: NSApp.currentEvent)
         let id = invocation == .componentPanel
             ? pluginHost.lastSelectedMenuBarPanelID : pluginHost.visibleMenuBarPanels.last?.id
+        AppLog.panelLayout.notice("Status item action: secondary=\(invocation == .featurePanel), panel=\(id ?? "none", privacy: .public), shown=\(self.panelPresenter.isAnyPanelShown)")
         if let id { panelPresenter.showPanel(id: id, toggle: true, relativeTo: sender) }
         handlePresentationResult()
     }

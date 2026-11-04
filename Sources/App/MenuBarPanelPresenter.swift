@@ -656,6 +656,7 @@ final class MenuBarPanelPresenter: NSObject {
         applyCurrentAppearance()
         PluginPresentationSafety.prepareForWindowOrdering()
         popover.show(relativeTo: anchorView.bounds, of: anchorView, preferredEdge: .minY)
+        AppLog.panelLayout.notice("Menu bar popover show: shown=\(popover.isShown), anchorVisible=\(anchorView.window?.isVisible == true)")
         applyCurrentAppearance()
         if animates {
             animateHoverPanelIn()
@@ -1155,6 +1156,7 @@ extension MenuBarPanelPresenter: NSPopoverDelegate {
 
     func popoverDidClose(_ notification: Notification) {
         if let closedPopover = notification.object as? NSPopover, closedPopover === popover {
+            AppLog.panelLayout.notice("Menu bar popover closed")
             nativeMenuPresenter.cancel()
             removeKeyboardShortcutMonitorIfNeeded()
             cleanupHoverAnchor()
