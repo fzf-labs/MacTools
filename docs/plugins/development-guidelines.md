@@ -1,6 +1,6 @@
 # Plugin development standards
 
-These requirements apply to plugins maintained in this repository and contributions to the shared plugin API. Start with [Contributing](../../CONTRIBUTING.md) for setup and review, [local development](local-native-plugins.md) for packaging, and [panel items](panel-items.md) for the complete widget API.
+These requirements apply to plugins maintained in this repository and contributions to the shared plugin API. Start with [Contributing](../../CONTRIBUTING.md) for setup and review, [local development](local-native-plugins.md) for packaging, [plugin surfaces](plugin-surfaces.md) for choosing the primary UI, [plugin settings](plugin-settings.md) for the shared settings page, and [panel items](panel-items.md) for the complete widget API.
 
 ## Protocols and ownership
 
