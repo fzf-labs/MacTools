@@ -1,6 +1,6 @@
 # Disk Cleanup
 
-Disk Clean provides Junk Cleanup, Uninstall Apps, Installer Cleanup, Suspected App Leftovers, Project Cleanup, and Settings & Records in one workspace. Disk-usage visualization belongs to the separate Storage Explorer plugin; Disk Clean has no navigation to it.
+Disk Clean provides Junk Cleanup, Uninstall Apps, Installer Cleanup, Suspected App Leftovers, Project Cleanup, and Settings & Records in its own window. Open that window from the menu-bar item or from Settings. Settings keeps Full Disk Access guidance and the button that opens the window. Disk-usage visualization belongs to the separate Storage Explorer plugin; Disk Clean has no navigation to it.
 
 ## Review and removal
 

@@ -86,7 +86,7 @@
     "panelItems": [
       "row"
     ],
-    "settings": "workspace"
+    "settings": "form"
   },
   "permissions": [
     "full-disk-access"
@@ -245,7 +245,7 @@
             "keywords": [
               "磁盘清理",
               "扫描",
-              "打开详情",
+              "打开窗口",
               "disk",
               "clean",
               "scan",

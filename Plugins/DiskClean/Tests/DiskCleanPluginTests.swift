@@ -24,7 +24,8 @@ final class DiskCleanPluginTests: XCTestCase {
 
     func testCanonicalActionOpensReviewAndStartsScanWithoutCleaning() async throws {
         let controller = FakeDiskCleanPluginController()
-        let plugin = DiskCleanPlugin(controller: controller)
+        let presenter = SpyDiskCleanWorkspacePresenter()
+        let plugin = DiskCleanPlugin(controller: controller, workspacePresenter: presenter)
         var presentationRequests = 0
         plugin.requestSettingsPresentation = { presentationRequests += 1 }
         let definition = try XCTUnwrap(plugin.actionDefinitions.first)
@@ -43,9 +44,41 @@ final class DiskCleanPluginTests: XCTestCase {
 
         let result = await handle.result()
         XCTAssertEqual(result, .succeeded())
-        XCTAssertEqual(presentationRequests, 1)
+        XCTAssertEqual(presenter.presentCount, 1)
+        XCTAssertEqual(presentationRequests, 0)
         XCTAssertEqual(controller.scanCallCount, 1)
         XCTAssertEqual(controller.cleanCallCount, 0)
+    }
+
+    func testOpenDetailsAndSettingsActionPresentWorkspaceWindow() {
+        let presenter = SpyDiskCleanWorkspacePresenter()
+        let plugin = DiskCleanPlugin(
+            controller: FakeDiskCleanPluginController(),
+            workspacePresenter: presenter
+        )
+        var presentationRequests = 0
+        plugin.requestSettingsPresentation = { presentationRequests += 1 }
+
+        plugin.handleAction(.invokeAction(controlID: DiskCleanPlugin.ControlID.openDetails))
+        plugin.handleSettingsAction(.invoke(controlID: DiskCleanPlugin.ControlID.openWindow))
+
+        XCTAssertEqual(presenter.presentCount, 2)
+        XCTAssertEqual(presentationRequests, 0)
+        guard case .form = plugin.settingsPage?.body else {
+            return XCTFail("Expected the settings page to stay a form")
+        }
+    }
+
+    func testDeactivateClosesWorkspaceWindow() {
+        let presenter = SpyDiskCleanWorkspacePresenter()
+        let plugin = DiskCleanPlugin(
+            controller: FakeDiskCleanPluginController(),
+            workspacePresenter: presenter
+        )
+
+        plugin.deactivate(reason: .disabled)
+
+        XCTAssertEqual(presenter.closeCount, 1)
     }
 
     /// The panel no longer decides "what to clean": it only forwards commands to the Controller; selection is Controller-owned state.
@@ -207,6 +240,20 @@ final class DiskCleanPluginTests: XCTestCase {
             safety: safety,
             sizeResult: sizeResult
         )
+    }
+}
+
+@MainActor
+private final class SpyDiskCleanWorkspacePresenter: DiskCleanWorkspacePresenting {
+    private(set) var presentCount = 0
+    private(set) var closeCount = 0
+
+    func present() {
+        presentCount += 1
+    }
+
+    func close() {
+        closeCount += 1
     }
 }
 

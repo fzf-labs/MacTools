@@ -85,6 +85,7 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
         static let confirmClean = "disk-clean-confirm-clean"
         static let cancelClean = "disk-clean-cancel-clean"
         static let openDetails = "disk-clean-open-details"
+        static let openWindow = "disk-clean-open-window"
     }
 
     var metadata: PluginMetadata {
@@ -109,7 +110,7 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
     var onStateChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
     var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
-    /// Host injection: switch Settings to this plugin's configuration page (destination of "Open Details").
+    /// Host injection for the Settings page. The review workspace opens in the plugin window.
     var requestSettingsPresentation: (() -> Void)?
 
     private let controller: DiskCleanControlling
@@ -129,6 +130,7 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
     private var isExpanded = false
     private let applications: DiskCleanApplicationReviewModel
     private let leftovers: DiskCleanApplicationReviewModel
+    private let workspacePresenter: any DiskCleanWorkspacePresenting
     private var applicationObserver: DiskCleanApplicationObserver?
 
     init(
@@ -141,7 +143,8 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
         auditLog: DiskCleanAuditLog? = nil,
         cleanupReadiness: DiskCleanCleanupReadiness = DiskCleanCleanupReadiness(isReady: true),
         reconciler: any DiskCleanStagingReconciling = DiskCleanStagingReconciler(),
-        applicationExecutor: (any DiskCleanExecuting)? = nil
+        applicationExecutor: (any DiskCleanExecuting)? = nil,
+        workspacePresenter: (any DiskCleanWorkspacePresenting)? = nil
     ) {
         self.controller = controller
         self.developerArtifactsController = developerArtifactsController
@@ -157,6 +160,15 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
         let roots = DiskCleanScanRoots(store: applicationRoots)
         self.applications = DiskCleanApplicationReviewModel(executor: reviewExecutor, readiness: cleanupReadiness, localization: localization, roots: roots)
         self.leftovers = DiskCleanApplicationReviewModel(executor: reviewExecutor, readiness: cleanupReadiness, localization: localization, roots: roots)
+        self.workspacePresenter = workspacePresenter ?? DiskCleanWorkspacePresenter.make(
+            controller: controller,
+            developerController: developerArtifactsController,
+            installersController: installersController,
+            applications: applications,
+            leftovers: leftovers,
+            localization: localization,
+            history: DiskCleanAuditLogHistoryProvider(directory: storageDirectory)
+        )
         self.applications.onInventoryChange = { [weak self] in
             guard let self, applicationObserver != nil else { return }
             restartApplicationObserver()
@@ -201,7 +213,7 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
     var shortcutDefinitions: [PluginShortcutDefinition] { [] }
     var actionDefinitions: [ActionDefinition] {
         let scanTitle = localization.string("panel.action.scan", defaultValue: "扫描")
-        let reviewTitle = localization.string("panel.action.openDetails", defaultValue: "打开详情")
+        let reviewTitle = localization.string("panel.action.openDetails", defaultValue: "打开窗口")
         return [
             ActionDefinition(
                 key: ActionKey(providerID: metadata.id, actionID: ActionID.scanAndReview),
@@ -238,7 +250,7 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
                         message: controller.snapshot.errorMessage ?? PluginKitLocalization.actionUnavailable
                     )
                 }
-                self.requestSettingsPresentation?()
+                self.presentWorkspace()
                 controller.scan()
                 while controller.snapshot.isBusy {
                     if Task.isCancelled { return .cancelled }
@@ -256,21 +268,27 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
     }
 
     var settingsPage: PluginSettingsPage? {
-        guard let controller = controller as? DiskCleanController else {
-            return nil
-        }
-
-        let localization = localization
-        let historyProvider = DiskCleanAuditLogHistoryProvider(directory: storageDirectory)
-        let developerArtifactsController = developerArtifactsController
-        let installersController = installersController
-        let applications = applications
-        let leftovers = leftovers
-        return .workspace(description: metadata.defaultDescription, scrolling: .selfManaged) { _ in
-            DiskCleanWorkspaceView(controller: controller, developerController: developerArtifactsController,
-                installersController: installersController,
-                applications: applications, leftovers: leftovers, localization: localization, history: historyProvider)
-        }
+        .form(description: metadata.defaultDescription, sections: [
+            PluginSettingsSection(
+                id: "workspace-window",
+                title: localization.string("settings.window.section", defaultValue: "清理窗口"),
+                systemImage: "macwindow",
+                rows: [
+                    PluginSettingsRow(
+                        id: ControlID.openWindow,
+                        title: localization.string("settings.window.title", defaultValue: "独立窗口"),
+                        description: localization.string(
+                            "settings.window.description",
+                            defaultValue: "在单独的窗口中审查缓存、安装包、项目产物和应用。"
+                        ),
+                        control: .action(
+                            title: localization.string("panel.action.openDetails", defaultValue: "打开窗口"),
+                            role: .prominent
+                        )
+                    ),
+                ]
+            ),
+        ])
     }
 
     func refresh() {}
@@ -338,6 +356,7 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
         controller.cancelCurrentOperation()
         developerArtifactsController.cancelCurrentOperation()
         installersController.cancelCurrentOperation()
+        workspacePresenter.close()
     }
 
     func handleAction(_ action: PluginPanelAction) {
@@ -375,7 +394,14 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
         guard id == "full-disk-access" else { return }
         DiskCleanFullDiskAccessGuide.openSettings()
     }
-    func handleSettingsAction(_ action: PluginSettingsAction) {}
+    func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(ControlID.openWindow) = action else { return }
+        presentWorkspace()
+    }
+
+    private func presentWorkspace() {
+        workspacePresenter.present()
+    }
     func handleShortcutAction(id: String) {}
 
     private func handleInvoke(controlID: String) {
@@ -389,7 +415,7 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
         case ControlID.cancelClean:
             controller.cancelPendingClean()
         case ControlID.openDetails:
-            requestSettingsPresentation?()
+            presentWorkspace()
         default:
             break
         }
@@ -437,7 +463,7 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
             displayedComponents: nil,
             datePickerStyle: nil,
             sectionTitle: nil,
-            actionTitle: localization.string("panel.action.openDetails", defaultValue: "打开详情"),
+            actionTitle: localization.string("panel.action.openDetails", defaultValue: "打开窗口"),
             actionIconSystemName: "arrow.up.right.square",
             actionBehavior: .dismissBeforeHandling,
             isEnabled: true

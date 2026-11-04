@@ -14560,75 +14560,126 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "افتح التفاصيل"
+            "value": "افتح النافذة"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Details öffnen"
+            "value": "Fenster öffnen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Details"
+            "value": "Open Window"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir detalles"
+            "value": "Abrir ventana"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir les détails"
+            "value": "Ouvrir la fenêtre"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "詳細を開く"
+            "value": "ウインドウを開く"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "세부정보 열기"
+            "value": "윈도우 열기"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir detalhes"
+            "value": "Abrir janela"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Открыть подробности"
+            "value": "Открыть окно"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ayrıntıları Aç"
+            "value": "Pencereyi Aç"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开详情"
+            "value": "打开窗口"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "打開詳情"
+            "value": "打開視窗"
           }
         }
+      }
+    },
+    "settings.window.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "راجع ونظّف الذاكرة المؤقتة وملفات التثبيت والمشاريع والتطبيقات في نافذة مستقلة." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Caches, Installer, Projekte und Apps in einem eigenen Fenster prüfen und bereinigen." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Review and clean caches, installers, projects, and apps in a separate window." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Revisa y limpia cachés, instaladores, proyectos y apps en una ventana independiente." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Vérifier et nettoyer caches, installateurs, projets et apps dans une fenêtre séparée." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "キャッシュ、インストーラ、生成物、アプリを個別のウインドウで確認して整理します。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "캐시, 설치 파일, 프로젝트 산출물, 앱을 별도 윈도우에서 검토하고 정리합니다." } },
+        "pt": { "stringUnit": { "state": "translated", "value": "Reveja e limpe caches, instaladores, projetos e aplicações numa janela independente." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Проверяйте и очищайте кэш, установщики, проекты и приложения в отдельном окне." } },
+        "tr": { "stringUnit": { "state": "translated", "value": "Önbellekleri, yükleyicileri, projeleri ve uygulamaları ayrı bir pencerede inceleyip temizleyin." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "在单独的窗口中审查缓存、安装包、项目产物和应用。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "在單獨的視窗中審查快取、安裝檔、專案產物和應用程式。" } }
+      }
+    },
+    "settings.window.section": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "نافذة التنظيف" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Bereinigungsfenster" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Cleanup Window" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ventana de limpieza" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Fenêtre de nettoyage" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "クリーンアップウインドウ" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "정리 윈도우" } },
+        "pt": { "stringUnit": { "state": "translated", "value": "Janela de limpeza" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Окно очистки" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "Temizlik Penceresi" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "清理窗口" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "清理視窗" } }
+      }
+    },
+    "settings.window.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "نافذة مستقلة" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Eigenes Fenster" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Separate Window" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ventana independiente" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Fenêtre séparée" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "個別ウインドウ" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "별도 윈도우" } },
+        "pt": { "stringUnit": { "state": "translated", "value": "Janela independente" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отдельное окно" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "Ayrı Pencere" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "独立窗口" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "獨立視窗" } }
       }
     },
     "panel.action.scan": {
