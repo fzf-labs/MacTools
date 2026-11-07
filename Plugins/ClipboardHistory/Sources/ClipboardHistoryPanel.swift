@@ -25,292 +25,6 @@ private struct ClipboardHistoryLocalizedRoot<Content: View>: View {
     }
 }
 
-private struct ClipboardItemShortcutRequest: Identifiable {
-    let itemID: UUID
-    var id: UUID { itemID }
-}
-
-@MainActor
-private struct ClipboardItemShortcutSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let localization: PluginLocalization
-    @ObservedObject var store: ClipboardItemShortcutStore
-    let itemID: UUID
-    let bindingText: (ClipboardItemShortcutStore.PasteFormat) -> String?
-    let isUnsavedHistoryItem: Bool
-    let isSnippet: Bool
-    let initialTextOnly: Bool?
-    let historyItem: ClipboardHistoryItem?
-    let isPlainTextAvailable: Bool
-    let onAssign: (ClipboardItemShortcutStore.PasteFormat, ClipboardItemShortcutStore.Lifetime?, ShortcutBinding?) async -> PluginShortcutRecordingResult
-    let onRemove: (ClipboardItemShortcutStore.PasteFormat) -> Void
-    let onOpenShortcutSettings: () -> Void
-    @State private var resolvedTextOnly: Bool?
-
-    private var isTextOnly: Bool { initialTextOnly ?? resolvedTextOnly ?? false }
-    private var isResolvingTextOnly: Bool { initialTextOnly == nil && resolvedTextOnly == nil }
-
-    private var hasOriginalShortcut: Bool {
-        store.assignment(for: itemID, pasteFormat: .original) != nil
-    }
-
-    private var hasPlainTextShortcut: Bool {
-        store.assignment(for: itemID, pasteFormat: .plainText) != nil
-    }
-
-    private var primaryFormat: ClipboardItemShortcutStore.PasteFormat {
-        isTextOnly && !hasOriginalShortcut && hasPlainTextShortcut ? .plainText : .original
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.section) {
-            Text(localization.string("quickPaste.sheet.title", defaultValue: "Item Shortcut"))
-                .font(PluginSettingsTheme.Typography.pageTitle)
-            if isResolvingTextOnly {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .accessibilityLabel(localization.string(
-                        "quickPaste.sheet.title", defaultValue: "Item Shortcut"
-                    ))
-            } else {
-                ClipboardItemShortcutModeSection(
-                    localization: localization, format: primaryFormat, store: store, storeItemID: itemID,
-                    bindingText: bindingText(primaryFormat), isUnsavedHistoryItem: isUnsavedHistoryItem,
-                    isTextOnly: isTextOnly, isLegacyDuplicate: false,
-                    onAssign: onAssign, onRemove: onRemove,
-                    onOpenShortcutSettings: onOpenShortcutSettings
-                )
-                .id(primaryFormat)
-                if !isSnippet {
-                    if !isTextOnly || (hasOriginalShortcut && hasPlainTextShortcut) {
-                        Divider()
-                    }
-                    if isTextOnly && hasOriginalShortcut && hasPlainTextShortcut {
-                        ClipboardItemShortcutModeSection(
-                            localization: localization, format: .plainText, store: store, storeItemID: itemID,
-                            bindingText: bindingText(.plainText), isUnsavedHistoryItem: isUnsavedHistoryItem,
-                            isTextOnly: true, isLegacyDuplicate: true,
-                            onAssign: onAssign, onRemove: onRemove,
-                            onOpenShortcutSettings: onOpenShortcutSettings
-                        )
-                    } else if !isTextOnly && isPlainTextAvailable {
-                        ClipboardItemShortcutModeSection(
-                            localization: localization, format: .plainText, store: store, storeItemID: itemID,
-                            bindingText: bindingText(.plainText), isUnsavedHistoryItem: isUnsavedHistoryItem,
-                            isTextOnly: false, isLegacyDuplicate: false,
-                            onAssign: onAssign, onRemove: onRemove,
-                            onOpenShortcutSettings: onOpenShortcutSettings
-                        )
-                    } else if !isTextOnly {
-                        Label(localization.string(
-                            "itemShortcut.plainTextUnavailable", defaultValue: "This item has no plain text to paste."
-                        ), systemImage: "textformat")
-                        .font(PluginSettingsTheme.Typography.rowDescription)
-                        .foregroundStyle(.secondary)
-                    }
-                }
-            }
-            HStack {
-                Spacer()
-                Button(localization.string("common.close", defaultValue: "Close")) { dismiss() }
-                    .controlSize(.small)
-            }
-        }
-        .padding(20)
-        .frame(minWidth: 500)
-        .task(id: itemID) {
-            guard initialTextOnly == nil else { return }
-            guard let historyItem else {
-                resolvedTextOnly = false
-                return
-            }
-            defer { historyItem.discardCachedPayloadIfReloadable() }
-            resolvedTextOnly = (try? await historyItem.loadPayloadAsync())?
-                .hasSinglePlainTextRepresentation ?? false
-        }
-    }
-}
-
-@MainActor
-private struct ClipboardItemShortcutModeSection: View {
-    @Environment(\.dismiss) private var dismiss
-    let localization: PluginLocalization
-    let format: ClipboardItemShortcutStore.PasteFormat
-    @ObservedObject var store: ClipboardItemShortcutStore
-    let bindingText: String?
-    let isUnsavedHistoryItem: Bool
-    let isTextOnly: Bool
-    let isLegacyDuplicate: Bool
-    let onAssign: (ClipboardItemShortcutStore.PasteFormat, ClipboardItemShortcutStore.Lifetime?, ShortcutBinding?) async -> PluginShortcutRecordingResult
-    let onRemove: (ClipboardItemShortcutStore.PasteFormat) -> Void
-    let onOpenShortcutSettings: () -> Void
-
-    @State private var lifetime: ClipboardItemShortcutStore.Lifetime?
-    @State private var recordedBinding: ShortcutBinding?
-    @State private var savedBindingText: String?
-    @State private var errorMessage: String?
-    @State private var isSaving = false
-
-    private var assignment: ClipboardItemShortcutStore.Assignment? {
-        store.assignment(for: storeItemID, pasteFormat: format)
-    }
-
-    let storeItemID: UUID
-
-    init(
-        localization: PluginLocalization,
-        format: ClipboardItemShortcutStore.PasteFormat,
-        store: ClipboardItemShortcutStore,
-        storeItemID: UUID,
-        bindingText: String?,
-        isUnsavedHistoryItem: Bool,
-        isTextOnly: Bool,
-        isLegacyDuplicate: Bool,
-        onAssign: @escaping (ClipboardItemShortcutStore.PasteFormat, ClipboardItemShortcutStore.Lifetime?, ShortcutBinding?) async -> PluginShortcutRecordingResult,
-        onRemove: @escaping (ClipboardItemShortcutStore.PasteFormat) -> Void,
-        onOpenShortcutSettings: @escaping () -> Void
-    ) {
-        self.localization = localization
-        self.format = format
-        self.store = store
-        self.storeItemID = storeItemID
-        self.bindingText = bindingText
-        self.isUnsavedHistoryItem = isUnsavedHistoryItem
-        self.isTextOnly = isTextOnly
-        self.isLegacyDuplicate = isLegacyDuplicate
-        self.onAssign = onAssign
-        self.onRemove = onRemove
-        self.onOpenShortcutSettings = onOpenShortcutSettings
-        _lifetime = State(initialValue: store.assignment(for: storeItemID, pasteFormat: format) == nil ? .fiveMinutes : nil)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
-            Label(title, systemImage: format == .plainText ? "textformat" : "doc.on.clipboard")
-                .font(PluginSettingsTheme.Typography.sectionTitle)
-                .foregroundStyle(.secondary)
-            Text(description)
-                .font(PluginSettingsTheme.Typography.rowDescription)
-                .foregroundStyle(.secondary)
-            PluginSettingsShortcutRecorderControl(
-                title: title,
-                displayText: recordedBinding.map(ShortcutFormatter.displayString(for:))
-                    ?? savedBindingText ?? bindingText ?? "",
-                canClear: recordedBinding != nil,
-                clearTitle: localization.string("common.remove", defaultValue: "Remove"),
-                onRecord: { binding in
-                    recordedBinding = binding
-                    errorMessage = nil
-                    return .accepted
-                },
-                onClear: { recordedBinding = nil }
-            )
-            Picker(localization.string("quickPaste.sheet.duration", defaultValue: "Duration"), selection: $lifetime) {
-                if assignment != nil {
-                    Text(localization.string("quickPaste.sheet.keepExpiry", defaultValue: "Keep current expiration"))
-                        .tag(nil as ClipboardItemShortcutStore.Lifetime?)
-                }
-                ForEach(ClipboardItemShortcutStore.Lifetime.allCases) { option in
-                    Text(lifetimeTitle(option)).tag(Optional(option))
-                }
-            }
-            .pickerStyle(.menu)
-            if isUnsavedHistoryItem && lifetime == .untilRemoved
-                && !store.assignments.contains(where: { $0.itemID == storeItemID && $0.source == .saved }) {
-                Text(localization.string(
-                    "quickPaste.sheet.savesHistoryItem",
-                    defaultValue: "Choosing Until removed saves this History item."
-                ))
-                .font(PluginSettingsTheme.Typography.rowDescription)
-                .foregroundStyle(.secondary)
-            }
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.red)
-                Button(localization.string("itemShortcut.openSettings", defaultValue: "Open Actions & Shortcuts…")) {
-                    dismiss()
-                    onOpenShortcutSettings()
-                }
-                .controlSize(.small)
-            }
-            HStack {
-                if assignment != nil {
-                    Button(localization.string("settings.quickPaste.remove", defaultValue: "Remove Shortcut")) {
-                        onRemove(format)
-                        recordedBinding = nil
-                        savedBindingText = nil
-                        lifetime = .fiveMinutes
-                    }
-                    .controlSize(.small)
-                }
-                Spacer()
-                Button(localization.string("common.save", defaultValue: "Save")) {
-                    isSaving = true
-                    Task {
-                        let result = await onAssign(format, lifetime, recordedBinding)
-                        isSaving = false
-                        switch result {
-                        case .accepted:
-                            if let recordedBinding {
-                                savedBindingText = ShortcutFormatter.displayString(for: recordedBinding)
-                            }
-                            recordedBinding = nil
-                            lifetime = nil
-                            errorMessage = nil
-                        case let .rejected(message): errorMessage = message
-                        }
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .disabled(isSaving || (recordedBinding == nil && (savedBindingText ?? bindingText ?? "").isEmpty))
-            }
-        }
-    }
-
-    private var title: String {
-        if isTextOnly && !isLegacyDuplicate {
-            return localization.string("itemShortcut.format.textOnly", defaultValue: "Paste Text")
-        }
-        return format == .plainText
-            ? localization.string("itemShortcut.format.plainText", defaultValue: "Paste as Plain Text")
-            : localization.string("itemShortcut.format.original", defaultValue: "Paste Original")
-    }
-
-    private var description: String {
-        if isTextOnly {
-            return isLegacyDuplicate
-                ? localization.string(
-                    "itemShortcut.textOnly.existingPlain",
-                    defaultValue: "This existing shortcut pastes the same text. You can keep or remove it."
-                )
-                : localization.string(
-                    "itemShortcut.textOnly.description",
-                    defaultValue: "This item contains only plain text, so one shortcut covers both paste styles."
-                )
-        }
-        return format == .plainText
-            ? localization.string(
-                "itemShortcut.format.plainText.description",
-                defaultValue: "Pastes text only, without formatting or other data. Images use recognized text; files use paths."
-            )
-            : localization.string(
-                "itemShortcut.format.original.description",
-                defaultValue: "Preserves formatting and other original clipboard data."
-            )
-    }
-
-    private func lifetimeTitle(_ option: ClipboardItemShortcutStore.Lifetime) -> String {
-        switch option {
-        case .fiveMinutes: localization.string("quickPaste.duration.fiveMinutes", defaultValue: "5 minutes")
-        case .oneHour: localization.string("quickPaste.duration.oneHour", defaultValue: "1 hour")
-        case .oneDay: localization.string("quickPaste.duration.oneDay", defaultValue: "1 day")
-        case .untilRemoved: localization.string("settings.quickPaste.noExpiry", defaultValue: "Until removed")
-        }
-    }
-}
-
 enum ClipboardHistoryContentFilter: String, CaseIterable, Identifiable, Sendable {
     case all
     case text
@@ -349,7 +63,7 @@ enum ClipboardHistoryContentFilter: String, CaseIterable, Identifiable, Sendable
         case .pdf:
             kinds.contains(.pdf)
         case .files:
-            kinds.contains(.files)
+            kinds.contains(.files) || kinds.contains(.pdf)
         case .color:
             kinds.contains(.color)
         case .media:
@@ -387,10 +101,65 @@ enum ClipboardPanelMode: String, CaseIterable, Identifiable, Sendable {
     case snippets
 
     var id: String { rawValue }
+}
 
-    static let primaryScopes: [Self] = [.all, .history, .snippets]
+/// The history panel's primary categories. Type categories filter copied items.
+enum ClipboardPanelPrimaryCategory: String, CaseIterable, Identifiable, Sendable {
+    case all
+    case text
+    case image
+    case files
+    case saved
 
-    var primaryScope: Self { self == .saved ? .all : self }
+    var id: String { rawValue }
+
+    var mode: ClipboardPanelMode {
+        switch self {
+        case .saved:
+            .saved
+        case .all, .text, .image, .files:
+            .all
+        }
+    }
+
+    var contentFilter: ClipboardHistoryContentFilter {
+        switch self {
+        case .all, .saved:
+            .all
+        case .text:
+            .text
+        case .image:
+            .image
+        case .files:
+            .files
+        }
+    }
+
+    static func resolve(
+        mode: ClipboardPanelMode,
+        contentFilter: ClipboardHistoryContentFilter
+    ) -> Self {
+        if mode == .saved { return .saved }
+        switch contentFilter {
+        case .text:
+            return .text
+        case .image:
+            return .image
+        case .files:
+            return .files
+        case .all, .pdf, .color, .media:
+            return .all
+        }
+    }
+
+    static func isSupplementalContentFilter(_ filter: ClipboardHistoryContentFilter) -> Bool {
+        switch filter {
+        case .pdf, .color, .media:
+            true
+        case .all, .text, .image, .files:
+            false
+        }
+    }
 }
 
 enum ClipboardHistoryFilterFamily: String, CaseIterable, Identifiable, Sendable {
@@ -863,7 +632,11 @@ final class ClipboardHistoryPanelModel: ObservableObject {
     }
     @Published var mode: ClipboardPanelMode = .all {
         didSet {
-            guard mode != oldValue else { return }
+            if mode == .snippets {
+                mode = .all
+                return
+            }
+            guard mode != oldValue, !isApplyingPrimaryCategory else { return }
             requestedScrollItemID = nil
             visibleResultLimit = Self.resultPageSize
             scheduleSearch(debounced: false)
@@ -872,7 +645,7 @@ final class ClipboardHistoryPanelModel: ObservableObject {
     @Published var selectedSavedItemID: UUID?
     @Published var contentFilter: ClipboardHistoryContentFilter = .all {
         didSet {
-            guard contentFilter != oldValue else { return }
+            guard contentFilter != oldValue, !isApplyingPrimaryCategory else { return }
             requestedScrollItemID = nil
             visibleResultLimit = Self.resultPageSize
             scheduleSearch(debounced: false)
@@ -916,6 +689,7 @@ final class ClipboardHistoryPanelModel: ObservableObject {
     @Published private(set) var isPreviewPresentationActive = false
     @Published private(set) var runtimeStatus = RuntimeStatus.loading
 
+    private var isApplyingPrimaryCategory = false
     private var allItems: [ClipboardHistoryItem] = []
     private var allSavedItems: [ClipboardSavedItem] = []
     private var itemIndexByID: [UUID: Int] = [:]
@@ -1099,11 +873,15 @@ final class ClipboardHistoryPanelModel: ObservableObject {
 
     var scopedItemCount: Int {
         switch mode {
-        case .all: allItems.count + availableSnippetIDs.count
+        case .all: allItems.count
         case .history: historyItemCount
         case .saved: savedClipIDs.count
         case .snippets: availableSnippetIDs.count
         }
+    }
+
+    var canClearAllHistory: Bool {
+        historyItemCount > 0 && !runtimeStatus.isClearingHistory
     }
 
     func containsPreview(_ key: ClipboardEmbeddedPreviewKey) -> Bool {
@@ -1525,7 +1303,7 @@ final class ClipboardHistoryPanelModel: ObservableObject {
     }
 
     func showSnippetScope() {
-        selectPresentationMode(.snippets)
+        selectPrimaryCategory(.all)
     }
 
     private func selectPresentationMode(_ requestedMode: ClipboardPanelMode) {
@@ -1559,20 +1337,36 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         scheduleSearch(debounced: false)
     }
 
-    /// Scope shortcuts have stable destinations, including scopes with no results.
+    /// Category shortcuts have stable destinations, including categories with no results.
     @discardableResult
     func selectScope(at index: Int) -> Bool {
-        guard ClipboardPanelMode.primaryScopes.indices.contains(index) else { return false }
-        mode = ClipboardPanelMode.primaryScopes[index]
-        isActionPalettePresented = false
-        requestSearchFocus()
+        let categories = ClipboardPanelPrimaryCategory.allCases
+        guard categories.indices.contains(index) else { return false }
+        selectPrimaryCategory(categories[index])
         return true
     }
 
+    func selectPrimaryCategory(_ category: ClipboardPanelPrimaryCategory) {
+        let nextMode = category.mode
+        let nextFilter = category.contentFilter
+        if mode != nextMode || contentFilter != nextFilter {
+            requestedScrollItemID = nil
+            visibleResultLimit = Self.resultPageSize
+            isApplyingPrimaryCategory = true
+            contentFilter = nextFilter
+            mode = nextMode
+            isApplyingPrimaryCategory = false
+            scheduleSearch(debounced: false)
+        }
+        isActionPalettePresented = false
+        requestSearchFocus()
+    }
+
     func cycleScope(offset: Int = 1) {
-        let scopes = ClipboardPanelMode.primaryScopes
-        let index = scopes.firstIndex(of: mode.primaryScope) ?? 0
-        selectScope(at: Self.wrappedIndex(index + offset, count: scopes.count))
+        let categories = Array(ClipboardPanelPrimaryCategory.allCases)
+        let current = ClipboardPanelPrimaryCategory.resolve(mode: mode, contentFilter: contentFilter)
+        let index = categories.firstIndex(of: current) ?? 0
+        selectScope(at: Self.wrappedIndex(index + offset, count: categories.count))
     }
 
     func requestActionMenu() {
@@ -1629,12 +1423,28 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         }
     }
 
-    func selectionNumber(for itemID: UUID) -> Int? {
-        selectionNumberByItemID[itemID]
+    /// Command-click toggles one row. Shift-click adds the visible range from the current row.
+    /// Either gesture enters multiple selection; a plain click only moves the focus.
+    func selectItemFromClick(_ itemID: UUID, command: Bool, shift: Bool) {
+        guard command || shift, showsMultiSelectionControl else {
+            selectedItemID = itemID
+            return
+        }
+        let anchorID = selectedItemID
+        let wasEnabled = isMultiSelectionEnabled
+        if !wasEnabled {
+            setMultiSelectionEnabled(true)
+        }
+        if shift {
+            appendVisibleRange(from: anchorID ?? itemID, through: itemID)
+        } else if wasEnabled || anchorID != itemID {
+            toggleMultiSelection(for: itemID)
+        }
+        selectedItemID = itemID
     }
 
-    func rowNumber(for itemID: UUID, quickPasteNumber: Int?) -> Int? {
-        isMultiSelectionEnabled ? selectionNumber(for: itemID) : quickPasteNumber
+    func selectionNumber(for itemID: UUID) -> Int? {
+        selectionNumberByItemID[itemID]
     }
 
     var areAllVisibleItemsSelected: Bool {
@@ -1673,6 +1483,17 @@ final class ClipboardHistoryPanelModel: ObservableObject {
     func consumeRequestedScrollItemID() -> UUID? {
         defer { requestedScrollItemID = nil }
         return requestedScrollItemID
+    }
+
+    private func appendVisibleRange(from anchorID: UUID, through itemID: UUID) {
+        guard let start = visibleItems.firstIndex(where: { $0.id == anchorID }),
+              let end = visibleItems.firstIndex(where: { $0.id == itemID }) else {
+            _ = appendSelectedItem(itemID)
+            return
+        }
+        for item in visibleItems[min(start, end)...max(start, end)] {
+            _ = appendSelectedItem(item.id)
+        }
     }
 
     @discardableResult
@@ -2003,7 +1824,6 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         searchGeneration &+= 1
         let generation = searchGeneration
         let items = allItems
-        let savedItems = allSavedItems
         let query = query
         let mode = mode
         let contentFilter = contentFilter
@@ -2053,23 +1873,6 @@ final class ClipboardHistoryPanelModel: ObservableObject {
                             item: item,
                             isSnippet: false,
                             sortDate: item.lastActivityAt
-                        ))
-                    }
-                    guard mode == .all || mode == .snippets else { return }
-                    for savedItem in savedItems where savedItem.isSnippet {
-                        guard !Task.isCancelled else { return }
-                        guard ClipboardHistorySearch.matches(index: savedItem.searchIndex, query: preparedQuery) else {
-                            continue
-                        }
-                        let presentation = savedItem.historyPresentationItem()
-                        guard contentFilter.matches(presentation),
-                              semanticFilter.matches(presentation) else {
-                            continue
-                        }
-                        collector.consider(ClipboardPanelSearchCandidate(
-                            item: presentation,
-                            isSnippet: true,
-                            sortDate: savedItem.lastActivityAt
                         ))
                     }
                 }
@@ -2194,8 +1997,6 @@ enum ClipboardHistoryFixedShortcut {
     static let extendPrevious = ShortcutBinding(keyCode: 126, modifiers: [.shift])
     static let extendNext = ShortcutBinding(keyCode: 125, modifiers: [.shift])
 
-    static let numberKeyCodes: [UInt16] = [18, 19, 20, 21, 23, 22, 26, 28, 25]
-
     static func display(_ binding: ShortcutBinding) -> String {
         ShortcutFormatter.compactDisplayString(for: binding)
     }
@@ -2207,12 +2008,6 @@ enum ClipboardHistoryFixedShortcut {
             display(previousAlternate),
             display(nextAlternate),
         ].joined(separator: " / ")
-    }
-
-    static func numberedDisplay(modifiers: ShortcutModifiers, count: Int) -> String {
-        guard count > 0 else { return "—" }
-        let first = ShortcutBinding(keyCode: numberKeyCodes[0], modifiers: modifiers)
-        return "\(display(first))–\(min(count, numberKeyCodes.count))"
     }
 }
 
@@ -2235,7 +2030,6 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         case saveSelection
         case deleteSelection
         case showExportMenu
-        case editSnippet
         case toggleActionMenu
         case toggleMultiSelection
         case toggleFocusedSelection
@@ -2245,8 +2039,6 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         case pasteCombinedSelection
         case shareSelection
         case moveSelection(offset: Int)
-        case pasteVisibleItem(index: Int)
-        case selectScope(index: Int)
         case cycleScope(offset: Int)
     }
 
@@ -2257,7 +2049,6 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
 
     private let historyController: ClipboardHistoryController
     private let savedLibraryController: ClipboardSavedLibraryController
-    private let itemShortcutStore: ClipboardItemShortcutStore
     private let previewPasteboard: any ClipboardPasteboardAccess
     private let localization: PluginLocalization
     private let onIgnoreNextCopy: () -> Void
@@ -2267,16 +2058,13 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     private let shareCoordinator: ClipboardHistoryShareCoordinator
     private let combinedExportCoordinator: ClipboardCombinedExportCoordinator
     private let onStartSequentialQueue: ([UUID]) async -> Bool
-    private let onAssignItemShortcut: (UUID, ClipboardItemShortcutStore.PasteFormat, ClipboardItemShortcutStore.Lifetime?, ShortcutBinding?) async -> PluginShortcutRecordingResult
-    private let itemShortcutAssignment: (UUID, ClipboardItemShortcutStore.PasteFormat) -> ClipboardItemShortcutStore.Assignment?
-    private let onRemoveItemShortcut: (UUID, ClipboardItemShortcutStore.PasteFormat) -> Void
     private let onPrepareForPermanentDeletion: ([UUID]) async -> Bool
     private let shortcutBindingProvider: (String) -> ShortcutBinding?
     private let shortcutSettingsContextProvider: () -> PluginSettingsContext?
     private let onOpenSettings: () -> Void
-    private let onOpenShortcutSettings: () -> Void
     private let model = ClipboardHistoryPanelModel()
     private var panel: KeyablePanel?
+    private let preferencesNavigation = PluginWindowPageNavigation()
     private var isPositioningPanel = false
     private var positionTracker = ClipboardHistoryPanelPositionTracker()
     private var pendingPanelPosition: (screenID: String, position: ClipboardHistoryPanelPosition)?
@@ -2297,42 +2085,30 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     init(
         historyController: ClipboardHistoryController,
         savedLibraryController: ClipboardSavedLibraryController,
-        itemShortcutStore: ClipboardItemShortcutStore,
         previewPasteboard: any ClipboardPasteboardAccess,
         localization: PluginLocalization,
         onIgnoreNextCopy: @escaping () -> Void,
         onManualClipboardWrite: @escaping () -> Void = {},
         onStartSequentialQueue: @escaping ([UUID]) async -> Bool = { _ in false },
-        onAssignItemShortcut: @escaping (UUID, ClipboardItemShortcutStore.PasteFormat, ClipboardItemShortcutStore.Lifetime?, ShortcutBinding?) async -> PluginShortcutRecordingResult = { _, _, _, _ in .rejected("Unavailable") },
-        itemShortcutAssignment: @escaping (UUID, ClipboardItemShortcutStore.PasteFormat) -> ClipboardItemShortcutStore.Assignment? = { _, _ in nil },
-        onRemoveItemShortcut: @escaping (UUID, ClipboardItemShortcutStore.PasteFormat) -> Void = { _, _ in },
         onPrepareForPermanentDeletion: @escaping ([UUID]) async -> Bool = { _ in true },
         hudPresenter: any ClipboardPrivacyHUDPresenting,
         pasteCommandSender: any ClipboardPasteCommandSending = SystemClipboardPasteCommandSender(),
-        shortcutBindingProvider: @escaping (String) -> ShortcutBinding? = {
-            ClipboardHistoryPlugin.defaultPanelShortcutBinding($0)
-        },
+        shortcutBindingProvider: @escaping (String) -> ShortcutBinding? = { _ in nil },
         shortcutSettingsContextProvider: @escaping () -> PluginSettingsContext? = { nil },
         onOpenSettings: @escaping () -> Void = {},
-        onOpenShortcutSettings: @escaping () -> Void = {}
     ) {
         self.historyController = historyController
         self.savedLibraryController = savedLibraryController
-        self.itemShortcutStore = itemShortcutStore
         self.previewPasteboard = previewPasteboard
         self.localization = localization
         self.onIgnoreNextCopy = onIgnoreNextCopy
         self.onManualClipboardWrite = onManualClipboardWrite
         self.onStartSequentialQueue = onStartSequentialQueue
-        self.onAssignItemShortcut = onAssignItemShortcut
-        self.itemShortcutAssignment = itemShortcutAssignment
-        self.onRemoveItemShortcut = onRemoveItemShortcut
         self.onPrepareForPermanentDeletion = onPrepareForPermanentDeletion
         self.pasteCommandSender = pasteCommandSender
         self.shortcutBindingProvider = shortcutBindingProvider
         self.shortcutSettingsContextProvider = shortcutSettingsContextProvider
         self.onOpenSettings = onOpenSettings
-        self.onOpenShortcutSettings = onOpenShortcutSettings
         self.exportCoordinator = ClipboardHistoryExportCoordinator(
             historyController: historyController,
             localization: localization,
@@ -2457,6 +2233,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     }
 
     func show(initialMode: ClipboardPanelMode = .all) {
+        preferencesNavigation.showWorkspace()
         invalidatePendingItemAction()
         actionState.beginPresentation()
         model.activatePreviewPresentation()
@@ -2480,6 +2257,21 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         needsFilterRefreshOnActivation = false
         installKeyMonitor()
         presentPanel(panel)
+    }
+
+    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation {
+        if let panel, panel.isVisible {
+            if !panel.isKeyWindow { PluginPanelPresentation.present(panel) }
+        } else {
+            show()
+        }
+
+        if !preferencesNavigation.isShowingPreferences {
+            actionPaletteController.dismiss(notify: false)
+            model.dismissActionMenu()
+            panel?.makeFirstResponder(nil)
+        }
+        return preferencesNavigation
     }
 
     private func presentPanel(_ panel: NSPanel) {
@@ -2561,7 +2353,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     }
 
     func showSnippets() {
-        show(initialMode: .snippets)
+        show(initialMode: .all)
     }
 
     func close(restorePreviousApplication: Bool = true, discardsPreviews: Bool = false) {
@@ -2588,6 +2380,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         actionPaletteController.dismiss(notify: false)
         model.dismissActionMenu()
         panel?.orderOut(nil)
+        preferencesNavigation.showWorkspace()
         removeKeyMonitor()
         if shouldRestore { previousApplication?.activate(options: []) }
     }
@@ -2607,6 +2400,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         historyController.releasePayloadIfReloadable(id: model.selectedItemID)
         actionPaletteController.dismiss(notify: false)
         model.dismissActionMenu()
+        preferencesNavigation.showWorkspace()
         removeKeyMonitor()
         let previousApplication = previousApplicationState.consume()
         if shouldRestore { previousApplication?.activate(options: []) }
@@ -2741,119 +2535,106 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         panel.minSize = NSSize(width: 860, height: 540)
         panel.delegate = self
         windowSnapCoordinator.attach(to: panel)
-        panel.contentView = ClipboardHistoryWindowContent.makeHostingView(
-            rootView: ClipboardHistoryLocalizedRoot(content: ClipboardHistoryPanelView(
-                controller: historyController,
-                savedLibraryController: savedLibraryController,
-                itemShortcutStore: itemShortcutStore,
-                model: model,
-                localization: localization,
-                previewPasteboard: previewPasteboard,
-                previewCache: previewCache,
-                richTextPreviewCache: richTextPreviewCache,
-                onCopyAndClose: { [weak self] itemID in
-                    self?.copyItemAndClose(id: itemID)
-                },
-                onPasteAndClose: { [weak self] itemID, asPlainText in
-                    self?.pasteItem(id: itemID, asPlainText: asPlainText)
-                },
-                onIgnoreNextCopy: { [weak self] in
-                    self?.onIgnoreNextCopy()
-                    self?.close()
-                },
-                onDelete: { [weak self] itemID in
-                    guard let self else { return }
-                    await self.deletePresentationItem(id: itemID)
-                },
-                onDeleteSelection: { [weak self] historyIDs, snippetIDs in
-                    guard let self else { return false }
-                    return await self.deleteSelection(
-                        historyIDs: historyIDs,
-                        snippetIDs: snippetIDs
-                    )
-                },
-                onExport: { [weak self] itemID, format in
-                    guard let self else { return }
-                    self.exportCoordinator.export(
-                        itemID: itemID,
-                        format: format,
-                        parentWindow: self.panel
-                    )
-                },
-                onShowReferencedFiles: { [weak self] itemID in
-                    self?.exportCoordinator.showReferencedFiles(itemID: itemID)
-                },
-                onCopyReferencedFiles: { [weak self] itemID in
-                    guard let self else { return }
-                    self.exportCoordinator.copyReferencedFiles(
-                        itemID: itemID,
-                        parentWindow: self.panel
-                    )
-                },
-                onCopyCombined: { [weak self] itemIDs in
-                    self?.copyCombinedItemsAndClose(ids: itemIDs)
-                },
-                onPasteCombined: { [weak self] itemIDs in
-                    self?.pasteCombinedItems(ids: itemIDs)
-                },
-                onShare: { [weak self] itemIDs in
-                    self?.shareItems(ids: itemIDs)
-                },
-                onExportCombined: { [weak self] itemIDs, format in
-                    self?.exportCombinedItems(ids: itemIDs, format: format)
-                },
-                onStartSequentialQueue: { [weak self] itemIDs in
-                    guard let self, await self.onStartSequentialQueue(itemIDs) else { return false }
-                    self.close()
-                    return true
-                },
-                onAssignItemShortcut: { [weak self] itemID, format, lifetime, binding in
-                    await self?.onAssignItemShortcut(itemID, format, lifetime, binding) ?? .rejected("Unavailable")
-                },
-                itemShortcutAssignment: { [weak self] itemID, format in
-                    self?.itemShortcutAssignment(itemID, format)
-                },
-                onRemoveItemShortcut: { [weak self] itemID, format in
-                    self?.onRemoveItemShortcut(itemID, format)
-                },
-                onPasteSavedItem: { [weak self] itemID, asPlainText in
-                    self?.pasteSavedItem(id: itemID, asPlainText: asPlainText)
-                },
-                onCopySavedItem: { [weak self] itemID in
-                    self?.copySavedItemAndClose(id: itemID)
-                },
-                onPresentActionPalette: { [weak self] entries, performAction in
-                    self?.presentActionPalette(
-                        entries: entries,
-                        performAction: performAction
-                    )
-                },
-                onDismissActionPalette: { [weak self] in self?.actionPaletteController.dismiss() },
-                onDragBegan: { [weak self] in
-                    guard let self else { return }
-                    self.beginPanelUserMovement()
-                    self.windowSnapCoordinator.startDragging()
-                },
-                shortcutTextProvider: { [weak self] shortcutID in
-                    guard let binding = self?.shortcutBindingProvider(shortcutID) else {
-                        return nil
-                    }
-                    return ShortcutFormatter.compactDisplayString(for: binding)
-                },
-                shortcutSettingsContextProvider: { [weak self] in
-                    self?.shortcutSettingsContextProvider()
-                },
-                onClose: { [weak self] in self?.close() },
-                onOpenSettings: { [weak self] in self?.openSettings() },
-                onOpenShortcutSettings: { [weak self] in self?.openShortcutSettings() },
-                onRefreshActionPalette: { [weak self] entries in
-                    guard let self else { return }
-                    self.actionPaletteController.refreshLocalization(
-                        entries: entries,
-                        contextTitle: self.model.actionContextTitle(localization: self.localization)
-                    )
+        let workspace = ClipboardHistoryPanelView(
+            controller: historyController,
+            savedLibraryController: savedLibraryController,
+            model: model,
+            localization: localization,
+            previewPasteboard: previewPasteboard,
+            previewCache: previewCache,
+            richTextPreviewCache: richTextPreviewCache,
+            onCopyAndClose: { [weak self] itemID in
+                self?.copyItemAndClose(id: itemID)
+            },
+            onPasteAndClose: { [weak self] itemID, asPlainText in
+                self?.pasteItem(id: itemID, asPlainText: asPlainText)
+            },
+            onIgnoreNextCopy: { [weak self] in
+                self?.onIgnoreNextCopy()
+                self?.close()
+            },
+            onDelete: { [weak self] itemID in
+                guard let self else { return }
+                await self.deletePresentationItem(id: itemID)
+            },
+            onDeleteSelection: { [weak self] historyIDs, snippetIDs in
+                guard let self else { return false }
+                return await self.deleteSelection(
+                    historyIDs: historyIDs,
+                    snippetIDs: snippetIDs
+                )
+            },
+            onExport: { [weak self] itemID, format in
+                guard let self else { return }
+                self.exportCoordinator.export(
+                    itemID: itemID,
+                    format: format,
+                    parentWindow: self.panel
+                )
+            },
+            onShowReferencedFiles: { [weak self] itemID in
+                self?.exportCoordinator.showReferencedFiles(itemID: itemID)
+            },
+            onCopyReferencedFiles: { [weak self] itemID in
+                guard let self else { return }
+                self.exportCoordinator.copyReferencedFiles(
+                    itemID: itemID,
+                    parentWindow: self.panel
+                )
+            },
+            onCopyCombined: { [weak self] itemIDs in
+                self?.copyCombinedItemsAndClose(ids: itemIDs)
+            },
+            onPasteCombined: { [weak self] itemIDs in
+                self?.pasteCombinedItems(ids: itemIDs)
+            },
+            onShare: { [weak self] itemIDs in
+                self?.shareItems(ids: itemIDs)
+            },
+            onExportCombined: { [weak self] itemIDs, format in
+                self?.exportCombinedItems(ids: itemIDs, format: format)
+            },
+            onStartSequentialQueue: { [weak self] itemIDs in
+                guard let self, await self.onStartSequentialQueue(itemIDs) else { return false }
+                self.close()
+                return true
+            },
+            onPasteSavedItem: { [weak self] itemID, asPlainText in
+                self?.pasteSavedItem(id: itemID, asPlainText: asPlainText)
+            },
+            onCopySavedItem: { [weak self] itemID in
+                self?.copySavedItemAndClose(id: itemID)
+            },
+            onPresentActionPalette: { [weak self] entries, performAction in
+                self?.presentActionPalette(
+                    entries: entries,
+                    performAction: performAction
+                )
+            },
+            onDismissActionPalette: { [weak self] in self?.actionPaletteController.dismiss() },
+            onDragBegan: { [weak self] in
+                guard let self else { return }
+                self.beginPanelUserMovement()
+                self.windowSnapCoordinator.startDragging()
+            },
+            shortcutTextProvider: { [weak self] shortcutID in
+                guard let binding = self?.shortcutBindingProvider(shortcutID) else {
+                    return nil
                 }
-            ))
+                return ShortcutFormatter.compactDisplayString(for: binding)
+            },
+            onClose: { [weak self] in self?.close() },
+            onOpenSettings: { [weak self] in self?.openSettings() },
+            onRefreshActionPalette: { [weak self] entries in
+                guard let self else { return }
+                self.actionPaletteController.refreshLocalization(
+                    entries: entries,
+                    contextTitle: self.model.actionContextTitle(localization: self.localization)
+                )
+            }
+        )
+        panel.contentView = ClipboardHistoryWindowContent.makeHostingView(
+            rootView: ClipboardHistoryLocalizedRoot(content: preferencesNavigation.pages { workspace })
         )
         return panel
     }
@@ -2865,13 +2646,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     }
 
     func openSettings() {
-        close(restorePreviousApplication: false)
         onOpenSettings()
-    }
-
-    func openShortcutSettings() {
-        close(restorePreviousApplication: false)
-        onOpenShortcutSettings()
     }
 
     private func copyCombinedItemsAndClose(ids: [UUID]) {
@@ -3055,8 +2830,9 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, let panel = self.panel else { return event }
-            guard !self.actionPaletteController.hasActiveShortcutRecorder else { return event }
+            guard let self, let panel = self.panel, !self.preferencesNavigation.isShowingPreferences else {
+                return event
+            }
             let isActionPaletteEvent = self.actionPaletteController.ownsKeyEvent(event)
             if isActionPaletteEvent, self.actionPaletteController.handleShortcut(event) {
                 return nil
@@ -3072,8 +2848,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
                 hasSelectedText: (textEditor?.selectedRange().length ?? 0) > 0,
                 hasMarkedText: textEditor?.hasMarkedText() == true,
                 isMultiSelectionEnabled: self.model.isMultiSelectionEnabled,
-                isActionPalettePresented: self.model.isActionPalettePresented,
-                panelShortcutBindings: self.panelShortcutBindings()
+                isActionPalettePresented: self.model.isActionPalettePresented
             ) else {
                 return event
             }
@@ -3142,14 +2917,6 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
                 guard !self.model.actionItemIDs.isEmpty else { return event }
                 self.model.requestExportMenu()
                 return nil
-            case .editSnippet:
-                guard !self.model.isMultiSelectionEnabled else { return nil }
-                guard !self.historyController.isClearingHistory,
-                      self.model.actionItemIDs.count == 1,
-                      let id = self.model.selectedItemID,
-                      self.model.savedItem(forPresentationID: id)?.isSnippet == true else { return event }
-                self.model.requestSavedItemEdit()
-                return nil
             case .toggleActionMenu:
                 guard !event.isARepeat else { return nil }
                 if self.model.isActionPalettePresented {
@@ -3190,14 +2957,6 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
             case let .moveSelection(offset):
                 self.moveSelection(by: offset)
                 return nil
-            case let .pasteVisibleItem(index):
-                guard !self.model.isMultiSelectionEnabled else { return nil }
-                self.pasteVisibleItem(at: index)
-                return nil
-            case let .selectScope(index):
-                guard self.model.selectScope(at: index) else { return nil }
-                self.selectFirstVisibleItemIfNeeded()
-                return nil
             case let .cycleScope(offset):
                 self.model.cycleScope(offset: offset)
                 return nil
@@ -3215,8 +2974,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         hasSelectedText: Bool = false,
         hasMarkedText: Bool,
         isMultiSelectionEnabled: Bool = false,
-        isActionPalettePresented: Bool = false,
-        panelShortcutBindings: [String: ShortcutBinding] = ClipboardHistoryPanelController.defaultPanelShortcutBindings
+        isActionPalettePresented: Bool = false
     ) -> KeyboardCommand? {
         guard isPanelEvent, isPanelKeyWindow, !hasAttachedSheet, !hasMarkedText else {
             return nil
@@ -3231,14 +2989,9 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         let commandsByBinding = effectiveKeyboardCommands(
             isEditingText: isEditingText,
             hasSelectedText: hasSelectedText,
-            isMultiSelectionEnabled: isMultiSelectionEnabled,
-            panelShortcutBindings: panelShortcutBindings
+            isMultiSelectionEnabled: isMultiSelectionEnabled
         )
-        if panelShortcutBindings[ClipboardHistoryPlugin.ShortcutID.panelActions] == candidate {
-            return commandsByBinding[candidate]
-        }
-        // The companion owns its search, navigation and submission. Only the shared
-        // Actions toggle is routed back to the history window while it is presented.
+        // The action palette owns its search and submission while it is presented.
         guard !isActionPalettePresented else { return nil }
         return commandsByBinding[candidate]
     }
@@ -3246,50 +2999,13 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     private static func effectiveKeyboardCommands(
         isEditingText: Bool,
         hasSelectedText: Bool,
-        isMultiSelectionEnabled: Bool,
-        panelShortcutBindings: [String: ShortcutBinding]
+        isMultiSelectionEnabled: Bool
     ) -> [ShortcutBinding: KeyboardCommand] {
         var commands: [ShortcutBinding: KeyboardCommand] = [:]
 
         func register(_ binding: ShortcutBinding?, _ command: KeyboardCommand) {
             guard let binding, commands[binding] == nil else { return }
             commands[binding] = command
-        }
-
-        let configuredCommands: [(String, KeyboardCommand?)] = [
-            (ClipboardHistoryPlugin.ShortcutID.panelActions, .toggleActionMenu),
-            (ClipboardHistoryPlugin.ShortcutID.panelCycleScope, .cycleScope(offset: 1)),
-            (ClipboardHistoryPlugin.ShortcutID.panelExport, .showExportMenu),
-            (ClipboardHistoryPlugin.ShortcutID.panelEditSnippet, .editSnippet),
-            (ClipboardHistoryPlugin.ShortcutID.panelShare, .shareSelection),
-            (ClipboardHistoryPlugin.ShortcutID.panelSave, .saveSelection),
-            (ClipboardHistoryPlugin.ShortcutID.panelDelete, .deleteSelection),
-            (ClipboardHistoryPlugin.ShortcutID.panelMultiSelect, .toggleMultiSelection),
-            (
-                ClipboardHistoryPlugin.ShortcutID.panelToggleSelection,
-                isMultiSelectionEnabled ? .toggleFocusedSelection : nil
-            ),
-            (
-                ClipboardHistoryPlugin.ShortcutID.panelSelectAll,
-                isMultiSelectionEnabled ? .selectAllVisible : nil
-            ),
-            (ClipboardHistoryPlugin.ShortcutID.panelCopyCombined, .copyCombinedSelection),
-            (ClipboardHistoryPlugin.ShortcutID.panelPasteCombined, .pasteCombinedSelection),
-        ]
-        for (shortcutID, command) in configuredCommands {
-            guard let command else { continue }
-            register(panelShortcutBindings[shortcutID], command)
-        }
-
-        if let forward = panelShortcutBindings[ClipboardHistoryPlugin.ShortcutID.panelCycleScope],
-           !forward.modifiers.contains(.shift) {
-            register(
-                ShortcutBinding(
-                    keyCode: forward.keyCode,
-                    modifiers: forward.modifiers.union(.shift)
-                ),
-                .cycleScope(offset: -1)
-            )
         }
 
         register(ClipboardHistoryFixedShortcut.close, .close)
@@ -3319,33 +3035,13 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
             register(ClipboardHistoryFixedShortcut.extendPrevious, .extendSelection(offset: -1))
             register(ClipboardHistoryFixedShortcut.extendNext, .extendSelection(offset: 1))
         }
-
-        for (index, keyCode) in ClipboardHistoryFixedShortcut.numberKeyCodes.enumerated() {
-            register(
-                ShortcutBinding(keyCode: keyCode, modifiers: [.command]),
-                .pasteVisibleItem(index: index)
-            )
-            if ClipboardPanelMode.primaryScopes.indices.contains(index) {
-                register(
-                    ShortcutBinding(keyCode: keyCode, modifiers: [.control]),
-                    .selectScope(index: index)
-                )
-            }
-        }
         return commands
-    }
-
-    private static var defaultPanelShortcutBindings: [String: ShortcutBinding] {
-        Dictionary(uniqueKeysWithValues: panelShortcutIDs.compactMap { id in
-            ClipboardHistoryPlugin.defaultPanelShortcutBinding(id).map { (id, $0) }
-        })
     }
 
     private static let panelShortcutIDs = [
         ClipboardHistoryPlugin.ShortcutID.panelActions,
         ClipboardHistoryPlugin.ShortcutID.panelCycleScope,
         ClipboardHistoryPlugin.ShortcutID.panelExport,
-        ClipboardHistoryPlugin.ShortcutID.panelEditSnippet,
         ClipboardHistoryPlugin.ShortcutID.panelShare,
         ClipboardHistoryPlugin.ShortcutID.panelSave,
         ClipboardHistoryPlugin.ShortcutID.panelDelete,
@@ -3379,16 +3075,6 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
 
     private func moveSelection(by offset: Int) {
         model.moveSelection(by: offset)
-    }
-
-    private func pasteVisibleItem(at index: Int) {
-        guard model.visibleItems.indices.contains(index) else { return }
-        let itemID = model.visibleItems[index].id
-        if model.isSavedPresentation(itemID) {
-            pasteSavedItem(id: itemID, asPlainText: false)
-        } else {
-            pasteItem(id: itemID, asPlainText: false)
-        }
     }
 
     private func deleteItem(id: UUID) async {
@@ -3975,7 +3661,6 @@ struct ClipboardHistoryPanelView: View {
 
     let controller: ClipboardHistoryController
     let savedLibraryController: ClipboardSavedLibraryController
-    let itemShortcutStore: ClipboardItemShortcutStore
     @ObservedObject var model: ClipboardHistoryPanelModel
     let previewCache: ClipboardEmbeddedPreviewCache
     let richTextPreviewCache: ClipboardRichTextPreviewCache
@@ -3993,9 +3678,6 @@ struct ClipboardHistoryPanelView: View {
     let onShare: ([UUID]) -> Void
     let onExportCombined: ([UUID], ClipboardExportFormat) -> Void
     let onStartSequentialQueue: ([UUID]) async -> Bool
-    let onAssignItemShortcut: (UUID, ClipboardItemShortcutStore.PasteFormat, ClipboardItemShortcutStore.Lifetime?, ShortcutBinding?) async -> PluginShortcutRecordingResult
-    let itemShortcutAssignment: (UUID, ClipboardItemShortcutStore.PasteFormat) -> ClipboardItemShortcutStore.Assignment?
-    let onRemoveItemShortcut: (UUID, ClipboardItemShortcutStore.PasteFormat) -> Void
     let onPasteSavedItem: (UUID, Bool) -> Void
     let onCopySavedItem: (UUID) -> Void
     let onPresentActionPalette: (
@@ -4005,10 +3687,8 @@ struct ClipboardHistoryPanelView: View {
     let onDismissActionPalette: () -> Void
     let onDragBegan: () -> Void
     let shortcutTextProvider: (String) -> String?
-    let shortcutSettingsContextProvider: () -> PluginSettingsContext?
     let onClose: () -> Void
     let onOpenSettings: () -> Void
-    let onOpenShortcutSettings: () -> Void
     let onRefreshActionPalette: ([ClipboardHistoryExportMenuEntry]) -> Void
     let localization: PluginLocalization
 
@@ -4019,16 +3699,11 @@ struct ClipboardHistoryPanelView: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @State private var clearRequest: ClipboardHistoryClearRequest?
     @State private var detailMetadataByItemID: [UUID: ClipboardHistoryDetailMetadata] = [:]
-    @State private var shortcutDisplayRevision: UInt = 0
     @State private var snippetEditorDraft: ClipboardSnippetDraft?
     @State private var savedMetadataDraft: ClipboardSavedMetadataDraft?
-    @State private var isShortcutGuidePresented = false
-    @State private var itemShortcutRequest: ClipboardItemShortcutRequest?
-
     init(
         controller: ClipboardHistoryController,
         savedLibraryController: ClipboardSavedLibraryController,
-        itemShortcutStore: ClipboardItemShortcutStore,
         model: ClipboardHistoryPanelModel,
         localization: PluginLocalization,
         previewPasteboard: any ClipboardPasteboardAccess,
@@ -4047,9 +3722,6 @@ struct ClipboardHistoryPanelView: View {
         onShare: @escaping ([UUID]) -> Void,
         onExportCombined: @escaping ([UUID], ClipboardExportFormat) -> Void,
         onStartSequentialQueue: @escaping ([UUID]) async -> Bool,
-        onAssignItemShortcut: @escaping (UUID, ClipboardItemShortcutStore.PasteFormat, ClipboardItemShortcutStore.Lifetime?, ShortcutBinding?) async -> PluginShortcutRecordingResult = { _, _, _, _ in .rejected("Unavailable") },
-        itemShortcutAssignment: @escaping (UUID, ClipboardItemShortcutStore.PasteFormat) -> ClipboardItemShortcutStore.Assignment? = { _, _ in nil },
-        onRemoveItemShortcut: @escaping (UUID, ClipboardItemShortcutStore.PasteFormat) -> Void = { _, _ in },
         onPasteSavedItem: @escaping (UUID, Bool) -> Void,
         onCopySavedItem: @escaping (UUID) -> Void,
         onPresentActionPalette: @escaping (
@@ -4059,15 +3731,12 @@ struct ClipboardHistoryPanelView: View {
         onDismissActionPalette: @escaping () -> Void,
         onDragBegan: @escaping () -> Void,
         shortcutTextProvider: @escaping (String) -> String?,
-        shortcutSettingsContextProvider: @escaping () -> PluginSettingsContext?,
         onClose: @escaping () -> Void,
         onOpenSettings: @escaping () -> Void = {},
-        onOpenShortcutSettings: @escaping () -> Void = {},
         onRefreshActionPalette: @escaping ([ClipboardHistoryExportMenuEntry]) -> Void = { _ in }
     ) {
         self.controller = controller
         self.savedLibraryController = savedLibraryController
-        self.itemShortcutStore = itemShortcutStore
         self.model = model
         self.localization = localization
         self.previewPasteboard = previewPasteboard
@@ -4086,19 +3755,14 @@ struct ClipboardHistoryPanelView: View {
         self.onShare = onShare
         self.onExportCombined = onExportCombined
         self.onStartSequentialQueue = onStartSequentialQueue
-        self.onAssignItemShortcut = onAssignItemShortcut
-        self.itemShortcutAssignment = itemShortcutAssignment
-        self.onRemoveItemShortcut = onRemoveItemShortcut
         self.onPasteSavedItem = onPasteSavedItem
         self.onCopySavedItem = onCopySavedItem
         self.onPresentActionPalette = onPresentActionPalette
         self.onDismissActionPalette = onDismissActionPalette
         self.onDragBegan = onDragBegan
         self.shortcutTextProvider = shortcutTextProvider
-        self.shortcutSettingsContextProvider = shortcutSettingsContextProvider
         self.onClose = onClose
         self.onOpenSettings = onOpenSettings
-        self.onOpenShortcutSettings = onOpenShortcutSettings
         self.onRefreshActionPalette = onRefreshActionPalette
         _settings = ObservedObject(wrappedValue: controller.settings)
     }
@@ -4164,7 +3828,6 @@ struct ClipboardHistoryPanelView: View {
             }
             panelContent
             footer
-                .id(shortcutDisplayRevision)
                 .disabled(model.isPreparingPresentation)
         }
         .padding(PluginPaletteMetrics.contentPadding)
@@ -4248,36 +3911,6 @@ struct ClipboardHistoryPanelView: View {
             guard let context = model.consumeDeleteConfirmationContext(),
                   model.canPerformAction(in: context) else { return }
             clearRequest = .selected(context)
-        }
-        .sheet(item: $itemShortcutRequest) { request in
-            ClipboardItemShortcutSheet(
-                localization: localization,
-                store: itemShortcutStore,
-                itemID: request.itemID,
-                bindingText: { format in
-                    shortcutSettingsContextProvider()?
-                        .shortcutItem(definitionID: ClipboardItemShortcutStore.definitionID(
-                            for: request.itemID, pasteFormat: format
-                        ))?.bindingText
-                },
-                isUnsavedHistoryItem: controller.items.contains {
-                    $0.id == request.itemID && !$0.isSaved
-                },
-                isSnippet: savedLibraryController.items.contains { $0.id == request.itemID },
-                initialTextOnly: savedLibraryController.items.contains { $0.id == request.itemID }
-                    ? true : controller.items.first(where: { $0.id == request.itemID })?
-                        .hasSinglePlainTextRepresentation,
-                historyItem: controller.items.first(where: { $0.id == request.itemID }),
-                isPlainTextAvailable: controller.items.first(where: { $0.id == request.itemID })
-                    .map(ClipboardPlainTextConversion.isAvailable(for:)) ?? false,
-                onAssign: { format, lifetime, binding in
-                    await onAssignItemShortcut(request.itemID, format, lifetime, binding)
-                },
-                onRemove: { format in onRemoveItemShortcut(request.itemID, format) },
-                onOpenShortcutSettings: onOpenShortcutSettings
-            )
-            .environment(\.locale, locale)
-            .environment(\.layoutDirection, layoutDirection)
         }
         .alert(item: $clearRequest) { request in
             switch request {
@@ -4370,13 +4003,6 @@ struct ClipboardHistoryPanelView: View {
 
     private var panelContent: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if model.mode == .snippets, !presentation.showsHistory {
-                // Empty and filtered-out states retain the same creation entry point.
-                GeometryReader { geometry in
-                    listHeader.frame(width: listWidth(availableWidth: geometry.size.width))
-                }
-                .frame(height: 36)
-            }
             panelResults
         }
     }
@@ -4601,7 +4227,7 @@ struct ClipboardHistoryPanelView: View {
         case .all:
             localization.string(
                 "panel.search.all.placeholder",
-                defaultValue: "Search history, saved items, and snippets"
+                defaultValue: "Search history and saved items"
             )
         case .history:
             localization.string(
@@ -4634,28 +4260,42 @@ struct ClipboardHistoryPanelView: View {
         }
     }
 
+    private func primaryCategoryTitle(_ category: ClipboardPanelPrimaryCategory) -> String {
+        switch category {
+        case .all:
+            localization.string("panel.mode.all", defaultValue: "All")
+        case .text:
+            localization.string("content.kind.text", defaultValue: "Text")
+        case .image:
+            localization.string("panel.category.image", defaultValue: "Image")
+        case .files:
+            localization.string("content.kind.files", defaultValue: "Files")
+        case .saved:
+            localization.string("panel.category.saved", defaultValue: "收藏")
+        }
+    }
+
     private var filterControlBar: some View {
         HStack(spacing: 12) {
             Picker(localization.string("panel.mode.searchIn", defaultValue: "Scope"), selection: Binding(
-                get: { model.mode.primaryScope },
-                set: { scope in
-                    if let index = ClipboardPanelMode.primaryScopes.firstIndex(of: scope) {
-                        model.selectScope(at: index)
-                    }
-                }
+                get: {
+                    ClipboardPanelPrimaryCategory.resolve(
+                        mode: model.mode,
+                        contentFilter: model.contentFilter
+                    )
+                },
+                set: { model.selectPrimaryCategory($0) }
             )) {
-                ForEach(Array(ClipboardPanelMode.primaryScopes.enumerated()), id: \.element) { index, scope in
-                    Text(modeTitle(scope))
-                        .tag(scope)
-                        .help("\(modeTitle(scope)) · \(filterOptionShortcut(index: index))")
+                ForEach(ClipboardPanelPrimaryCategory.allCases, id: \.self) { category in
+                    Text(primaryCategoryTitle(category))
+                        .tag(category)
                 }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(width: 270, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityIdentifier("mactools.clipboard.scopes")
 
-            Spacer(minLength: 12)
 
             if hasSecondaryFilters {
                 Text(secondaryFilterSummary)
@@ -4672,9 +4312,7 @@ struct ClipboardHistoryPanelView: View {
                 .accessibilityLabel(localization.string("panel.filter.clear", defaultValue: "Clear Filters"))
             }
 
-            if model.mode != .snippets || hasSecondaryFilters
-                || model.availableFilterFamilies.contains(.type)
-                || model.availableFilterFamilies.contains(.content) {
+            if !supplementalContentFilters.isEmpty || hasSecondaryFilters {
                 secondaryFilterMenu
             }
         }
@@ -4683,48 +4321,45 @@ struct ClipboardHistoryPanelView: View {
     }
 
     private var hasSecondaryFilters: Bool {
-        model.mode == .saved || model.contentFilter != .all || model.semanticFilter != .any
+        ClipboardPanelPrimaryCategory.isSupplementalContentFilter(model.contentFilter)
+            || model.semanticFilter != .any
+    }
+
+    private var supplementalContentFilters: [ClipboardHistoryContentFilter] {
+        guard model.mode != .snippets else { return [] }
+        return [.pdf, .color, .media].filter { filter in
+            filter == model.contentFilter || model.availableContentFilters.contains(filter)
+        }
     }
 
     private var secondaryFilterSummary: String {
         var titles: [String] = []
-        if model.mode == .saved { titles.append(modeTitle(.saved)) }
-        if model.contentFilter != .all { titles.append(filterTitle(model.contentFilter)) }
+        if ClipboardPanelPrimaryCategory.isSupplementalContentFilter(model.contentFilter) {
+            titles.append(filterTitle(model.contentFilter))
+        }
         if model.semanticFilter != .any { titles.append(semanticFilterTitle(model.semanticFilter)) }
         return titles.joined(separator: " · ")
     }
 
     private func clearSecondaryFilters() {
-        if model.mode == .saved { model.mode = .all }
-        model.contentFilter = .all
+        if ClipboardPanelPrimaryCategory.isSupplementalContentFilter(model.contentFilter) {
+            model.contentFilter = .all
+        }
         model.semanticFilter = .any
         model.requestSearchFocus()
     }
 
     private var secondaryFilterMenu: some View {
         Menu {
-            if model.mode != .snippets {
-                Toggle(localization.string("panel.filter.savedOnly", defaultValue: "Saved Only"), isOn: Binding(
-                    get: { model.mode == .saved },
-                    set: { model.mode = $0 ? .saved : .all }
-                ))
-                Divider()
-            }
-            if model.availableFilterFamilies.contains(.type) || model.contentFilter != .all {
-                Picker(localization.string("panel.filter.family.type", defaultValue: "Type"), selection: $model.contentFilter) {
-                    ForEach(ClipboardHistoryContentFilter.allCases.filter {
-                        $0 == .all || $0 == model.contentFilter || model.availableContentFilters.contains($0)
-                    }) { filter in
-                        Label(filterTitle(filter), systemImage: filterSystemImage(filter)).tag(filter)
-                    }
-                }
-            }
-            if model.availableFilterFamilies.contains(.content) || model.semanticFilter != .any {
-                Picker(localization.string("panel.filter.family.content", defaultValue: "Content"), selection: $model.semanticFilter) {
-                    ForEach(ClipboardHistorySemanticFilter.allCases.filter {
-                        $0 == .any || $0 == model.semanticFilter || model.availableSemanticFilters.contains($0)
-                    }) { filter in
-                        Label(semanticFilterTitle(filter), systemImage: semanticFilterSystemImage(filter)).tag(filter)
+            if !supplementalContentFilters.isEmpty {
+                ForEach(supplementalContentFilters) { filter in
+                    Toggle(isOn: Binding(
+                        get: { model.contentFilter == filter },
+                        set: { isOn in
+                            model.contentFilter = isOn ? filter : .all
+                        }
+                    )) {
+                        Label(filterTitle(filter), systemImage: filterSystemImage(filter))
                     }
                 }
             }
@@ -4770,64 +4405,31 @@ struct ClipboardHistoryPanelView: View {
                     .buttonStyle(.plain)
                     .help(selectAllTitle)
                     .accessibilityLabel(selectAllTitle)
-                    .accessibilityValue(localization.format("panel.selection.count", defaultValue: "%lld selected",
-                        model.selectedItemIDs.count))
-                }
-                if model.showsMultiSelectionControl {
-                Button {
-                    model.setMultiSelectionEnabled(!model.isMultiSelectionEnabled)
-                } label: {
-                    HStack(spacing: PluginPaletteMetrics.rowContentSpacing) {
-                        if !model.isMultiSelectionEnabled {
-                            Image(systemName: "square").frame(width: 36)
-                        }
-                        Text(model.isMultiSelectionEnabled
-                            ? localization.string("common.done", defaultValue: "Done")
-                            : localization.string("panel.selection.select", defaultValue: "Select"))
+                    Text(localization.format(
+                        "panel.selection.count",
+                        defaultValue: "%lld selected",
+                        model.selectedItemIDs.count
+                    ))
+                    .font(PluginSettingsTheme.Typography.secondaryLabel)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    Spacer()
+                    Button {
+                        model.setMultiSelectionEnabled(false)
+                    } label: {
+                        Text(localization.string("common.done", defaultValue: "Done"))
+                            .padding(.horizontal, 12)
+                            .frame(height: 32)
+                            .foregroundStyle(Color.accentColor)
+                            .background(
+                                PluginSettingsTheme.Palette.activeControlBackground,
+                                in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            )
+                            .contentShape(Rectangle())
                     }
-                        .padding(.horizontal, model.isMultiSelectionEnabled ? 12 : 0)
-                        .frame(height: 32)
-                        .foregroundStyle(
-                            model.isMultiSelectionEnabled ? Color.accentColor : Color.primary
-                        )
-                        .background(
-                            model.isMultiSelectionEnabled
-                                ? PluginSettingsTheme.Palette.activeControlBackground
-                                : Color.clear,
-                            in: RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        )
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help((model.isMultiSelectionEnabled
-                    ? localization.string("common.done", defaultValue: "Done")
-                    : localization.string(
-                    "panel.selection.action",
-                    defaultValue: "Select Multiple Items"
-                )) + " (" + panelShortcutText(ClipboardHistoryPlugin.ShortcutID.panelMultiSelect,
-                    fallback: "⌘L") + ")")
-                .accessibilityLabel(model.isMultiSelectionEnabled
-                    ? localization.string("common.done", defaultValue: "Done")
-                    : localization.string(
-                    "panel.selection.action",
-                    defaultValue: "Select Multiple Items"
-                ))
-                .accessibilityAddTraits(model.isMultiSelectionEnabled ? .isSelected : [])
-                }
-                if model.isMultiSelectionEnabled {
-                    selectionToggleShortcutHint
-                }
-                Spacer()
-                if model.mode == .snippets, !model.isMultiSelectionEnabled {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 8) {
-                            resultCount.fixedSize()
-                            newSnippetButton
-                        }
-                        newSnippetButton
-                    }
-                } else {
-                    resultCount
+                    .buttonStyle(.plain)
+                    .help(localization.string("common.done", defaultValue: "Done"))
+                    .accessibilityLabel(localization.string("common.done", defaultValue: "Done"))
                 }
             }
             .padding(.horizontal, PluginPaletteMetrics.rowHorizontalPadding)
@@ -4835,38 +4437,18 @@ struct ClipboardHistoryPanelView: View {
             .frame(height: 36)
     }
 
-    private var resultCount: some View {
-        Text(localization.format("panel.results.visibleCount", defaultValue: "%lld results", visibleItems.count))
-            .font(PluginSettingsTheme.Typography.secondaryLabel)
-            .foregroundStyle(.secondary)
-    }
-
-    private var newSnippetButton: some View {
-        Button { snippetEditorDraft = .empty } label: {
-            Label(localization.string("saved.create", defaultValue: "New Snippet"), systemImage: "plus")
-                .fixedSize()
-        }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .accessibilityIdentifier("mactools.clipboard.new-snippet")
-        .disabled(!model.runtimeStatus.isSavedLibraryLoaded || model.runtimeStatus.savedFatalErrorMessage != nil)
-    }
-
     private var historyList: some View {
-        let quickPasteNumbers = Dictionary(
-            uniqueKeysWithValues: visibleItems.prefix(9).enumerated().map { index, item in
-                (item.id, index + 1)
+        VStack(alignment: .leading, spacing: 6) {
+            if model.isMultiSelectionEnabled {
+                listHeader
             }
-        )
-        return VStack(alignment: .leading, spacing: 6) {
-            listHeader
 
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 6) {
                     ForEach(visibleItems) { item in
                         VStack(alignment: .leading, spacing: 6) {
-                            row(item, quickPasteNumber: quickPasteNumbers[item.id])
+                            row(item)
                         }
                         .id(item.id)
                     }
@@ -4943,8 +4525,7 @@ struct ClipboardHistoryPanelView: View {
     }
 
     private func row(
-        _ item: ClipboardHistoryItem,
-        quickPasteNumber: Int?
+        _ item: ClipboardHistoryItem
     ) -> some View {
         let isSelected = item.id == model.selectedItemID
         let selectionNumber = model.selectionNumber(for: item.id)
@@ -4973,8 +4554,8 @@ struct ClipboardHistoryPanelView: View {
                             .help(localization.string("saved.kind.clip", defaultValue: "Saved Item"))
                             .opacity(isSavePending ? 0.65 : 1)
                     }
-                    if let badgeNumber = model.rowNumber(for: item.id, quickPasteNumber: quickPasteNumber) {
-                        Text(model.isMultiSelectionEnabled ? "\(badgeNumber)" : "⌘\(badgeNumber)")
+                    if model.isMultiSelectionEnabled, let badgeNumber = selectionNumber {
+                        Text("\(badgeNumber)")
                             .font(PluginSettingsTheme.Typography.statusBadge)
                             .foregroundStyle(.secondary)
                             .frame(minWidth: 24, alignment: .trailing)
@@ -5002,13 +4583,21 @@ struct ClipboardHistoryPanelView: View {
                         atX: value.location.x,
                         isMultiSelectionEnabled: model.isMultiSelectionEnabled
                     ) else { return }
-                    model.selectedItemID = item.id
+                    let flags = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
+                    model.selectItemFromClick(
+                        item.id,
+                        command: flags.contains(.command),
+                        shift: flags.contains(.shift)
+                    )
                 }
         )
         .simultaneousGesture(
             SpatialTapGesture(count: 2)
                 .onEnded { value in
+                    let flags = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
                     guard !model.isMultiSelectionEnabled,
+                          !flags.contains(.command),
+                          !flags.contains(.shift),
                           ClipboardHistoryRowHitTesting.targetsFocus(
                               atX: value.location.x,
                               isMultiSelectionEnabled: false
@@ -5017,35 +4606,6 @@ struct ClipboardHistoryPanelView: View {
                 }
         )
         .help(ClipboardHistoryTimestampFormatting.exactString(for: item.capturedAt, locale: locale))
-        .contextMenu {
-            Button(localization.string("panel.footer.paste", defaultValue: "粘贴")) {
-                pastePanelItem(item.id, asPlainText: false)
-            }
-            Button(plainTextPasteTitle(for: item)) {
-                pastePanelItem(item.id, asPlainText: true)
-            }
-            .disabled(!ClipboardPlainTextConversion.isAvailable(for: item))
-            Button(localization.string("common.copy", defaultValue: "复制")) {
-                copyPanelItem(item.id)
-            }
-            Button(localization.string("share.action", defaultValue: "Share")) {
-                sharePanelItems([item.id])
-            }
-            exportActions(for: item)
-            Divider()
-            if !model.isSavedPresentation(item.id) {
-                Button(isSaved
-                    ? localization.string("saved.remove", defaultValue: "Unsave Clip")
-                    : localization.string("saved.save", defaultValue: "Save Clip")) {
-                    toggleSaved(item.id)
-                }
-                .disabled(isSavePending)
-                Divider()
-            }
-            Button(localization.string("common.delete", defaultValue: "删除"), role: .destructive) {
-                deletePanelItem(item.id)
-            }
-        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(rowAccessibilityLabel(item))
         .accessibilityValue(Text(rowAccessibilityValue(item: item, selectionNumber: selectionNumber)))
@@ -5128,20 +4688,6 @@ struct ClipboardHistoryPanelView: View {
         localization.string("panel.selection.order", defaultValue: "Items are combined in selection order.")
     }
 
-    private var selectionContext: String {
-        if model.actionItemIDs.count == ClipboardHistoryPanelModel.maximumMultiSelectionItemCount {
-            return localization.format(
-                "panel.selection.orderedCountMaximum",
-                defaultValue: "%lld selected · Maximum · Selection order",
-                model.actionItemIDs.count
-            )
-        }
-        return localization.format(
-            "panel.selection.orderedCount",
-            defaultValue: "%lld selected · Selection order",
-            model.actionItemIDs.count
-        )
-    }
 
     private func rowAccessibilityLabel(_ item: ClipboardHistoryItem) -> String {
         let parts = [
@@ -5202,8 +4748,6 @@ struct ClipboardHistoryPanelView: View {
                         }
                         }
                     }
-                    Spacer()
-                    detailActions(item)
                 }
                 if selectedSavedItem?.isSnippet == true {
                     ClipboardSnippetKeywordNotice(settings: settings, localization: localization)
@@ -5257,920 +4801,262 @@ struct ClipboardHistoryPanelView: View {
         }
     }
 
-    private func detailActions(_ item: ClipboardHistoryItem) -> some View {
-        let isSaved = model.effectiveSavedState(for: item)
-        let isSavePending = model.pendingSavedItemIDs.contains(item.id)
-        return HStack(spacing: 6) {
-            if model.isMultiSelectionEnabled {
-                Button {
-                    performActionMenuAction(.share)
-                } label: {
-                    Label(localization.format("panel.selection.shareCount", defaultValue: "Share %lld", model.actionItemIDs.count),
-                        systemImage: "square.and.arrow.up")
-                }
-                .disabled(model.actionItemIDs.isEmpty)
-                Button(localization.format("panel.selection.pasteCount", defaultValue: "Paste %lld", model.actionItemIDs.count)) {
-                    performActionMenuAction(.pasteCombined)
-                }
-                .help(selectionOrderHint)
-                .disabled(model.actionItemIDs.isEmpty)
-            } else {
-            if selectedSavedItem?.isSnippet == true {
-                Button {
-                    beginEditingSelectedSavedItem()
-                } label: {
-                    Image(systemName: "pencil")
-                }
-                .help(localization.string("saved.edit", defaultValue: "Edit Snippet")
-                    + " (" + panelShortcutText(
-                        ClipboardHistoryPlugin.ShortcutID.panelEditSnippet,
-                        fallback: "⌥⌘E"
-                    ) + ")")
-                .accessibilityLabel(Text(
-                    localization.string("saved.edit", defaultValue: "Edit Snippet")
-                ))
-            }
-            if !model.isSavedPresentation(item.id) {
-                Button {
-                    toggleSaved(item.id)
-                } label: {
-                    Image(systemName: isSaved
-                        ? "bookmark.fill"
-                        : "bookmark")
-                        .opacity(isSavePending ? 0.65 : 1)
-                }
-                .disabled(isSavePending)
-                .help(isSaved
-                    ? localization.string("saved.remove", defaultValue: "Unsave Clip")
-                    : localization.string("saved.save", defaultValue: "Save Clip"))
-                .accessibilityLabel(Text(isSaved
-                    ? localization.string("saved.remove", defaultValue: "Unsave Clip")
-                    : localization.string("saved.save", defaultValue: "Save Clip")))
-                .accessibilityValue(Text(isSaved
-                    ? localization.string("saved.kind.clip", defaultValue: "Saved Item")
-                    : localization.string("saved.state.notSaved", defaultValue: "Not Saved")))
-            }
-            Button {
-                sharePanelItems([item.id])
-            } label: {
-                Image(systemName: "square.and.arrow.up")
-            }
-            .help(localization.string("share.action", defaultValue: "Share"))
-            .accessibilityLabel(Text(
-                localization.string("share.action", defaultValue: "Share")
-            ))
-            Button(localization.string("panel.footer.paste", defaultValue: "粘贴")) {
-                pastePanelItem(item.id, asPlainText: false)
-            }
-                .accessibilityIdentifier("mactools.clipboard-history.paste")
-            }
-            Button {
-                model.requestActionMenu()
-            } label: {
-                Label(localization.string("common.actions", defaultValue: "Actions"), systemImage: "ellipsis")
-                    .labelStyle(.iconOnly)
-            }
-            .buttonStyle(ClipboardHistoryDetailActionStyle(isActive: model.isActionPalettePresented))
-            .help(localization.string("common.actions", defaultValue: "Actions"))
-            .accessibilityLabel(
-                localization.string("common.actions", defaultValue: "Actions")
-            )
-        }
-        .buttonStyle(ClipboardHistoryDetailActionStyle())
-        .fixedSize()
-        .disabled(model.runtimeStatus.isClearingHistory)
-    }
-
-    @ViewBuilder
-    private func exportActions(for item: ClipboardHistoryItem) -> some View {
-        Divider()
-        if item.kind == .files {
-            exportMenuItems(for: item)
-        } else {
-            let options = exportOptions(for: item)
-            if options.isEmpty {
-                Button(localization.string("export.unavailable", defaultValue: "无法导出此格式")) {}
-                    .disabled(true)
-            } else {
-                Menu(localization.string("export.action", defaultValue: "导出为")) {
-                    exportMenuItems(for: item)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func exportMenuItems(for item: ClipboardHistoryItem) -> some View {
-        if item.kind == .files {
-            Button(localization.string("export.showInFinder", defaultValue: "在访达中显示")) {
-                onShowReferencedFiles(item.id)
-            }
-            Button(localization.string("export.copyToFolder", defaultValue: "复制到文件夹…")) {
-                onCopyReferencedFiles(item.id)
-            }
-        } else {
-            let options = exportOptions(for: item)
-            if options.isEmpty {
-                Button(localization.string("export.unavailable", defaultValue: "无法导出此格式")) {}
-                    .disabled(true)
-            } else {
-                ForEach(options) { option in
-                    Button(ClipboardHistoryExportTitles.format(
-                        option.format,
-                        localization: localization
-                    )) {
-                        exportPanelItems([item.id], format: option.format)
-                    }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
     private var footer: some View {
-        if model.isMultiSelectionEnabled {
-            multiSelectionFooter
-        } else {
-            standardFooter
-        }
-    }
-
-    private var standardFooter: some View {
         PluginPaletteFooter {
-            HStack(spacing: 12) {
-                footerUtilityControls
-                footerGroupDivider
-                ViewThatFits(in: .horizontal) {
-                    standardFooterContents(showsFilters: true, showsPlainText: true)
-                    standardFooterContents(showsFilters: false, showsPlainText: true)
-                    standardFooterContents(showsFilters: false, showsPlainText: false)
-                    standardFooterContents(showsFilters: false, showsPlainText: false, isCompact: true)
+            HStack(spacing: 8) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    Group {
+                        if model.isMultiSelectionEnabled {
+                            multiSelectionFooterActions
+                        } else if let item = selectedItem {
+                            singleItemFooterActions(item)
+                        }
+                    }
+                    .disabled(areItemActionsDisabled)
+                    .fixedSize(horizontal: true, vertical: true)
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                footerUtilityControls
             }
+            .environment(\.font, nil as Font?)
+            .frame(maxWidth: .infinity, alignment: .leading)
         } trailing: {
             EmptyView()
         }
         .accessibilityElement(children: .contain)
     }
 
-    private func standardFooterContents(
-        showsFilters: Bool,
-        showsPlainText: Bool,
-        isCompact: Bool = false
-    ) -> some View {
-        HStack(spacing: 10) {
-            if !isCompact {
-                HStack(spacing: 10) {
-                    PluginPaletteKeyboardHint(
-                        key: ClipboardHistoryFixedShortcut.navigationDisplay,
-                        action: localization.string("panel.footer.navigate", defaultValue: "Navigate")
-                    )
-                    if showsFilters {
-                        filterShortcutHints
-                    }
-                }
-            }
-            HStack(spacing: 10) {
-                footerActionHint(
-                    key: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.paste),
-                    action: localization.string("panel.footer.paste", defaultValue: "Paste"),
-                    isEnabled: selectedItem != nil && !model.runtimeStatus.isClearingHistory
-                ) {
-                    guard let selectedItem else { return }
-                    pastePanelItem(selectedItem.id, asPlainText: false)
-                }
-                if showsPlainText {
-                    footerActionHint(
-                        key: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.pastePlainText),
-                        action: localization.string("panel.pastePlain", defaultValue: "Plain Text"),
-                        isEnabled: selectedItem.map {
-                            ClipboardPlainTextConversion.isAvailable(for: $0)
-                        } == true && !model.runtimeStatus.isClearingHistory
-                    ) {
-                        guard let selectedItem else { return }
-                        pastePanelItem(selectedItem.id, asPlainText: true)
-                    }
-                }
-            }
-            if !isCompact {
-                footerExportMenu
-                HStack(spacing: 4) {
-                    footerActionHint(
-                        key: panelShortcutText(
-                            ClipboardHistoryPlugin.ShortcutID.panelShare,
-                            fallback: "⇧⌘E"
-                        ),
-                        action: localization.string("share.action", defaultValue: "Share"),
-                        isEnabled: selectedItem != nil,
-                        shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelShare
-                    ) {
-                        sharePanelItems(model.actionItemIDs)
-                    }
-                }
-            }
-            footerActionsMenu
-            footerActionHint(
-                key: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.close),
-                action: localization.string("common.close", defaultValue: "关闭")
-            ) {
-                onClose()
-            }
-        }
-        .fixedSize(horizontal: true, vertical: false)
-    }
-
-    /// A read-only shortcut guide, distinct from the executable action palette.
-    private var footerShortcutOverflow: some View {
-        let entries = shortcutOverflowEntries
-        let actionHints = entries.map {
-            ClipboardHistoryShortcutGuideHint(title: $0.title, shortcut: $0.shortcut ?? "—")
-        }
-        let closingHints = [
-            ClipboardHistoryShortcutGuideHint(
-                title: localization.string("common.actions", defaultValue: "Actions"),
-                shortcut: panelShortcutText(ClipboardHistoryPlugin.ShortcutID.panelActions, fallback: "⌘K")
-            ),
-            ClipboardHistoryShortcutGuideHint(
-                title: localization.string("common.close", defaultValue: "Close"),
-                shortcut: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.close)
-            ),
-        ]
-        return Button {
-            isShortcutGuidePresented.toggle()
-        } label: {
-            Image(systemName: "keyboard")
-                .frame(width: 28, height: 28)
-                .contentShape(Rectangle())
-                .modifier(ClipboardHistoryFooterHoverBackground())
-        }
-        .buttonStyle(.plain)
-        .popover(isPresented: $isShortcutGuidePresented) {
-            ClipboardHistoryShortcutGuide(
-                title: localization.string("panel.shortcuts.guide", defaultValue: "Shortcuts"),
-                navigation: shortcutNavigationHints,
-                actions: actionHints,
-                closing: closingHints
-            )
-        }
-        .fixedSize()
-        .accessibilityLabel(localization.string("panel.shortcuts.guide", defaultValue: "Shortcuts"))
-        .accessibilityIdentifier("mactools.clipboard-history.more-shortcuts")
-        .help(([localization.string("panel.footer.moreShortcuts", defaultValue: "More Shortcuts")]
-            + shortcutNavigationHints.map { shortcutGuideLabel($0.title, $0.shortcut) }
-            + entries.map { shortcutGuideLabel($0.title, $0.shortcut ?? "—") }
-            + [shortcutGuideLabel(localization.string("common.actions", defaultValue: "Actions"),
-                                  panelShortcutText(ClipboardHistoryPlugin.ShortcutID.panelActions, fallback: "⌘K")),
-               shortcutGuideLabel(
-                   localization.string("common.close", defaultValue: "Close"),
-                   ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.close)
-               )]
-        ).joined(separator: "\n"))
-    }
-
-    private var shortcutOverflowEntries: [ClipboardHistoryExportMenuEntry] {
-        var entries = actionMenuEntries().filter { $0.shortcut != nil && $0.action != .requestExport }
-        if !model.isMultiSelectionEnabled, model.actionItemIDs.count == 1,
-           selectedItem.map({ ClipboardPlainTextConversion.isAvailable(for: $0) }) == true,
-           !entries.contains(where: { $0.action == .pastePlainText }) {
-            entries.append(ClipboardHistoryExportMenuEntry(
-                title: localization.string("panel.pastePlain", defaultValue: "Plain Text"),
-                action: .pastePlainText,
-                shortcut: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.pastePlainText)
-            ))
-        }
-        if !currentExportMenuEntries().isEmpty {
-            entries.append(ClipboardHistoryExportMenuEntry(
-                title: localization.string("export.shortcut", defaultValue: "Export"),
-                action: .requestExport,
-                shortcut: panelShortcutText(ClipboardHistoryPlugin.ShortcutID.panelExport, fallback: "⌘E")
-            ))
-        }
-        return entries
-    }
-
-    private var shortcutNavigationHints: [ClipboardHistoryShortcutGuideHint] {
-        func hint(_ title: String, _ shortcut: String) -> ClipboardHistoryShortcutGuideHint {
-            .init(title: title, shortcut: shortcut)
-        }
-        var hints = [hint(
-            localization.string("panel.footer.navigate", defaultValue: "Navigate"),
-            ClipboardHistoryFixedShortcut.navigationDisplay
-        )]
-        if !model.isMultiSelectionEnabled, !visibleItems.isEmpty {
-            hints.append(hint(
-                localization.string("panel.footer.paste", defaultValue: "Paste"),
-                ClipboardHistoryFixedShortcut.numberedDisplay(modifiers: .command, count: 9)
-            ))
-        }
-        if ClipboardPanelMode.primaryScopes.count > 1 {
-            let shortcut = panelShortcutText(ClipboardHistoryPlugin.ShortcutID.panelCycleScope, fallback: "⌃Tab")
-            hints.append(hint(localization.string("panel.footer.filter", defaultValue: "Switch Scope"),
-                                           shortcut == "—" ? shortcut : "\(shortcut) / ⇧\(shortcut)"))
-        }
-        if !ClipboardPanelMode.primaryScopes.isEmpty {
-            hints.append(hint(
-                filterOptionShortcutTitle,
-                ClipboardHistoryFixedShortcut.numberedDisplay(
-                    modifiers: .control,
-                    count: ClipboardPanelMode.primaryScopes.count
-                )
-            ))
-        }
-        if model.isMultiSelectionEnabled {
-            hints.append(hint(
-                localization.string("panel.selection.selectAll", defaultValue: "Select All Visible"),
-                panelShortcutText(ClipboardHistoryPlugin.ShortcutID.panelSelectAll, fallback: "⌥⌘A")
-            ))
-            hints.append(hint(
-                localization.string("panel.selection.extend", defaultValue: "Extend Selection"),
-                [
-                    ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.extendPrevious),
-                    ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.extendNext),
-                ].joined(separator: " / ")
-            ))
-        }
-        return hints
-    }
-
-    private func shortcutGuideLabel(_ title: String, _ shortcut: String) -> String {
-        "\(title)  ·  \(shortcut)"
-    }
-
-    private var footerGroupDivider: some View {
-        Divider()
-            .frame(height: 24)
-            .accessibilityHidden(true)
-    }
-
-    private var filterShortcutHints: some View {
-        footerActionHint(
-            key: panelShortcutText(ClipboardHistoryPlugin.ShortcutID.panelCycleScope, fallback: "⌃Tab"),
-            action: localization.string("panel.footer.filter", defaultValue: "Switch Scope"),
-            shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelCycleScope
-        ) {
-            model.cycleScope()
-        }
-    }
-
-    private func filterOptionShortcut(index: Int) -> String {
-        guard ClipboardHistoryFixedShortcut.numberKeyCodes.indices.contains(index) else {
-            return "—"
-        }
-        return ClipboardHistoryFixedShortcut.display(ShortcutBinding(
-            keyCode: ClipboardHistoryFixedShortcut.numberKeyCodes[index],
-            modifiers: .control
-        ))
-    }
-
-    private var filterOptionShortcutTitle: String {
-        localization.string("panel.filter.chooseScope", defaultValue: "Choose Scope")
+    private var areItemActionsDisabled: Bool {
+        if model.runtimeStatus.isClearingHistory { return true }
+        if model.isMultiSelectionEnabled { return model.actionItemIDs.isEmpty }
+        return selectedItem == nil
     }
 
     private var footerUtilityControls: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 6) {
+            Button {
+                clearRequest = .all
+            } label: {
+                Image(systemName: "trash")
+            }
+            .disabled(!model.canClearAllHistory)
+            .help(localization.string("clear.all.menu", defaultValue: "Clear All History"))
+            .accessibilityLabel(localization.string("clear.all.menu", defaultValue: "Clear All History"))
+            .buttonStyle(.bordered)
+            .modifier(ClipboardActionBarButtonMetrics(identifier: "mactools.clipboard.clear-all-history"))
+
             Button(action: onOpenSettings) {
                 Image(systemName: "gearshape")
-                    .frame(width: 28, height: 28)
-                    .contentShape(Rectangle())
-                    .modifier(ClipboardHistoryFooterHoverBackground())
             }
             .help(localization.string("panel.settings.help", defaultValue: "Clipboard Settings"))
             .accessibilityLabel(localization.string("panel.settings.help", defaultValue: "Clipboard Settings"))
-            .accessibilityIdentifier("mactools.clipboard.open-settings")
-
-            Button { settings.setPaused(!settings.isPaused) } label: {
-                Image(systemName: "clipboard")
-                    .overlay(alignment: .bottomTrailing) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 9, weight: .semibold))
-                            .background(Color(nsColor: .windowBackgroundColor), in: Circle())
-                            .offset(x: 4, y: 2)
-                            .accessibilityHidden(true)
-                    }
-                    .scaleEffect(0.9)
-                    .foregroundStyle(settings.isPaused ? Color.accentColor : Color.secondary)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        settings.isPaused ? Color.accentColor.opacity(0.14) : Color.clear,
-                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    )
-                    .contentShape(Rectangle())
-                    .modifier(ClipboardHistoryFooterHoverBackground())
-            }
-            .disabled(!controller.isCollectionOperational)
-            .help(collectionToggleTitle)
-            .accessibilityLabel(collectionToggleTitle)
-            .accessibilityIdentifier("mactools.clipboard.toggle-collection")
-
-            footerShortcutOverflow
+            .buttonStyle(.bordered)
+            .modifier(ClipboardActionBarButtonMetrics(identifier: "mactools.clipboard.open-settings"))
         }
-        .buttonStyle(.plain)
-        .font(.body)
-        .foregroundStyle(.secondary)
+        .controlSize(.small)
         .fixedSize()
     }
 
-    private var collectionToggleTitle: String {
-        settings.isPaused
-            ? localization.string("panel.collection.resume", defaultValue: "Enable Clipboard History Collection")
-            : localization.string("panel.collection.stop", defaultValue: "Disable Clipboard History Collection")
-    }
-
-    private var selectionToggleShortcutHint: some View {
-        ClipboardHistoryInlineShortcutAction(
-            shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelToggleSelection,
-            shortcutSettingsContextProvider: shortcutSettingsContextProvider,
-            changeShortcutTitle: localization.string("panel.shortcuts.change", defaultValue: "Change Shortcut…"),
-            onShortcutChanged: { shortcutDisplayRevision &+= 1 },
-            perform: { model.toggleFocusedSelection() }
-        ) {
-            Text(panelShortcutText(ClipboardHistoryPlugin.ShortcutID.panelToggleSelection, fallback: "⌘Return"))
-                .font(PluginSettingsTheme.Typography.secondaryLabel.monospaced())
-                .fixedSize()
-                .padding(.horizontal, 6)
-                .frame(height: 28)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 5))
-                .contentShape(Rectangle())
-        }
-        .help(localization.string("panel.selection.toggleFocused", defaultValue: "Mark or Unmark Item"))
-        .accessibilityLabel(localization.string("panel.selection.toggleFocused", defaultValue: "Mark or Unmark Item"))
-        .disabled(model.selectedItemID == nil)
-    }
-
-    private var multiSelectionFooter: some View {
-        PluginPaletteFooter {
-            HStack(spacing: 12) {
-                footerUtilityControls
-                Button {
-                    performActionMenuAction(.copyCombined)
-                } label: {
-                    Label(
-                        localization.string("panel.combine.copy", defaultValue: "Copy Combined"),
-                        systemImage: "doc.on.doc"
-                    )
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .disabled(model.selectedItemIDs.isEmpty)
-                .help(selectionOrderHint)
-                .accessibilityValue(selectionContext)
-
-                footerGroupDivider
-                footerActionsMenu
+    private var multiSelectionFooterActions: some View {
+        HStack(spacing: 6) {
+            actionBarButton(
+                localization.string("panel.combine.paste", defaultValue: "Paste Combined"),
+                identifier: "mactools.clipboard-history.paste",
+                prominent: true
+            ) {
+                performActionMenuAction(.pasteCombined)
             }
-        } trailing: {
-            EmptyView()
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    private func shortcutHints(includeSecondaryActions: Bool) -> some View {
-        HStack(spacing: 12) {
-            PluginPaletteKeyboardHint(
-                key: ClipboardHistoryFixedShortcut.navigationDisplay,
-                action: localization.string("panel.footer.navigate", defaultValue: "浏览")
-            )
-            footerActionHint(
-                key: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.paste),
-                action: localization.string("panel.footer.paste", defaultValue: "粘贴"),
-                isEnabled: selectedItem != nil && !model.runtimeStatus.isClearingHistory
+            if model.canStartSequentialQueue {
+                actionBarButton(
+                    localization.string("panel.queue.replace", defaultValue: "Paste in Order"),
+                    identifier: "mactools.clipboard-history.paste-in-order"
                 ) {
-                    guard let selectedItem else { return }
-                    pastePanelItem(selectedItem.id, asPlainText: false)
-                }
-            if includeSecondaryActions {
-                footerActionHint(
-                    key: panelShortcutText(
-                        ClipboardHistoryPlugin.ShortcutID.panelShare,
-                        fallback: "⇧⌘E"
-                    ),
-                    action: localization.string("share.action", defaultValue: "Share"),
-                    isEnabled: !model.actionItemIDs.isEmpty,
-                    shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelShare
-                ) {
-                    sharePanelItems(model.actionItemIDs)
-                }
-                footerActionHint(
-                    key: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.pastePlainText),
-                    action: localization.string("panel.pastePlain", defaultValue: "粘贴为纯文本"),
-                    isEnabled: selectedItem.map {
-                        ClipboardPlainTextConversion.isAvailable(for: $0)
-                    } == true && !model.runtimeStatus.isClearingHistory
-                ) {
-                    guard let selectedItem else { return }
-                    pastePanelItem(selectedItem.id, asPlainText: true)
+                    performActionMenuAction(.startQueue)
                 }
             }
-            PluginPaletteKeyboardHint(
-                key: ClipboardHistoryFixedShortcut.numberedDisplay(modifiers: .command, count: 9),
-                action: localization.string("panel.footer.paste", defaultValue: "粘贴")
-            )
-            filterShortcutHints
-            if includeSecondaryActions {
-                footerActionHint(
-                    key: panelShortcutText(
-                        ClipboardHistoryPlugin.ShortcutID.panelSave,
-                        fallback: "⌘P"
-                    ),
-                    action: localization.string("saved.save", defaultValue: "Save"),
-                    isEnabled: selectedItem != nil && !model.runtimeStatus.isClearingHistory,
-                    shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelSave
-                ) {
-                    guard let selectedItem else { return }
-                    toggleSaved(selectedItem.id)
-                }
-                footerActionHint(
-                    key: panelShortcutText(
-                        ClipboardHistoryPlugin.ShortcutID.panelDelete,
-                        fallback: "⇧⌘⌫"
-                    ),
-                    action: localization.string("common.delete", defaultValue: "删除"),
-                    isEnabled: selectedItem != nil && !model.runtimeStatus.isClearingHistory,
-                    shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelDelete
-                ) {
-                    guard let selectedItem else { return }
-                    deletePanelItem(selectedItem.id)
-                }
+            actionBarButton(
+                localization.string("panel.combine.copy", defaultValue: "Copy Combined"),
+                identifier: "mactools.clipboard-history.copy-combined"
+            ) {
+                performActionMenuAction(.copyCombined)
+            }
+            actionBarButton(
+                localization.string("share.action", defaultValue: "Share"),
+                identifier: "mactools.clipboard-history.share"
+            ) {
+                performActionMenuAction(.share)
+            }
+            combinedExportMenu
+            actionBarButton(
+                localization.string("common.delete", defaultValue: "Delete"),
+                identifier: "mactools.clipboard-history.delete-selection",
+                destructive: true
+            ) {
+                performActionMenuAction(.delete)
             }
         }
-        .lineLimit(1)
+        .controlSize(.small)
+    }
+
+    private func singleItemFooterActions(_ item: ClipboardHistoryItem) -> some View {
+        HStack(spacing: 6) {
+            actionBarButton(
+                localization.string("panel.footer.paste", defaultValue: "粘贴"),
+                identifier: "mactools.clipboard-history.paste",
+                prominent: true
+            ) {
+                pastePanelItem(item.id, asPlainText: false)
+            }
+            if ClipboardPlainTextConversion.isAvailable(for: item) {
+                actionBarButton(
+                    plainTextPasteTitle(for: item),
+                    identifier: "mactools.clipboard-history.paste-plain"
+                ) {
+                    pastePanelItem(item.id, asPlainText: true)
+                }
+            }
+            actionBarButton(
+                localization.string("common.copy", defaultValue: "Copy"),
+                identifier: "mactools.clipboard-history.copy"
+            ) {
+                performActionMenuAction(.copy)
+            }
+            actionBarButton(
+                model.effectiveSavedState(for: item)
+                    ? localization.string("saved.remove", defaultValue: "Unsave Clip")
+                    : localization.string("saved.save", defaultValue: "Save Clip"),
+                identifier: "mactools.clipboard-history.save"
+            ) {
+                performActionMenuAction(
+                    model.effectiveSavedState(for: item) ? .removeFromSaved : .saveToLibrary
+                )
+            }
+            actionBarButton(
+                localization.string("share.action", defaultValue: "Share"),
+                identifier: "mactools.clipboard-history.share"
+            ) {
+                performActionMenuAction(.share)
+            }
+            singleItemExportControl(item)
+            actionBarButton(
+                localization.string("common.delete", defaultValue: "Delete"),
+                identifier: "mactools.clipboard-history.delete",
+                destructive: true
+            ) {
+                performActionMenuAction(.delete)
+            }
+        }
+        .controlSize(.small)
     }
 
     @ViewBuilder
-    private var footerActionsMenu: some View {
-        ClipboardHistoryInlineShortcutAction(
-            shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelActions,
-            shortcutSettingsContextProvider: shortcutSettingsContextProvider,
-            changeShortcutTitle: localization.string(
-                "panel.shortcuts.change",
-                defaultValue: "Change Shortcut…"
-            ),
-            onShortcutChanged: { shortcutDisplayRevision &+= 1 },
-            perform: { model.requestActionMenu() }
-        ) {
-            ClipboardHistoryInteractiveKeyboardHint(
-                key: panelShortcutText(
-                    ClipboardHistoryPlugin.ShortcutID.panelActions,
-                    fallback: "⌘K"
-                ),
-                action: localization.string("common.actions", defaultValue: "Actions")
-            )
+    private func singleItemExportControl(_ item: ClipboardHistoryItem) -> some View {
+        if item.kind == .files {
+            actionBarButton(
+                localization.string("export.showInFinder", defaultValue: "在访达中显示"),
+                identifier: "mactools.clipboard-history.show-in-finder"
+            ) {
+                performActionMenuAction(.showInFinder)
+            }
+            actionBarButton(
+                localization.string("export.copyToFolder", defaultValue: "复制到文件夹…"),
+                identifier: "mactools.clipboard-history.copy-to-folder"
+            ) {
+                performActionMenuAction(.copyToFolder)
+            }
+        } else if !exportMenuEntries(for: item).isEmpty {
+            Menu(localization.string("export.shortcut", defaultValue: "Export")) {
+                ForEach(exportMenuEntries(for: item)) { entry in
+                    Button(entry.title) {
+                        performActionMenuAction(entry.action)
+                    }
+                }
+            }
+            .modifier(ClipboardActionBarMenuStyle(identifier: "mactools.clipboard-history.export"))
         }
-        .fixedSize()
     }
 
-    private func actionMenuEntries() -> [ClipboardHistoryExportMenuEntry] {
-        var entries = rawActionMenuEntries()
-        entries.append(ClipboardHistoryExportMenuEntry(
-            title: localization.string("action.clearCurrent.title", defaultValue: "Clear Current Clipboard"),
-            action: .clearCurrentClipboard,
-            group: .history,
-            systemImage: "trash"
-        ))
-        if model.actionItemIDs.count == 1, let itemID = model.actionItemIDs.first {
-            entries.insert(ClipboardHistoryExportMenuEntry(
-                title: itemShortcutAssignment(itemID, .original) == nil
-                    && itemShortcutAssignment(itemID, .plainText) == nil
-                    ? localization.string("itemShortcut.assign.action", defaultValue: "Assign Shortcut")
-                    : localization.string("itemShortcut.edit.action", defaultValue: "Edit Shortcut"),
-                action: .assignItemShortcut,
-                systemImage: "pin"
-            ), at: min(2, entries.count))
+    private var combinedExportMenu: some View {
+        Menu(localization.string("export.shortcut", defaultValue: "Export")) {
+            Button(localization.string("export.format.text", defaultValue: "Text File")) {
+                performActionMenuAction(.combinedExport(.plainText))
+            }
+            Button(localization.string("export.format.markdown", defaultValue: "Markdown")) {
+                performActionMenuAction(.combinedExport(.markdown))
+            }
+            Button(localization.string("export.format.html", defaultValue: "HTML")) {
+                performActionMenuAction(.combinedExport(.html))
+            }
+            Button(localization.string("export.format.pdf", defaultValue: "PDF")) {
+                performActionMenuAction(.combinedExport(.pdf))
+            }
         }
-        return entries.filter {
-            $0.action != .toggleMultiSelection || model.showsMultiSelectionControl
-        }.map { entry in
+        .modifier(ClipboardActionBarMenuStyle(identifier: "mactools.clipboard-history.export"))
+    }
+
+    @ViewBuilder
+    private func actionBarButton(
+        _ title: String,
+        identifier: String,
+        prominent: Bool = false,
+        destructive: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        if prominent {
+            Button(title, action: action)
+                .buttonStyle(.borderedProminent)
+                .modifier(ClipboardActionBarButtonMetrics(identifier: identifier))
+        } else {
+            Button(title, role: destructive ? .destructive : nil, action: action)
+                .buttonStyle(.bordered)
+                .modifier(ClipboardActionBarButtonMetrics(identifier: identifier))
+        }
+    }
+
+
+    private func actionMenuEntries() -> [ClipboardHistoryExportMenuEntry] {
+        let entries = model.isMultiSelectionEnabled
+            ? multiSelectionActionMenuEntries()
+            : singleItemActionMenuEntries()
+        return entries.map { entry in
             switch entry.action {
             case .format, .combinedExport:
                 return ClipboardHistoryExportMenuEntry(
                     title: localization.format("export.action.named", defaultValue: "Export as %@", entry.title),
-                    action: entry.action, group: entry.group, systemImage: entry.systemImage,
-                    shortcut: entry.shortcut, shortcutDefinitionID: entry.shortcutDefinitionID,
+                    action: entry.action,
+                    group: entry.group,
+                    systemImage: entry.systemImage,
+                    shortcut: entry.shortcut,
+                    shortcutDefinitionID: entry.shortcutDefinitionID,
                     keywords: entry.keywords
                 )
-            default: return entry
+            default:
+                return entry
             }
         }
     }
 
-    private func rawActionMenuEntries() -> [ClipboardHistoryExportMenuEntry] {
-        if !model.isMultiSelectionEnabled, model.actionItemIDs.count == 1, selectedSavedItem != nil {
-            return unifiedSavedActionMenuEntries()
-        }
-        let ids = model.actionItemIDs
+    private func singleItemActionMenuEntries() -> [ClipboardHistoryExportMenuEntry] {
+        guard let item = selectedItem, model.actionItemIDs.first == item.id else { return [] }
         var entries: [ClipboardHistoryExportMenuEntry] = []
-        if model.isMultiSelectionEnabled, !ids.isEmpty {
-            entries += [
-                ClipboardHistoryExportMenuEntry(
-                    title: localization.string("panel.combine.copy", defaultValue: "Copy Combined"),
-                    action: .copyCombined,
-                    systemImage: "doc.on.doc",
-                    shortcut: panelShortcutText(
-                        ClipboardHistoryPlugin.ShortcutID.panelCopyCombined,
-                        fallback: "⇧⌘C"
-                    ),
-                    shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelCopyCombined
-                ),
-                ClipboardHistoryExportMenuEntry(
-                    title: localization.string("panel.combine.paste", defaultValue: "Paste Combined"),
-                    action: .pasteCombined,
-                    systemImage: "arrow.right.doc.on.clipboard",
-                    shortcut: panelShortcutText(
-                        ClipboardHistoryPlugin.ShortcutID.panelPasteCombined,
-                        fallback: "⇧⌘Return"
-                    ),
-                    shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelPasteCombined
-                ),
-                ClipboardHistoryExportMenuEntry(
-                    title: localization.format("panel.selection.shareCount", defaultValue: "Share %lld", ids.count),
-                    action: .share,
-                    group: .exportAndShare,
-                    systemImage: "square.and.arrow.up",
-                    shortcut: panelShortcutText(
-                        ClipboardHistoryPlugin.ShortcutID.panelShare,
-                        fallback: "⇧⌘E"
-                    ),
-                    shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelShare
-                ),
-                ClipboardHistoryExportMenuEntry(
-                    title: localization.string("export.format.text", defaultValue: "Text File"),
-                    action: .combinedExport(.plainText),
-                    group: .exportAndShare,
-                    systemImage: "doc.plaintext"
-                ),
-                ClipboardHistoryExportMenuEntry(
-                    title: localization.string("export.format.markdown", defaultValue: "Markdown"),
-                    action: .combinedExport(.markdown),
-                    group: .exportAndShare,
-                    systemImage: "text.document"
-                ),
-                ClipboardHistoryExportMenuEntry(
-                    title: localization.string("export.format.html", defaultValue: "HTML"),
-                    action: .combinedExport(.html),
-                    group: .exportAndShare,
-                    systemImage: "chevron.left.forwardslash.chevron.right"
-                ),
-                ClipboardHistoryExportMenuEntry(
-                    title: localization.string("export.format.pdf", defaultValue: "PDF"),
-                    action: .combinedExport(.pdf),
-                    group: .exportAndShare,
-                    systemImage: "doc.richtext"
-                ),
-            ]
-            if model.canStartSequentialQueue {
-                entries.append(ClipboardHistoryExportMenuEntry(
-                    title: localization.string("panel.queue.replace", defaultValue: "Start New Queue"),
-                    action: .startQueue,
-                    group: .selection,
-                    systemImage: "list.number"
-                ))
-            }
-        } else if let item = selectedItem, let id = ids.first, id == item.id {
-            entries += [
-                ClipboardHistoryExportMenuEntry(
-                    title: localization.string("panel.footer.paste", defaultValue: "Paste"),
-                    action: .paste,
-                    systemImage: "arrow.right.doc.on.clipboard",
-                    shortcut: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.paste)
-                ),
-                ClipboardHistoryExportMenuEntry(
-                    title: localization.string("common.copy", defaultValue: "Copy"),
-                    action: .copy,
-                    systemImage: "doc.on.clipboard",
-                    shortcut: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.copy)
-                ),
-                ClipboardHistoryExportMenuEntry(
-                    title: localization.string("share.action", defaultValue: "Share"),
-                    action: .share,
-                    group: .exportAndShare,
-                    systemImage: "square.and.arrow.up",
-                    shortcut: panelShortcutText(
-                        ClipboardHistoryPlugin.ShortcutID.panelShare,
-                        fallback: "⇧⌘E"
-                    ),
-                    shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelShare
-                ),
-            ]
-            if item.isSaved {
-                entries.append(ClipboardHistoryExportMenuEntry(
-                    title: localization.string("saved.remove", defaultValue: "Unsave Clip"),
-                    action: .removeFromSaved,
-                    group: .selection,
-                    systemImage: "bookmark.slash"
-                ))
-            } else {
-                entries.append(ClipboardHistoryExportMenuEntry(
-                    title: localization.string("saved.save", defaultValue: "Save Clip"),
-                    action: .saveToLibrary,
-                    group: .selection,
-                    systemImage: "bookmark",
-                    shortcut: panelShortcutText(
-                        ClipboardHistoryPlugin.ShortcutID.panelSave,
-                        fallback: "⌘P"
-                    ),
-                    shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelSave
-                ))
-            }
+        if ClipboardPlainTextConversion.isAvailable(for: item) {
             entries.append(ClipboardHistoryExportMenuEntry(
-                title: localization.string("common.delete", defaultValue: "Delete Permanently"),
-                action: .delete,
-                group: .selection,
-                systemImage: "trash",
-                shortcut: panelShortcutText(
-                    ClipboardHistoryPlugin.ShortcutID.panelDelete,
-                    fallback: "⇧⌘⌫"
-                ),
-                shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelDelete
-            ))
-            if ClipboardPlainTextConversion.isAvailable(for: item) {
-                entries.insert(
-                    ClipboardHistoryExportMenuEntry(
-                        title: plainTextPasteTitle(for: item),
-                        action: .pastePlainText,
-                        systemImage: "textformat",
-                        shortcut: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.pastePlainText)
-                    ),
-                    at: 1
-                )
-                entries.append(ClipboardHistoryExportMenuEntry(
-                    title: localization.string(
-                        "snippet.createFromClip",
-                        defaultValue: "Create Snippet from Clip…"
-                    ),
-                    action: .createSnippet,
-                    group: .selection,
-                    systemImage: "text.badge.plus"
-                ))
-            }
-            entries += exportMenuEntries(for: item).map { entry in
-                ClipboardHistoryExportMenuEntry(
-                    title: entry.title,
-                    action: entry.action,
-                    group: .exportAndShare,
-                    systemImage: exportActionSystemImage(entry.action)
-                )
-            }
-            if item.savedMetadata != nil {
-                entries.append(ClipboardHistoryExportMenuEntry(
-                    title: localization.string("saved.editDetails", defaultValue: "Edit Name and Tags"),
-                    action: .editSaved,
-                    group: .selection,
-                    systemImage: "pencil"
-                ))
-            }
-        }
-
-        if model.isMultiSelectionEnabled, model.selectedItemID != nil {
-            entries.append(ClipboardHistoryExportMenuEntry(
-                title: localization.string("panel.selection.toggleFocused", defaultValue: "Mark or Unmark Item"),
-                action: .toggleFocusedSelection,
-                group: .selection,
-                systemImage: "checkmark.square",
-                shortcut: panelShortcutText(ClipboardHistoryPlugin.ShortcutID.panelToggleSelection, fallback: "⌘Return"),
-                shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelToggleSelection
+                title: plainTextPasteTitle(for: item),
+                action: .pastePlainText,
+                systemImage: item.kind == .image ? "text.viewfinder" : "textformat",
+                shortcut: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.pastePlainText)
             ))
         }
         entries.append(ClipboardHistoryExportMenuEntry(
-            title: model.isMultiSelectionEnabled
-                ? localization.string("common.done", defaultValue: "Done Selecting")
-                : localization.string("panel.selection.action", defaultValue: "Select Multiple Items"),
-            action: .toggleMultiSelection,
-            group: .selection,
-            systemImage: "checklist",
-            shortcut: panelShortcutText(
-                ClipboardHistoryPlugin.ShortcutID.panelMultiSelect,
-                fallback: "⌘L"
-            ),
-            shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelMultiSelect
+            title: localization.string("common.copy", defaultValue: "Copy"),
+            action: .copy,
+            systemImage: "doc.on.clipboard",
+            shortcut: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.copy)
         ))
-        if model.isMultiSelectionEnabled, !ids.isEmpty {
-            entries.append(ClipboardHistoryExportMenuEntry(
-                title: localization.format(
-                    "panel.selection.delete.action",
-                    defaultValue: "Delete Selection (%lld)…",
-                    ids.count
-                ),
-                action: .delete,
-                group: .selection,
-                systemImage: "trash",
-                shortcut: panelShortcutText(
-                    ClipboardHistoryPlugin.ShortcutID.panelDelete,
-                    fallback: "⇧⌘⌫"
-                ),
-                shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelDelete
-            ))
-        }
-        entries += historyActionMenuEntries()
-        return entries
-    }
-
-    private func unifiedSavedActionMenuEntries() -> [ClipboardHistoryExportMenuEntry] {
-        var entries = [
-            ClipboardHistoryExportMenuEntry(
-                title: localization.string("panel.footer.paste", defaultValue: "Paste"),
-                action: .paste,
-                systemImage: "arrow.right.doc.on.clipboard",
-                shortcut: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.paste)
-            ),
-            ClipboardHistoryExportMenuEntry(
-                title: localization.string("common.copy", defaultValue: "Copy"),
-                action: .copy,
-                systemImage: "doc.on.clipboard",
-                shortcut: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.copy)
-            ),
-            ClipboardHistoryExportMenuEntry(
-                title: localization.string("share.action", defaultValue: "Share"),
-                action: .share,
-                group: .exportAndShare,
-                systemImage: "square.and.arrow.up",
-                shortcut: panelShortcutText(
-                    ClipboardHistoryPlugin.ShortcutID.panelShare,
-                    fallback: "⇧⌘E"
-                ),
-                shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelShare
-            ),
-            ClipboardHistoryExportMenuEntry(
-                title: localization.string("export.format.text", defaultValue: "Text File"),
-                action: .combinedExport(.plainText),
-                group: .exportAndShare,
-                systemImage: "doc.plaintext"
-            ),
-            ClipboardHistoryExportMenuEntry(
-                title: localization.string("export.format.markdown", defaultValue: "Markdown"),
-                action: .combinedExport(.markdown),
-                group: .exportAndShare,
-                systemImage: "text.document"
-            ),
-            ClipboardHistoryExportMenuEntry(
-                title: localization.string("export.format.html", defaultValue: "HTML"),
-                action: .combinedExport(.html),
-                group: .exportAndShare,
-                systemImage: "chevron.left.forwardslash.chevron.right"
-            ),
-            ClipboardHistoryExportMenuEntry(
-                title: localization.string("export.format.pdf", defaultValue: "PDF"),
-                action: .combinedExport(.pdf),
-                group: .exportAndShare,
-                systemImage: "doc.richtext"
-            ),
-            ClipboardHistoryExportMenuEntry(
-                title: localization.string("saved.edit", defaultValue: "Edit Snippet"),
-                action: .editSaved,
-                group: .selection,
-                systemImage: "pencil",
-                shortcut: panelShortcutText(ClipboardHistoryPlugin.ShortcutID.panelEditSnippet, fallback: "⌥⌘E"),
-                shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelEditSnippet
-            ),
-            ClipboardHistoryExportMenuEntry(
-                title: localization.string("common.delete", defaultValue: "Delete"),
-                action: .delete,
-                systemImage: "trash",
-                shortcut: panelShortcutText(
-                    ClipboardHistoryPlugin.ShortcutID.panelDelete,
-                    fallback: "⇧⌘⌫"
-                ),
-                shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelDelete
-            ),
-        ]
-        entries.append(ClipboardHistoryExportMenuEntry(
-            title: model.isMultiSelectionEnabled
-                ? localization.string("common.done", defaultValue: "Done Selecting")
-                : localization.string("panel.selection.action", defaultValue: "Select Multiple Items"),
-            action: .toggleMultiSelection,
-            group: .selection,
-            systemImage: "checklist",
-            shortcut: panelShortcutText(
-                ClipboardHistoryPlugin.ShortcutID.panelMultiSelect,
-                fallback: "⌘L"
-            ),
-            shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelMultiSelect
-        ))
-        return entries
-    }
-
-    private func savedActionMenuEntries() -> [ClipboardHistoryExportMenuEntry] {
-        guard let id = model.selectedSavedItemID,
-              let item = savedLibraryController.items.first(where: { $0.id == id }) else {
-            return []
-        }
-        var entries = [
-            ClipboardHistoryExportMenuEntry(
-                title: localization.string("panel.footer.paste", defaultValue: "Paste"),
-                action: .paste,
-                systemImage: "arrow.right.doc.on.clipboard",
-                shortcut: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.paste)
-            ),
-            ClipboardHistoryExportMenuEntry(
-                title: localization.string("common.copy", defaultValue: "Copy"),
-                action: .copy,
-                systemImage: "doc.on.clipboard",
-                shortcut: ClipboardHistoryFixedShortcut.display(ClipboardHistoryFixedShortcut.copy)
-            ),
-        ]
         entries.append(ClipboardHistoryExportMenuEntry(
             title: localization.string("share.action", defaultValue: "Share"),
             action: .share,
-            group: .exportAndShare,
             systemImage: "square.and.arrow.up",
             shortcut: panelShortcutText(
                 ClipboardHistoryPlugin.ShortcutID.panelShare,
@@ -6178,13 +5064,28 @@ struct ClipboardHistoryPanelView: View {
             ),
             shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelShare
         ))
-        entries.append(ClipboardHistoryExportMenuEntry(
-            title: item.isSnippet
-                ? localization.string("saved.edit", defaultValue: "Edit Snippet")
-                : localization.string("saved.editDetails", defaultValue: "Edit Details"),
-            action: .editSaved,
-            systemImage: "pencil"
-        ))
+        entries += exportMenuEntries(for: item).map { entry in
+            ClipboardHistoryExportMenuEntry(
+                title: entry.title,
+                action: entry.action,
+                systemImage: exportActionSystemImage(entry.action)
+            )
+        }
+        if !model.isSavedPresentation(item.id) {
+            let isSaved = model.effectiveSavedState(for: item)
+            entries.append(ClipboardHistoryExportMenuEntry(
+                title: isSaved
+                    ? localization.string("saved.remove", defaultValue: "Unsave Clip")
+                    : localization.string("saved.save", defaultValue: "Save Clip"),
+                action: isSaved ? .removeFromSaved : .saveToLibrary,
+                systemImage: isSaved ? "bookmark.slash" : "bookmark",
+                shortcut: isSaved ? nil : panelShortcutText(
+                    ClipboardHistoryPlugin.ShortcutID.panelSave,
+                    fallback: "⌘P"
+                ),
+                shortcutDefinitionID: isSaved ? nil : ClipboardHistoryPlugin.ShortcutID.panelSave
+            ))
+        }
         entries.append(ClipboardHistoryExportMenuEntry(
             title: localization.string("common.delete", defaultValue: "Delete"),
             action: .delete,
@@ -6198,39 +5099,77 @@ struct ClipboardHistoryPanelView: View {
         return entries
     }
 
-    private func panelShortcutText(_ shortcutID: String, fallback _: String) -> String {
-        shortcutTextProvider(shortcutID) ?? "—"
-    }
-
-    private func historyActionMenuEntries() -> [ClipboardHistoryExportMenuEntry] {
+    private func multiSelectionActionMenuEntries() -> [ClipboardHistoryExportMenuEntry] {
+        let ids = model.actionItemIDs
+        guard !ids.isEmpty else { return [] }
         var entries = [
             ClipboardHistoryExportMenuEntry(
-                title: settings.isPaused
-                    ? localization.string("common.resume", defaultValue: "Resume")
-                    : localization.string("common.pause", defaultValue: "Pause"),
-                action: .toggleCollection,
-                group: .history,
-                systemImage: settings.isPaused ? "play.fill" : "pause.fill"
+                title: localization.string("panel.combine.copy", defaultValue: "Copy Combined"),
+                action: .copyCombined,
+                systemImage: "doc.on.doc",
+                shortcut: panelShortcutText(
+                    ClipboardHistoryPlugin.ShortcutID.panelCopyCombined,
+                    fallback: "⇧⌘C"
+                ),
+                shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelCopyCombined
             ),
             ClipboardHistoryExportMenuEntry(
-                title: controller.isIgnoringNextCopy
-                    ? localization.string("panel.action.cancelIgnore", defaultValue: "Cancel Ignore Next Copy")
-                    : localization.string("shortcut.ignoreNext.title", defaultValue: "Ignore Next Copy"),
-                action: .ignoreNextCopy,
-                group: .history,
-                systemImage: "eye.slash"
+                title: localization.format("panel.selection.shareCount", defaultValue: "Share %lld", ids.count),
+                action: .share,
+                systemImage: "square.and.arrow.up",
+                shortcut: panelShortcutText(
+                    ClipboardHistoryPlugin.ShortcutID.panelShare,
+                    fallback: "⇧⌘E"
+                ),
+                shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelShare
+            ),
+            ClipboardHistoryExportMenuEntry(
+                title: localization.string("export.format.text", defaultValue: "Text File"),
+                action: .combinedExport(.plainText),
+                systemImage: "doc.plaintext"
+            ),
+            ClipboardHistoryExportMenuEntry(
+                title: localization.string("export.format.markdown", defaultValue: "Markdown"),
+                action: .combinedExport(.markdown),
+                systemImage: "text.document"
+            ),
+            ClipboardHistoryExportMenuEntry(
+                title: localization.string("export.format.html", defaultValue: "HTML"),
+                action: .combinedExport(.html),
+                systemImage: "chevron.left.forwardslash.chevron.right"
+            ),
+            ClipboardHistoryExportMenuEntry(
+                title: localization.string("export.format.pdf", defaultValue: "PDF"),
+                action: .combinedExport(.pdf),
+                systemImage: "doc.richtext"
             ),
         ]
-        if (model.scopedItemCount > 0 || model.runtimeStatus.historyErrorMessage != nil),
-           !model.runtimeStatus.isClearingHistory {
+        if model.canStartSequentialQueue {
             entries.append(ClipboardHistoryExportMenuEntry(
-                title: localization.string("clear.all.menu", defaultValue: "Clear All History"),
-                action: .clearAll,
-                group: .history,
-                systemImage: "trash.slash"
+                title: localization.string("panel.queue.replace", defaultValue: "Paste in Order"),
+                action: .startQueue,
+                systemImage: "list.number"
             ))
         }
+        entries.append(ClipboardHistoryExportMenuEntry(
+            title: localization.format(
+                "panel.selection.delete.action",
+                defaultValue: "Delete Selection (%lld)…",
+                ids.count
+            ),
+            action: .delete,
+            systemImage: "trash",
+            shortcut: panelShortcutText(
+                ClipboardHistoryPlugin.ShortcutID.panelDelete,
+                fallback: "⇧⌘⌫"
+            ),
+            shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelDelete
+        ))
         return entries
+    }
+
+    private func panelShortcutText(_ shortcutID: String, fallback _: String) -> String {
+        shortcutTextProvider(shortcutID) ?? "—"
     }
 
     private func exportActionSystemImage(
@@ -6284,9 +5223,6 @@ struct ClipboardHistoryPanelView: View {
             guard let context = expectedContext ?? model.actionContext,
                   context.canStartSequentialQueue else { return }
             Task { _ = await onStartSequentialQueue(ids) }
-        case .assignItemShortcut:
-            guard let id = ids.first, ids.count == 1 else { return }
-            itemShortcutRequest = ClipboardItemShortcutRequest(itemID: id)
         case .requestExport:
             model.requestExportMenu()
         case .saveToLibrary:
@@ -6433,85 +5369,6 @@ struct ClipboardHistoryPanelView: View {
         )
     }
 
-    @ViewBuilder
-    private func combinedExportButtons(itemIDs: [UUID]) -> some View {
-        Button(localization.string("export.format.text", defaultValue: "Text File")) {
-            onExportCombined(itemIDs, .plainText)
-        }
-        Button(localization.string("export.format.markdown", defaultValue: "Markdown")) {
-            onExportCombined(itemIDs, .markdown)
-        }
-        Button(localization.string("export.format.html", defaultValue: "HTML")) {
-            onExportCombined(itemIDs, .html)
-        }
-        Button(localization.string("export.format.pdf", defaultValue: "PDF")) {
-            onExportCombined(itemIDs, .pdf)
-        }
-    }
-
-    private func footerActionHint(
-        key: String,
-        action: String,
-        isEnabled: Bool = true,
-        shortcutDefinitionID: String? = nil,
-        perform: @escaping () -> Void
-    ) -> some View {
-        ClipboardHistoryInlineShortcutAction(
-            shortcutDefinitionID: shortcutDefinitionID,
-            shortcutSettingsContextProvider: shortcutSettingsContextProvider,
-            changeShortcutTitle: localization.string(
-                "panel.shortcuts.change",
-                defaultValue: "Change Shortcut…"
-            ),
-            onShortcutChanged: { shortcutDisplayRevision &+= 1 },
-            perform: perform
-        ) {
-            ClipboardHistoryInteractiveKeyboardHint(key: key, action: action)
-        }
-        .disabled(!isEnabled)
-    }
-
-    @ViewBuilder
-    private var footerExportMenu: some View {
-        let entries = currentExportMenuEntries()
-        if !model.actionItemIDs.isEmpty {
-            ClipboardHistoryInlineShortcutAction(
-                shortcutDefinitionID: ClipboardHistoryPlugin.ShortcutID.panelExport,
-                shortcutSettingsContextProvider: shortcutSettingsContextProvider,
-                changeShortcutTitle: localization.string(
-                    "panel.shortcuts.change",
-                    defaultValue: "Change Shortcut…"
-                ),
-                onShortcutChanged: { shortcutDisplayRevision &+= 1 },
-                perform: { model.requestExportMenu() }
-            ) {
-                ClipboardHistoryInteractiveKeyboardHint(
-                    key: panelShortcutText(
-                        ClipboardHistoryPlugin.ShortcutID.panelExport,
-                        fallback: "⌘E"
-                    ),
-                    action: localization.string("export.shortcut", defaultValue: "导出")
-                )
-            }
-            .fixedSize()
-            .disabled(model.runtimeStatus.isClearingHistory || entries.isEmpty)
-            .accessibilityLabel(localization.string("export.shortcut", defaultValue: "导出"))
-            .accessibilityHint(panelShortcutText(
-                ClipboardHistoryPlugin.ShortcutID.panelExport,
-                fallback: "⌘E"
-            ))
-        } else {
-            PluginPaletteKeyboardHint(
-                key: panelShortcutText(
-                    ClipboardHistoryPlugin.ShortcutID.panelExport,
-                    fallback: "⌘E"
-                ),
-                action: localization.string("export.shortcut", defaultValue: "导出")
-            )
-            .opacity(0.5)
-        }
-    }
-
     private func currentExportMenuEntries() -> [ClipboardHistoryExportMenuEntry] {
         if model.isMultiSelectionEnabled || selectedSavedItem != nil {
             return actionMenuEntries().filter { entry in
@@ -6565,7 +5422,7 @@ struct ClipboardHistoryPanelView: View {
         case .copyToFolder:
             onCopyReferencedFiles(item.id)
         case .paste, .pastePlainText, .copy, .copyCombined, .pasteCombined,
-             .share, .combinedExport, .startQueue, .assignItemShortcut, .requestExport, .saveToLibrary, .delete,
+             .share, .combinedExport, .startQueue, .requestExport, .saveToLibrary, .delete,
              .createSnippet, .removeFromHistory, .removeFromSaved,
              .editSaved, .toggleMultiSelection, .toggleFocusedSelection,
              .toggleCollection, .ignoreNextCopy,
@@ -7167,7 +6024,6 @@ private final class ClipboardHistoryActionPaletteController: NSObject, NSWindowD
     private var shortcutBindingsProvider: (() -> [String: ShortcutBinding])?
     private var shortcutSettingsContextProvider: (() -> PluginSettingsContext?)?
     private var onSelect: ((ClipboardHistoryExportMenuEntry.Action) -> Void)?
-    private var isRecordingShortcut = false
 
     init(localization: PluginLocalization) {
         self.localization = localization
@@ -7176,7 +6032,6 @@ private final class ClipboardHistoryActionPaletteController: NSObject, NSWindowD
 
     var isVisible: Bool { panel?.isVisible == true }
     var isKeyWindow: Bool { panel?.isKeyWindow == true }
-    var hasActiveShortcutRecorder: Bool { isRecordingShortcut }
 
     func ownsKeyEvent(_ event: NSEvent) -> Bool {
         guard let panel else { return false }
@@ -7193,8 +6048,7 @@ private final class ClipboardHistoryActionPaletteController: NSObject, NSWindowD
             bindings: shortcutBindingsProvider?() ?? [:],
             isEditingText: editor?.isFieldEditor == true,
             hasSelectedText: (editor?.selectedRange().length ?? 0) > 0,
-            hasMarkedText: editor?.hasMarkedText() == true,
-            isRecordingShortcut: isRecordingShortcut
+            hasMarkedText: editor?.hasMarkedText() == true
         ) else { return false }
         if !event.isARepeat { onSelect?(action) }
         return true
@@ -7217,7 +6071,6 @@ private final class ClipboardHistoryActionPaletteController: NSObject, NSWindowD
         self.shortcutEntries = entries
         self.shortcutBindingsProvider = shortcutBindingsProvider
         self.onSelect = onSelect
-        isRecordingShortcut = false
         self.shortcutSettingsContextProvider = shortcutSettingsContextProvider
         model.present(entries: entries, contextTitle: contextTitle)
         if panel.parent !== parentWindow {
@@ -7261,7 +6114,6 @@ private final class ClipboardHistoryActionPaletteController: NSObject, NSWindowD
         shortcutBindingsProvider = nil
         shortcutSettingsContextProvider = nil
         onSelect = nil
-        isRecordingShortcut = false
         model.dismiss()
         let callback = onDismiss
         onDismiss = nil
@@ -7290,7 +6142,6 @@ private final class ClipboardHistoryActionPaletteController: NSObject, NSWindowD
             model: model,
             localization: localization,
             shortcutSettingsContextProvider: { [weak self] in self?.shortcutSettingsContextProvider?() },
-            onShortcutRecordingChanged: { [weak self] in self?.isRecordingShortcut = $0 },
             onSelect: { [weak self] action in self?.onSelect?(action) },
             onDismiss: { [weak self] in self?.dismiss() }
         ), onLocaleChange: { [weak self] in self?.refreshPanelLocalization() }))
@@ -7308,13 +6159,11 @@ private struct ClipboardHistoryActionPalette: View {
     @ObservedObject var model: ClipboardHistoryActionPaletteModel
     let localization: PluginLocalization
     let shortcutSettingsContextProvider: () -> PluginSettingsContext?
-    let onShortcutRecordingChanged: (Bool) -> Void
     let onSelect: (ClipboardHistoryExportMenuEntry.Action) -> Void
     let onDismiss: () -> Void
 
     @Environment(\.accessibilityReduceTransparency) private var accessibilityReduceTransparency
     @Environment(\.locale) private var locale
-    @State private var shortcutDisplayRevision: UInt = 0
     @State private var keyboardNavigationMouseLocation: NSPoint?
 
     private var filteredEntries: [ClipboardHistoryExportMenuEntry] {
@@ -7419,14 +6268,6 @@ private struct ClipboardHistoryActionPalette: View {
     private func actionRow(_ entry: ClipboardHistoryExportMenuEntry) -> some View {
         let isSelected = model.selectedAction == entry.action
         return ClipboardHistoryInlineShortcutAction(
-            shortcutDefinitionID: entry.shortcutDefinitionID,
-            shortcutSettingsContextProvider: shortcutSettingsContextProvider,
-            changeShortcutTitle: localization.string(
-                "panel.shortcuts.change",
-                defaultValue: "Change Shortcut…"
-            ),
-            onShortcutChanged: { shortcutDisplayRevision &+= 1 },
-            onRecordingChanged: onShortcutRecordingChanged,
             perform: { onSelect(entry.action) }
         ) {
             HStack(spacing: 10) {
@@ -7539,7 +6380,6 @@ struct ClipboardHistoryExportMenuEntry: Equatable, Identifiable {
         case share
         case combinedExport(ClipboardExportFormat)
         case startQueue
-        case assignItemShortcut
         case requestExport
         case saveToLibrary
         case createSnippet
@@ -7592,10 +6432,9 @@ enum ClipboardHistoryActionPaletteShortcuts {
         bindings: [String: ShortcutBinding],
         isEditingText: Bool,
         hasSelectedText: Bool,
-        hasMarkedText: Bool,
-        isRecordingShortcut: Bool
+        hasMarkedText: Bool
     ) -> ClipboardHistoryExportMenuEntry.Action? {
-        guard !hasMarkedText, !isRecordingShortcut else { return nil }
+        guard !hasMarkedText else { return nil }
         let flags = modifiers.intersection(.deviceIndependentFlagsMask)
             .subtracting([.capsLock, .numericPad, .function])
         // Return submits the highlighted action, not necessarily the Paste row.
@@ -7726,98 +6565,34 @@ private final class ClipboardHistoryExportMenuItemTarget: NSObject {
 }
 
 private struct ClipboardHistoryInlineShortcutAction<Label: View>: View {
-    let shortcutDefinitionID: String?
-    let shortcutSettingsContextProvider: () -> PluginSettingsContext?
-    let changeShortcutTitle: String
-    var onShortcutChanged: () -> Void = {}
-    var onRecordingChanged: (Bool) -> Void = { _ in }
     let perform: () -> Void
     @ViewBuilder let label: () -> Label
 
-    @State private var isRecordingShortcut = false
-
     var body: some View {
-        Button {
-            if NSApp.currentEvent?.modifierFlags.contains(.option) == true,
-               canEditShortcut {
-                isRecordingShortcut = true
-            } else {
-                perform()
-            }
-        } label: {
-            label()
-        }
-        .buttonStyle(.plain)
-        .background {
-            if canEditShortcut {
-                PluginShortcutRecordingAnchor(
-                    isPresented: $isRecordingShortcut,
-                    onRecord: recordShortcut,
-                    onBeginRecording: beginShortcutRecording,
-                    onEndRecording: { onRecordingChanged(false) }
-                )
-            }
-        }
-        .contextMenu {
-            if canEditShortcut {
-                Button(changeShortcutTitle, systemImage: "keyboard") {
-                    isRecordingShortcut = true
-                }
-            }
-        }
-    }
-
-    private var shortcutItem: ShortcutSettingsItem? {
-        guard let shortcutDefinitionID else { return nil }
-        return shortcutSettingsContextProvider()?.shortcutItem(definitionID: shortcutDefinitionID)
-    }
-
-    private var canEditShortcut: Bool {
-        shortcutItem != nil
-    }
-
-    private func beginShortcutRecording() {
-        onRecordingChanged(true)
-        guard let item = shortcutItem else { return }
-        shortcutSettingsContextProvider()?.beginShortcutRecording(for: item.id)
-    }
-
-    private func recordShortcut(_ binding: ShortcutBinding) -> PluginShortcutRecordingResult {
-        guard let item = shortcutItem, let context = shortcutSettingsContextProvider() else {
-            return .rejected(changeShortcutTitle)
-        }
-        let result = context.recordShortcut(binding, for: item.id)
-        if result == .accepted {
-            onShortcutChanged()
-        }
-        return result
+        Button(action: perform, label: label)
+            .buttonStyle(.plain)
     }
 }
 
-private struct ClipboardHistoryInteractiveKeyboardHint: View {
-    let key: String
-    let action: String
 
-    var body: some View {
-        PluginPaletteKeyboardHint(key: key, action: action)
-            .padding(.horizontal, 3)
-            .padding(.vertical, 2)
-            .modifier(ClipboardHistoryFooterHoverBackground())
-    }
-}
-
-private struct ClipboardHistoryFooterHoverBackground: ViewModifier {
-    @Environment(\.isEnabled) private var isEnabled
-    @State private var isHovering = false
+private struct ClipboardActionBarButtonMetrics: ViewModifier {
+    let identifier: String
 
     func body(content: Content) -> some View {
         content
-            .background(
-                isEnabled && isHovering ? Color.primary.opacity(0.07) : Color.clear,
-                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .onHover { isHovering = $0 }
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: true)
+            .accessibilityIdentifier(identifier)
+    }
+}
+
+private struct ClipboardActionBarMenuStyle: ViewModifier {
+    let identifier: String
+
+    func body(content: Content) -> some View {
+        content
+            .menuStyle(.borderedButton)
+            .modifier(ClipboardActionBarButtonMetrics(identifier: identifier))
     }
 }
 

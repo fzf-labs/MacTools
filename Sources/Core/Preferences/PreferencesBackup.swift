@@ -40,6 +40,7 @@ struct PreferencesBackup: Codable, Equatable, Sendable {
         let languagePreference: String
         // Decode older backups only; current exports store the panel order instead.
         let menuBarClickBehavior: String?
+        // Decode older backups only. Plugin settings stay in ascending name order.
         let settingsSidebarPluginSortMode: String?
         let settingsSidebarCustomPluginOrder: [String]?
 

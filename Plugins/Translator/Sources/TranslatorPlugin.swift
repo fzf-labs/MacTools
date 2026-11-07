@@ -24,7 +24,7 @@ typealias ScreenshotRegionCapturerFactory = @MainActor (@escaping () -> Bool) ->
 
 @MainActor
 final class TranslatorPlugin:
-    MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginActionPermissionProviding, PluginLegacyActionShortcutProviding {
+    MacToolsPlugin, PluginSettingsPresenting, PluginPreferencesPagePresenting, PluginActionProviding, PluginActionPermissionProviding, PluginLegacyActionShortcutProviding {
     var panelItems: [PluginPanelItem] {
         let state = rowState
         let descriptor = rowDescriptor
@@ -440,6 +440,10 @@ final class TranslatorPlugin:
     func handleSettingsAction(_ action: PluginSettingsAction) {
         guard case let .setBoolean(controlID, value) = action, controlID == Self.promptBackupKey else { return }
         setIncludesPromptText(value)
+    }
+
+    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
+        (panelController as? TranslatorPanelController)?.openPluginPreferencesNavigation()
     }
 
     func deactivate(reason: PluginDeactivationReason) {

@@ -20,7 +20,7 @@ private struct IPOverviewPluginProvider: PluginProvider {
 
 @MainActor
 final class IPOverviewPlugin:
-    MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding {
+    MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginWorkspaceWindowPresenting {
     var panelItems: [PluginPanelItem] {
         return [
             .row(id: "control", initialPlacement: .featurePanel,
@@ -202,17 +202,45 @@ final class IPOverviewPlugin:
             : viewModel.snapshot.preferredPublicIPv4?.ip
     }
 
-    var settingsPage: PluginSettingsPage? {
-        .workspace(description: metadata.defaultDescription, scrolling: .host) { _ in
-            IPOverviewComponentView(
-                viewModel: self.viewModel,
-                localization: self.localization,
-                startsInDetails: true,
-                showsBackButton: false,
-                showsDetailHeader: false,
-                managesScrolling: false
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
+                ScrollView {
+                    IPOverviewComponentView(
+                        viewModel: self.viewModel,
+                        localization: self.localization,
+                        startsInDetails: true,
+                        showsBackButton: false,
+                        showsDetailHeader: false,
+                        managesScrolling: false
+                    )
+                        .padding(PluginSettingsTheme.Spacing.pagePadding)
+                }
+                .background(.background)
             )
         }
+    )
+
+    var settingsPage: PluginSettingsPage? {
+        PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: metadata.defaultDescription
+        )
+    }
+
+    func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        workspacePresenter.present()
+    }
+
+    func presentPluginWorkspaceWindow() {
+        workspacePresenter.present()
+    }
+
+    func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     func handleAction(_ action: PluginPanelAction) {

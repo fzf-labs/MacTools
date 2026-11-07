@@ -66,7 +66,9 @@ struct LauncherResultMenu: NSViewRepresentable {
             let favorite = model.preferences.personalization.favorites.contains(result.id)
             let state = LauncherActionsState(items: result.actions + [
                 .init(id: "favorite", title: favorite ? LauncherText.removeFavorite : LauncherText.favorite,
-                      systemImage: favorite ? "star.slash" : "star")
+                      systemImage: favorite ? "star.slash" : "star"),
+                .init(id: "edit-alias", title: LauncherText.editAlias, systemImage: "text.cursor"),
+                .init(id: "hide-result", title: LauncherText.hide, systemImage: "eye.slash")
             ])
             let root = LauncherActionsContent(state: state) { [weak self] id in self?.choose(id) }
             let hosting = LauncherActionsHostingView(rootView: root)

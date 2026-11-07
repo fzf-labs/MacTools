@@ -66,69 +66,14 @@ final class ClipboardHistoryPanelKeyboardTests: XCTestCase {
     func testTwoCharacterSubstringSearchFindsHistoryAndSnippetMetadata() async {
         let history = item(text: "MT88 tripod", pinned: false)
         let unrelated = item(text: "MT99 tripod", pinned: false)
-        let snippet = ClipboardSavedItem(title: "MT88 setup", tags: [], keyword: nil,
-            savedKind: .snippet, payload: .plainText("Setup instructions"), templateText: "Setup instructions")
         let model = ClipboardHistoryPanelModel()
-        model.prepareForPresentation(items: [history, unrelated], savedItems: [snippet])
+        model.prepareForPresentation(items: [history, unrelated])
         model.query = "88"
-        for mode in [ClipboardPanelMode.all, .history, .snippets] {
+        for mode in [ClipboardPanelMode.all, .history] {
             model.mode = mode
             await model.waitForSearchForTesting()
-            let expected: Set<UUID> = switch mode {
-            case .all: [history.id, snippet.id]
-            case .history: [history.id]
-            default: [snippet.id]
-            }
-            XCTAssertEqual(Set(model.visibleItems.map(\.id)), expected, "\(mode)")
+            XCTAssertEqual(Set(model.visibleItems.map(\.id)), [history.id], "\(mode)")
         }
-    }
-
-    func testSnippetKeywordSearchRefreshesAfterMetadataChanges() async {
-        var snippet = ClipboardSavedItem(title: "Customer reply", tags: ["support"], keyword: ";reply",
-            savedKind: .snippet, payload: .plainText("Thanks for contacting us"), templateText: "Thanks for contacting us")
-        let model = ClipboardHistoryPanelModel()
-        model.prepareForPresentation(items: [], savedItems: [snippet])
-        model.mode = .snippets
-        model.query = ";reply"
-        await model.waitForSearchForTesting()
-        XCTAssertEqual(model.visibleItems.map(\.id), [snippet.id])
-        snippet.updateMetadata(title: "Updated title", tags: ["sales"], keyword: ";sales",
-                               templateText: "Thanks for contacting us", updatedAt: Date())
-        model.updateSavedItems([snippet])
-        model.query = ";reply"
-        await model.waitForSearchForTesting()
-        XCTAssertTrue(model.visibleItems.isEmpty)
-        model.query = ";sales"
-        await model.waitForSearchForTesting()
-        XCTAssertEqual(model.visibleItems.map(\.id), [snippet.id])
-    }
-
-    func testSnippetScopeRefreshesAfterCreateEditAndDeleteWithoutReopening() async {
-        var snippet = ClipboardSavedItem(title: "New template", savedKind: .snippet,
-            payload: .plainText("original"), templateText: "original")
-        let model = ClipboardHistoryPanelModel()
-        model.prepareForPresentation(items: [])
-        model.showSnippetScope()
-        await model.waitForSearchForTesting()
-        XCTAssertTrue(model.visibleItems.isEmpty)
-
-        model.updateSavedItems([snippet])
-        await model.waitForSearchForTesting()
-        XCTAssertEqual(model.visibleItems.map(\.id), [snippet.id])
-        XCTAssertTrue(model.isSavedPresentation(snippet.id))
-        XCTAssertEqual(model.selectedItemID, snippet.id)
-
-        snippet.updateMetadata(title: "Edited template", tags: [], keyword: nil, templateText: "original", updatedAt: Date())
-        model.updateSavedItems([snippet])
-        await model.waitForSearchForTesting()
-        XCTAssertEqual(model.savedItem(forPresentationID: snippet.id)?.title, "Edited template")
-        XCTAssertEqual(model.visibleItems.first?.searchIndex, snippet.historyPresentationItem().searchIndex)
-
-        model.updateSavedItems([])
-        await model.waitForSearchForTesting()
-        XCTAssertTrue(model.visibleItems.isEmpty)
-        XCTAssertTrue(model.visibleSavedPresentationItemIDs.isEmpty)
-        XCTAssertNil(model.selectedItemID)
     }
 
     func testSelectAllIncludesOnlyTheVisiblePage() async {
@@ -165,24 +110,16 @@ final class ClipboardHistoryPanelKeyboardTests: XCTestCase {
             savedAt: Date()
         ))
         let historyOnly = item(text: "history only", pinned: false)
-        let savedOnly = ClipboardSavedItem(
-            title: "Saved only",
-            savedKind: .snippet,
-            payload: .plainText("saved only"),
-            templateText: "saved only"
-        )
         let model = ClipboardHistoryPanelModel()
 
         model.prepareForPresentation(
-            items: [savedCapturedItem, historyOnly],
-            savedItems: [savedOnly]
+            items: [savedCapturedItem, historyOnly]
         )
         await model.waitForSearchForTesting()
 
         XCTAssertEqual(model.mode, .all)
-        XCTAssertEqual(model.visibleItems.count, 3)
+        XCTAssertEqual(model.visibleItems.count, 2)
         XCTAssertTrue(model.visibleItems.contains { $0.id == historyOnly.id })
-        XCTAssertTrue(model.visibleItems.contains { $0.id == savedOnly.id })
         XCTAssertEqual(model.visibleItems.filter { $0.id == savedCapturedItem.id }.count, 1)
         XCTAssertNil(model.savedItem(forPresentationID: savedCapturedItem.id))
     }
@@ -220,17 +157,6 @@ final class ClipboardHistoryPanelKeyboardTests: XCTestCase {
         XCTAssertNil(command(keyCode: 53, hasMarkedText: true))
     }
 
-    func testCommandNumberPastesTheCorrespondingVisibleItem() {
-        let numberRowKeyCodes: [UInt16] = [18, 19, 20, 21, 23, 22, 26, 28, 25]
-
-        for (index, keyCode) in numberRowKeyCodes.enumerated() {
-            XCTAssertEqual(
-                command(keyCode: keyCode, modifiers: .command),
-                .pasteVisibleItem(index: index)
-            )
-        }
-    }
-
     func testLargeResultSetStartsAtOnePageAndLoadsTheNextPage() async {
         let items = (0..<250).map { index in
             item(text: "result \(index)", pinned: false)
@@ -262,6 +188,56 @@ final class ClipboardHistoryPanelKeyboardTests: XCTestCase {
         await model.waitForSearchForTesting()
 
         XCTAssertEqual(model.visibleItems.map(\.id), [bar.id])
+    }
+
+    func testPrimaryCategoriesFilterCopiedItemsByType() async {
+        let text = item(text: "plain words", pinned: false)
+        let image = item(
+            payload: payload(typeIdentifier: ClipboardRepresentationType.png),
+            pinned: false
+        )
+        let file = item(
+            payload: payload(typeIdentifier: ClipboardRepresentationType.fileURL),
+            pinned: false
+        )
+        let pdf = item(
+            payload: payload(typeIdentifier: ClipboardRepresentationType.pdf),
+            pinned: false
+        )
+        var saved = item(text: "kept note", pinned: false)
+        saved.setSavedMetadata(ClipboardHistorySavedMetadata(title: "kept note", savedAt: Date()))
+        let model = ClipboardHistoryPanelModel()
+        model.prepareForPresentation(
+            items: [text, image, file, pdf, saved]
+        )
+        await model.waitForSearchForTesting()
+
+        model.selectScope(at: 1)
+        await model.waitForSearchForTesting()
+        XCTAssertEqual(model.contentFilter, .text)
+        XCTAssertEqual(Set(model.visibleItems.map(\.id)), Set([text.id, saved.id]))
+
+        model.selectScope(at: 2)
+        await model.waitForSearchForTesting()
+        XCTAssertEqual(model.visibleItems.map(\.id), [image.id])
+
+        model.selectScope(at: 3)
+        await model.waitForSearchForTesting()
+        XCTAssertEqual(Set(model.visibleItems.map(\.id)), Set([file.id, pdf.id]))
+
+        model.selectScope(at: 4)
+        await model.waitForSearchForTesting()
+        XCTAssertEqual(model.mode, .saved)
+        XCTAssertEqual(model.contentFilter, .all)
+        XCTAssertEqual(model.visibleItems.map(\.id), [saved.id])
+
+        model.selectScope(at: 0)
+        await model.waitForSearchForTesting()
+        XCTAssertEqual(
+            Set(model.visibleItems.map(\.id)),
+            Set([text.id, image.id, file.id, pdf.id, saved.id])
+        )
+        XCTAssertTrue(model.canClearAllHistory)
     }
 
     func testContentFilterShowsOnlyMatchingTypesAndGroupsRichTextWithText() async {
@@ -384,20 +360,15 @@ final class ClipboardHistoryPanelKeyboardTests: XCTestCase {
         await model.waitForSearchForTesting()
 
         XCTAssertEqual(model.mode, .all)
-        XCTAssertEqual(model.visibleItems.map(\.id), [snippet.id, historyItem.id])
-        XCTAssertEqual(model.selectedItemID, snippet.id)
-
-        var reusedHistory = historyItem
-        reusedHistory.lastUsedAt = now.addingTimeInterval(120)
-        model.updateItems([reusedHistory], changedIDs: [historyItem.id])
-        XCTAssertEqual(model.visibleItems.map(\.id), [historyItem.id, snippet.id])
+        XCTAssertEqual(model.visibleItems.map(\.id), [historyItem.id])
+        XCTAssertEqual(model.selectedItemID, historyItem.id)
 
         var reusedSnippet = snippet
         reusedSnippet.lastUsedAt = now.addingTimeInterval(180)
         model.updateSavedItems([reusedSnippet])
         XCTAssertFalse(model.isSearching)
-        XCTAssertEqual(model.visibleItems.map(\.id), [snippet.id, historyItem.id])
-        XCTAssertEqual(model.selectedItemID, snippet.id)
+        XCTAssertEqual(model.visibleItems.map(\.id), [historyItem.id])
+        XCTAssertEqual(model.selectedItemID, historyItem.id)
     }
 
     func testHTMLRichTextImporterRejectsSubsidiaryResourceRequests() throws {
@@ -437,60 +408,9 @@ final class ClipboardHistoryPanelKeyboardTests: XCTestCase {
         hasSelectedText: Bool = false,
         hasMarkedText: Bool = false,
         isMultiSelectionEnabled: Bool = false,
-        isActionPalettePresented: Bool = false,
-        panelShortcutBindings: [String: ShortcutBinding]? = nil
+        isActionPalettePresented: Bool = false
     ) -> ClipboardHistoryPanelController.KeyboardCommand? {
-        let resolvedBindings = panelShortcutBindings ?? [
-            ClipboardHistoryPlugin.ShortcutID.panelCycleScope: ShortcutBinding(
-                keyCode: 48,
-                modifiers: .control
-            ),
-            ClipboardHistoryPlugin.ShortcutID.panelActions: ShortcutBinding(
-                keyCode: 40,
-                modifiers: .command
-            ),
-            ClipboardHistoryPlugin.ShortcutID.panelExport: ShortcutBinding(
-                keyCode: 14,
-                modifiers: .command
-            ),
-            ClipboardHistoryPlugin.ShortcutID.panelEditSnippet: ShortcutBinding(
-                keyCode: 14,
-                modifiers: [.command, .option]
-            ),
-            ClipboardHistoryPlugin.ShortcutID.panelShare: ShortcutBinding(
-                keyCode: 14,
-                modifiers: [.command, .shift]
-            ),
-            ClipboardHistoryPlugin.ShortcutID.panelSave: ShortcutBinding(
-                keyCode: 35,
-                modifiers: .command
-            ),
-            ClipboardHistoryPlugin.ShortcutID.panelDelete: ShortcutBinding(
-                keyCode: 51,
-                modifiers: [.command, .shift]
-            ),
-            ClipboardHistoryPlugin.ShortcutID.panelMultiSelect: ShortcutBinding(
-                keyCode: 37,
-                modifiers: [.command]
-            ),
-            ClipboardHistoryPlugin.ShortcutID.panelToggleSelection: ShortcutBinding(
-                keyCode: 36,
-                modifiers: [.command]
-            ),
-            ClipboardHistoryPlugin.ShortcutID.panelSelectAll: ShortcutBinding(
-                keyCode: 0,
-                modifiers: [.command, .option]
-            ),
-            ClipboardHistoryPlugin.ShortcutID.panelCopyCombined: ShortcutBinding(
-                keyCode: 8,
-                modifiers: [.command, .shift]
-            ),
-            ClipboardHistoryPlugin.ShortcutID.panelPasteCombined: ShortcutBinding(
-                keyCode: 36,
-                modifiers: [.command, .shift]
-            ),
-        ]
-        return ClipboardHistoryPanelController.keyboardCommand(
+        ClipboardHistoryPanelController.keyboardCommand(
             keyCode: keyCode,
             modifiers: modifiers,
             isPanelEvent: isPanelEvent,
@@ -500,9 +420,44 @@ final class ClipboardHistoryPanelKeyboardTests: XCTestCase {
             hasSelectedText: hasSelectedText,
             hasMarkedText: hasMarkedText,
             isMultiSelectionEnabled: isMultiSelectionEnabled,
-            isActionPalettePresented: isActionPalettePresented,
-            panelShortcutBindings: resolvedBindings
+            isActionPalettePresented: isActionPalettePresented
         )
+    }
+
+
+    func testCommandOrShiftClickEntersMultiSelection() async {
+        let now = Date()
+        let first = item(text: "first", pinned: false, capturedAt: now, lastUsedAt: nil)
+        let second = item(text: "second", pinned: false, capturedAt: now.addingTimeInterval(-60), lastUsedAt: nil)
+        let third = item(text: "third", pinned: false, capturedAt: now.addingTimeInterval(-120), lastUsedAt: nil)
+        let model = ClipboardHistoryPanelModel()
+        model.prepareForPresentation(items: [first, second, third])
+        await model.waitForSearchForTesting()
+
+        model.selectItemFromClick(second.id, command: false, shift: false)
+        XCTAssertFalse(model.isMultiSelectionEnabled)
+        XCTAssertEqual(model.selectedItemID, second.id)
+
+        model.selectItemFromClick(first.id, command: false, shift: false)
+        model.selectItemFromClick(third.id, command: true, shift: false)
+        XCTAssertTrue(model.isMultiSelectionEnabled)
+        XCTAssertEqual(model.selectedItemIDs, [first.id, third.id])
+        XCTAssertEqual(model.selectedItemID, third.id)
+
+        model.setMultiSelectionEnabled(false)
+        model.selectItemFromClick(first.id, command: false, shift: false)
+        model.selectItemFromClick(third.id, command: false, shift: true)
+        XCTAssertEqual(model.selectedItemIDs, [first.id, second.id, third.id])
+
+        model.selectItemFromClick(second.id, command: true, shift: false)
+        XCTAssertEqual(model.selectedItemIDs, [first.id, third.id])
+
+        let only = item(text: "only", pinned: false)
+        let single = ClipboardHistoryPanelModel()
+        single.prepareForPresentation(items: [only])
+        await single.waitForSearchForTesting()
+        single.selectItemFromClick(only.id, command: true, shift: false)
+        XCTAssertFalse(single.isMultiSelectionEnabled)
     }
 
     func testMultiSelectionPreservesUserSelectionOrderAndClearsOnExit() {

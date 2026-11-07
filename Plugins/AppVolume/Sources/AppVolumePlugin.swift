@@ -28,10 +28,14 @@ private struct AppVolumePluginProvider: PluginProvider {
 final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginActionPermissionProviding {
     var panelItems: [PluginPanelItem] {
         return [
-            .row(id: "control", initialPlacement: .featurePanel,
+            .row(id: PanelItemID.control, initialPlacement: .featurePanel,
                  descriptor: rowDescriptor, state: rowState,
                  action: { [weak self] in self?.handleAction($0) }),
         ]
+    }
+
+    private enum PanelItemID {
+        static let control = "control"
     }
 
     private enum ActionID {
@@ -211,6 +215,42 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
         }
     }
 
+    var settingsPage: PluginSettingsPage? {
+        guard snapshot.applications.isEmpty else { return nil }
+        return PluginSettingsPage(
+            body: .form([
+                PluginSettingsSection(
+                    id: "playing-apps",
+                    title: localization.string("metadata.title", defaultValue: "应用音量"),
+                    systemImage: "speaker.wave.2",
+                    rows: [
+                        PluginSettingsRow(
+                            id: "no-playing-apps",
+                            title: localization.string(
+                                "panel.subtitle.empty",
+                                defaultValue: "暂无正在播放音频的应用"
+                            ),
+                            description: metadata.defaultDescription,
+                            control: .status(
+                                text: localization.string(
+                                    "panel.subtitle.empty",
+                                    defaultValue: "暂无正在播放音频的应用"
+                                ),
+                                systemImage: "speaker.slash",
+                                tone: .neutral,
+                                actionTitle: nil
+                            )
+                        ),
+                    ]
+                ),
+            ]),
+            visibilityHandler: { [weak self] isVisible in
+                guard isVisible else { return }
+                self?.monitor.refresh()
+            }
+        )
+    }
+
     func permissionRequirementIDs(for actionKey: ActionKey) -> [String] {
         actionKey == ActionKey(providerID: metadata.id, actionID: ActionID.setVolume)
             ? [PermissionID.systemAudio]
@@ -224,7 +264,13 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
                 defaultValue: "需要 macOS 15 或更高版本"
             ))
         }
-        guard actionTarget(for: reference) != nil else {
+        guard let applicationID = applicationID(in: reference) else {
+            return .unavailable(localization.string(
+                "panel.subtitle.empty",
+                defaultValue: "暂无正在播放音频的应用"
+            ))
+        }
+        guard snapshot.applications.contains(where: { $0.id == applicationID }) else {
             return .unavailable(localization.string(
                 "panel.subtitle.empty",
                 defaultValue: "暂无正在播放音频的应用"
@@ -399,6 +445,17 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
         rebuildControlApplicationIDs()
         applyCurrentTargets()
         onStateChange?()
+    }
+
+    private func applicationID(in reference: ActionReference) -> String? {
+        guard reference.key.actionID == ActionID.setVolume,
+              case let .string(applicationID)? = reference.parameters[ActionParameterID.application],
+              case let .double(gain)? = reference.parameters[ActionParameterID.volume],
+              gain >= 0,
+              gain <= 1 else {
+            return nil
+        }
+        return applicationID
     }
 
     private var playbackVolumes: [String: Double] {

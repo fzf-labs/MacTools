@@ -7,7 +7,8 @@ final class SettingsNavigationCoordinatorTests: XCTestCase {
     func testLauncherSectionParticipatesInHistoryAndCollapsedSidebarNavigation() {
         let destinations = FeatureSettingsPane.settingsSidebarOrder(configurationIDs: []).map(SettingsNavigationDestination.plugins)
         let launcherPages = destinations.filter(\.isLauncherDestination)
-        XCTAssertEqual(launcherPages, [.plugins(.launcher)] + LauncherCategory.allCases.map { .plugins(.launcherCategory($0)) })
+        XCTAssertEqual(launcherPages, [.plugins(.launcher)] + LauncherCategory.allCases
+            .filter { $0 != .pluginFeatures }.map { .plugins(.launcherCategory($0)) })
         let coordinator = SettingsNavigationCoordinator(initialDestination: .plugins(.launcher))
         coordinator.navigate(to: .plugins(.launcherCategory(.systemSettings)))
         coordinator.navigate(to: .plugins(.launcherCategory(.pluginFeatures)))
@@ -19,7 +20,7 @@ final class SettingsNavigationCoordinatorTests: XCTestCase {
             appDestinations: [], customizeDestinations: destinations.filter { !$0.isLauncherDestination }, pluginDestinations: [],
             launcherDestinations: launcherPages,
             appExpanded: true, customizeExpanded: true, pluginSettingsExpanded: true, launcherExpanded: false, limit: nil)
-        XCTAssertEqual(collapsed, [.destination(.plugins(.marketplace)), .destination(.plugins(.actionsAndShortcuts)),
+        XCTAssertEqual(collapsed, [.destination(.plugins(.marketplace)),
                                    .destination(.plugins(.automation)), .collapsedSection(.launcher)])
         let expanded = SettingsSidebarNumberingPolicy.targets(
             appDestinations: [], customizeDestinations: destinations.filter { !$0.isLauncherDestination }, pluginDestinations: [],
@@ -126,7 +127,7 @@ final class SettingsNavigationCoordinatorTests: XCTestCase {
             isPluginConfigurationAvailable: { $0 == "fan-control" }
         )
 
-        coordinator.navigate(to: .plugins(.actionsAndShortcuts))
+        coordinator.navigate(to: .plugins(.launcher))
         coordinator.navigate(to: .plugins(.automation))
         coordinator.navigate(to: .plugins(.marketplace))
         coordinator.navigate(to: .plugins(.configuration("fan-control")))
@@ -136,7 +137,7 @@ final class SettingsNavigationCoordinatorTests: XCTestCase {
             coordinator.history,
             [
                 .general,
-                .plugins(.actionsAndShortcuts),
+                .plugins(.launcher),
                 .plugins(.automation),
                 .plugins(.marketplace),
                 .plugins(.configuration("fan-control")),
@@ -162,13 +163,13 @@ final class SettingsNavigationCoordinatorTests: XCTestCase {
         coordinator.navigate(to: .about)
         coordinator.navigate(to: .plugins(.marketplace))
         coordinator.goBack()
-        coordinator.navigate(to: .plugins(.actionsAndShortcuts))
+        coordinator.navigate(to: .plugins(.launcher))
 
         XCTAssertEqual(
             coordinator.history,
-            [.general, .about, .plugins(.actionsAndShortcuts)]
+            [.general, .about, .plugins(.launcher)]
         )
-        XCTAssertEqual(coordinator.destination, .plugins(.actionsAndShortcuts))
+        XCTAssertEqual(coordinator.destination, .plugins(.launcher))
         XCTAssertFalse(coordinator.canGoForward)
     }
 

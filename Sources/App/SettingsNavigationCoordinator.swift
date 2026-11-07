@@ -86,7 +86,6 @@ extension SettingsNavigationDestination {
 }
 
 enum SettingsSearchField: Equatable {
-    case actionsAndShortcuts
     case pluginMarketplace
     case pluginSettings(String)
 }
@@ -108,10 +107,11 @@ extension FeatureSettingsPane {
     ) -> [FeatureSettingsPane] {
         [
             .marketplace,
-            .actionsAndShortcuts,
             .automation,
             .launcher
-        ] + LauncherCategory.allCases.map(FeatureSettingsPane.launcherCategory) + configurationIDs.map(FeatureSettingsPane.configuration)
+        ] + LauncherCategory.allCases
+            .filter { $0 != .pluginFeatures }
+            .map(FeatureSettingsPane.launcherCategory) + configurationIDs.map(FeatureSettingsPane.configuration)
     }
 }
 
@@ -298,11 +298,7 @@ final class SettingsNavigationCoordinator: ObservableObject {
             sidebarOrder: {
                 let settingsItems = pluginHost.pluginSettingsItems
                 let orderItems = settingsItems.map {
-                    SettingsSidebarPluginOrderItem(
-                        id: $0.id,
-                        title: $0.title,
-                        installedAt: $0.installedAt
-                    )
+                    SettingsSidebarPluginOrderItem(id: $0.id, title: $0.title)
                 }
                 let configurationIDs = sidebarPreferences?.orderedPluginIDs(for: orderItems)
                     ?? settingsItems.map(\.id)
@@ -659,8 +655,6 @@ final class SettingsNavigationCoordinator: ObservableObject {
 
     private func searchField(for destination: SettingsNavigationDestination) -> SettingsSearchField? {
         switch destination {
-        case .plugins(.actionsAndShortcuts):
-            .actionsAndShortcuts
         case .plugins(.marketplace):
             .pluginMarketplace
         case let .plugins(.configuration(pluginID)) where hasPluginSettingsSearchField(pluginID):

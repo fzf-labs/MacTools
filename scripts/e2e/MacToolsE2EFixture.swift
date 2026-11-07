@@ -1,4 +1,3 @@
-import CoreAudio
 import Foundation
 
 private enum FixtureError: Error, CustomStringConvertible {
@@ -253,7 +252,7 @@ private struct AuditReport: Codable {
     let workflowCount: Int
     let workflowNames: [String]
     let workflowStepCounts: [String: Int]
-    let hasDisplaySleepWorkflowStep: Bool
+    let hasRetiredPluginWorkflowStep: Bool
     let workflowName: String?
     let workflowStepCount: Int
     let visualWorkflowName: String?
@@ -266,8 +265,8 @@ private struct AuditReport: Codable {
     let runLinkWorkflowName: String?
     let runLinkWorkflowStepCount: Int
     let runLinkWorkflowIsIdempotent: Bool
-    let systemMuteValue: Bool?
-    let systemMuteStatePreserved: Bool
+    let stageManagerValue: Bool?
+    let stageManagerStatePreserved: Bool
     let ruleCount: Int
     let ruleNames: [String]
     let primaryHelperRuleEnabled: Bool
@@ -306,7 +305,7 @@ private struct AuditReport: Codable {
 }
 
 private enum Fixture {
-    static let version = 7
+    static let version = 8
     static let markerKey = "mactools.e2e.fixture-version"
     static let shortcutKey = "action-shortcuts.assignments"
     static let workflowKey = "automation.workflows.v1"
@@ -371,11 +370,14 @@ private enum Fixture {
         )
     }
 
-    static func preserveSystemMute(_ isMuted: Bool) -> ActionReference {
+    /// Phase 5 retired the `system-mute` plugin. The idempotent background action now
+    /// uses the retained Stage Manager plugin, whose boolean state is readable from the
+    /// `com.apple.WindowManager` domain and can be written back unchanged.
+    static func preserveStageManager(_ isEnabled: Bool) -> ActionReference {
         ActionReference(
-            providerID: "system-mute",
+            providerID: "stage-manager",
             actionID: "set-enabled",
-            booleanParameters: ["enabled": isMuted]
+            booleanParameters: ["enabled": isEnabled]
         )
     }
 
@@ -433,18 +435,18 @@ private enum Fixture {
         updatedAt: timestamp
     )
 
-    static func automationWorkflow(systemMuted: Bool) -> WorkflowDefinition {
+    static func automationWorkflow(stageManagerEnabled: Bool) -> WorkflowDefinition {
         WorkflowDefinition(
             formatVersion: 1,
             id: automationWorkflowID,
             name: "E2E Background Workflow",
-            systemImage: "speaker.slash",
+            systemImage: "sidebar.squares.leading",
             isEnabled: true,
             steps: [
                 WorkflowStep(
                     id: UUID(uuidString: "00000000-0000-4000-8000-000000000257")!,
-                    reference: preserveSystemMute(systemMuted),
-                    label: "Preserve System Mute",
+                    reference: preserveStageManager(stageManagerEnabled),
+                    label: "Preserve Stage Manager",
                     delaySeconds: 0,
                     errorPolicy: "stop"
                 ),
@@ -454,7 +456,7 @@ private enum Fixture {
         )
     }
 
-    static func runLinkWorkflow(systemMuted: Bool) -> WorkflowDefinition {
+    static func runLinkWorkflow(stageManagerEnabled: Bool) -> WorkflowDefinition {
         WorkflowDefinition(
             formatVersion: 1,
             id: runLinkWorkflowID,
@@ -464,8 +466,8 @@ private enum Fixture {
             steps: [
                 WorkflowStep(
                     id: UUID(uuidString: "00000000-0000-4000-8000-000000000267")!,
-                    reference: preserveSystemMute(systemMuted),
-                    label: "Preserve System Mute From Run Link",
+                    reference: preserveStageManager(stageManagerEnabled),
+                    label: "Preserve Stage Manager From Run Link",
                     delaySeconds: 0,
                     errorPolicy: "stop"
                 ),
@@ -811,52 +813,12 @@ private enum Fixture {
 
 }
 
-private enum SystemAudioMuteState {
-    static func currentSettableValue() -> Bool? {
-        var deviceID = AudioDeviceID(kAudioObjectUnknown)
-        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
-        var address = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
-        guard AudioObjectGetPropertyData(
-            AudioObjectID(kAudioObjectSystemObject),
-            &address,
-            0,
-            nil,
-            &size,
-            &deviceID
-        ) == noErr,
-            deviceID != kAudioObjectUnknown else {
-            return nil
-        }
+private enum StageManagerState {
+    static let domain = "com.apple.WindowManager"
+    static let key = "GloballyEnabled"
 
-        address = AudioObjectPropertyAddress(
-            mSelector: kAudioDevicePropertyMute,
-            mScope: kAudioDevicePropertyScopeOutput,
-            mElement: kAudioObjectPropertyElementMain
-        )
-        var settable = DarwinBoolean(false)
-        guard AudioObjectHasProperty(deviceID, &address),
-              AudioObjectIsPropertySettable(deviceID, &address, &settable) == noErr,
-              settable.boolValue else {
-            return nil
-        }
-
-        var mute: UInt32 = 0
-        size = UInt32(MemoryLayout<UInt32>.size)
-        guard AudioObjectGetPropertyData(
-            deviceID,
-            &address,
-            0,
-            nil,
-            &size,
-            &mute
-        ) == noErr else {
-            return nil
-        }
-        return mute != 0
+    static func currentValue() -> Bool {
+        UserDefaults(suiteName: domain)?.object(forKey: key) as? Bool ?? false
     }
 }
 
@@ -894,18 +856,7 @@ private func seed(bundleIdentifier: String, allowRealDomain: Bool) throws {
     guard let defaults = UserDefaults(suiteName: bundleIdentifier) else {
         throw FixtureError.invalidArguments("Could not open preferences domain \(bundleIdentifier).")
     }
-    let systemMuted: Bool
-    if let currentSystemMute = SystemAudioMuteState.currentSettableValue() {
-        systemMuted = currentSystemMute
-    } else if !allowRealDomain {
-        // Script validation must remain deterministic on Macs whose selected
-        // output device has no writable mute property.
-        systemMuted = false
-    } else {
-        throw FixtureError.invalidArguments(
-            "The default audio output does not expose a settable mute state for the E2E fixture."
-        )
-    }
+    let stageManagerEnabled = StageManagerState.currentValue()
 
     var shortcuts = loadShortcutPayload(from: defaults).assignments
     let fixtureShortcuts = [
@@ -930,12 +881,12 @@ private func seed(bundleIdentifier: String, allowRealDomain: Bool) throws {
             formatVersion: 1,
             workflows: [
                 Fixture.workflow,
-                Fixture.automationWorkflow(systemMuted: systemMuted),
+                Fixture.automationWorkflow(stageManagerEnabled: stageManagerEnabled),
                 Fixture.continueWorkflow,
                 Fixture.stopWorkflow,
                 Fixture.delayWorkflow,
                 Fixture.visualWorkflow,
-                Fixture.runLinkWorkflow(systemMuted: systemMuted),
+                Fixture.runLinkWorkflow(stageManagerEnabled: stageManagerEnabled),
             ]
         )),
         forKey: Fixture.workflowKey
@@ -1020,16 +971,16 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
     let visualWorkflowShowsActionGrid = visualWorkflow?.steps.last?.reference
         == Fixture.showActionGrid
     let automationWorkflow = workflows.first { $0.id == Fixture.automationWorkflowID }
-    let automationMuteSetting: Bool? = {
+    let automationStageManagerSetting: Bool? = {
         guard let value = automationWorkflow?.steps.first?.reference.parameters.first?.value,
-              case let .boolean(isMuted) = value else {
+              case let .boolean(isEnabled) = value else {
             return nil
         }
-        return isMuted
+        return isEnabled
     }()
     let automationWorkflowIsIdempotent = automationWorkflow?.steps.count == 1
         && automationWorkflow?.steps.first?.reference.key
-            == ActionKey(providerID: "system-mute", actionID: "set-enabled")
+            == ActionKey(providerID: "stage-manager", actionID: "set-enabled")
         && automationWorkflow?.steps.first?.reference.parameters.count == 1
         && automationWorkflow?.steps.first?.reference.parameters.first?.name == "enabled"
         && {
@@ -1040,25 +991,23 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
             return true
         }()
     let runLinkWorkflow = workflows.first { $0.id == Fixture.runLinkWorkflowID }
-    let runLinkMuteSetting: Bool? = {
+    let runLinkStageManagerSetting: Bool? = {
         guard let value = runLinkWorkflow?.steps.first?.reference.parameters.first?.value,
-              case let .boolean(isMuted) = value else {
+              case let .boolean(isEnabled) = value else {
             return nil
         }
-        return isMuted
+        return isEnabled
     }()
     let runLinkWorkflowIsIdempotent = runLinkWorkflow?.steps.count == 1
         && runLinkWorkflow?.steps.first?.reference.key
-            == ActionKey(providerID: "system-mute", actionID: "set-enabled")
+            == ActionKey(providerID: "stage-manager", actionID: "set-enabled")
         && runLinkWorkflow?.steps.first?.reference.parameters.count == 1
         && runLinkWorkflow?.steps.first?.reference.parameters.first?.name == "enabled"
-        && runLinkMuteSetting == automationMuteSetting
-    let currentSystemMute = SystemAudioMuteState.currentSettableValue()
-    let permitsUnavailableTestAudio = bundleIdentifier.contains(".e2e-test.")
-        && currentSystemMute == nil
-    let systemMuteStatePreserved = automationMuteSetting != nil
-        && (automationMuteSetting == currentSystemMute || permitsUnavailableTestAudio)
-        && runLinkMuteSetting == automationMuteSetting
+        && runLinkStageManagerSetting == automationStageManagerSetting
+    let currentStageManager = StageManagerState.currentValue()
+    let stageManagerStatePreserved = automationStageManagerSetting != nil
+        && automationStageManagerSetting == currentStageManager
+        && runLinkStageManagerSetting == automationStageManagerSetting
     let primaryHelperRuleEnabled = rules.contains {
         guard $0.id == Fixture.ruleID,
               $0.workflowID == Fixture.automationWorkflowID,
@@ -1127,10 +1076,12 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
         Fixture.visualWorkflowID,
         Fixture.runLinkWorkflowID,
     ]
-    let hasDisplaySleepWorkflowStep = workflows.contains { workflow in
-        workflow.steps.contains {
-            $0.reference.key == ActionKey(providerID: "display-sleep", actionID: "execute")
-        }
+    let retiredPluginProviders: Set<String> = [
+        "lock-screen", "display-sleep", "system-power", "system-mute",
+        "microphone-mute", "empty-trash",
+    ]
+    let hasRetiredPluginWorkflowStep = workflows.contains { workflow in
+        workflow.steps.contains { retiredPluginProviders.contains($0.reference.key.providerID) }
     }
     let workflowsAreComplete = Set(workflows.map(\.id)) == expectedWorkflowIDs
         && workflows.first(where: { $0.id == Fixture.continueWorkflowID })?.steps.count == 3
@@ -1182,10 +1133,10 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
         && hasWorkflowShortcut
         && workflows.count == 7
         && workflowsAreComplete
-        && !hasDisplaySleepWorkflowStep
+        && !hasRetiredPluginWorkflowStep
         && workflow?.steps.count == 3
         && automationWorkflowIsIdempotent
-        && systemMuteStatePreserved
+        && stageManagerStatePreserved
         && primaryHelperRuleEnabled
         && primaryHelperSkipRuleEnabled
         && secondaryHelperRuleEnabled
@@ -1224,7 +1175,7 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
         workflowStepCounts: Dictionary(
             uniqueKeysWithValues: workflows.map { ($0.name, $0.steps.count) }
         ),
-        hasDisplaySleepWorkflowStep: hasDisplaySleepWorkflowStep,
+        hasRetiredPluginWorkflowStep: hasRetiredPluginWorkflowStep,
         workflowName: workflow?.name,
         workflowStepCount: workflow?.steps.count ?? 0,
         visualWorkflowName: visualWorkflow?.name,
@@ -1237,8 +1188,8 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
         runLinkWorkflowName: runLinkWorkflow?.name,
         runLinkWorkflowStepCount: runLinkWorkflow?.steps.count ?? 0,
         runLinkWorkflowIsIdempotent: runLinkWorkflowIsIdempotent,
-        systemMuteValue: automationMuteSetting,
-        systemMuteStatePreserved: systemMuteStatePreserved,
+        stageManagerValue: automationStageManagerSetting,
+        stageManagerStatePreserved: stageManagerStatePreserved,
         ruleCount: rules.count,
         ruleNames: rules.map(\.name),
         primaryHelperRuleEnabled: primaryHelperRuleEnabled,

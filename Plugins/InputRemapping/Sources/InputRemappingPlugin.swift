@@ -195,7 +195,7 @@ final class InputRemappingButtonCaptureCoordinator: ObservableObject {
 }
 
 @MainActor
-final class InputRemappingPlugin: MacToolsPlugin, AccessibilityPermissionRefreshing, PluginSettingsPresenting, PluginRuntimeLocalizationRefreshing, TrackpadGestureEventConsuming {
+final class InputRemappingPlugin: MacToolsPlugin, AccessibilityPermissionRefreshing, PluginSettingsPresenting, PluginRuntimeLocalizationRefreshing, TrackpadGestureEventConsuming, PluginWorkspaceWindowPresenting {
     var panelItems: [PluginPanelItem] {
         let state = rowState
         let descriptor = rowDescriptor
@@ -455,24 +455,47 @@ final class InputRemappingPlugin: MacToolsPlugin, AccessibilityPermissionRefresh
 
     var shortcutDefinitions: [PluginShortcutDefinition] { [] }
 
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        onClose: { [weak self] in self?.buttonCapture.cancel() },
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
+                ScrollView {
+                    InputRemappingSettingsView(
+                        store: self.store,
+                        localization: self.localization,
+                        buttonCapture: self.buttonCapture,
+                        recordingPermissionGuidance: { self.recordingPermissionGuidance() },
+                        requestRecordingPermission: { self.requestRecordingPermission($0) },
+                        requestTrackpadGestureOwnership: self.requestTrackpadGestureOwnership,
+                        isTrackpadGestureOwned: { self.ownedTrackpadGestures.contains($0) }
+                    )
+                        .padding(PluginSettingsTheme.Spacing.pagePadding)
+                }
+                .background(.background)
+            )
+        }
+    )
+
     var settingsPage: PluginSettingsPage? {
-        .workspace(description: metadata.defaultDescription, scrolling: .host) { [weak self] _ in
-            if let self {
-                InputRemappingSettingsView(
-                    store: self.store,
-                    localization: self.localization,
-                    buttonCapture: self.buttonCapture,
-                    recordingPermissionGuidance: { self.recordingPermissionGuidance() },
-                    requestRecordingPermission: { self.requestRecordingPermission($0) },
-                    requestTrackpadGestureOwnership: self.requestTrackpadGestureOwnership,
-                    isTrackpadGestureOwned: { self.ownedTrackpadGestures.contains($0) }
-                )
-            }
-        }
-        .onVisibilityChange { [weak self] visible in
-            guard !visible else { return }
-            self?.buttonCapture.cancel()
-        }
+        PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: metadata.defaultDescription
+        )
+    }
+
+    func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        workspacePresenter.present()
+    }
+
+    func presentPluginWorkspaceWindow() {
+        workspacePresenter.present()
+    }
+
+    func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     func handleAction(_ action: PluginPanelAction) {

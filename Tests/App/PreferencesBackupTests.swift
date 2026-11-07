@@ -95,11 +95,8 @@ final class PreferencesBackupTests: XCTestCase {
         )
         defaults.set(AppLanguagePreference.en.rawValue, forKey: AppLanguagePreference.userDefaultsKey)
         defaults.set("swapped", forKey: MenuBarPanelStore.legacyClickBehaviorStorageKey)
-        SettingsSidebarPreferencesStore.applyImportedPreferences(
-            sortMode: .custom,
-            customOrderedPluginIDs: ["second", "first"],
-            to: defaults
-        )
+        defaults.set("custom", forKey: "settings.sidebar.pluginSortMode")
+        defaults.set(["second", "first"], forKey: "settings.sidebar.customPluginOrder")
         defaults.set("api-key-value", forKey: "translator.apiKey")
 
         let firstPlugin = BackupTestPlugin(id: "first", order: 1, shortcutID: "toggle")
@@ -130,14 +127,8 @@ final class PreferencesBackupTests: XCTestCase {
         XCTAssertNil(backup.application.menuBarClickBehavior)
         XCTAssertEqual(backup.pluginDisplay.panelConfiguration?.panels.map(\.id), ["features", "components"])
         XCTAssertNil(defaults.object(forKey: MenuBarPanelStore.legacyClickBehaviorStorageKey))
-        XCTAssertEqual(
-            backup.application.settingsSidebarPluginSortMode,
-            SettingsSidebarPluginSortMode.custom.rawValue
-        )
-        XCTAssertEqual(
-            backup.application.settingsSidebarCustomPluginOrder,
-            ["second", "first"]
-        )
+        XCTAssertNil(backup.application.settingsSidebarPluginSortMode)
+        XCTAssertNil(backup.application.settingsSidebarCustomPluginOrder)
         XCTAssertEqual(backup.pluginDisplay.orderedPluginIDs, ["second", "first"])
         XCTAssertTrue(backup.pluginDisplay.hiddenPluginIDs.isEmpty)
         XCTAssertNil(backup.pluginDisplay.dashboardOrderedPluginIDs)
@@ -842,6 +833,28 @@ final class PreferencesBackupTests: XCTestCase {
                 return XCTFail("Expected invalid application preferences error, got \(error)")
             }
         }
+    }
+
+    func testOlderBackupSidebarSortIsIgnored() throws {
+        let backup = PreferencesBackup(
+            application: PreferencesBackup.ApplicationPreferences(
+                appearancePreference: AppAppearancePreference.system.rawValue,
+                languagePreference: AppLanguagePreference.system.rawValue,
+                settingsSidebarPluginSortMode: "custom",
+                settingsSidebarCustomPluginOrder: ["second", "first"]
+            ),
+            pluginDisplay: PluginDisplayPreferencesBackup(orderedPluginIDs: [], hiddenPluginIDs: []),
+            shortcutCustomizations: [:]
+        )
+        let defaults = makeDefaults()
+        let store = PreferencesBackupStore(userDefaults: defaults)
+
+        XCTAssertTrue(store.validates(backup.application))
+        store.apply(backup.application)
+        XCTAssertNil(defaults.object(forKey: "settings.sidebar.pluginSortMode"))
+        XCTAssertNil(defaults.object(forKey: "settings.sidebar.customPluginOrder"))
+        XCTAssertNil(store.applicationPreferences().settingsSidebarPluginSortMode)
+        XCTAssertNil(store.applicationPreferences().settingsSidebarCustomPluginOrder)
     }
 
     func testOlderBackupWithoutFloatingPanelAppearanceUsesSystemDefault() throws {

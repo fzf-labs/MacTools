@@ -5,6 +5,7 @@ import SwiftUI
 @MainActor
 struct WallpaperWorkspace: View {
     @ObservedObject var controller: WallpaperController
+    let openSettings: () -> Void
     @Environment(\.locale) private var locale
     @Environment(\.layoutDirection) private var layoutDirection
     @State private var section = "local"
@@ -16,7 +17,6 @@ struct WallpaperWorkspace: View {
     @State private var sorting = "toplist"
     @State private var orientation = "landscape"
     @State private var matchResolution = true
-    @State private var showSettings = false
 
     private func t(_ key: String) -> String { controller.text(key) }
     private var remoteQuery: WallpaperQuery {
@@ -35,14 +35,22 @@ struct WallpaperWorkspace: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.section) {
-            playbackBar
-            if let asset = controller.currentAsset { currentWallpaper(asset) }
-            sourceBar
-            if section == "wallhaven" { discoveryBar }
-            else if section == "local", !controller.state.folders.isEmpty { folderBar }
-            if let error = controller.error { errorNotice(error) }
-            gallery
+        GeometryReader { geometry in
+            let compact = geometry.size.height < 560
+            VStack(
+                alignment: .leading,
+                spacing: compact ? PluginSettingsTheme.Spacing.controlCluster : PluginSettingsTheme.Spacing.sectionHeaderContent
+            ) {
+                playbackBar
+                if let asset = controller.currentAsset { currentWallpaper(asset, compact: compact) }
+                sourceBar
+                if section == "wallhaven" { discoveryBar }
+                else if section == "local", !controller.state.folders.isEmpty { folderBar }
+                if let error = controller.error { errorNotice(error) }
+                gallery
+                    .layoutPriority(1)
+            }
+            .padding(compact ? PluginSettingsTheme.Spacing.rowHorizontal : PluginSettingsTheme.Spacing.pagePadding)
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
@@ -50,11 +58,6 @@ struct WallpaperWorkspace: View {
             WallpaperPreviewSheet(controller: controller, selection: asset)
             .environment(\.locale, locale)
             .environment(\.layoutDirection, layoutDirection)
-        }
-        .sheet(isPresented: $showSettings) {
-            WallpaperSettingsSheet(controller: controller)
-                .environment(\.locale, locale)
-                .environment(\.layoutDirection, layoutDirection)
         }
         .onChange(of: section) { _, value in
             if value == "wallhaven", controller.searchIDs.isEmpty { search() }
@@ -93,11 +96,7 @@ struct WallpaperWorkspace: View {
                 .toggleStyle(.switch)
                 .fixedSize()
                 .disabled(!controller.ready || controller.busy || (!controller.profile.enabled && assets.isEmpty))
-            if controller.profile.enabled {
-                WallpaperIntervalPicker(controller: controller)
-                    .frame(minWidth: 170, idealWidth: 200, maxWidth: 240)
-                    .disabled(controller.busy)
-            }
+
         }
     }
 
@@ -111,14 +110,14 @@ struct WallpaperWorkspace: View {
             }
             .disabled(!controller.ready || assets.isEmpty)
         }
-        Button { showSettings = true } label: { Label(t("More Settings"), systemImage: "ellipsis") }
+        Button(action: openSettings) { Label(t("Wallpaper Settings"), systemImage: "gearshape") }
             .disabled(!controller.ready)
     }
 
-    private func currentWallpaper(_ asset: WallpaperAsset) -> some View {
+    private func currentWallpaper(_ asset: WallpaperAsset, compact: Bool) -> some View {
         HStack(spacing: PluginSettingsTheme.Spacing.rowHorizontal) {
             WallpaperThumbnail(controller: controller, asset: asset, fillsFrame: true)
-                .frame(width: 112, height: 70).clipShape(RoundedRectangle(cornerRadius: PluginSettingsTheme.Radius.control))
+                .frame(width: compact ? 72 : 112, height: compact ? 46 : 70).clipShape(RoundedRectangle(cornerRadius: PluginSettingsTheme.Radius.control))
             VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
                 Text(t("Current Wallpaper")).font(PluginSettingsTheme.Typography.rowDescription).foregroundStyle(.secondary)
                 Text(asset.title).font(PluginSettingsTheme.Typography.emphasizedRowTitle).lineLimit(1)
@@ -129,14 +128,22 @@ struct WallpaperWorkspace: View {
             Button { selected = asset } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
                 .help(t("Preview Wallpaper")).accessibilityLabel(t("Preview Wallpaper"))
         }
-        .padding(PluginSettingsTheme.Spacing.rowHorizontal)
+        .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
+        .padding(.vertical, compact ? PluginSettingsTheme.Spacing.rowVertical : PluginSettingsTheme.Spacing.rowHorizontal)
         .pluginSettingsCardBackground(.standard)
     }
 
     private var sourceBar: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: PluginSettingsTheme.Spacing.rowHorizontal) { sourcePicker; Spacer(minLength: 0); searchField }
-            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) { sourcePicker; searchField }
+            HStack(spacing: PluginSettingsTheme.Spacing.rowHorizontal) {
+                sourcePicker.pickerStyle(.segmented).fixedSize()
+                Spacer(minLength: 0)
+                searchField
+            }
+            HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
+                sourcePicker.pickerStyle(.menu)
+                searchField
+            }
         }
     }
 
@@ -147,9 +154,7 @@ struct WallpaperWorkspace: View {
             Text(t("Favorites")).tag("favorites")
             Text(t("History")).tag("history")
         }
-        .pickerStyle(.segmented).labelsHidden()
-        .fixedSize(horizontal: true, vertical: false)
-        .frame(minWidth: 300, idealWidth: 360, maxWidth: 440, alignment: .leading)
+        .labelsHidden()
     }
 
     private var searchField: some View {
@@ -170,7 +175,7 @@ struct WallpaperWorkspace: View {
                     .font(PluginSettingsTheme.Typography.rowDescription).foregroundStyle(.secondary).lineLimit(1)
             }
             if !controller.folderIssues.isEmpty {
-                Button { showSettings = true } label: { Image(systemName: "exclamationmark.triangle") }
+                Button(action: openSettings) { Image(systemName: "exclamationmark.triangle") }
                     .foregroundStyle(.orange).help(t("The folder is unavailable or only partially scanned."))
                     .accessibilityLabel(t("Manage Folders"))
             }

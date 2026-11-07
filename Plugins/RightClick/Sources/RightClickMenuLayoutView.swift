@@ -32,7 +32,8 @@ struct RightClickMenuLayoutView: View {
     private var previewControls: some View {
         HStack(spacing: Spacing.rowContentControl) {
             Toggle(text("Show Icons"), isOn: $session.configuration.showIcons)
-                .toggleStyle(.switch).font(Typography.rowDescription).fixedSize()
+                .toggleStyle(.switch)
+                .controlSize(.small)
             Button { showsPreview.toggle() } label: {
                 Label(text("Preview Menu"), systemImage: "eye")
             }

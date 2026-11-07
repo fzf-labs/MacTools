@@ -100,14 +100,14 @@ final class ClipboardHistoryExpirationTests: XCTestCase {
         var saved = item("saved", capturedAt: oldDate)
         saved.setSavedMetadata(.init(title: "Saved", savedAt: oldDate))
         let queued = item("queued", capturedAt: oldDate)
-        let shortcut = item("shortcut", capturedAt: oldDate)
-        let items = [saved, queued, shortcut]
+        let ordinary = item("ordinary", capturedAt: oldDate)
+        let items = [saved, queued, ordinary]
 
         let retained = ClipboardRetentionPolicy.prune(
             items, settings: settings, now: now,
-            protectedItemIDs: [queued.id], shortcutRetainedItemIDs: [shortcut.id]
+            protectedItemIDs: [queued.id]
         )
-        XCTAssertEqual(Set(retained.filter(\.isInHistory).map(\.id)), Set([queued.id, shortcut.id]))
+        XCTAssertEqual(Set(retained.filter(\.isInHistory).map(\.id)), Set([queued.id]))
         XCTAssertTrue(retained.first(where: { $0.id == saved.id })?.isSaved == true)
         XCTAssertFalse(retained.first(where: { $0.id == saved.id })?.isInHistory == true)
         XCTAssertEqual(ClipboardRetentionPolicy.prune(retained, settings: settings, now: now).map(\.id), [saved.id])

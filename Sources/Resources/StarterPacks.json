@@ -59,9 +59,9 @@
       "pluginIDs": [
         "system-status",
         "keep-awake",
-        "microphone-mute",
-        "system-mute",
-        "lock-screen",
+        "display-volume",
+        "night-shift",
+        "quit-apps",
         "display-brightness"
       ],
       "panelItems": [
@@ -76,17 +76,17 @@
           "initialPlacement": "featurePanel"
         },
         {
-          "pluginID": "microphone-mute",
+          "pluginID": "display-volume",
           "itemID": "control",
           "initialPlacement": "featurePanel"
         },
         {
-          "pluginID": "system-mute",
+          "pluginID": "night-shift",
           "itemID": "control",
           "initialPlacement": "featurePanel"
         },
         {
-          "pluginID": "lock-screen",
+          "pluginID": "quit-apps",
           "itemID": "control",
           "initialPlacement": "featurePanel"
         },
@@ -335,9 +335,9 @@
       },
       "pluginIDs": [
         "calendar",
-        "microphone-mute",
+        "display-volume",
         "app-volume",
-        "system-mute",
+        "night-shift",
         "keep-awake",
         "screenshot",
         "display-resolution"
@@ -349,7 +349,7 @@
           "initialPlacement": "dashboard"
         },
         {
-          "pluginID": "microphone-mute",
+          "pluginID": "display-volume",
           "itemID": "control",
           "initialPlacement": "featurePanel"
         },
@@ -359,7 +359,7 @@
           "initialPlacement": "featurePanel"
         },
         {
-          "pluginID": "system-mute",
+          "pluginID": "night-shift",
           "itemID": "control",
           "initialPlacement": "featurePanel"
         },
@@ -646,8 +646,7 @@
         "com.mactools.plugin.storage-explorer",
         "disk-clean",
         "xcode-clean",
-        "eject-disk",
-        "empty-trash"
+        "eject-disk"
       ],
       "panelItems": [
         {
@@ -662,11 +661,6 @@
         },
         {
           "pluginID": "eject-disk",
-          "itemID": "control",
-          "initialPlacement": "featurePanel"
-        },
-        {
-          "pluginID": "empty-trash",
           "itemID": "control",
           "initialPlacement": "featurePanel"
         }
@@ -713,66 +707,6 @@
       },
       "permissionIDs": [],
       "symbol": "moon"
-    },
-    "microphone-mute": {
-      "title": {
-        "zh": "麦克风静音",
-        "en": "Microphone Mute",
-        "zhHant": "麥克風靜音",
-        "translations": {
-          "de": "Mikrofon stummschalten",
-          "es": "Silenciar micrófono",
-          "fr": "Couper le micro",
-          "pt": "Silenciar microfone",
-          "ru": "Отключить микрофон",
-          "ja": "マイクをミュート",
-          "ko": "마이크 음소거",
-          "ar": "كتم الميكروفون",
-          "tr": "Mikrofon Sessize Alma"
-        }
-      },
-      "permissionIDs": [],
-      "symbol": "mic.slash"
-    },
-    "system-mute": {
-      "title": {
-        "zh": "系统静音",
-        "en": "System Mute",
-        "zhHant": "系統靜音",
-        "translations": {
-          "de": "System stummschalten",
-          "es": "Silenciar sistema",
-          "fr": "Couper le son du système",
-          "pt": "Silenciar sistema",
-          "ru": "Отключить звук системы",
-          "ja": "システムをミュート",
-          "ko": "시스템 음소거",
-          "ar": "كتم صوت النظام",
-          "tr": "Sistem Sessize Alma"
-        }
-      },
-      "permissionIDs": [],
-      "symbol": "speaker.slash"
-    },
-    "lock-screen": {
-      "title": {
-        "zh": "锁定屏幕",
-        "en": "Lock Screen",
-        "zhHant": "鎖定螢幕",
-        "translations": {
-          "de": "Bildschirm sperren",
-          "es": "Bloquear pantalla",
-          "fr": "Verrouiller l’écran",
-          "pt": "Bloquear tela",
-          "ru": "Заблокировать экран",
-          "ja": "画面をロック",
-          "ko": "화면 잠그기",
-          "ar": "قفل الشاشة",
-          "tr": "Ekran Kilidi"
-        }
-      },
-      "permissionIDs": [],
-      "symbol": "lock"
     },
     "display-brightness": {
       "title": {
@@ -1341,27 +1275,25 @@
       "permissionIDs": [],
       "symbol": "eject"
     },
-    "empty-trash": {
+    "quit-apps": {
       "title": {
-        "zh": "清空废纸篓",
-        "en": "Empty Trash",
-        "zhHant": "清空垃圾桶",
+        "zh": "退出应用",
+        "en": "Quit Apps",
+        "zhHant": "結束 App",
         "translations": {
-          "de": "Papierkorb leeren",
-          "es": "Vaciar papelera",
-          "fr": "Vider la corbeille",
-          "pt": "Esvaziar Lixo",
-          "ru": "Очистить корзину",
-          "ja": "ゴミ箱を空にする",
-          "ko": "휴지통 비우기",
-          "ar": "إفراغ سلة المهملات",
-          "tr": "Çöpü Boşalt"
+          "de": "Apps beenden",
+          "es": "Salir de apps",
+          "fr": "Quitter les apps",
+          "pt": "Encerrar apps",
+          "ru": "Закрыть приложения",
+          "ja": "アプリを終了",
+          "ko": "앱 종료",
+          "ar": "إنهاء التطبيقات",
+          "tr": "Uygulamalardan Çıkma"
         }
       },
-      "permissionIDs": [
-        "automation"
-      ],
-      "symbol": "trash"
+      "permissionIDs": [],
+      "symbol": "power"
     }
   }
 }

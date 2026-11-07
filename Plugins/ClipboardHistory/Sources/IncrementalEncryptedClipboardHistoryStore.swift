@@ -68,7 +68,6 @@ final class IncrementalEncryptedClipboardHistoryStore:
     private static let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     let databaseURL: URL
-    let legacyFileURL: URL?
 
     private let keyStore: any ClipboardHistoryKeyStoring
     private let fileManager: FileManager
@@ -80,14 +79,12 @@ final class IncrementalEncryptedClipboardHistoryStore:
 
     init(
         databaseURL: URL,
-        legacyFileURL: URL? = nil,
-        keyStore: any ClipboardHistoryKeyStoring = ClipboardHistoryKeychainStore(),
+        keyStore: any ClipboardHistoryKeyStoring,
         fileManager: FileManager = .default,
         databaseAccess: ClipboardDatabaseAccessCoordinator = ClipboardDatabaseAccessCoordinator(),
         postCommitMaintenance: (@Sendable () throws -> Void)? = nil
     ) {
         self.databaseURL = databaseURL
-        self.legacyFileURL = legacyFileURL
         self.keyStore = keyStore
         self.fileManager = fileManager
         self.databaseAccess = databaseAccess
@@ -107,7 +104,6 @@ final class IncrementalEncryptedClipboardHistoryStore:
         try databaseAccess.withActiveAccess { try lock.withLock {
             guard !isInvalidated else { return [] }
             try prepareLocked()
-            try migrateLegacyHistoryIfNeededLocked()
             let key = try encryptionKeyLocked()
             let database = try openDatabaseLocked()
             defer { sqlite3_close(database) }
@@ -402,7 +398,6 @@ final class IncrementalEncryptedClipboardHistoryStore:
             // that silently continues using the pre-reset encryption key.
             try keyStore.deleteKey()
             try removeDatabaseFilesLocked()
-            try removeLegacyFileLocked()
             cachedItems = [:]
             isInvalidated = false
         } }
@@ -414,7 +409,6 @@ final class IncrementalEncryptedClipboardHistoryStore:
             var firstError: Error?
             do {
                 try removeDatabaseFilesLocked()
-                try removeLegacyFileLocked()
             } catch {
                 firstError = error
             }
@@ -537,15 +531,14 @@ final class IncrementalEncryptedClipboardHistoryStore:
 
         try ClipboardHistoryKeyInitializationLock.shared.withLock {
             let hasDatabase = fileManager.fileExists(atPath: databaseURL.path)
-            let hasLegacy = legacyFileURL.map { fileManager.fileExists(atPath: $0.path) } ?? false
             if let keyData = try keyStore.loadKey() {
                 guard keyData.count == EncryptedClipboardHistoryStore.keyByteCount else {
                     throw ClipboardHistoryStoreError.invalidEncryptionKey
                 }
-            } else if hasDatabase || hasLegacy {
+            } else if hasDatabase {
                 throw ClipboardHistoryStoreError.missingEncryptionKey
             } else {
-                try keyStore.saveKey(Self.makeRandomKey())
+                try keyStore.saveKey(EncryptedClipboardHistoryStore.makeRandomKey())
                 guard try keyStore.loadKey()?.count == EncryptedClipboardHistoryStore.keyByteCount else {
                     throw ClipboardHistoryStoreError.missingEncryptionKey
                 }
@@ -571,30 +564,6 @@ final class IncrementalEncryptedClipboardHistoryStore:
             [.posixPermissions: NSNumber(value: Int16(0o600))],
             ofItemAtPath: databaseURL.path
         )
-    }
-
-    private func migrateLegacyHistoryIfNeededLocked() throws {
-        guard let legacyFileURL,
-              fileManager.fileExists(atPath: legacyFileURL.path) else {
-            return
-        }
-        let database = try openDatabaseLocked()
-        let existingCount = try rowCount(database: database)
-        sqlite3_close(database)
-        guard existingCount == 0 else {
-            try removeLegacyFileLocked()
-            return
-        }
-
-        let legacyStore = EncryptedClipboardHistoryStore(
-            fileURL: legacyFileURL,
-            keyStore: keyStore,
-            fileManager: fileManager
-        )
-        let legacyItems = try legacyStore.load()
-        cachedItems = [:]
-        try saveLocked(legacyItems)
-        try removeLegacyFileLocked()
     }
 
     private func encryptionKeyLocked() throws -> SymmetricKey {
@@ -678,14 +647,7 @@ final class IncrementalEncryptedClipboardHistoryStore:
         }
     }
 
-    private static func makeRandomKey() throws -> Data {
-        var bytes = [UInt8](repeating: 0, count: EncryptedClipboardHistoryStore.keyByteCount)
-        let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-        guard status == errSecSuccess else {
-            throw ClipboardHistoryStoreError.keychain(status)
-        }
-        return Data(bytes)
-    }
+
 
     private func requireAvailableDiskCapacity(forAdditionalBytes byteCount: Int) throws {
         let values = try databaseURL.deletingLastPathComponent().resourceValues(forKeys: [
@@ -711,13 +673,6 @@ final class IncrementalEncryptedClipboardHistoryStore:
         }
         guard stepResult == SQLITE_DONE else { throw sqliteError(database) }
         return result
-    }
-
-    private func rowCount(database: OpaquePointer) throws -> Int {
-        let statement = try prepareStatement("SELECT COUNT(*) FROM items", database: database)
-        defer { sqlite3_finalize(statement) }
-        guard sqlite3_step(statement) == SQLITE_ROW else { throw sqliteError(database) }
-        return Int(sqlite3_column_int64(statement, 0))
     }
 
     private func integerPragma(_ name: String, database: OpaquePointer) throws -> Int {
@@ -857,11 +812,5 @@ final class IncrementalEncryptedClipboardHistoryStore:
         ] where fileManager.fileExists(atPath: url.path) {
             try fileManager.removeItem(at: url)
         }
-    }
-
-    private func removeLegacyFileLocked() throws {
-        guard let legacyFileURL,
-              fileManager.fileExists(atPath: legacyFileURL.path) else { return }
-        try fileManager.removeItem(at: legacyFileURL)
     }
 }

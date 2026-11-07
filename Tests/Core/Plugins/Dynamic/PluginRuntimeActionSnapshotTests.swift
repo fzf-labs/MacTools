@@ -18,12 +18,10 @@ import CloudflareR2Plugin
 import DiskCleanPlugin
 import DisplayBrightnessPlugin
 import DisplayResolutionPlugin
-import DisplaySleepPlugin
 import DisplayTrueColorPlugin
 import DisplayVolumePlugin
 import DockLockPlugin
 import EjectDiskPlugin
-import EmptyTrashPlugin
 import FanControlPlugin
 import FixDamagedAppPlugin
 import HideNotchPlugin
@@ -32,10 +30,8 @@ import IPOverviewPlugin
 import KeepAwakePlugin
 import LaunchControlPlugin
 import LaunchpadPlugin
-import LockScreenPlugin
 import MacSettingsPlugin
 import MenuBarHiddenPlugin
-import MicrophoneMutePlugin
 import MiddleClickPlugin
 import NightShiftPlugin
 import PhysicalCleanModePlugin
@@ -45,8 +41,6 @@ import ScreenshotPlugin
 import SiriPlugin
 import SidecarPlugin
 import StageManagerPlugin
-import SystemMutePlugin
-import SystemPowerPlugin
 import SystemSoftRestartPlugin
 import TranslatorPlugin
 import WindowLayoutsPlugin
@@ -308,12 +302,10 @@ final class PluginRuntimeActionSnapshotTests: XCTestCase {
         .init(pluginID: "disk-clean", makeProvider: DiskCleanPluginFactory.makeProvider),
         .init(pluginID: "display-brightness", makeProvider: DisplayBrightnessPluginFactory.makeProvider),
         .init(pluginID: "display-resolution", makeProvider: DisplayResolutionPluginFactory.makeProvider),
-        .init(pluginID: "display-sleep", makeProvider: DisplaySleepPluginFactory.makeProvider),
         .init(pluginID: "display-true-color", makeProvider: DisplayTrueColorPluginFactory.makeProvider),
         .init(pluginID: "display-volume", makeProvider: DisplayVolumePluginFactory.makeProvider),
         .init(pluginID: "dock-lock", makeProvider: DockLockPluginFactory.makeProvider),
         .init(pluginID: "eject-disk", makeProvider: EjectDiskPluginFactory.makeProvider),
-        .init(pluginID: "empty-trash", makeProvider: EmptyTrashPluginFactory.makeProvider),
         .init(pluginID: "fan-control", makeProvider: FanControlPluginFactory.makeProvider),
         .init(pluginID: "fix-damaged-app", makeProvider: FixDamagedAppPluginFactory.makeProvider),
         .init(pluginID: "hide-notch", makeProvider: HideNotchPluginFactory.makeProvider),
@@ -322,10 +314,8 @@ final class PluginRuntimeActionSnapshotTests: XCTestCase {
         .init(pluginID: "keep-awake", makeProvider: KeepAwakePluginFactory.makeProvider),
         .init(pluginID: "launch-control", makeProvider: LaunchControlPluginFactory.makeProvider),
         .init(pluginID: "launchpad", makeProvider: LaunchpadPluginFactory.makeProvider),
-        .init(pluginID: "lock-screen", makeProvider: LockScreenPluginFactory.makeProvider),
         .init(pluginID: "mac-settings", makeProvider: MacSettingsPluginFactory.makeProvider),
         .init(pluginID: "menu-bar-hidden", makeProvider: MenuBarHiddenPluginFactory.makeProvider),
-        .init(pluginID: "microphone-mute", makeProvider: MicrophoneMutePluginFactory.makeProvider),
         .init(pluginID: "middle-click", makeProvider: MiddleClickPluginFactory.makeProvider),
         .init(pluginID: "night-shift", makeProvider: NightShiftPluginFactory.makeProvider),
         .init(pluginID: "physical-clean-mode", makeProvider: PhysicalCleanModePluginFactory.makeProvider),
@@ -335,8 +325,6 @@ final class PluginRuntimeActionSnapshotTests: XCTestCase {
         .init(pluginID: "siri", makeProvider: SiriPluginFactory.makeProvider),
         .init(pluginID: "sidecar", makeProvider: SidecarPluginFactory.makeProvider),
         .init(pluginID: "stage-manager", makeProvider: StageManagerPluginFactory.makeProvider),
-        .init(pluginID: "system-mute", makeProvider: SystemMutePluginFactory.makeProvider),
-        .init(pluginID: "system-power", makeProvider: SystemPowerPluginFactory.makeProvider),
         .init(pluginID: "system-soft-restart", makeProvider: SystemSoftRestartPluginFactory.makeProvider),
         .init(pluginID: "translator", makeProvider: TranslatorPluginFactory.makeProvider),
         .init(pluginID: "window-layouts", makeProvider: WindowLayoutsPluginFactory.makeProvider),

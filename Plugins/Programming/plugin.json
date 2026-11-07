@@ -1,0 +1,487 @@
+{
+  "build": {
+    "project": "../../MacTools.xcodeproj",
+    "scheme": "ProgrammingPlugin"
+  },
+  "bundleRelativePath": "Programming.bundle",
+  "capabilities": {
+    "panelItems": [],
+    "settings": "form"
+  },
+  "category": "productivity",
+  "discovery": {
+    "alternativePluginIDs": [],
+    "goalCategories": [
+      "productivity"
+    ],
+    "keywords": [
+      "json",
+      "jwt",
+      "format",
+      "minify",
+      "validate",
+      "tree",
+      "jws",
+      "decode",
+      "encode",
+      "hmac",
+      "hs256",
+      "hs384",
+      "hs512",
+      "time",
+      "timestamp",
+      "unix",
+      "iso8601",
+      "utc",
+      "date",
+      "cron",
+      "crontab",
+      "schedule",
+      "expression",
+      "hash",
+      "md5",
+      "sha256",
+      "checksum",
+      "ripemd",
+      "uuid",
+      "guid"
+    ],
+    "localizedSynonymRefs": [],
+    "localizedSynonyms": {
+      "ar": [
+        "محرر JSON",
+        "ترميز وفك ترميز JWT",
+        "محوّل الوقت",
+        "طابع زمني",
+        "محلل Cron",
+        "تعبير Cron",
+        "تجزئة النص",
+        "MD5",
+        "مولّد UUID"
+      ],
+      "de": [
+        "JSON-Editor",
+        "JWT-Codec",
+        "Zeitumrechner",
+        "Unix-Zeitstempel",
+        "Cron-Parser",
+        "Cron-Ausdruck",
+        "Text-Hash",
+        "Prüfsumme",
+        "UUID-Generator"
+      ],
+      "en": [
+        "JSON Editor",
+        "JWT Codec",
+        "Time Converter",
+        "Unix Timestamp",
+        "Cron Parser",
+        "Cron Expression",
+        "Text Hash",
+        "Checksum",
+        "UUID Generator"
+      ],
+      "es": [
+        "Editor JSON",
+        "Codificador y decodificador JWT",
+        "Conversor de tiempo",
+        "Marca de tiempo Unix",
+        "Analizador Cron",
+        "Expresión Cron",
+        "Hash de texto",
+        "Suma de comprobación",
+        "Generador de UUID"
+      ],
+      "fr": [
+        "Éditeur JSON",
+        "Encodeur et décodeur JWT",
+        "Convertisseur de temps",
+        "Horodatage Unix",
+        "Analyseur Cron",
+        "Expression Cron",
+        "Hachage de texte",
+        "Somme de contrôle",
+        "Générateur UUID"
+      ],
+      "ja": [
+        "JSON エディタ",
+        "JWT エンコード・デコード",
+        "時間変換",
+        "タイムスタンプ",
+        "Cron 解析",
+        "Cron 式",
+        "テキストハッシュ",
+        "チェックサム",
+        "UUID 生成"
+      ],
+      "ko": [
+        "JSON 편집기",
+        "JWT 인코딩·디코딩",
+        "시간 변환",
+        "타임스탬프",
+        "Cron 파서",
+        "Cron 식",
+        "텍스트 해시",
+        "체크섬",
+        "UUID 생성"
+      ],
+      "pt": [
+        "Editor JSON",
+        "Codificador e decodificador JWT",
+        "Conversor de tempo",
+        "Carimbo Unix",
+        "Analisador Cron",
+        "Expressão Cron",
+        "Hash de texto",
+        "Soma de verificação",
+        "Gerador de UUID"
+      ],
+      "ru": [
+        "Редактор JSON",
+        "Кодек JWT",
+        "Конвертер времени",
+        "Метка времени Unix",
+        "Разбор Cron",
+        "Выражение Cron",
+        "Хеш текста",
+        "Контрольная сумма",
+        "Генератор UUID"
+      ],
+      "tr": [
+        "JSON Düzenleyici",
+        "JWT Kodlayıcı ve Çözücü",
+        "Zaman Dönüştürücü",
+        "Unix zaman damgası",
+        "Cron Ayrıştırıcı",
+        "Cron İfadesi",
+        "Metin karması",
+        "Sağlama toplamı",
+        "UUID Oluşturucu"
+      ],
+      "zh-Hans": [
+        "JSON 编辑器",
+        "JWT 编解码",
+        "时间转换",
+        "时间戳",
+        "Cron 解析",
+        "Cron 表达式",
+        "文本哈希",
+        "校验和",
+        "UUID 生成与验证"
+      ],
+      "zh-Hant": [
+        "JSON 編輯器",
+        "JWT 編解碼",
+        "時間轉換",
+        "時間戳",
+        "Cron 解析",
+        "Cron 運算式",
+        "文字雜湊",
+        "校驗和",
+        "UUID 產生與驗證"
+      ]
+    },
+    "relatedPluginIDs": [],
+    "useCases": [
+      {
+        "id": "primary-use",
+        "title": "@productStrings.display-name"
+      }
+    ]
+  },
+  "displayName": "编程工具",
+  "factoryClass": "ProgrammingPlugin.ProgrammingPluginFactory",
+  "id": "com.mactools.plugin.programming",
+  "localizedMetadata": {
+    "ar": {
+      "displayName": "البرمجة",
+      "summary": "نسّق JSON وحوّل الوقت وفسّر Cron وأنشئ UUID وفك ترميز JWT أو وقّعها محليًا."
+    },
+    "de": {
+      "displayName": "Programmierung",
+      "summary": "JSON lokal bearbeiten, Zeiten umrechnen, Cron lesen, UUIDs erzeugen und JWTs dekodieren oder signieren."
+    },
+    "en": {
+      "displayName": "Programming",
+      "summary": "Format JSON, convert times, parse Cron, generate UUIDs, and decode or sign JWTs locally."
+    },
+    "es": {
+      "displayName": "Programación",
+      "summary": "Formatea JSON, convierte horas, interpreta Cron, genera UUID y decodifica o firma JWT en local."
+    },
+    "fr": {
+      "displayName": "Programmation",
+      "summary": "Formatez du JSON, convertissez des heures, analysez Cron, générez des UUID et décodez ou signez des JWT en local."
+    },
+    "ja": {
+      "displayName": "プログラミング",
+      "summary": "JSON の整形、時刻の変換、Cron の解釈、UUID の生成、JWT のデコードと署名をローカルで行います。"
+    },
+    "ko": {
+      "displayName": "프로그래밍",
+      "summary": "로컬에서 JSON을 다루고, 시간을 변환하고, Cron을 해석하고, UUID를 만들며, JWT를 디코딩하거나 서명합니다."
+    },
+    "pt": {
+      "displayName": "Programação",
+      "summary": "Formate JSON, converta horários, interprete Cron, gere UUIDs e decodifique ou assine JWTs localmente."
+    },
+    "ru": {
+      "displayName": "Программирование",
+      "summary": "Форматируйте JSON, преобразуйте время, разбирайте Cron, создавайте UUID и локально декодируйте или подписывайте JWT."
+    },
+    "tr": {
+      "displayName": "Programlama",
+      "summary": "JSON’u yerelde düzenleyin, zamanı dönüştürün, Cron’u çözümleyin, UUID oluşturun, JWT’leri çözün veya imzalayın."
+    },
+    "zh-Hans": {
+      "displayName": "编程工具",
+      "summary": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID，或编解码 JWT。"
+    },
+    "zh-Hant": {
+      "displayName": "程式工具",
+      "summary": "在本機處理 JSON、轉換時間、解析 Cron、產生 UUID，或編解碼 JWT。"
+    }
+  },
+  "minHostVersion": "2.2.1",
+  "permissions": [],
+  "pluginKitVersion": 7,
+  "preferencesBackup": {
+    "exclusions": [],
+    "status": "none"
+  },
+  "presentation": {
+    "documentationURL": "https://github.com/mactools-app/MacTools/blob/main/docs/plugins/programming.md",
+    "examples": [
+      {
+        "id": "primary-use",
+        "text": "@productStrings.summary"
+      }
+    ],
+    "license": "GPL-3.0-only",
+    "longDescription": "@productStrings.summary",
+    "publisher": "MacTools",
+    "screenshots": [],
+    "supportURL": "https://github.com/mactools-app/MacTools/issues"
+  },
+  "privacy": {
+    "allowsUserConfiguredDomains": false,
+    "dataObserved": [
+      "user-provided-text",
+      "user-selected-files"
+    ],
+    "dataPersisted": [],
+    "diagnosticExportsContainUserData": false,
+    "networkDomains": [],
+    "networkUse": "none",
+    "processesSensitiveUserContent": true,
+    "retention": {
+      "policy": "none"
+    },
+    "telemetry": "none"
+  },
+  "productStrings": {
+    "display-name": "@displayName",
+    "json-summary": "@localizable.tool.json.summary",
+    "json-title": "@localizable.tool.json.title",
+    "jwt-summary": "@localizable.tool.jwt.summary",
+    "jwt-title": "@localizable.tool.jwt.title",
+    "summary": "@summary",
+    "time-summary": "@localizable.tool.time.summary",
+    "time-title": "@localizable.tool.time.title",
+    "cron-summary": "@localizable.tool.cron.summary",
+    "cron-title": "@localizable.tool.cron.title",
+    "hash-summary": "@localizable.tool.hash.summary",
+    "hash-title": "@localizable.tool.hash.title",
+    "uuid-summary": "@localizable.tool.uuid.summary",
+    "uuid-title": "@localizable.tool.uuid.title"
+  },
+  "actions": {
+    "providers": [
+      {
+        "id": "com.mactools.plugin.programming",
+        "kind": "static",
+        "staticActions": [
+          {
+            "id": "json",
+            "title": "@productStrings.json-title",
+            "description": "@productStrings.json-summary",
+            "keywords": [
+              "json",
+              "format",
+              "minify",
+              "validate",
+              "yaml",
+              "xml"
+            ],
+            "systemImage": "curlybraces",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": [
+              "unified-search",
+              "global-shortcut",
+              "action-grid",
+              "manual"
+            ],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          },
+          {
+            "id": "jwt",
+            "title": "@productStrings.jwt-title",
+            "description": "@productStrings.jwt-summary",
+            "keywords": [
+              "jwt",
+              "jws",
+              "decode",
+              "encode",
+              "hmac",
+              "hs256"
+            ],
+            "systemImage": "key.horizontal",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": [
+              "unified-search",
+              "global-shortcut",
+              "action-grid",
+              "manual"
+            ],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          },
+          {
+            "id": "time",
+            "title": "@productStrings.time-title",
+            "description": "@productStrings.time-summary",
+            "keywords": [
+              "time",
+              "timestamp",
+              "unix",
+              "iso8601",
+              "utc",
+              "date"
+            ],
+            "systemImage": "clock",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": [
+              "unified-search",
+              "global-shortcut",
+              "action-grid",
+              "manual"
+            ],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          },
+          {
+            "id": "cron",
+            "title": "@productStrings.cron-title",
+            "description": "@productStrings.cron-summary",
+            "keywords": [
+              "cron",
+              "crontab",
+              "schedule",
+              "expression",
+              "quartz"
+            ],
+            "systemImage": "calendar.badge.clock",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": [
+              "unified-search",
+              "global-shortcut",
+              "action-grid",
+              "manual"
+            ],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          },
+          {
+            "id": "hash",
+            "title": "@productStrings.hash-title",
+            "description": "@productStrings.hash-summary",
+            "keywords": [
+              "hash",
+              "md5",
+              "sha1",
+              "sha256",
+              "sha512",
+              "sha3",
+              "ripemd",
+              "checksum",
+              "digest"
+            ],
+            "systemImage": "number",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": [
+              "unified-search",
+              "global-shortcut",
+              "action-grid",
+              "manual"
+            ],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          },
+          {
+            "id": "uuid",
+            "title": "@productStrings.uuid-title",
+            "description": "@productStrings.uuid-summary",
+            "keywords": [
+              "uuid",
+              "guid",
+              "identifier",
+              "rfc4122",
+              "rfc9562",
+              "v4",
+              "v7"
+            ],
+            "systemImage": "number.square",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": [
+              "unified-search",
+              "global-shortcut",
+              "action-grid",
+              "manual"
+            ],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          }
+        ],
+        "dynamicTemplates": []
+      }
+    ]
+  },
+  "relationships": {
+    "includedPackIDs": [],
+    "relatedPluginIDs": [],
+    "suggestedRecipeIDs": [],
+    "supersedesPluginIDs": []
+  },
+  "requirements": {
+    "applications": [],
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "executables": [],
+    "hardware": [],
+    "minimumMacOSVersion": "14.0",
+    "permissionIDs": [],
+    "requiresRelaunch": false,
+    "setupComplexity": "none"
+  },
+  "setup": {
+    "optionalSurfaces": [],
+    "steps": []
+  },
+  "summary": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID，或编解码 JWT。",
+  "version": "1.0.0"
+}

@@ -21,7 +21,7 @@ private struct SavedScriptsPluginProvider: PluginProvider {
 
 @MainActor
 final class SavedScriptsPlugin:
-    MacToolsPlugin, PluginActionProviding, PluginActionExecutionRevisionProviding, PluginSettingsPresenting, PluginSettingsSearchFocusing, PluginPortablePreferencesProviding, PluginPersistentPreferencesChangeSignaling, PluginPortablePreferencesRestorationReporting, PluginPortablePreferencesActionReferencesProviding, PluginActionReferenceBackupProviding {
+    MacToolsPlugin, PluginActionProviding, PluginActionExecutionRevisionProviding, PluginSettingsPresenting, PluginPortablePreferencesProviding, PluginPersistentPreferencesChangeSignaling, PluginPortablePreferencesRestorationReporting, PluginPortablePreferencesActionReferencesProviding, PluginActionReferenceBackupProviding, PluginWorkspaceWindowPresenting {
     var panelItems: [PluginPanelItem] {
         var state = rowState
         state.indicator = rowIndicator
@@ -66,7 +66,6 @@ final class SavedScriptsPlugin:
     private let localization: PluginLocalization
     private let runner: any SavedScriptRunning
     private let persistentPreferencesChanges = PluginPersistentPreferencesChangeEmitter()
-    private let settingsSearchFocusController = SavedScriptsSettingsSearchFocusController()
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "cc.ggbond.mactools",
         category: "SavedScriptsPlugin"
@@ -108,27 +107,40 @@ final class SavedScriptsPlugin:
         }
     }
 
-    var settingsPage: PluginSettingsPage? {
-        .workspace(
-            description: localization.string(
-                "metadata.description",
-                defaultValue: "保存并运行 AppleScript 和 Shell 脚本"
-            ),
-            scrolling: .host
-        ) { [weak self] _ in
-            if let self {
-                SavedScriptsSettingsView(
-                    plugin: self,
-                    searchFocusController: self.settingsSearchFocusController
-                )
-            } else {
-                EmptyView()
-            }
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
+                ScrollView {
+                    SavedScriptsSettingsView(
+                        plugin: self
+                    )
+                        .padding(PluginSettingsTheme.Spacing.pagePadding)
+                }
+                .background(.background)
+            )
         }
+    )
+
+    var settingsPage: PluginSettingsPage? {
+        PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: localization.string("metadata.description", defaultValue: "保存并运行 AppleScript 和 Shell 脚本")
+        )
     }
 
-    func focusSettingsSearch() {
-        settingsSearchFocusController.requestFocus()
+    func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        workspacePresenter.present()
+    }
+
+    func presentPluginWorkspaceWindow() {
+        workspacePresenter.present()
+    }
+
+    func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     var rowState: PluginPanelRowState {

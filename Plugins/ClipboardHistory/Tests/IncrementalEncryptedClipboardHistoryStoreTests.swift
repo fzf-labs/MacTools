@@ -152,16 +152,9 @@ final class IncrementalEncryptedClipboardHistoryStoreTests: XCTestCase {
         XCTAssertEqual(ClipboardHistorySearch.filter([loaded], query: "project"), [loaded])
     }
 
-    func testResetRemovesEverySQLiteSidecarLegacyFileAndKey() throws {
+    func testResetRemovesEverySQLiteSidecarAndKey() throws {
         let fixture = try makeFixture()
-        let legacyURL = fixture.directoryURL.appendingPathComponent("history.mth")
-        let store = IncrementalEncryptedClipboardHistoryStore(
-            databaseURL: fixture.databaseURL,
-            legacyFileURL: legacyURL,
-            keyStore: fixture.keyStore
-        )
-        try store.save([sampleItem(index: 1)])
-        try Data("legacy".utf8).write(to: legacyURL)
+        try fixture.store.save([sampleItem(index: 1)])
         let sidecars = ["-journal", "-wal", "-shm"].map {
             URL(fileURLWithPath: fixture.databaseURL.path + $0)
         }
@@ -169,9 +162,9 @@ final class IncrementalEncryptedClipboardHistoryStoreTests: XCTestCase {
             FileManager.default.createFile(atPath: sidecar.path, contents: Data("sidecar".utf8))
         }
 
-        try store.reset()
+        try fixture.store.reset()
 
-        for url in [fixture.databaseURL, legacyURL] + sidecars {
+        for url in [fixture.databaseURL] + sidecars {
             XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), url.path)
         }
         XCTAssertTrue(fixture.keyStore.didDelete)
@@ -206,29 +199,6 @@ final class IncrementalEncryptedClipboardHistoryStoreTests: XCTestCase {
         try fixture.store.prepare()
         XCTAssertNotEqual(fixture.keyStore.currentKey, previousKey)
         XCTAssertTrue(try fixture.store.load().isEmpty)
-    }
-
-    func testLegacyEncryptedFileMigratesOnceWithoutLosingPayload() throws {
-        let fixture = try makeFixture()
-        let legacyURL = fixture.directoryURL.appendingPathComponent("history.mth")
-        let legacyStore = EncryptedClipboardHistoryStore(
-            fileURL: legacyURL,
-            keyStore: fixture.keyStore
-        )
-        let item = sampleItem(index: 2)
-        try legacyStore.save([item])
-
-        let migratingStore = IncrementalEncryptedClipboardHistoryStore(
-            databaseURL: fixture.databaseURL,
-            legacyFileURL: legacyURL,
-            keyStore: fixture.keyStore
-        )
-        let loaded = try migratingStore.load()
-
-        XCTAssertEqual(loaded, [item])
-        XCTAssertFalse(FileManager.default.fileExists(atPath: legacyURL.path))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: fixture.databaseURL.path))
-        XCTAssertEqual(try loaded[0].loadPayload().plainText, item.text)
     }
 
     private func makeFixture(

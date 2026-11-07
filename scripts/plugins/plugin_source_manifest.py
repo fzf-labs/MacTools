@@ -229,7 +229,10 @@ VALID_SETUP_COMPLEXITIES = {"none", "simple", "guided", "advanced"}
 VALID_NETWORK_USE = {"none", "optional", "required"}
 VALID_TELEMETRY = {"none", "optional", "required"}
 VALID_RETENTION = {"none", "session", "until-disabled", "until-uninstalled", "user-controlled"}
-VALID_SETTINGS_CAPABILITIES = {"none", "form", "workspace"}
+# New source manifests only ship `none` or `form`. `workspace` remains decodable
+# at runtime for already-installed packages, but is no longer publishable.
+VALID_SETTINGS_CAPABILITIES = {"none", "form"}
+RETIRED_SETTINGS_CAPABILITIES = {"workspace"}
 # This is the metadata-format floor, not the current host ABI version.
 PRODUCT_METADATA_REQUIRED_PLUGIN_KIT_VERSION = 5
 MAX_ASSET_BYTES = 10 * 1024 * 1024
@@ -485,7 +488,14 @@ def validate_runtime_envelope(
                 _fail(plugin_id, "capabilities.panelItems", "contains an unsupported renderer")
         if "settings" in capabilities:
             settings = capabilities["settings"]
-            if not isinstance(settings, str) or settings not in VALID_SETTINGS_CAPABILITIES:
+            if isinstance(settings, str) and settings in RETIRED_SETTINGS_CAPABILITIES:
+                _fail(
+                    plugin_id,
+                    "capabilities.settings",
+                    "declares the retired workspace layout; host task UI belongs in a plugin window "
+                    "and the settings page must be a form",
+                )
+            elif not isinstance(settings, str) or settings not in VALID_SETTINGS_CAPABILITIES:
                 _fail(plugin_id, "capabilities.settings", "is not supported")
         if "configuration" in capabilities and type(capabilities["configuration"]) is not bool:
             _fail(plugin_id, "capabilities.configuration", "must be a boolean")

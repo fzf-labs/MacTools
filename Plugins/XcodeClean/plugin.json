@@ -59,7 +59,7 @@
     "discovery.preview-caches": "@localizable.category.previews.title"
   },
   "version": "2.2.0",
-  "minHostVersion": "2.0.1",
+  "minHostVersion": "2.2.1",
   "pluginKitVersion": 7,
   "bundleRelativePath": "XcodeClean.bundle",
   "factoryClass": "XcodeCleanPlugin.XcodeCleanPluginFactory",
@@ -71,7 +71,7 @@
     "panelItems": [
       "row"
     ],
-    "settings": "workspace"
+    "settings": "form"
   },
   "permissions": [],
   "category": "storage",

@@ -203,7 +203,6 @@ struct InstalledPluginMetadata {
     let categoriesByID: [String: String?]
     let releaseChannelsByID: [String: String?]
     let manifestsByID: [String: PluginPackageManifest]
-    let installedAtByID: [String: Date]
 
     init(records: [PluginPackageRecord]) {
         capabilitiesByID = Dictionary(uniqueKeysWithValues: records.compactMap {
@@ -212,7 +211,6 @@ struct InstalledPluginMetadata {
         categoriesByID = Dictionary(uniqueKeysWithValues: records.map { ($0.id, $0.manifest.category) })
         releaseChannelsByID = Dictionary(uniqueKeysWithValues: records.map { ($0.id, $0.manifest.releaseChannel) })
         manifestsByID = Dictionary(records.map { ($0.id, $0.manifest) }, uniquingKeysWith: { _, latest in latest })
-        installedAtByID = Dictionary(uniqueKeysWithValues: records.map { ($0.id, $0.installedAt) })
     }
 }
 
@@ -884,14 +882,6 @@ final class DynamicPluginManager: ObservableObject {
         )
     }
 
-    func installedAtByID() -> [String: Date] {
-        Dictionary(
-            uniqueKeysWithValues: packageStore.installedRecords().map {
-                ($0.id, $0.installedAt)
-            }
-        )
-    }
-
     func installedCategoriesByID() -> [String: String?] {
         Dictionary(
             uniqueKeysWithValues: packageStore.installedRecords().map {
@@ -1002,6 +992,7 @@ final class DynamicPluginManager: ObservableObject {
             plugin.requestPermissionGuidance = nil
             plugin.shortcutBindingResolver = nil
             if case let .failure(failure) = PluginInvocationGuard.run(operation: "deactivate plugin \(plugin.metadata.id)", {
+                (plugin as? any PluginWorkspaceWindowPresenting)?.closePluginWorkspaceWindow()
                 plugin.deactivate(reason: reason)
             }) {
                 let id = plugin.metadata.id

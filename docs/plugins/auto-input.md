@@ -5,6 +5,8 @@ remembered application choices, and the optional default input source, in that o
 An unavailable input source is skipped. A failed system switch reports an error
 instead of trying a different input source.
 
+Search for **Auto Input Settings** in the Launcher to open the configuration window.
+
 ## Website rules
 
 Open Auto Input settings and add a website rule. Select a supported browser or all

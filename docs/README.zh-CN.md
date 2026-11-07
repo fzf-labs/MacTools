@@ -27,7 +27,7 @@
 - [贡献指南](../CONTRIBUTING.zh-CN.md) / [English](../CONTRIBUTING.md)：环境、构建、测试与贡献流程。
 - [插件开发规范](plugins/development-guidelines.md)：协议、widget、设计一致性、性能与验收要求。
 - [插件界面分工](plugins/plugin-surfaces.md)：选择菜单栏入口、设置页或插件自己的窗口。
-- [插件设置](plugins/plugin-settings.md)：每个插件共用的设置页。
+- [插件设置](plugins/plugin-settings.md)：权限、功能表与通用选项的设置页约定。
 - [本地原生插件](plugins/local-native-plugins.md)：开发与调试插件。
 - [面板组件](plugins/panel-items.md)：声明自定义面板中的组件与控件。
 - [插件目录](plugins/plugin-catalog.md)：插件发现与分发。

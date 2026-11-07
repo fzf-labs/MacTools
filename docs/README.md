@@ -28,7 +28,7 @@ Start with the [English README](../README.md) or [Chinese README](../README.zh-C
 - [Contributing](../CONTRIBUTING.md) / [Chinese](../CONTRIBUTING.zh-CN.md): environment, build, test, and contribution workflow.
 - [Plugin development standards](plugins/development-guidelines.md): protocols, widgets, design consistency, performance, and review requirements.
 - [Plugin surfaces](plugins/plugin-surfaces.md): choose a menu-bar item, settings page, or plugin window.
-- [Plugin settings](plugins/plugin-settings.md): the shared settings page for every plugin.
+- [Plugin settings](plugins/plugin-settings.md): the settings page contract for permissions, functions, and general options.
 - [Local native plugins](plugins/local-native-plugins.md): develop and debug a plugin.
 - [Panel items](plugins/panel-items.md): declare widgets and controls for custom panels.
 - [Plugin catalog](plugins/plugin-catalog.md): package discovery and distribution.

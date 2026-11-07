@@ -8002,153 +8002,153 @@
     "settings.mode.legacy.description": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Press a window’s assigned key to switch immediately. Click its badge to change the key."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anında geçiş yapmak için pencereye atanmış tuşa basın. Tuşu değiştirmek için rozetine tıklayın."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按窗口对应的按键立即切换，点击按键标记可修改。"
-          }
-        },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اضغط على المفتاح المخصص للنافذة للتبديل على الفور. انقر فوق شارتها لتغيير المفتاح."
+            "value": "اضغط المفتاح بجوار النافذة للتبديل إليها"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücken Sie die dem Fenster zugewiesene Taste, um sofort zu wechseln. Klicken Sie auf die Tastenanzeige, um die Taste zu ändern."
+            "value": "Zum Wechseln die Taste neben dem Fenster drücken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press the key next to a window to switch to it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pulsa la tecla asignada a una ventana para cambiar a ella inmediatamente. Haz clic en su indicador para cambiar la tecla."
+            "value": "Pulsa la tecla junto a una ventana para cambiar a ella"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appuyez sur la touche attribuée à une fenêtre pour basculer immédiatement. Cliquez sur son badge pour changer la touche."
+            "value": "Appuyez sur la touche à côté de la fenêtre pour y accéder"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ウィンドウに割り当てられたキーを押すと、すぐに切り替わります。キーを変更するには、そのバッジをクリックします。"
+            "value": "ウインドウの横に表示されたキーで切り替え"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "창에 할당된 키를 누르면 즉시 전환됩니다. 키를 변경하려면 해당 배지를 클릭하세요."
+            "value": "창 옆에 표시된 키를 눌러 전환"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pressione a tecla atribuída a uma janela para alternar imediatamente. Clique no emblema para alterar a tecla."
+            "value": "Pressione a tecla ao lado da janela para alternar"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нажмите назначенную окну клавишу для немедленного переключения. Нажмите на значок, чтобы изменить клавишу."
+            "value": "Нажмите клавишу рядом с окном, чтобы переключиться"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçiş yapmak için pencerenin yanındaki tuşa basın"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按窗口旁的键切换"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "按視窗對應的按鍵立即切換，按一下按鍵標記可修改。"
+            "value": "按視窗旁的按鍵切換"
           }
         }
       }
     },
-    "chooser.legacyHint": {
+    "chooser.positionKeyHint": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اضغط الاختصار للتبديل · انقر المفتاح للتعديل"
+            "value": "اضغط المفتاح بجوار النافذة للتبديل إليها"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastenkombination zum Wechseln · Taste zum Ändern anklicken"
+            "value": "Zum Wechseln die Taste neben dem Fenster drücken"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Press a shortcut to switch · Click a key to edit"
+            "value": "Press the key next to a window to switch to it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pulsa el atajo para cambiar · Haz clic en la tecla para editar"
+            "value": "Pulsa la tecla junto a una ventana para cambiar a ella"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourci pour basculer · Clic sur la touche pour modifier"
+            "value": "Appuyez sur la touche à côté de la fenêtre pour y accéder"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "キーで切り替え · キーをクリックして変更"
+            "value": "ウインドウの横に表示されたキーで切り替え"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "단축키로 전환 · 키를 클릭하여 변경"
+            "value": "창 옆에 표시된 키를 눌러 전환"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pressione o atalho para alternar · Clique na tecla para editar"
+            "value": "Pressione a tecla ao lado da janela para alternar"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Комбинация переключает окно · Нажмите на клавишу для изменения"
+            "value": "Нажмите клавишу рядом с окном, чтобы переключиться"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geçiş yapmak için bir kısayola basın · Düzenlemek için bir tuşa tıklayın"
+            "value": "Geçiş yapmak için pencerenin yanındaki tuşa basın"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按快捷键切换 · 点击按键修改"
+            "value": "按窗口旁的键切换"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "按快速鍵切換 · 點按按鍵修改"
+            "value": "按視窗旁的按鍵切換"
           }
         }
       }

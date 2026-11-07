@@ -26,7 +26,7 @@ private enum RightClickPermissionID {
 
 @MainActor
 final class RightClickPlugin: MacToolsPlugin, PluginPortablePreferencesProviding,
-    PluginPortablePreferencesRestorationReporting, PluginPersistentPreferencesChangeSignaling {
+    PluginPortablePreferencesRestorationReporting, PluginPersistentPreferencesChangeSignaling, PluginWorkspaceWindowPresenting {
     private let preferencesChanges = PluginPersistentPreferencesChangeEmitter()
     var onPersistentPreferencesChange: (() -> Void)? {
         get { preferencesChanges.onChange }
@@ -115,10 +115,36 @@ final class RightClickPlugin: MacToolsPlugin, PluginPortablePreferencesProviding
         ]
     }
 
-    var settingsPage: PluginSettingsPage? {
-        .workspace(description: localization.string("Configure Finder actions and menu layout", defaultValue: "设置 Finder 右键功能与菜单布局"), scrolling: .selfManaged) { [localization, session] _ in
-            RightClickWorkspaceView(session: session, localization: localization)
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
+                RightClickWorkspaceView(session: self.session, localization: self.localization)
+                .padding(PluginSettingsTheme.Spacing.pagePadding)
+                .background(.background)
+            )
         }
+    )
+
+    var settingsPage: PluginSettingsPage? {
+        PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: localization.string("Configure Finder actions and menu layout", defaultValue: "设置 Finder 右键功能与菜单布局")
+        )
+    }
+
+    func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        workspacePresenter.present()
+    }
+
+    func presentPluginWorkspaceWindow() {
+        workspacePresenter.present()
+    }
+
+    func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     convenience init(localization: PluginLocalization = PluginLocalization(bundle: .main), configurationFileURL: URL) {

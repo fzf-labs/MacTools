@@ -46,10 +46,7 @@ final class WindowSwitcherCardItem: NSCollectionViewItem {
     var onOpen: (() -> Void)?
     private let selectionMark = NSImageView()
     private let badge = WindowSwitcherShortcutBadge(title: "", target: nil, action: nil)
-    var onEditShortcut: (() -> Void)?
     var assignedShortcut: String? { didSet { updateBadge() } }
-    var isRecordingShortcut = false { didSet { badge.isRecording = isRecordingShortcut } }
-    var shortcutHelp: String? { didSet { badge.toolTip = shortcutHelp } }
     var shortcutNumber: Int? {
         didSet { updateBadge() }
     }
@@ -58,14 +55,10 @@ final class WindowSwitcherCardItem: NSCollectionViewItem {
 
     private func updateBadge() {
         badge.title = assignedShortcut ?? shortcutNumber.map { "⌘\($0)" } ?? ""
-        badge.editable = assignedShortcut != nil
         badge.isEnabled = true
-        badge.refusesFirstResponder = assignedShortcut == nil
-        badge.isBordered = assignedShortcut != nil
         badge.isHidden = badge.title.isEmpty
     }
 
-    @objc private func editShortcut() { onEditShortcut?() }
 
     override func loadView() {
         let card = Card(frame: NSRect(x: 0, y: 0, width: 132, height: 88))
@@ -98,9 +91,8 @@ final class WindowSwitcherCardItem: NSCollectionViewItem {
         badge.controlSize = .small
         badge.font = PluginTypography.code.nsFont
         badge.isBordered = false
+        badge.refusesFirstResponder = true
         badge.contentTintColor = .labelColor
-        badge.target = self
-        badge.action = #selector(editShortcut)
         badge.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(badge)
         NSLayoutConstraint.activate([

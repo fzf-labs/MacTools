@@ -130,7 +130,7 @@ struct ClipboardPanelPresentationIndex: Sendable {
     }
 
     private func scopes(for record: ClipboardPanelSearchCandidate) -> [ClipboardPanelMode] {
-        if record.isSnippet { return [.all, .snippets] }
+        if record.isSnippet { return [.snippets] }
         var scopes: [ClipboardPanelMode] = []
         if record.item.isInHistory || record.item.isSaved { scopes.append(.all) }
         if record.item.isInHistory { scopes.append(.history) }

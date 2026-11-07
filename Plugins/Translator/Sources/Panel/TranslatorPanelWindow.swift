@@ -1,9 +1,11 @@
 import AppKit
+import MacToolsPluginKit
 
 @MainActor
 final class TranslatorPanelWindow: NSPanel {
     var onCloseRequest: (() -> Void)?
 
+    weak var preferencesNavigation: PluginWindowPageNavigation?
     private var isProgrammaticClose = false
 
     init(size: NSSize) {
@@ -28,13 +30,17 @@ final class TranslatorPanelWindow: NSPanel {
     override var canBecomeMain: Bool { false }
 
     override func cancelOperation(_ sender: Any?) {
-        requestClose()
+        if let preferencesNavigation, preferencesNavigation.isShowingPreferences {
+            preferencesNavigation.showWorkspace()
+        } else {
+            requestClose()
+        }
     }
 
     override func resignKey() {
         super.resignKey()
 
-        guard isVisible, !isProgrammaticClose else { return }
+        guard isVisible, !isProgrammaticClose, preferencesNavigation?.isShowingPreferences != true else { return }
         requestClose()
     }
 

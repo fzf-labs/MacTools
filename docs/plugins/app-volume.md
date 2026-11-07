@@ -1,6 +1,6 @@
 # App Volume Plugin
 
-The App Volume plugin provides per-application output volume controls on macOS 15 or later. It discovers Core Audio processes that are currently producing output, groups helper processes under their responsible foreground application, and stores each app's preferred volume locally by bundle identifier.
+The App Volume plugin provides per-application output volume controls on macOS 15 or later. It discovers Core Audio processes that are currently producing output, groups an app's own helper processes under that app, and stores each app's preferred volume locally by bundle identifier.
 
 ## Background Discovery
 

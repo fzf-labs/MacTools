@@ -8,6 +8,30 @@ struct LauncherRootView: View {
     @ObservedObject private var localization = PluginRuntimeLocalization.source
 
     var body: some View {
+        Group {
+            if let entry = model.aliasEntry {
+                LauncherAliasEditor(
+                    title: entry.title,
+                    initialAlias: model.preferences.personalization.aliases[entry.id] ?? "",
+                    onCancel: model.closeAliasEditor,
+                    onSave: model.saveAlias
+                )
+                    .id(entry.id)
+            } else {
+                searchResults
+            }
+        }
+        .padding(PluginPaletteMetrics.contentPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            PluginPaletteSurface(reducesTransparency: reducesTransparency)
+                .clipShape(RoundedRectangle(cornerRadius: PluginPaletteMetrics.surfaceCornerRadius, style: .continuous))
+        }
+        .environment(\.locale, PluginRuntimeLocalization.locale)
+        .environment(\.layoutDirection, StandaloneCommandPaletteRootView.layoutDirection(for: PluginRuntimeLocalization.locale))
+    }
+
+    private var searchResults: some View {
         VStack(spacing: PluginPaletteMetrics.contentSpacing) {
             HStack(spacing: PluginPaletteMetrics.searchContentSpacing) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -20,7 +44,7 @@ struct LauncherRootView: View {
                         case .alternateSubmit: model.openActions()
                         case .cancel: model.back()
                         }
-                    }, preservesText: { _ in false }, onMarkedTextChange: { _ in },
+                    }, preservesText: { _ in false }, onMarkedTextChange: { model.setSearchComposing($0) },
                     onTrailingRightArrow: { model.openActions() })
                 if model.isBusy { ProgressView().controlSize(.small) }
             }
@@ -63,14 +87,114 @@ struct LauncherRootView: View {
                 }
             }
         }
-        .padding(PluginPaletteMetrics.contentPadding)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            PluginPaletteSurface(reducesTransparency: reducesTransparency)
-                .clipShape(RoundedRectangle(cornerRadius: PluginPaletteMetrics.surfaceCornerRadius, style: .continuous))
+    }
+}
+
+struct LauncherAliasEditor: View {
+    let title: String
+    let onCancel: () -> Void
+    let onSave: (String) -> Bool
+    private let hasSavedAlias: Bool
+    @State private var alias: String
+    @State private var hasError = false
+    @FocusState private var focused: Bool
+
+    init(title: String, initialAlias: String, onCancel: @escaping () -> Void, onSave: @escaping (String) -> Bool) {
+        self.title = title
+        self.onCancel = onCancel
+        self.onSave = onSave
+        hasSavedAlias = !initialAlias.isEmpty
+        _alias = State(initialValue: initialAlias)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: PluginPaletteMetrics.contentSpacing) {
+            Label(LauncherText.editAlias, systemImage: "text.cursor")
+                .font(PluginSettingsTheme.Typography.sectionTitle)
+            Text(title)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            TextField(LauncherText.alias, text: $alias, prompt: Text(LauncherText.alias))
+                .textFieldStyle(.roundedBorder)
+                .focused($focused)
+                .onSubmit(save)
+                .onChange(of: alias) { _, _ in hasError = false }
+            if hasError {
+                Text(LauncherText.aliasConflict)
+                    .font(PluginSettingsTheme.Typography.rowDescription)
+                    .foregroundStyle(.red)
+            }
+            HStack {
+                if hasSavedAlias {
+                    Button(LauncherText.remove) { hasError = !onSave("") }
+                }
+                Spacer()
+                Button(LauncherText.cancel, action: onCancel)
+                    .keyboardShortcut(.cancelAction)
+                Button(LauncherText.save, action: save)
+                    .buttonStyle(.borderedProminent)
+            }
+            .controlSize(.small)
         }
-        .environment(\.locale, PluginRuntimeLocalization.locale)
-        .environment(\.layoutDirection, StandaloneCommandPaletteRootView.layoutDirection(for: PluginRuntimeLocalization.locale))
+        .padding(PluginSettingsTheme.Spacing.section)
+        .frame(maxWidth: 460)
+        .onAppear { focused = true }
+    }
+
+    private func save() {
+        hasError = !onSave(alias)
+    }
+}
+
+private struct LauncherApplicationIcon: View {
+    let catalog: ApplicationCatalog
+    let application: ApplicationCatalogItem
+    @State private var image: NSImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(nsImage: image).resizable().scaledToFit()
+            } else {
+                Image(systemName: "app")
+            }
+        }
+        .task(id: application.id) {
+            if let cached = catalog.cachedIcon(for: application) {
+                image = cached
+                return
+            }
+            // One uncached icon at a time, with a turn between them, so a click is not
+            // stuck behind a burst of NSWorkspace icon lookups.
+            await LauncherIconLoads.shared.acquire()
+            defer { LauncherIconLoads.shared.release() }
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            image = catalog.icon(for: application)
+        }
+    }
+}
+
+@MainActor
+private final class LauncherIconLoads {
+    static let shared = LauncherIconLoads()
+    private var busy = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func acquire() async {
+        if !busy {
+            busy = true
+            return
+        }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    func release() {
+        if waiters.isEmpty {
+            busy = false
+        } else {
+            waiters.removeFirst().resume()
+        }
     }
 }
 
@@ -87,25 +211,37 @@ private struct LauncherResultRow: View {
 
     var body: some View {
         HStack(spacing: PluginPaletteMetrics.rowContentSpacing) {
-            Group {
-                if case let .application(app) = result.target {
-                    Image(nsImage: model.host.applicationCatalog.icon(for: app)).resizable().scaledToFit()
-                } else { Image(systemName: result.systemImage) }
+            Button {
+                model.selectedID = result.id
+                model.activate()
+            } label: {
+                HStack(spacing: PluginPaletteMetrics.rowContentSpacing) {
+                    Group {
+                        if case let .application(app) = result.target {
+                            LauncherApplicationIcon(catalog: model.host.applicationCatalog, application: app)
+                        } else { Image(systemName: result.systemImage) }
+                    }
+                    .frame(width: 28, height: 28).accessibilityHidden(true)
+                    Text(result.title).font(PluginTypography.body.font).lineLimit(1)
+                    if case .application = result.target, result.subtitle == LauncherText.running {
+                        Text(LauncherText.running).font(PluginTypography.caption.font).foregroundStyle(secondaryText)
+                    }
+                    Spacer(minLength: 4)
+                    Text(categoryLabel).font(PluginTypography.caption.font).foregroundStyle(secondaryText).lineLimit(1)
+                    if model.preferences.personalization.favorites.contains(result.id) {
+                        Image(systemName: "star.fill").foregroundStyle(secondaryText).accessibilityLabel(LauncherText.favorite)
+                    }
+                }
+                .contentShape(Rectangle())
             }
-            .frame(width: 28, height: 28).accessibilityHidden(true)
-            Text(result.title).font(PluginTypography.body.font).lineLimit(1)
-            if case .application = result.target, result.subtitle == LauncherText.running {
-                Text(LauncherText.running).font(PluginTypography.caption.font).foregroundStyle(secondaryText)
-            }
-            Spacer(minLength: 4)
-            Text(categoryLabel).font(PluginTypography.caption.font).foregroundStyle(secondaryText).lineLimit(1)
-            if model.preferences.personalization.favorites.contains(result.id) {
-                Image(systemName: "star.fill").foregroundStyle(secondaryText).accessibilityLabel(LauncherText.favorite)
-            }
+            .buttonStyle(.plain)
+            .focusable(false)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Button { model.openActions(for: result.id) } label: {
                 Image(systemName: "ellipsis").frame(width: 24, height: 24).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .focusable(false)
             .help(LauncherText.moreActions)
             .accessibilityLabel(result.title + ": " + LauncherText.moreActions)
             .opacity(showsMore ? 1 : 0).allowsHitTesting(showsMore).accessibilityHidden(!showsMore)
@@ -113,8 +249,6 @@ private struct LauncherResultRow: View {
         .foregroundStyle(isSelected ? PluginPaletteColors.selectedText : Color.primary)
         .pluginPaletteSelectableRow(isSelected: isSelected)
         .onHover { isHovered = $0 }
-        .onTapGesture(count: 2) { model.selectedID = result.id; model.activate() }
-        .onTapGesture { model.selectedID = result.id }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityAction { model.selectedID = result.id; model.activate() }
         .accessibilityAction(named: Text(LauncherText.moreActions)) { model.openActions(for: result.id) }

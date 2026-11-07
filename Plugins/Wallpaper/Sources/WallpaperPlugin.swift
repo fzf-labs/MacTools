@@ -16,8 +16,9 @@ private struct WallpaperProvider: PluginProvider {
 
 @MainActor
 final class WallpaperPlugin: MacToolsPlugin, PluginActionProviding, PluginSettingsPresenting,
-                             DisplayTopologyRefreshing, PluginRuntimeLocalizationRefreshing {
+                             DisplayTopologyRefreshing, PluginRuntimeLocalizationRefreshing, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting {
     let controller: WallpaperController
+    private let localization: PluginLocalization
     var onStateChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
     var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
@@ -25,6 +26,7 @@ final class WallpaperPlugin: MacToolsPlugin, PluginActionProviding, PluginSettin
     private var expanded = false
 
     init(context: PluginRuntimeContext, controller: WallpaperController? = nil) {
+        self.localization = PluginLocalization(bundle: context.resourceBundle)
         self.controller = controller ?? WallpaperController(context: context)
         self.controller.onChange = { [weak self] in self?.onStateChange?() }
     }
@@ -81,10 +83,53 @@ final class WallpaperPlugin: MacToolsPlugin, PluginActionProviding, PluginSettin
         })
     }
 
-    var settingsPage: PluginSettingsPage? {
-        .workspace(description: metadata.defaultDescription) { [weak self] _ in
-            if let self { WallpaperWorkspace(controller: self.controller) }
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
+                WallpaperWorkspace(controller: self.controller, openSettings: { [weak self] in
+                    self?.requestSettingsPresentation?()
+                })
+                .background(.background)
+            )
         }
+    )
+
+    var settingsPage: PluginSettingsPage? {
+        let workspace = PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: metadata.defaultDescription
+        )
+        guard case let .form(sections) = workspace.body else { return workspace }
+        return .form(description: workspace.description, sections: sections + WallpaperPreferencesSection.allCases.map { section in
+            PluginSettingsSection(
+                id: section.rawValue,
+                title: controller.text(section.title),
+                systemImage: section.systemImage
+            ) { [weak self] _ in
+                if let self {
+                    WallpaperPreferencesRows(controller: self.controller, section: section)
+                }
+            }
+        })
+    }
+
+    func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        workspacePresenter.present()
+    }
+
+    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
+        workspacePresenter.openPluginPreferencesNavigation()
+    }
+
+    func presentPluginWorkspaceWindow() {
+        workspacePresenter.present()
+    }
+
+    func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     func activate(context: PluginRuntimeContext) { controller.activate() }

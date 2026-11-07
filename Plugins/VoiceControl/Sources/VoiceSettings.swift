@@ -123,13 +123,9 @@ private struct VoicePricingSettings: View {
 struct VoiceConversationSettings: View {
     let plugin: VoiceControlPlugin
     @ObservedObject var model: VoiceConversation
-    let context: PluginSettingsContext
-    @State private var showsMoreOptions = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-            shortcut("toggle-assistant")
-            Divider()
             PluginSettingsItem(title: model.text("说话后连接")) {
                 Toggle(model.text("说话后连接"), isOn: Binding(
                     get: { model.connectOnSpeech }, set: { plugin.setConnectOnSpeech($0) }))
@@ -152,31 +148,12 @@ struct VoiceConversationSettings: View {
                 .accessibilityIdentifier("voice-control.idle-timeout")
             }
             .help(model.text("闲置时停止录音并断开连接，浮动面板保持打开。"))
-            DisclosureGroup(model.text("更多选项"), isExpanded: $showsMoreOptions) {
-                shortcut("dismiss-assistant")
-                    .padding(.top, PluginSettingsTheme.Spacing.rowContentControl)
-            }
-            .font(PluginSettingsTheme.Typography.rowDescription)
-            .accessibilityIdentifier("voice-control.more-options")
         }
         .controlSize(.small)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder
-    private func shortcut(_ definitionID: String) -> some View {
-        if let item = context.shortcutItem(definitionID: definitionID) {
-            PluginSettingsItem(title: item.title, description: item.description) {
-                PluginSettingsShortcutRecorderControl(
-                    title: item.title, displayText: item.bindingText, canClear: item.canClear,
-                    clearTitle: model.text("清除快捷键"),
-                    onRecord: { context.recordShortcut($0, for: item.id) },
-                    onBeginRecording: { context.beginShortcutRecording(for: item.id) },
-                    onClear: { context.clearShortcut(for: item.id) })
-            }
-            .pluginSettingsSearchAnchor(pluginID: context.pluginID, entryID: item.id)
-        }
-    }
+
 }
 
 @MainActor

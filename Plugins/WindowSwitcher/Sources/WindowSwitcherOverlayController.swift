@@ -6,8 +6,6 @@ import MacToolsPluginKit
 @MainActor
 final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTableViewDataSource,
     NSTableViewDelegate, NSTextFieldDelegate, NSCollectionViewDataSource, NSCollectionViewDelegate, NSMenuDelegate {
-    var onShortcutChange: ((WindowSwitcherAppEntry, String?) -> WindowSwitcherShortcutCustomizationResult)?
-    private var recordingEntryID: String?
     var onSelect: ((WindowSwitcherAppEntry) -> Void)?
     var onClose: ((WindowSwitcherAppEntry) -> Void)?
     var onQuit: ((WindowSwitcherAppEntry) -> Void)?
@@ -156,7 +154,6 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
     private let searchSurface = WindowSwitcherHeaderSurface()
     private let searchIcon = NSImageView()
     private let clearSearchButton = WindowSwitcherToolbarButton()
-    private let recordingCancel = NSButton(title: "", target: nil, action: nil)
     private var rows: [WindowSwitcherAppEntry] = []
     private var currentPID: pid_t?
     private var acceptsSearchFocus = false
@@ -310,7 +307,6 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
         releasedDuringMenu = false
         searchTransitionTask?.cancel()
         showsSearchTransition = false
-        recordingEntryID = nil
         closing = true
         panel.orderOut(nil)
         chooserFocus.release(restoring: restoringFocus)
@@ -380,16 +376,7 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
         updateModeIndicator()
         updateShortcutBadges()
         footer.stringValue = "⚠︎ " + diagnostic.message(using: localization)
-        footer.isHidden = recordingEntryID != nil
-    }
-
-    private var shortcutRecordingHelp: String {
-        localization.string("chooser.recordAssignedHelp", defaultValue: "使用字母或数字，可组合 ⌘。按 ⌫ 恢复自动分配，Esc 取消。")
-    }
-
-    @objc private func cancelShortcutRecording() {
-        recordingEntryID = nil; actionDiagnostic = nil; render()
-        panel.makeFirstResponder(usesList ? table : cards)
+        footer.isHidden = false
     }
 
     private func layoutPanel(preservePosition: Bool = false, resizeToContent: Bool = false) {
@@ -489,6 +476,8 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
         dragBar.addSubview(dragHandle)
         let title = NSTextField(labelWithString: localization.string("chooser.title", defaultValue: "窗口切换"))
         title.font = PluginTypography.pageTitle.nsFont
+        inlineSearch.isHidden = !usesInlineSearch
+        enterSearchButton.isHidden = !usesInlineSearch
         search.placeholderString = localization.string("chooser.search", defaultValue: "搜索窗口标题或应用")
         search.onFocus = { [weak self] in
             guard let self, self.acceptsSearchFocus, !self.updating else { return }
@@ -655,13 +644,9 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
         minimumScopeWidth.priority = .defaultHigh
         let minimumDisplayWidth = display.widthAnchor.constraint(greaterThanOrEqualToConstant: 80)
         minimumDisplayWidth.priority = .defaultHigh
-        let modeRow = NSStackView(views: [modeButton, modeHint, NSView(), recordingCancel])
+        let modeRow = NSStackView(views: [modeButton, modeHint, NSView()])
         modeRow.orientation = .horizontal; modeRow.alignment = .centerY; modeRow.spacing = 8
         modeRow.heightAnchor.constraint(equalToConstant: 32).isActive = true
-        recordingCancel.target = self; recordingCancel.action = #selector(cancelShortcutRecording)
-        recordingCancel.bezelStyle = .rounded; recordingCancel.controlSize = .small
-        recordingCancel.identifier = NSUserInterfaceItemIdentifier("window-shortcut-recording-cancel")
-        recordingCancel.setContentCompressionResistancePriority(.required, for: .horizontal)
         let stack = NSStackView(views: [searchHeader, filters, modeRow, body, empty, footer])
         stack.orientation = .vertical; stack.distribution = .fill; stack.alignment = .leading; stack.spacing = 10
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -826,6 +811,8 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
         panel.setAccessibilityLabel(panel.title)
         dragHandle.toolTip = localization.string("chooser.dragHandle", defaultValue: "拖移以移动")
         dragHandle.setAccessibilityLabel(dragHandle.toolTip)
+        inlineSearch.isHidden = !usesInlineSearch
+        enterSearchButton.isHidden = !usesInlineSearch
         search.placeholderString = localization.string("chooser.search", defaultValue: "搜索窗口标题或应用")
         search.setAccessibilityLabel(search.placeholderString)
         clearSearchButton.toolTip = localization.string("chooser.clearSearch", defaultValue: "清除搜索")
@@ -879,11 +866,6 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
             }
             if action == #selector(contextClose(_:)) { item.isEnabled = session?.selected.map(canClose) ?? false }
             more.menu?.addItem(item)
-        }
-        if session?.usesDirectKeys == true {
-            let edit = NSMenuItem(title: localization.string("chooser.editAssigned", defaultValue: "修改所选快捷键…"), action: #selector(editSelectedShortcut), keyEquivalent: "")
-            edit.target = self
-            more.menu?.addItem(edit)
         }
         more.menu?.addItem(.separator())
         let resetSize = NSMenuItem(title: localization.string("chooser.resetSize", defaultValue: "重置大小"),
@@ -996,10 +978,6 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
 
     private func render(forceRevealSelection: Bool = false) {
         guard var session else { return }
-        if let recordingEntryID, !session.entries.contains(where: { $0.id == recordingEntryID }) || !session.usesDirectKeys {
-            self.recordingEntryID = nil
-            actionDiagnostic = nil
-        }
         localizeControls()
         updateModeIndicator()
         session.normalizeSelection(); self.session = session
@@ -1067,7 +1045,7 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
         empty.stringValue = rows.isEmpty ? localization.string("chooser.empty", defaultValue: "没有匹配的窗口。窗口信息可能仍在更新。") : ""
         empty.isHidden = !rows.isEmpty
         footer.stringValue = actionMessage.map { "⚠︎ " + $0 } ?? ""
-        footer.isHidden = actionMessage == nil || recordingEntryID != nil
+        footer.isHidden = actionMessage == nil
         updating = false
         updateShortcutBadges()
         if showsPreview && !previewPane.isHidden, selected != previewedEntry || preview.isPermissionGranted != previewedPermission {
@@ -1135,10 +1113,6 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
                            appName: entry.appName)
             item.onOpen = { [weak self] in self?.onSelect?(entry) }
             item.assignedShortcut = session?.usesDirectKeys == true ? entry.shortcutDisplay : nil
-            item.isRecordingShortcut = entry.id == recordingEntryID
-            item.shortcutHelp = entry.id == recordingEntryID ? shortcutRecordingHelp
-                : localization.string("chooser.changeKey", defaultValue: "修改快捷键…")
-            item.onEditShortcut = { [weak self] in self?.beginShortcutRecording(entry.id) }
         }
         return item
     }
@@ -1166,8 +1140,9 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
         configureListLabels(title: title, subtitle: subtitle, entry: entry)
         let labels = NSStackView(views: [title, subtitle])
         labels.orientation = .vertical; labels.alignment = .leading; labels.spacing = 3
-        let badge = WindowSwitcherShortcutBadge(title: "", target: self, action: #selector(editListShortcut(_:)))
-        badge.isBordered = session?.usesDirectKeys == true
+        let badge = WindowSwitcherShortcutBadge(title: "", target: nil, action: nil)
+        badge.isBordered = false
+        badge.refusesFirstResponder = true
         badge.bezelStyle = .texturedRounded
         badge.controlSize = .small
         badge.title = session?.usesDirectKeys == true ? (entry.shortcutDisplay ?? "") : ""
@@ -1175,9 +1150,6 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
         badge.identifier = NSUserInterfaceItemIdentifier("window-shortcut-badge")
         badge.font = PluginTypography.code.nsFont
         badge.contentTintColor = .labelColor
-        badge.isRecording = entry.id == recordingEntryID
-        badge.toolTip = badge.isRecording ? shortcutRecordingHelp
-            : localization.string("chooser.changeKey", defaultValue: "修改快捷键…")
         badge.widthAnchor.constraint(equalToConstant: 40).isActive = true
         badge.heightAnchor.constraint(equalToConstant: 24).isActive = true
         let cell = NSStackView(views: [icon, labels, NSView(), badge])
@@ -1248,7 +1220,6 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
                 self.updateModeIndicator()
             }
         }
-        recordingEntryID = nil
         activeMode = .searchSelect
         previewImage.prefersGestureFocus = false
         session.beginSearch(); self.session = session
@@ -1273,7 +1244,6 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
     func noteCyclingInput() { updateModeIndicator() }
 
     @objc private func cycleMode() {
-        guard recordingEntryID == nil else { return }
         onModeChange?(configuredMode.next)
     }
 
@@ -1323,26 +1293,14 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
                                    accessibilityDescription: modeButton.title)
         if activeMode == .keyWindow {
             modeButton.title = localization.string("settings.mode.legacy", defaultValue: "按键直达")
-            modeHint.stringValue = localization.string("chooser.legacyHint", defaultValue: "按快捷键切换 · 点击按键修改")
+            modeHint.stringValue = localization.string("chooser.positionKeyHint", defaultValue: "按窗口旁的键切换")
             modeButton.image = NSImage(systemSymbolName: "keyboard", accessibilityDescription: modeButton.title)
         }
-        let isRecording = recordingEntryID != nil
-        if isRecording {
-            modeHint.stringValue = actionMessage ?? localization.string("chooser.recordAssigned", defaultValue: "按下新快捷键 · ⌫ 恢复自动")
-        }
-        modeHint.isHidden = false
-        modeHint.toolTip = isRecording ? shortcutRecordingHelp : nil
-        modeHint.setAccessibilityHelp(modeHint.toolTip)
         modeButton.toolTip = localization.string("chooser.changeMode", defaultValue: "点击切换模式")
         modeButton.setAccessibilityLabel(modeButton.title)
         modeButton.setAccessibilityHelp(modeButton.toolTip)
-        modeButton.isEnabled = !isRecording
-        recordingCancel.title = localization.string("chooser.cancel", defaultValue: "取消")
-        recordingCancel.isHidden = !isRecording
-        inlineSearch.isHidden = isRecording || !usesInlineSearch
-        enterSearchButton.isHidden = isRecording || !usesInlineSearch
-        more.isHidden = isRecording
-        layoutPicker.isHidden = isRecording
+        inlineSearch.isHidden = !usesInlineSearch
+        enterSearchButton.isHidden = !usesInlineSearch
         search.placeholderString = localization.string("chooser.search", defaultValue: "搜索窗口标题或应用")
     }
 
@@ -1383,7 +1341,6 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
             showSelectedContextMenu()
             return true
         }
-        if recordingEntryID != nil { return recordShortcut(event) }
         if handleDirectTabNavigation(event) { return true }
         if session?.usesDirectKeys == true { return handleDirectKey(event) }
         guard session != nil, var key = event.charactersIgnoringModifiers?.lowercased() else { return false }
@@ -1430,7 +1387,7 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
     }
 
     private func handleSearchShortcut(_ event: NSEvent) -> Bool {
-        guard event.type == .keyDown, let session, recordingEntryID == nil,
+        guard event.type == .keyDown, let session,
               event.charactersIgnoringModifiers?.lowercased() == "f" else { return false }
         let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
         let heldModifiers = session.isPersistent ? searchHeldModifiers : session.invocationModifiers
@@ -1445,7 +1402,7 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
 
     private func handleDirectTabNavigation(_ event: NSEvent) -> Bool {
         guard event.type == .keyDown, event.keyCode == UInt16(kVK_Tab),
-              session?.usesDirectKeys == true, recordingEntryID == nil,
+              session?.usesDirectKeys == true,
               event.modifierFlags.intersection([.command, .option, .control]).isEmpty else { return false }
         move(event.modifierFlags.contains(.shift) ? -1 : 1)
         return true
@@ -1461,57 +1418,6 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
         guard let token = directToken(event) else { return false }
         if let entry = session?.results.first(where: { $0.shortcutToken == token }) { onSelect?(entry) }
         else { NSSound.beep() }
-        return true
-    }
-
-    @objc private func editListShortcut(_ sender: NSButton) {
-        guard rows.indices.contains(sender.tag) else { return }
-        if session?.usesDirectKeys == true { beginShortcutRecording(rows[sender.tag].id) }
-        else if var session {
-            session.selectedID = rows[sender.tag].id
-            self.session = session; onSessionChange?(session)
-            onSelect?(rows[sender.tag])
-        }
-    }
-
-    @objc private func editSelectedShortcut() {
-        if let id = session?.selectedID { beginShortcutRecording(id) }
-    }
-
-    private func beginShortcutRecording(_ id: String) {
-        guard session?.usesDirectKeys == true, session?.entries.contains(where: { $0.id == id }) == true else { return }
-        recordingEntryID = id
-        actionDiagnostic = nil
-        session?.selectedID = id
-        if let session { onSessionChange?(session) }
-        render()
-        panel.makeKey()
-        // Keep key input in the chooser after a badge or menu click, rather
-        // than leaving focus on the button or a previously active editor.
-        panel.makeFirstResponder(usesList ? table : cards)
-    }
-
-    private func recordShortcut(_ event: NSEvent) -> Bool {
-        if event.keyCode == UInt16(kVK_Escape) {
-            cancelShortcutRecording(); return true
-        }
-        guard let id = recordingEntryID, let entry = session?.entries.first(where: { $0.id == id }) else {
-            cancelShortcutRecording(); return true
-        }
-        let clear = [UInt16(kVK_Delete), UInt16(kVK_ForwardDelete)].contains(event.keyCode)
-        let token = directToken(event)
-        guard clear || token != nil else { NSSound.beep(); return true }
-        switch onShortcutChange?(entry, clear ? nil : token) ?? .unavailable {
-        case .updated(let entries):
-            recordingEntryID = nil; actionDiagnostic = nil
-            session?.entries = entries
-            onSessionChange?(session!); renderedSession = nil; render()
-        case .conflict:
-            showMessage(.assignedConflict)
-        case .unavailable:
-            recordingEntryID = nil
-            showMessage(.assignedUnavailable)
-        }
         return true
     }
 
@@ -1550,18 +1456,11 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
                 }
                 let badge = findBadge(cell)
                 badge?.title = session?.usesDirectKeys == true ? (rows[row].shortcutDisplay ?? "") : (visible.firstIndex(of: row).map { "⌘\($0 + 1)" } ?? "")
-                badge?.refusesFirstResponder = session?.usesDirectKeys != true
-                badge?.isRecording = rows[row].id == recordingEntryID
-                badge?.toolTip = badge?.isRecording == true ? shortcutRecordingHelp
-                    : localization.string("chooser.changeKey", defaultValue: "修改快捷键…")
             }
         } else {
             for item in cards.visibleItems() {
                 guard let card = item as? WindowSwitcherCardItem, let path = cards.indexPath(for: item), rows.indices.contains(path.item) else { continue }
                 card.assignedShortcut = session?.usesDirectKeys == true ? rows[path.item].shortcutDisplay : nil
-                card.isRecordingShortcut = rows[path.item].id == recordingEntryID
-                card.shortcutHelp = card.isRecordingShortcut ? shortcutRecordingHelp
-                    : localization.string("chooser.changeKey", defaultValue: "修改快捷键…")
                 card.shortcutNumber = session?.usesDirectKeys == true ? nil : visible.firstIndex(of: path.item).map { $0 + 1 }
             }
         }
@@ -1570,7 +1469,6 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
     private func handleKey(_ original: NSEvent) -> Bool {
         if handleSearchShortcut(original) { return true }
         var event = original
-        if recordingEntryID != nil { return recordShortcut(event) }
         if handleDirectTabNavigation(event) { return true }
         if session?.usesDirectKeys == true, handleDirectKey(event) { return true }
         switch Int(event.keyCode) {
@@ -1663,17 +1561,7 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
             if action == #selector(contextClose(_:)) { item.isEnabled = canClose(entry) }
             menu.addItem(item)
         }
-        if session?.usesDirectKeys == true {
-            menu.addItem(.separator())
-            let edit = NSMenuItem(title: localization.string("chooser.changeKey", defaultValue: "修改快捷键…"), action: #selector(contextEditKey(_:)), keyEquivalent: "")
-            edit.target = self; edit.representedObject = entry
-            menu.addItem(edit)
-        }
         return menu
-    }
-
-    @objc private func contextEditKey(_ sender: NSMenuItem) {
-        if let target = contextTarget(sender) { beginShortcutRecording(target.id) }
     }
 
     private func contextTarget(_ sender: NSMenuItem) -> WindowSwitcherAppEntry? {

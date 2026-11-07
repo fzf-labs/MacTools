@@ -86,7 +86,7 @@
     }
   },
   "version": "2.2.0",
-  "minHostVersion": "2.0.1",
+  "minHostVersion": "2.2.1",
   "pluginKitVersion": 7,
   "bundleRelativePath": "CloudflareR2.bundle",
   "factoryClass": "CloudflareR2Plugin.CloudflareR2PluginFactory",
@@ -99,7 +99,7 @@
       "row",
       "widget"
     ],
-    "settings": "workspace"
+    "settings": "form"
   },
   "permissions": [],
   "category": "productivity",

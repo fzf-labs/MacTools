@@ -45,87 +45,6 @@ private enum ShortcutSettingsLayout {
     static let summaryMinWidth: CGFloat = 220
 }
 
-struct ShortcutSettingsView: View {
-    @ObservedObject var pluginHost: PluginHost
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.section) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label(AppL10n.settings("shortcuts.title", defaultValue: "键盘快捷键"), systemImage: "command")
-                        .font(PluginSettingsTheme.Typography.pageTitle)
-
-                    Text(AppL10n.settings(
-                        "shortcuts.description",
-                        defaultValue: "为常用动作配置全局快捷键。编辑后立即生效，必要项不可删除。"
-                    ))
-                        .font(PluginSettingsTheme.Typography.pageDescription)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(PluginSettingsTheme.Spacing.cardContent)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .pluginSettingsCardBackground(.standard)
-
-                ShortcutSettingsRowsView(pluginHost: pluginHost, items: pluginHost.shortcutItems)
-                .pluginSettingsCardBackground(.standard)
-            }
-            .padding(PluginSettingsTheme.Spacing.pagePadding)
-        }
-        .background(SettingsStyle.contentBackground)
-    }
-}
-
-enum ActionShortcutFilter: String, CaseIterable, Identifiable {
-    case all
-    case assigned
-    case unassigned
-    case conflicted
-    case unavailable
-
-    var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .all: FeatureL10n.string("全部")
-        case .assigned: FeatureL10n.string("已分配")
-        case .unassigned: FeatureL10n.string("未分配")
-        case .conflicted: FeatureL10n.string("冲突")
-        case .unavailable: FeatureL10n.string("不可用")
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .all: "square.grid.3x3"
-        case .assigned: "checkmark.circle"
-        case .unassigned: "circle.dashed"
-        case .conflicted: "exclamationmark.triangle"
-        case .unavailable: "slash.circle"
-        }
-    }
-
-    var iconTint: Color {
-        switch self {
-        case .all: .accentColor
-        case .assigned: .green
-        case .unassigned: .blue
-        case .conflicted: .orange
-        case .unavailable: .secondary
-        }
-    }
-
-    func includes(_ status: ActionShortcutCatalogStatus) -> Bool {
-        switch (self, status) {
-        case (.all, _), (.assigned, .assigned), (.unassigned, .unassigned),
-             (.conflicted, .conflicted), (.unavailable, .unavailable):
-            true
-        default:
-            false
-        }
-    }
-}
-
 private struct PendingActionShortcutReplacement: Identifiable {
     let reference: ActionReference
     let assignmentID: UUID?
@@ -135,306 +54,20 @@ private struct PendingActionShortcutReplacement: Identifiable {
     var id: String { assignmentID?.uuidString ?? reference.key.id }
 }
 
-struct ActionShortcutSettingsView: View {
-    @ObservedObject var pluginHost: PluginHost
-    @ObservedObject var navigationCoordinator: SettingsNavigationCoordinator
-    @State private var query = ""
-    @State private var filter: ActionShortcutFilter = .all
-    @State private var groups: [ActionShortcutGroup] = []
-    @State private var pendingReplacement: PendingActionShortcutReplacement?
-    @FocusState private var isSearchFocused: Bool
-
-    var body: some View {
-        ScrollView {
-            LazyVStack(
-                alignment: .leading,
-                spacing: SettingsPageLayout.introductionContentSpacing
-            ) {
-                introduction
-                appIntentsCard
-                controls
-
-                if let error = pluginHost.actionShortcutLoadError {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .font(PluginSettingsTheme.Typography.rowDescription)
-                        .foregroundStyle(.red)
-                        .padding(PluginSettingsTheme.Spacing.cardContent)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .pluginSettingsCardBackground(.standard)
-                }
-
-                if groups.isEmpty {
-                    ContentUnavailableView(
-                        FeatureL10n.string("没有匹配的操作"),
-                        systemImage: "command",
-                        description: Text(FeatureL10n.string("调整搜索词或筛选条件后重试。"))
-                    )
-                    .frame(maxWidth: .infinity, minHeight: 220)
-                } else {
-                    ForEach(groups, id: \.providerID) { group in
-                        actionGroup(group)
-                    }
-                }
-            }
-            .padding(.horizontal, SettingsPageLayout.horizontalInset)
-            .padding(.vertical, SettingsPageLayout.verticalInset)
-        }
-        .background(SettingsStyle.contentBackground)
-        .onAppear(perform: refreshGroups)
-        .onChange(of: pluginHost.actionShortcutCatalogItems) { _, _ in refreshGroups() }
-        .onChange(of: query) { _, _ in refreshGroups() }
-        .onChange(of: filter) { _, _ in refreshGroups() }
-        .onChange(of: navigationCoordinator.searchFocusRequest) { _, request in
-            guard request?.field == .actionsAndShortcuts else { return }
-            isSearchFocused = true
-        }
-        .onChange(of: isSearchFocused) { _, isFocused in
-            navigationCoordinator.setSearchField(.actionsAndShortcuts, focused: isFocused)
-        }
-        .alert(item: $pendingReplacement) { replacement in
-            Alert(
-                title: Text(FeatureL10n.string("替换快捷键？")),
-                message: Text(FeatureL10n.format(
-                    "此快捷键已分配给“%@”。替换后，原操作将不再使用它。",
-                    replacement.ownerDescription
-                )),
-                primaryButton: .destructive(Text(FeatureL10n.string("替换"))) {
-                    _ = pluginHost.setActionShortcutBinding(
-                        replacement.binding,
-                        to: replacement.reference,
-                        assignmentID: replacement.assignmentID,
-                        replacingConflictingActionAssignments: true
-                    )
-                },
-                secondaryButton: .cancel()
-            )
-        }
-        .accessibilityIdentifier("mactools.actions-and-shortcuts")
-    }
-
-    private var introduction: some View {
-        SettingsPageIntroduction(
-            configuration: SettingsPageIntroductionConfiguration(
-                description: FeatureL10n.string(
-                    "查找 MacTools 与插件操作，并在同一个冲突空间中管理全局快捷键。"
-                )
-            )
-        )
-    }
-
-    private var appIntentsCard: some View {
-        HStack(alignment: .center, spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-            Image(systemName: "square.stack.3d.up.fill")
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(.purple)
-                .frame(width: 34, height: 34)
-
-            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-                Text(AppL10n.settings(
-                    "appIntents.title",
-                    defaultValue: "Apple 快捷指令、Siri 与聚焦"
-                ))
-                .font(PluginSettingsTheme.Typography.emphasizedRowTitle)
-
-                Text(AppL10n.settingsFormat(
-                    "appIntents.description",
-                    defaultValue: "已有 %d 个安全且可后台运行的操作可供系统选择；列表会随插件变化自动更新。",
-                    pluginHost.appIntentEligibleActionCount
-                ))
-                .font(PluginSettingsTheme.Typography.rowDescription)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 12)
-
-            Button {
-                guard let url = URL(string: "shortcuts://") else { return }
-                NSWorkspace.shared.open(url)
-            } label: {
-                Label(
-                    AppL10n.settings(
-                        "appIntents.openShortcuts",
-                        defaultValue: "打开快捷指令"
-                    ),
-                    systemImage: "arrow.up.right"
-                )
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-        }
-        .padding(PluginSettingsTheme.Spacing.cardContent)
-        .pluginSettingsCardBackground(.standard)
-    }
-
-    private var controls: some View {
-        SettingsSearchFilterBar(
-            searchText: $query,
-            isSearchFocused: $isSearchFocused,
-            searchPrompt: FeatureL10n.string("搜索操作、插件或快捷键"),
-            clearSearchHelp: AppL10n.search(
-                "search.clear",
-                defaultValue: "清除搜索"
-            ),
-            searchAccessibilityIdentifier: "mactools.actions.search"
-        ) {
-            SettingsFilterChipsRow(
-                accessibilityLabel: FeatureL10n.string("筛选")
-            ) {
-                ForEach(ActionShortcutFilter.allCases) { option in
-                    SettingsFilterChip(
-                        title: option.title,
-                        systemImage: option.systemImage,
-                        iconTint: option.iconTint,
-                        count: countsByFilter[option] ?? 0,
-                        isSelected: filter == option,
-                        accessibilityIdentifier: "mactools.actions.filter.\(option.rawValue)",
-                        action: { filter = option }
-                    )
-                }
-            }
-        }
-    }
-
-    private var countsByFilter: [ActionShortcutFilter: Int] {
-        Dictionary(uniqueKeysWithValues: ActionShortcutFilter.allCases.map { option in
-            (option, queryMatchingItems.filter { option.includes($0.status) }.count)
-        })
-    }
-
-    private var queryMatchingItems: [ActionShortcutCatalogItem] {
-        let normalizedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !normalizedQuery.isEmpty else {
-            return pluginHost.actionShortcutCatalogItems
-        }
-
-        return pluginHost.actionShortcutCatalogItems.filter { item in
-            [item.title, item.ownerTitle, item.description, item.bindingText]
-                .contains { $0.localizedCaseInsensitiveContains(normalizedQuery) }
-        }
-    }
-
-    private func refreshGroups() {
-        let matching = queryMatchingItems.filter { filter.includes($0.status) }
-
-        var order: [String] = []
-        var groupedItems: [String: [ActionShortcutCatalogItem]] = [:]
-        for item in matching {
-            let providerID = item.reference.key.providerID
-            if groupedItems[providerID] == nil {
-                order.append(providerID)
-            }
-            groupedItems[providerID, default: []].append(item)
-        }
-        groups = order.compactMap { providerID in
-            guard let items = groupedItems[providerID], let first = items.first else {
-                return nil
-            }
-            return ActionShortcutGroup(
-                providerID: providerID,
-                title: first.ownerTitle,
-                items: items
-            )
-        }
-    }
-
-    private func actionGroup(_ group: ActionShortcutGroup) -> some View {
-        let appearance = pluginHost.actionOwnerAppearance(providerID: group.providerID)
-        let ownerReference = group.items.first(where: {
-            pluginHost.canPresentActionOwner(for: $0.reference)
-        })?.reference
-
-        return VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
-            HStack(spacing: 8) {
-                Image(systemName: PluginSystemImage.resolvedName(appearance.systemImage))
-                    .foregroundStyle(appearance.iconTint)
-                    .frame(width: 18)
-
-                Text(group.title)
-                    .font(PluginSettingsTheme.Typography.sectionTitle)
-                    .foregroundStyle(.secondary)
-
-                if let ownerReference {
-                    Button {
-                        pluginHost.presentActionOwner(for: ownerReference)
-                    } label: {
-                        Image(systemName: "arrow.up.right.square")
-                            .font(.system(size: 11, weight: .semibold))
-                            .frame(width: 18, height: 18)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .help(FeatureL10n.string("打开所属功能的设置"))
-                    .accessibilityLabel(FeatureL10n.string("打开所属功能的设置"))
-                }
-
-                Spacer(minLength: 0)
-            }
-
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(group.items.enumerated()), id: \.element.id) { index, item in
-                    ActionShortcutCatalogRow(
-                        pluginHost: pluginHost,
-                        item: item,
-                        onRecord: { binding in record(binding, for: item) },
-                        onClear: {
-                            pluginHost.clearActionShortcut(
-                                for: item.reference,
-                                assignmentID: item.assignmentID
-                            )
-                        }
-                    )
-                    if index < group.items.count - 1 {
-                        PluginSettingsListDivider()
-                    }
-                }
-            }
-            .pluginSettingsCardBackground(.standard)
-        }
-    }
-
-    private func record(
-        _ binding: ShortcutBinding,
-        for item: ActionShortcutCatalogItem
-    ) -> PluginShortcutRecordingResult {
-        switch pluginHost.setActionShortcutBinding(
-            binding,
-            to: item.reference,
-            assignmentID: item.assignmentID
-        ) {
-        case .success:
-            return .accepted
-        case let .failure(.conflict(ownerDescription)):
-            pendingReplacement = PendingActionShortcutReplacement(
-                reference: item.reference,
-                assignmentID: item.assignmentID,
-                binding: binding,
-                ownerDescription: ownerDescription
-            )
-            return .accepted
-        case let .failure(error):
-            return .rejected(error.localizedDescription)
-        }
-    }
-}
-
 struct PluginActionShortcutRowsContent: View {
     @ObservedObject var pluginHost: PluginHost
-    let providerID: String
-    let actionIDs: Set<String>
+    let items: [ActionShortcutCatalogItem]
     var hidesNeutralStatusBadges = false
+    var usesCompactRecorder = false
     @State private var pendingReplacement: PendingActionShortcutReplacement?
-
-    private var items: [ActionShortcutCatalogItem] {
-        pluginHost.actionShortcutCatalogItems.filter { item in
-            item.reference.key.providerID == providerID
-                && actionIDs.contains(item.reference.key.actionID)
-        }
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let error = pluginHost.actionShortcutLoadError {
+            if usesCompactRecorder {
+                if let item = items.first {
+                    row(item).id(item.id)
+                }
+            } else if let error = pluginHost.actionShortcutLoadError {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
                     .font(PluginSettingsTheme.Typography.rowDescription)
                     .foregroundStyle(.red)
@@ -447,19 +80,7 @@ struct PluginActionShortcutRowsContent: View {
                 .frame(maxWidth: .infinity, minHeight: 120)
             } else {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    ActionShortcutCatalogRow(
-                        pluginHost: pluginHost,
-                        item: item,
-                        displaysRunLink: false,
-                        hidesNeutralStatusBadge: hidesNeutralStatusBadges,
-                        onRecord: { binding in record(binding, for: item) },
-                        onClear: {
-                            pluginHost.clearActionShortcut(
-                                for: item.reference,
-                                assignmentID: item.assignmentID
-                            )
-                        }
-                    )
+                    row(item)
                     if index < items.count - 1 {
                         PluginSettingsListDivider()
                     }
@@ -486,6 +107,19 @@ struct PluginActionShortcutRowsContent: View {
         }
     }
 
+    private func row(_ item: ActionShortcutCatalogItem) -> some View {
+        ActionShortcutCatalogRow(
+            pluginHost: pluginHost,
+            item: item,
+            hidesNeutralStatusBadge: hidesNeutralStatusBadges,
+            usesCompactRecorder: usesCompactRecorder,
+            onRecord: { binding in record(binding, for: item) },
+            onClear: {
+                pluginHost.clearActionShortcut(for: item.reference, assignmentID: item.assignmentID)
+            }
+        )
+    }
+
     private func record(
         _ binding: ShortcutBinding,
         for item: ActionShortcutCatalogItem
@@ -510,22 +144,42 @@ struct PluginActionShortcutRowsContent: View {
         }
     }
 }
-private struct ActionShortcutGroup {
-    let providerID: String
-    let title: String
-    let items: [ActionShortcutCatalogItem]
+extension PluginActionShortcutRowsContent {
+    init(
+        pluginHost: PluginHost,
+        providerID: String,
+        actionIDs: Set<String>,
+        hidesNeutralStatusBadges: Bool = false
+    ) {
+        self.init(
+            pluginHost: pluginHost,
+            items: pluginHost.actionShortcutCatalogItems.filter {
+                $0.reference.key.providerID == providerID && actionIDs.contains($0.reference.key.actionID)
+            },
+            hidesNeutralStatusBadges: hidesNeutralStatusBadges
+        )
+    }
 }
 
 private struct ActionShortcutCatalogRow: View {
     @ObservedObject var pluginHost: PluginHost
     let item: ActionShortcutCatalogItem
-    var displaysRunLink = true
     var hidesNeutralStatusBadge = false
+    var usesCompactRecorder = false
     let onRecord: (ShortcutBinding) -> PluginShortcutRecordingResult
     let onClear: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
+        if usesCompactRecorder {
+            FunctionShortcutControl(
+                title: item.title,
+                bindingText: item.bindingText,
+                canAssign: item.canAssign && pluginHost.actionShortcutLoadError == nil,
+                canClear: pluginHost.actionShortcutLoadError == nil,
+                onRecord: onRecord,
+                onClear: onClear
+            )
+        } else {
             HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
                 Image(systemName: PluginSystemImage.resolvedName(item.systemImage))
                     .foregroundStyle(Color.accentColor)
@@ -555,27 +209,22 @@ private struct ActionShortcutCatalogRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                PluginSettingsShortcutRecorderControl(
-                    title: item.title,
-                    displayText: item.bindingText,
-                    canAssign: item.canAssign && pluginHost.actionShortcutLoadError == nil,
-                    canClear: !item.bindingText.isEmpty && pluginHost.actionShortcutLoadError == nil,
-                    clearTitle: FeatureL10n.string("清除快捷键"),
-                    onRecord: onRecord,
-                    onClear: onClear
-                )
+                recorder
             }
-
-            if displaysRunLink {
-                ActionRunLinkControl(
-                    pluginHost: pluginHost,
-                    reference: item.reference,
-                    displaysUnavailableReason: false
-                )
-                .padding(.leading, 24 + PluginSettingsTheme.Spacing.rowContentControl)
-            }
+            .pluginSettingsListRowPadding(interactive: true)
         }
-        .pluginSettingsListRowPadding(interactive: true)
+    }
+
+    private var recorder: some View {
+        PluginSettingsShortcutRecorderControl(
+            title: item.title,
+            displayText: item.bindingText,
+            canAssign: item.canAssign && pluginHost.actionShortcutLoadError == nil,
+            canClear: !item.bindingText.isEmpty && pluginHost.actionShortcutLoadError == nil,
+            clearTitle: FeatureL10n.string("清除快捷键"),
+            onRecord: onRecord,
+            onClear: onClear
+        )
     }
 
     @ViewBuilder
@@ -650,6 +299,7 @@ struct ShortcutSettingsRowsView: View {
     @ObservedObject var pluginHost: PluginHost
     let items: [ShortcutSettingsItem]
     var alignsWithActionRows = false
+    var usesCompactRecorder = false
     @State private var pendingWarning: CommonShortcutBindingWarning?
     @State private var pendingConflict: PluginHost.ShortcutBindingConflict?
 
@@ -670,7 +320,8 @@ struct ShortcutSettingsRowsView: View {
                     onReset: {
                         reset(item)
                     },
-                    alignsWithActionRows: alignsWithActionRows
+                    alignsWithActionRows: alignsWithActionRows,
+                    usesCompactRecorder: usesCompactRecorder
                 )
                 .pluginSettingsSearchAnchor(
                     pluginID: item.pluginID,
@@ -867,6 +518,7 @@ private struct ShortcutSettingsStandardRow: View {
     let onClear: () -> Void
     let onReset: () -> Void
     let alignsWithActionRows: Bool
+    var usesCompactRecorder = false
 
     private var supportingText: String {
         item.errorMessage ?? item.description
@@ -883,9 +535,20 @@ private struct ShortcutSettingsStandardRow: View {
     }
 
     var body: some View {
-        rowContent
-            .pluginSettingsListRowPadding(interactive: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        if usesCompactRecorder {
+            FunctionShortcutControl(
+                title: item.title,
+                bindingText: item.bindingText,
+                canClear: item.canClear,
+                onRecord: { PluginShortcutRecordingResult.from(errorMessage: recordShortcut($0)) },
+                onClear: onClear,
+                onBeginRecording: onBeginRecording
+            )
+        } else {
+            rowContent
+                .pluginSettingsListRowPadding(interactive: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     @ViewBuilder
@@ -969,6 +632,66 @@ private struct ShortcutSettingsStandardRow: View {
             title: alignsWithActionRows ? nil : item.settingsControlTitle,
             systemImage: alignsWithActionRows ? nil : item.settingsControlSystemImage
         )
+    }
+}
+
+struct FunctionShortcutControl: View {
+    static let width: CGFloat = 104
+
+    let title: String
+    let bindingText: String
+    var canAssign = true
+    let canClear: Bool
+    let onRecord: (ShortcutBinding) -> PluginShortcutRecordingResult
+    let onClear: () -> Void
+    var onBeginRecording: (() -> Void)?
+    @State private var isRecording = false
+
+    private var hasBinding: Bool {
+        !bindingText.isEmpty && bindingText != ShortcutFormatter.displayString(for: nil)
+    }
+
+    var body: some View {
+        let showsClear = hasBinding && canClear
+        let clearTitle = FeatureL10n.string("清除快捷键")
+        let actionTitle = if showsClear && !canAssign {
+            clearTitle
+        } else {
+            hasBinding ? FeatureL10n.string("更改快捷键") : FeatureL10n.string("设置快捷键")
+        }
+        return Button { isRecording = true } label: {
+            Group {
+                if hasBinding {
+                    Text(bindingText.replacingOccurrences(of: " + ", with: "\u{2009}"))
+                        .font(PluginSettingsTheme.Typography.monospacedValue)
+                        .foregroundStyle(.blue)
+                        .lineLimit(1)
+                } else {
+                    Image(systemName: "keyboard")
+                        .font(PluginSettingsTheme.Typography.rowIcon)
+                        .foregroundStyle(.blue)
+                }
+            }
+            .frame(width: Self.width, height: 24)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .disabled(!canAssign && !showsClear)
+        .help(hasBinding ? "\(actionTitle) · \(bindingText)" : actionTitle)
+        .accessibilityLabel(Text(actionTitle + " · " + title))
+        .accessibilityValue(Text(hasBinding ? bindingText : ""))
+        .background {
+            let anchor = PluginShortcutRecordingAnchor(
+                isPresented: $isRecording,
+                onRecord: onRecord,
+                onBeginRecording: onBeginRecording
+            )
+            if showsClear {
+                anchor.withClearAction(title: clearTitle, allowsRecording: canAssign, perform: onClear)
+            } else {
+                anchor
+            }
+        }
     }
 }
 

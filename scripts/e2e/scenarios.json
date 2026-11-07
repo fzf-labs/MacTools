@@ -12,7 +12,7 @@
       "issues": [247, 249, 250, 251],
       "checkpoints": [
         "marketplace-visible",
-        "actions-shortcuts-visible",
+        "plugin-functions-visible",
         "workflow-visible",
         "workflow-run-succeeded",
         "run-link-executed",
@@ -62,7 +62,7 @@
     {
       "id": "shortcut-lifecycle",
       "title": "Shortcut assignment and conflict lifecycle",
-      "recordingStartRoute": "settings/features/actions-and-shortcuts",
+      "recordingStartRoute": "settings/general",
       "phase": "pre-permission",
       "required": true,
       "recordingRequired": false,
@@ -108,7 +108,7 @@
     {
       "id": "run-link-security",
       "title": "Run Link copy, confirmation, presets, and rejection",
-      "recordingStartRoute": "settings/features/actions-and-shortcuts",
+      "recordingStartRoute": "settings/general",
       "phase": "pre-permission",
       "required": true,
       "recordingRequired": false,
@@ -147,7 +147,7 @@
     {
       "id": "localization-host-commands",
       "title": "Localization and merged Command-K host commands",
-      "recordingStartRoute": "settings/features/actions-and-shortcuts",
+      "recordingStartRoute": "settings/general",
       "phase": "pre-permission",
       "required": true,
       "recordingRequired": false,

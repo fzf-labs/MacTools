@@ -1,15 +1,6 @@
 import SwiftUI
 import MacToolsPluginKit
 
-@MainActor
-final class LaunchControlSettingsSearchFocusController: ObservableObject {
-    @Published private(set) var requestID: UInt = 0
-
-    func requestFocus() {
-        requestID &+= 1
-    }
-}
-
 enum LaunchControlManagerLayout {
     static let compactWidthThreshold: CGFloat = 720
     static let compactHeightThreshold: CGFloat = 520
@@ -40,8 +31,8 @@ struct LaunchControlManagerView: View {
     }
 
     @ObservedObject var controller: LaunchControlController
-    @ObservedObject var searchFocusController: LaunchControlSettingsSearchFocusController
     private let localization: PluginLocalization
+    private let openSettings: () -> Void
 
     @State private var scopeFilter: LaunchControlFilter = .user
     @State private var originFilter: LaunchControlOriginFilter = .all
@@ -50,16 +41,15 @@ struct LaunchControlManagerView: View {
     @State private var pendingAction: LaunchControlPendingAction?
     @State private var compactPane: CompactPane = .items
     @State private var noteDrafts: [String: String] = [:]
-    @FocusState private var isSearchFocused: Bool
 
     init(
         controller: LaunchControlController,
         localization: PluginLocalization = PluginLocalization(bundle: .main),
-        searchFocusController: LaunchControlSettingsSearchFocusController = .init()
+        openSettings: @escaping () -> Void
     ) {
         self.controller = controller
         self.localization = localization
-        self.searchFocusController = searchFocusController
+        self.openSettings = openSettings
     }
 
     var body: some View {
@@ -81,9 +71,6 @@ struct LaunchControlManagerView: View {
             }
         }
         .onChange(of: controller.noteRestorationRevisions, reconcileNoteDrafts)
-        .onChange(of: searchFocusController.requestID) {
-            isSearchFocused = true
-        }
         .confirmationDialog(
             pendingAction?.confirmationTitle(localization: localization)
                 ?? localization.string("manager.confirm.defaultTitle", defaultValue: "确认操作"),
@@ -122,29 +109,19 @@ struct LaunchControlManagerView: View {
                 summaryHeader(compact: usesCompactHeight)
             }
             toolbar(availableWidth: availableWidth)
-            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-                Toggle(localization.string("backup.includeNotes", defaultValue: "将备注包含在备份中"), isOn: Binding(
-                    get: { controller.includesNotesInBackup }, set: { controller.setIncludesNotesInBackup($0) }
-                ))
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                Text(localization.string("backup.includeNotes.help", defaultValue: "适用于手动备份、自动备份和云同步。默认仅备份关注项。"))
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.secondary)
-                if !controller.unmatchedBackupReferences.isEmpty {
-                    DisclosureGroup(localization.string("backup.unmatched", defaultValue: "待匹配的启动项配置")) {
-                        ScrollView {
-                            VStack(alignment: .leading) {
-                                ForEach(controller.unmatchedBackupReferences, id: \.self) { reference in
-                                    Text(reference.plistFileName)
-                                        .font(PluginSettingsTheme.Typography.rowDescription)
-                                        .lineLimit(1)
-                                }
+            if !controller.unmatchedBackupReferences.isEmpty {
+                DisclosureGroup(localization.string("backup.unmatched", defaultValue: "待匹配的启动项配置")) {
+                    ScrollView {
+                        VStack(alignment: .leading) {
+                            ForEach(controller.unmatchedBackupReferences, id: \.self) { reference in
+                                Text(reference.plistFileName)
+                                    .font(PluginSettingsTheme.Typography.rowDescription)
+                                    .lineLimit(1)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .frame(maxHeight: 120)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .frame(maxHeight: 120)
                 }
             }
 
@@ -202,7 +179,15 @@ struct LaunchControlManagerView: View {
 
         return layout {
             filterControls
-            searchAndActionControls
+            HStack {
+                searchAndActionControls
+                Button(action: openSettings) {
+                    Label(localization.string("settings.preferences", defaultValue: "设置"), systemImage: "gearshape")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .fixedSize()
+            }
         }
     }
 
@@ -238,7 +223,7 @@ struct LaunchControlManagerView: View {
     private var searchAndActionControls: some View {
         HStack(spacing: 10) {
             TextField(localization.string("manager.search.placeholder", defaultValue: "搜索 label、命令或路径"), text: $searchText)
-                .focused($isSearchFocused)
+
                 .textFieldStyle(.roundedBorder)
                 .frame(minWidth: 140, idealWidth: 260, maxWidth: .infinity)
 
@@ -1146,5 +1131,26 @@ private struct LaunchControlNoteEditor: View {
                     }
                 }
         }
+    }
+}
+
+struct LaunchControlBackupPreference: View {
+    @ObservedObject var controller: LaunchControlController
+    let localization: PluginLocalization
+
+    var body: some View {
+        Toggle(isOn: Binding(
+            get: { controller.includesNotesInBackup },
+            set: { controller.setIncludesNotesInBackup($0) }
+        )) {
+            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
+                Text(localization.string("backup.includeNotes", defaultValue: "将备注包含在备份中"))
+                Text(localization.string("backup.includeNotes.help", defaultValue: "适用于手动备份、自动备份和云同步。默认仅备份关注项。"))
+                    .font(PluginSettingsTheme.Typography.rowDescription)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .toggleStyle(.switch)
+        .pluginSettingsListRowPadding(interactive: true)
     }
 }

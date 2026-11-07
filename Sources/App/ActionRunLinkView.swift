@@ -84,7 +84,7 @@ struct ActionRunLinkControl: View {
             errorMessage = nil
             isExpanded = true
         case let .failure(error):
-            errorMessage = message(for: error)
+            errorMessage = actionRunLinkErrorMessage(error)
         }
     }
 
@@ -128,24 +128,24 @@ struct ActionRunLinkControl: View {
             }
         }
     }
+}
 
-    private func message(for error: ActionInvocationPresetError) -> String {
-        switch error {
-        case .unknownAction:
-            FeatureL10n.string("找不到对应操作。")
-        case .parameterlessAction:
-            FeatureL10n.string("此操作可直接使用运行链接。")
-        case .externalInvocationUnavailable:
-            FeatureL10n.string("此操作不能通过运行链接调用。")
-        case .sensitiveParametersUnsupported:
-            FeatureL10n.string("包含敏感参数的操作不能创建运行链接。")
-        case .maximumPresetCountReached:
-            FeatureL10n.string("运行链接预设数量已达上限。")
-        case .persistenceFailed:
-            FeatureL10n.string("无法保存运行链接预设。")
-        case .unavailablePreset:
-            FeatureL10n.string("运行链接预设不可用。")
-        }
+func actionRunLinkErrorMessage(_ error: ActionInvocationPresetError) -> String {
+    switch error {
+    case .unknownAction:
+        FeatureL10n.string("找不到对应操作。")
+    case .parameterlessAction:
+        FeatureL10n.string("此操作可直接使用运行链接。")
+    case .externalInvocationUnavailable:
+        FeatureL10n.string("此操作不能通过运行链接调用。")
+    case .sensitiveParametersUnsupported:
+        FeatureL10n.string("包含敏感参数的操作不能创建运行链接。")
+    case .maximumPresetCountReached:
+        FeatureL10n.string("运行链接预设数量已达上限。")
+    case .persistenceFailed:
+        FeatureL10n.string("无法保存运行链接预设。")
+    case .unavailablePreset:
+        FeatureL10n.string("运行链接预设不可用。")
     }
 }
 

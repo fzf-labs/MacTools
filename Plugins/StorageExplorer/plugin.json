@@ -6,7 +6,7 @@
   "bundleRelativePath": "StorageExplorer.bundle",
   "capabilities": {
     "panelItems": [],
-    "settings": "workspace"
+    "settings": "form"
   },
   "category": "storage",
   "discovery": {
@@ -144,7 +144,7 @@
       "summary": "以層級檢視直觀分析磁碟佔用，找出大檔案，在審閱確認後移至垃圾桶"
     }
   },
-  "minHostVersion": "2.0.1",
+  "minHostVersion": "2.2.1",
   "permissions": [],
   "pluginKitVersion": 7,
   "preferencesBackup": {

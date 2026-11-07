@@ -29,7 +29,7 @@ private enum ControlID {
 // MARK: - Plugin
 
 @MainActor
-final class ZshConfigPlugin: MacToolsPlugin, PluginSettingsPresenting {
+final class ZshConfigPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginWorkspaceWindowPresenting {
     var panelItems: [PluginPanelItem] {
         let state = rowState
         let descriptor = rowDescriptor
@@ -165,16 +165,36 @@ final class ZshConfigPlugin: MacToolsPlugin, PluginSettingsPresenting {
 
     // MARK: - Configuration
 
-    var settingsPage: PluginSettingsPage? {
-        .workspace(
-            description: localization.string(
-                "configuration.description",
-                defaultValue: "在应用内直接查看和编辑 zsh 配置文件，支持常用片段快速插入。"
-            ),
-            scrolling: .selfManaged
-        ) { [self] _ in
-            ZshConfigEditorView(store: self.store, localization: self.localization)
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
+                ZshConfigEditorView(store: self.store, localization: self.localization)
+                .padding(PluginSettingsTheme.Spacing.pagePadding)
+                .background(.background)
+            )
         }
+    )
+
+    var settingsPage: PluginSettingsPage? {
+        PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: localization.string("configuration.description", defaultValue: "在应用内直接查看和编辑 zsh 配置文件，支持常用片段快速插入。")
+        )
+    }
+
+    func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        workspacePresenter.present()
+    }
+
+    func presentPluginWorkspaceWindow() {
+        workspacePresenter.present()
+    }
+
+    func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     // MARK: - Private Helpers

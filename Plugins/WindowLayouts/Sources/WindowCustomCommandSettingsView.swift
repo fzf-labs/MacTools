@@ -164,42 +164,28 @@ struct WindowCustomCommandSettingsView: View {
                 ))
                 .font(PluginSettingsTheme.Typography.rowTitle)
 
-                HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
-                    PluginShortcutRecorder(
-                        title: draft.name,
-                        displayText: shortcutDisplayText,
-                        minWidth: PluginSettingsTheme.Size.shortcutRecorderWidth,
-                        onRecord: { binding in
-                            let result = plugin.recordCustomCommandShortcut(binding, for: commandID)
-                            updateShortcutError(from: result)
-                            return result
-                        }
-                    )
-                    .frame(width: PluginSettingsTheme.Size.shortcutRecorderWidth)
-                    .accessibilityIdentifier(
-                        "mactools.window-layouts.custom.\(commandID.uuidString.lowercased()).shortcut"
-                    )
-
-                    if shortcutBinding != nil {
-                        Button {
-                            updateShortcutError(
-                                from: plugin.clearCustomCommandShortcut(for: commandID)
-                            )
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .pluginSettingsRowIconStyle(.secondary)
-                        }
-                        .buttonStyle(.plain)
-                        .help(plugin.localizedKey(
-                            "settings.custom.shortcut.clear",
-                            "清除快捷键"
-                        ))
-                        .accessibilityLabel(plugin.localizedKey(
-                            "settings.custom.shortcut.clear",
-                            "清除快捷键"
-                        ))
+                PluginSettingsShortcutRecorderControl(
+                    title: draft.name,
+                    displayText: shortcutDisplayText,
+                    canClear: shortcutBinding != nil,
+                    clearTitle: plugin.localizedKey(
+                        "settings.custom.shortcut.clear",
+                        "清除快捷键"
+                    ),
+                    onRecord: { binding in
+                        let result = plugin.recordCustomCommandShortcut(binding, for: commandID)
+                        updateShortcutError(from: result)
+                        return result
+                    },
+                    onClear: {
+                        updateShortcutError(
+                            from: plugin.clearCustomCommandShortcut(for: commandID)
+                        )
                     }
-                }
+                )
+                .accessibilityIdentifier(
+                    "mactools.window-layouts.custom.\(commandID.uuidString.lowercased()).shortcut"
+                )
 
                 if let shortcutErrorMessage {
                     Label(

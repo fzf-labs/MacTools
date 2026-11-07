@@ -201,7 +201,6 @@ class PluginSourceManifestTests(unittest.TestCase):
             "AppleShortcuts": ["automation"],
             "AutoHideDock": ["automation"],
             "AutoHideMenuBar": ["automation"],
-            "EmptyTrash": ["automation"],
             "RightClick": [],
             "DeviceBattery": ["inputMonitoring"],
             "DiskClean": ["full-disk-access"],
@@ -498,7 +497,7 @@ class PluginSourceManifestTests(unittest.TestCase):
         self.assertFalse(capabilities["additionalProperties"])
         self.assertEqual(
             set(capabilities["properties"]["settings"]["enum"]),
-            {"none", "form", "workspace"},
+            {"none", "form"},
         )
 
     def test_sparse_legacy_runtime_envelopes_remain_valid(self) -> None:

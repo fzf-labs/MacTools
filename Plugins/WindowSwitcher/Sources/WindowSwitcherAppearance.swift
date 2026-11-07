@@ -101,41 +101,9 @@ final class WindowSwitcherToolbarButton: NSButton {
     override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 0) }
 }
 
-/// Keep the recording target visible independently of window selection.
 @MainActor
 final class WindowSwitcherShortcutBadge: NSButton {
-    var editable = true
-    var isRecording = false {
-        didSet {
-            guard oldValue != isRecording else { return }
-            setAccessibilityValue(isRecording ? 1 : 0)
-            needsDisplay = true
-        }
-    }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { editable ? super.hitTest(point) : nil }
-
-    override func draw(_ dirtyRect: NSRect) {
-        guard isRecording else { super.draw(dirtyRect); return }
-        let rect = bounds.insetBy(dx: 1, dy: 1)
-        let shape = NSBezierPath(roundedRect: rect, xRadius: 6, yRadius: 6)
-        NSColor.selectedContentBackgroundColor.setFill()
-        shape.fill()
-        NSColor.keyboardFocusIndicatorColor.setStroke()
-        shape.lineWidth = 2
-        shape.stroke()
-        let text = NSAttributedString(string: title, attributes: [
-            .font: font ?? NSFont.monospacedSystemFont(ofSize: 11, weight: .medium),
-            .foregroundColor: NSColor.alternateSelectedControlTextColor
-        ])
-        let size = text.size()
-        text.draw(at: NSPoint(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2))
-    }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        needsDisplay = true
-    }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 /// Match Clipboard History's flat scope treatment with one rendering path.

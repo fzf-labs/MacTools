@@ -37,7 +37,10 @@ final class LauncherSystemActionTests: XCTestCase {
         XCTAssertTrue(model.preferences.setAlias("screenoff", for: LauncherSystemAction.sleepDisplays.identity, title: "Sleep Displays"))
         model.query = "screenoff"
         XCTAssertEqual(model.results.first?.id, LauncherSystemAction.sleepDisplays.identity)
-        model.hideSelected(); model.rebuild()
+        let id = LauncherSystemAction.sleepDisplays.identity
+        XCTAssertTrue(model.openActions(for: id))
+        model.finishActions(generation: model.actionsGeneration, targetID: id,
+                            action: "hide-result", restoringFocus: true)
         XCTAssertTrue(model.results.isEmpty)
         model.preferences.update { $0.disabledSources.insert(LauncherCategory.systemOperations.rawValue) }
         model.query = "Sleep"

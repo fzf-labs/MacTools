@@ -121,6 +121,38 @@ final class CoreAudioApplicationObservationWorker: AudioApplicationObservationWo
     )
 }
 
+enum AudioApplicationAttribution {
+    static func responsibleProcessID(
+        processID: pid_t,
+        audioBundleIdentifier: String?,
+        isRegularApplication: (pid_t) -> Bool,
+        isHelperProcess: (pid_t, String?) -> Bool,
+        parentProcessID: (pid_t) -> pid_t?,
+        regularApplicationID: (String) -> pid_t?
+    ) -> pid_t? {
+        if isRegularApplication(processID) {
+            return processID
+        }
+
+        if isHelperProcess(processID, audioBundleIdentifier) {
+            var candidate = processID
+            var visited: Set<pid_t> = [processID]
+            while let parent = parentProcessID(candidate),
+                  parent > 0,
+                  parent != candidate,
+                  visited.insert(parent).inserted {
+                if isRegularApplication(parent) {
+                    return parent
+                }
+                candidate = parent
+            }
+        }
+
+        guard let audioBundleIdentifier else { return nil }
+        return regularApplicationID(audioBundleIdentifier)
+    }
+}
+
 private enum CoreAudioApplicationQuery {
     private struct Group {
         var displayName: String
@@ -165,6 +197,7 @@ private enum CoreAudioApplicationQuery {
             let bundleIdentifier = runningApplication?.bundleIdentifier ?? audioBundleIdentifier
             let stableID = bundleIdentifier ?? "pid.\(pid)"
             let displayName = runningApplication?.localizedName
+                ?? executableName(processID: pid)
                 ?? bundleIdentifier?.split(separator: ".").last.map(String.init)
                 ?? "PID \(pid)"
 
@@ -293,35 +326,51 @@ private enum CoreAudioApplicationQuery {
         processID: pid_t,
         audioBundleIdentifier: String?
     ) -> NSRunningApplication? {
-        var visited: Set<pid_t> = []
-        var candidateProcessID = processID
-
-        while candidateProcessID > 0, visited.insert(candidateProcessID).inserted {
-            if let application = NSRunningApplication(processIdentifier: candidateProcessID),
-               application.activationPolicy == .regular {
-                return application
+        let resolvedID = AudioApplicationAttribution.responsibleProcessID(
+            processID: processID,
+            audioBundleIdentifier: audioBundleIdentifier,
+            isRegularApplication: { candidate in
+                NSRunningApplication(processIdentifier: candidate)?.activationPolicy == .regular
+            },
+            isHelperProcess: { candidate, bundleIdentifier in
+                Self.isHelperProcess(processID: candidate, audioBundleIdentifier: bundleIdentifier)
+            },
+            parentProcessID: parentProcessID(processID:),
+            regularApplicationID: { bundleIdentifier in
+                NSWorkspace.shared.runningApplications.first { application in
+                    guard application.activationPolicy == .regular,
+                          let applicationBundleIdentifier = application.bundleIdentifier else {
+                        return false
+                    }
+                    return bundleIdentifier == applicationBundleIdentifier
+                        || bundleIdentifier.hasPrefix(applicationBundleIdentifier + ".")
+                }?.processIdentifier
             }
+        )
+        guard let resolvedID else { return nil }
+        return NSRunningApplication(processIdentifier: resolvedID)
+    }
 
-            guard let parentProcessID = parentProcessID(processID: candidateProcessID),
-                  parentProcessID != candidateProcessID else {
-                break
-            }
-            candidateProcessID = parentProcessID
+    private static func isHelperProcess(
+        processID: pid_t,
+        audioBundleIdentifier: String?
+    ) -> Bool {
+        let name = executableName(processID: processID)?.lowercased() ?? ""
+        if name.contains("helper") || name.contains("renderer") {
+            return true
         }
+        let bundleIdentifier = audioBundleIdentifier?.lowercased() ?? ""
+        return bundleIdentifier.contains(".helper")
+    }
 
-        guard let audioBundleIdentifier else {
-            return nil
-        }
-
-        return NSWorkspace.shared.runningApplications.first { application in
-            guard application.activationPolicy == .regular,
-                  let bundleIdentifier = application.bundleIdentifier else {
-                return false
-            }
-
-            return audioBundleIdentifier == bundleIdentifier
-                || audioBundleIdentifier.hasPrefix(bundleIdentifier + ".")
-        }
+    private static func executableName(processID: pid_t) -> String? {
+        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        let length = proc_name(processID, &buffer, UInt32(buffer.count))
+        guard length > 0 else { return nil }
+        let bytes = buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+        let name = String(decoding: bytes, as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? nil : name
     }
 
     private static func parentProcessID(processID: pid_t) -> pid_t? {

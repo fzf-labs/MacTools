@@ -2,16 +2,14 @@ import MacToolsPluginKit
 import SwiftUI
 
 struct R2SettingsView: View {
-    @ObservedObject var plugin: CloudflareR2Plugin
     @ObservedObject private var store: R2ConfigurationStore
     private let localization: PluginLocalization
 
     init(
-        plugin: CloudflareR2Plugin,
-        localization: PluginLocalization = PluginLocalization(bundle: .main)
+        store: R2ConfigurationStore,
+        localization: PluginLocalization
     ) {
-        self.plugin = plugin
-        store = plugin.configurationStore
+        self.store = store
         self.localization = localization
     }
 
@@ -110,21 +108,6 @@ struct R2SettingsView: View {
                 )) { store.save() }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
-                if plugin.status.isUploading {
-                    Button(localization.string(
-                        "common.cancelUpload",
-                        defaultValue: "取消上传"
-                    )) { plugin.cancelUpload() }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                } else {
-                    Button(localization.string(
-                        "shortcut.upload.title",
-                        defaultValue: "选择文件并上传"
-                    )) { plugin.chooseAndUpload() }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
-                }
             }
         }
     }
@@ -275,5 +258,50 @@ struct R2SettingsView: View {
         Label(title, systemImage: icon)
             .font(PluginSettingsTheme.Typography.sectionTitle)
             .foregroundStyle(.secondary)
+    }
+}
+
+struct R2UploadView: View {
+    @ObservedObject var plugin: CloudflareR2Plugin
+    let localization: PluginLocalization
+    let openSettings: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
+            HStack {
+                Spacer()
+                Button(action: openSettings) {
+                    Label(localization.string("settings.preferences", defaultValue: "设置"), systemImage: "gearshape")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+            Spacer()
+            Text(plugin.status.subtitle(localization: localization))
+                .font(PluginSettingsTheme.Typography.rowDescription)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity)
+            HStack {
+                Spacer()
+                if plugin.status.isUploading {
+                    Button(localization.string(
+                        "common.cancelUpload",
+                        defaultValue: "取消上传"
+                    )) { plugin.cancelUpload() }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                } else {
+                    Button(localization.string(
+                        "shortcut.upload.title",
+                        defaultValue: "选择文件并上传"
+                    )) { plugin.chooseAndUpload() }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                }
+                Spacer()
+            }
+            Spacer()
+        }
+        .padding(PluginSettingsTheme.Spacing.pagePadding)
     }
 }

@@ -111,25 +111,25 @@ final class ActionGridStoreTests: XCTestCase {
         XCTAssertTrue(store.addFolder(title: "Power", in: displayID))
         let powerID = try XCTUnwrap(store.entries(in: displayID).first?.id)
 
-        let sleep = ActionReference(
-            key: ActionKey(providerID: "display-sleep", actionID: "sleep")
+        let nightShift = ActionReference(
+            key: ActionKey(providerID: "night-shift", actionID: "set-enabled")
         )
-        let lock = ActionReference(
-            key: ActionKey(providerID: "lock-screen", actionID: "lock")
+        let quitApps = ActionReference(
+            key: ActionKey(providerID: "quit-apps", actionID: "choose-apps")
         )
-        XCTAssertTrue(store.add(reference: sleep, in: powerID))
-        XCTAssertTrue(store.add(reference: lock, in: powerID))
-        XCTAssertTrue(store.move(entryID: lockID(in: store, folderID: powerID), toIndex: 0, in: powerID))
-        XCTAssertEqual(store.entries(in: powerID).map(\.reference), [lock, sleep])
+        XCTAssertTrue(store.add(reference: nightShift, in: powerID))
+        XCTAssertTrue(store.add(reference: quitApps, in: powerID))
+        XCTAssertTrue(store.move(entryID: secondEntryID(in: store, folderID: powerID), toIndex: 0, in: powerID))
+        XCTAssertEqual(store.entries(in: powerID).map(\.reference), [quitApps, nightShift])
 
         XCTAssertFalse(store.addFolder(title: "Too Deep", in: powerID))
         let reloaded = ActionGridStore(storage: storage)
-        XCTAssertEqual(reloaded.entries(in: powerID).map(\.reference), [lock, sleep])
+        XCTAssertEqual(reloaded.entries(in: powerID).map(\.reference), [quitApps, nightShift])
 
         let backup = try XCTUnwrap(reloaded.portableBackup())
         XCTAssertEqual(
             reloaded.actionReferences(inPortableBackup: backup),
-            [lock, sleep]
+            [quitApps, nightShift]
         )
         let restored = ActionGridStore(storage: ActionGridTestStorage())
         XCTAssertTrue(restored.restorePortableBackup(backup))
@@ -193,7 +193,7 @@ final class ActionGridStoreTests: XCTestCase {
         XCTAssertEqual(reloaded.entry(at: 4, in: nil)?.reference, last)
     }
 
-    private func lockID(in store: ActionGridStore, folderID: UUID) -> UUID {
+    private func secondEntryID(in store: ActionGridStore, folderID: UUID) -> UUID {
         store.entries(in: folderID)[1].id
     }
 }

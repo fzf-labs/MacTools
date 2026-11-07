@@ -9,6 +9,8 @@ enum LauncherText {
     static var actions: String { PluginRuntimeLocalization.string("launcher.actions", defaultValue: "Actions", table: "Launcher", bundle: .main) }
     static var addScope: String { PluginRuntimeLocalization.string("launcher.addScope", defaultValue: "Add Folder or Application…", table: "Launcher", bundle: .main) }
     static var alias: String { PluginRuntimeLocalization.string("launcher.alias", defaultValue: "Alias", table: "Launcher", bundle: .main) }
+    static var editAlias: String { PluginRuntimeLocalization.string("launcher.editAlias", defaultValue: "Edit Search Alias", table: "Launcher", bundle: .main) }
+    static var hiddenItems: String { PluginRuntimeLocalization.string("launcher.hiddenItems", defaultValue: "Hidden Items", table: "Launcher", bundle: .main) }
     static var aliasConflict: String { PluginRuntimeLocalization.string("launcher.aliasConflict", defaultValue: "Alias is already in use.", table: "Launcher", bundle: .main) }
     static var appearance: String { PluginRuntimeLocalization.string("launcher.appearance", defaultValue: "Appearance", table: "Launcher", bundle: .main) }
     static var applications: String { PluginRuntimeLocalization.string("launcher.applications", defaultValue: "Applications", table: "Launcher", bundle: .main) }

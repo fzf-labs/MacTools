@@ -8,7 +8,6 @@ struct AIAssistantSettingsView: View {
     private let prompts: [AIAssistantPrompt]
     private let apiKey: String
     private let localization: PluginLocalization
-    private let settingsContext: PluginSettingsContext
     private let shortcutItemProvider: (AIAssistantPrompt) -> ShortcutSettingsItem?
     private let onSave: (([AIAssistantProviderProfile], [AIAssistantPrompt], String) -> String?)?
     private let onSaveProvider: (([AIAssistantProviderProfile], String) -> String?)?
@@ -22,7 +21,6 @@ struct AIAssistantSettingsView: View {
         prompts: [AIAssistantPrompt],
         apiKey: String,
         localization: PluginLocalization,
-        settingsContext: PluginSettingsContext,
         shortcutItemProvider: @escaping (AIAssistantPrompt) -> ShortcutSettingsItem?,
         onSave: (([AIAssistantProviderProfile], [AIAssistantPrompt], String) -> String?)? = nil,
         onSaveProvider: (([AIAssistantProviderProfile], String) -> String?)? = nil,
@@ -35,7 +33,6 @@ struct AIAssistantSettingsView: View {
         self.prompts = prompts
         self.apiKey = apiKey
         self.localization = localization
-        self.settingsContext = settingsContext
         self.shortcutItemProvider = shortcutItemProvider
         self.onSave = onSave
         self.onSaveProvider = onSaveProvider
@@ -67,7 +64,6 @@ struct AIAssistantSettingsView: View {
             AIAssistantPromptSettingsView(
                 prompts: prompts,
                 localization: localization,
-                settingsContext: settingsContext,
                 shortcutItemProvider: shortcutItemProvider,
                 onPromptsChanged: { updatedPrompts in
                     if let onPromptsChanged {
@@ -418,13 +414,11 @@ struct AIAssistantPromptSettingsView: View {
     @State private var promptPendingDeletion: AIAssistantPrompt?
 
     let localization: PluginLocalization
-    let settingsContext: PluginSettingsContext
     let shortcutItemProvider: (AIAssistantPrompt) -> ShortcutSettingsItem?
 
     init(
         prompts: [AIAssistantPrompt],
         localization: PluginLocalization,
-        settingsContext: PluginSettingsContext,
         shortcutItemProvider: @escaping (AIAssistantPrompt) -> ShortcutSettingsItem?,
         onPromptsChanged: @escaping ([AIAssistantPrompt]) -> String?,
         onMakeNewPrompt: @escaping ([AIAssistantPrompt]) -> AIAssistantPrompt
@@ -434,7 +428,6 @@ struct AIAssistantPromptSettingsView: View {
             persist: onPromptsChanged, makePrompt: onMakeNewPrompt
         ))
         self.localization = localization
-        self.settingsContext = settingsContext
         self.shortcutItemProvider = shortcutItemProvider
     }
 
@@ -584,52 +577,6 @@ struct AIAssistantPromptSettingsView: View {
                     .lineLimit(1)
             }
             .padding(.leading, 32)
-
-            shortcutControls(for: prompt)
-        }
-    }
-
-    @ViewBuilder
-    private func shortcutControls(for prompt: AIAssistantPrompt) -> some View {
-        if let item = shortcutItemProvider(prompt) {
-            HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(localization.string("settings.prompt.shortcutLabel", defaultValue: "全局快捷键"))
-                        .font(PluginSettingsTheme.Typography.rowTitle)
-                    Text(localization.string("settings.prompt.shortcutImmediateDescription", defaultValue: "快捷键更改立即生效。"))
-                        .font(PluginSettingsTheme.Typography.rowDescription)
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer()
-
-                HStack(spacing: 6) {
-                    PluginShortcutRecorder(
-                        title: item.title,
-                        displayText: item.bindingText,
-                        minWidth: 120,
-                        onRecord: { binding in
-                            settingsContext.recordShortcut(binding, for: item.id)
-                        },
-                        onBeginRecording: {
-                            settingsContext.beginShortcutRecording(for: item.id)
-                        }
-                    )
-                    .controlSize(.small)
-
-                    if item.canClear {
-                        Button {
-                            settingsContext.clearShortcut(for: item.id)
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.plain)
-                        .controlSize(.small)
-                        .help(localization.string("settings.prompt.shortcutClear", defaultValue: "清除快捷键"))
-                    }
-                }
-            }
         }
     }
 

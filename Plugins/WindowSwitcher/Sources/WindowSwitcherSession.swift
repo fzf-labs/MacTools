@@ -24,7 +24,9 @@ struct WindowSwitcherSession {
                 .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
             return terms.allSatisfy(text.contains)
         }
-        guard !terms.isEmpty else { return filtered }
+        guard !terms.isEmpty else {
+            return usesDirectKeys ? WindowSwitcherPositionKeys.label(filtered) : filtered
+        }
         func rank(_ entry: WindowSwitcherAppEntry) -> Int {
             let title = (entry.windowTitle ?? "").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
             let app = entry.appName.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
@@ -36,10 +38,11 @@ struct WindowSwitcherSession {
             return 4
         }
         // Preserve the frozen session order for equally relevant matches.
-        return filtered.enumerated().sorted {
+        let ranked = filtered.enumerated().sorted {
             let lhs = rank($0.element), rhs = rank($1.element)
             return lhs == rhs ? $0.offset < $1.offset : lhs < rhs
         }.map(\.element)
+        return usesDirectKeys ? WindowSwitcherPositionKeys.label(ranked) : ranked
     }
 
     var displays: [(id: UInt32, name: String)] {

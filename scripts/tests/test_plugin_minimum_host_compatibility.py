@@ -18,8 +18,16 @@ PLUGIN_PALETTE_COMPONENTS = REPO_ROOT / "Sources/MacToolsPluginKit/PluginPalette
 PLUGIN_MODELS = REPO_ROOT / "Sources/MacToolsPluginKit/PluginModels.swift"
 PLUGIN_INTERFACES = REPO_ROOT / "Sources/MacToolsPluginKit/PluginInterfaces.swift"
 PLUGIN_SETTINGS_MODELS = REPO_ROOT / "Sources/MacToolsPluginKit/PluginSettingsModels.swift"
+PLUGIN_WORKSPACE_WINDOW_MODELS = REPO_ROOT / "Sources/MacToolsPluginKit/PluginWorkspaceWindow.swift"
 APP_VERSION_CONFIG = REPO_ROOT / "Configs/AppVersion.xcconfig"
 NEW_API_MINIMUM_HOSTS = {
+    # Shared plugin-owned window scaffold used by the workspace migration.
+    "PluginWorkspaceWindowPresenting": "2.2.1",
+    "PluginPreferencesPagePresenting": "2.2.1",
+    "PluginWindowPageNavigation": "2.2.1",
+    "PluginWorkspaceWindowControl": "2.2.1",
+    "PluginWorkspaceWindowPresenter": "2.2.1",
+
     "LauncherActionRole": "2.2.0",
     "PluginLauncherActionProviding": "2.2.0",
     "ApplicationCatalogItem": "2.2.0",
@@ -219,6 +227,7 @@ NEW_API_MINIMUM_HOSTS = {
     "clearActionShortcut": "1.3.0",
     "PluginSettingsShortcutRecorderControl": "1.3.0",
     "PluginShortcutRecordingAnchor": "1.3.0",
+    "clearingShortcut": "2.2.1",
     "PluginWindowLayoutTargetProviding": "1.3.0",
     # Finder-extension permission presentation introduced after host 1.2.0.
     ".finderExtension": "1.2.1",
@@ -234,7 +243,7 @@ def source_uses_symbol(source: str, symbol: str) -> bool:
 
 def public_top_level_type_names(source: str) -> set[str]:
     return set(re.findall(
-        r"^public\s+(?:final\s+)?(?:struct|enum|protocol|class|actor|typealias)\s+"
+        r"^(?:@MainActor\s+)?public\s+(?:final\s+)?(?:struct|enum|protocol|class|actor|typealias)\s+"
         r"([A-Za-z_][A-Za-z0-9_]*)",
         source,
         flags=re.MULTILINE,
@@ -403,6 +412,36 @@ class PluginMinimumHostCompatibilityTests(unittest.TestCase):
         for name in ("LauncherModels.swift",):
             source = (REPO_ROOT / "Sources/MacToolsPluginKit" / name).read_text()
             self.assertEqual(public_top_level_type_names(source) - NEW_API_MINIMUM_HOSTS.keys(), set())
+
+    def test_shortcut_clear_popover_requires_host_2_2_1(self) -> None:
+        self.assertEqual(NEW_API_MINIMUM_HOSTS["clearingShortcut"], "2.2.1")
+        self.assertEqual(
+            len(minimum_host_violations("probe", "2.2.0", "recorder.clearingShortcut(title)")),
+            1,
+        )
+        self.assertEqual(
+            minimum_host_violations("probe", "2.2.1", "recorder.clearingShortcut(title)"),
+            [],
+        )
+
+    def test_workspace_window_inventory_covers_public_types(self) -> None:
+        source = PLUGIN_WORKSPACE_WINDOW_MODELS.read_text(encoding="utf-8")
+        self.assertEqual(public_top_level_type_names(source) - NEW_API_MINIMUM_HOSTS.keys(), set())
+        self.assertEqual(
+            public_top_level_type_names(source),
+            {"PluginWorkspaceWindowPresenting", "PluginWorkspaceWindowControl",
+             "PluginWorkspaceWindowPresenter", "PluginPreferencesPagePresenting",
+             "PluginWindowPageNavigation"},
+        )
+
+    def test_workspace_window_apis_require_host_2_2_1(self) -> None:
+        for symbol in public_top_level_type_names(
+            PLUGIN_WORKSPACE_WINDOW_MODELS.read_text(encoding="utf-8")
+        ):
+            with self.subTest(symbol=symbol):
+                self.assertEqual(NEW_API_MINIMUM_HOSTS[symbol], "2.2.1")
+                self.assertEqual(len(minimum_host_violations("probe", "2.2.0", symbol)), 1)
+                self.assertEqual(minimum_host_violations("probe", "2.2.1", symbol), [])
 
     def test_action_model_inventory_covers_every_public_type_used_by_plugins(self) -> None:
         action_model_symbols = public_top_level_type_names(

@@ -77,7 +77,7 @@
     }
   },
   "version": "1.2.0",
-  "minHostVersion": "2.0.1",
+  "minHostVersion": "2.2.1",
   "pluginKitVersion": 7,
   "bundleRelativePath": "SystemData.bundle",
   "factoryClass": "SystemDataPlugin.SystemDataPluginFactory",
@@ -90,7 +90,7 @@
       "row",
       "widget"
     ],
-    "settings": "workspace"
+    "settings": "form"
   },
   "permissions": [
     "full-disk-access"

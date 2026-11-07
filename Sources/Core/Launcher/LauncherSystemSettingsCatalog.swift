@@ -70,7 +70,7 @@ final class LauncherSystemSettingsCatalog: ObservableObject {
             let snapshot = await Task.detached(priority: .utility) { scan(request) }.value
             guard let self, !Task.isCancelled else { return }
             cache = snapshot.cache
-            items = snapshot.items
+            if items != snapshot.items { items = snapshot.items }
             hasLoaded = true
             isRefreshing = false
             task = nil

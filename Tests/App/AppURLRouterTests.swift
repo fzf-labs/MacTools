@@ -59,14 +59,14 @@ final class AppURLRouterTests: XCTestCase {
             XCTAssertEqual(
                 AppDeepLinkParser.parseRoute(
                     try XCTUnwrap(
-                        URL(string: "\(scheme)://app/actions/microphone-mute/toggle")
+                        URL(string: "\(scheme)://app/actions/stage-manager/toggle")
                     ),
                     acceptedSchemes: [scheme]
                 ),
                 .success(
                     .run(
                         .direct(
-                            ActionKey(providerID: "microphone-mute", actionID: "toggle")
+                            ActionKey(providerID: "stage-manager", actionID: "toggle")
                         )
                     )
                 )
@@ -85,7 +85,7 @@ final class AppURLRouterTests: XCTestCase {
 
     func testNavigationOnlyParserDoesNotExecuteActionRoutes() throws {
         let url = try XCTUnwrap(
-            URL(string: "mactools://app/actions/display-sleep/sleep")
+            URL(string: "mactools://app/actions/night-shift/set-enabled")
         )
 
         XCTAssertEqual(
@@ -97,18 +97,18 @@ final class AppURLRouterTests: XCTestCase {
     func testActionParserRejectsParametersMalformedIDsAndEncodedSeparators() throws {
         let cases: [(String, AppURLRoutingError)] = [
             (
-                "mactools://app/actions/display-sleep/sleep?confirm=false",
+                "mactools://app/actions/night-shift/set-enabled?confirm=false",
                 .unexpectedActionParameters
             ),
-            ("mactools://app/actions/display-sleep/sleep?", .unexpectedActionParameters),
+            ("mactools://app/actions/night-shift/set-enabled?", .unexpectedActionParameters),
             (
-                "mactools://app/actions/display-sleep/sleep?x=1&x=2",
+                "mactools://app/actions/night-shift/set-enabled?x=1&x=2",
                 .duplicatedParameter("x")
             ),
             ("mactools://app/actions/a/b", .malformedActionID),
-            ("mactools://app/actions/display-sleep/bad%20id", .malformedActionID),
-            ("mactools://app/actions/display-sleep/sleep%2Fnow", .unsupportedRoute),
-            ("mactools://app/actions/display-sleep/%2E%2E", .unsupportedRoute),
+            ("mactools://app/actions/night-shift/bad%20id", .malformedActionID),
+            ("mactools://app/actions/night-shift/set-enabled%2Fnow", .unsupportedRoute),
+            ("mactools://app/actions/night-shift/%2E%2E", .unsupportedRoute),
             ("mactools://app/presets/not-a-uuid", .invalidPresetID),
             (
                 "mactools://app/presets/7B420000-0000-0000-0000-000000000001?x=1",

@@ -153,7 +153,7 @@
     }
   },
   "version": "1.0.0",
-  "minHostVersion": "2.1.0",
+  "minHostVersion": "2.2.1",
   "pluginKitVersion": 7,
   "bundleRelativePath": "Wallpaper.bundle",
   "factoryClass": "WallpaperPlugin.WallpaperPluginFactory",
@@ -166,7 +166,7 @@
       "row",
       "widget"
     ],
-    "settings": "workspace"
+    "settings": "form"
   },
   "permissions": [],
   "category": "display",

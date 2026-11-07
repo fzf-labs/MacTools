@@ -405,15 +405,6 @@ enum MacToolsSearchIndexBuilder {
     ) -> MacToolsSearchIndex {
         var items: [MacToolsSearchResult] = [
             navigationResult(
-                id: "navigation.actions-and-shortcuts",
-                title: FeatureL10n.string("操作与快捷键"),
-                subtitle: AppL10n.search("search.subtitle.macTools", defaultValue: "MacTools"),
-                detail: FeatureL10n.string("查找 MacTools 与插件操作，并在同一个冲突空间中管理全局快捷键。"),
-                systemImage: "command",
-                destination: .plugins(.actionsAndShortcuts),
-                suggestionPriority: 2
-            ),
-            navigationResult(
                 id: "navigation.automation",
                 title: FeatureL10n.string("自动化"),
                 subtitle: AppL10n.search("search.subtitle.macTools", defaultValue: "MacTools"),
@@ -942,7 +933,27 @@ enum MacToolsSearchIndexBuilder {
             }
         }
 
-        let permissions = item.missingPermissionCards.map { card in
+        let bindingsByID = Dictionary(uniqueKeysWithValues: item.shortcutItems.map { ($0.id, $0.bindingText) })
+        let functions = item.functionRows.map { row in
+            let bindings = row.shortcutDefinitionIDs.sorted().compactMap { bindingsByID["\(item.pluginID).shortcut.\($0)"] }
+            return settingResult(
+                id: "function.\(row.id)",
+                item: item,
+                title: row.title,
+                detail: row.detail ?? "",
+                keywords: [
+                    AppL10n.settings(
+                        "plugins.configuration.section.functions",
+                        defaultValue: "功能"
+                    ),
+                    row.state.reason
+                ].compactMap { $0 } + bindings,
+                systemImage: row.systemImage,
+                entryID: row.id
+            )
+        }
+
+        let permissions = item.permissionCards.map { card in
             settingResult(
                 id: "permission.\(card.id)",
                 item: item,
@@ -963,14 +974,15 @@ enum MacToolsSearchIndexBuilder {
 
         let shortcuts = shortcutSettingResults(for: item)
 
-        return settings + permissions + shortcuts
+        return functions + settings + permissions + shortcuts
     }
 
     private static func shortcutSettingResults(
         for item: PluginSettingsPageItem
     ) -> [MacToolsSearchResult] {
-        guard item.shortcutItems.allSatisfy({ $0.settingsGroupID != nil }) else {
-            return item.shortcutItems.map { shortcut in
+        let shortcuts = item.shortcutItems.filter { !item.globalShortcutIDs.contains($0.id) }
+        guard shortcuts.allSatisfy({ $0.settingsGroupID != nil }) else {
+            return shortcuts.map { shortcut in
                 settingResult(
                     id: "shortcut.\(shortcut.id)",
                     item: item,
@@ -991,7 +1003,7 @@ enum MacToolsSearchIndexBuilder {
 
         var groupOrder: [String] = []
         var groups: [String: [ShortcutSettingsItem]] = [:]
-        for shortcut in item.shortcutItems {
+        for shortcut in shortcuts {
             guard let groupID = shortcut.settingsGroupID else {
                 continue
             }
@@ -1021,7 +1033,7 @@ enum MacToolsSearchIndexBuilder {
                     [$0.settingsControlTitle, $0.title, $0.bindingText].compactMap { $0 }
                 },
                 systemImage: first.settingsControlSystemImage ?? "command",
-                entryID: groupID
+                entryID: item.functionShortcutEditor?.id ?? groupID
             )
         }
     }

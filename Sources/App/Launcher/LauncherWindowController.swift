@@ -29,6 +29,7 @@ final class LauncherWindowController: NSObject {
     private var appearanceObserver: NSObjectProtocol?
     private var screenObserver: NSObjectProtocol?
     private var presentationScreenID: NSNumber?
+    private var presentationGeneration: UInt = 0
     init(host: PluginHost, defaults: UserDefaults, showSettings: @escaping () -> Void) {
         self.defaults = defaults
         model = LauncherModel(host: host, defaults: defaults)
@@ -77,10 +78,13 @@ final class LauncherWindowController: NSObject {
     }
     func toggle() { if panel.isVisible { dismiss() } else { show() } }
     private func show() {
-        model.present(); restoration.prepareForPresentation()
+        presentationGeneration &+= 1
+        model.present(deferColdRanking: true)
+        restoration.prepareForPresentation()
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
         presentationScreenID = screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
         showRetained()
+        panel.displayIfNeeded()
     }
     private func placePanel() {
         let screen = NSScreen.screens.first {
@@ -103,9 +107,16 @@ final class LauncherWindowController: NSObject {
         PluginPanelPresentation.present(panel)
     }
     func dismiss(restoringFocus: Bool = true) {
-        monitor.stop(); let visible = panel.isVisible
-        panel.orderOut(nil); model.reset()
-        restoration.dismiss(wasVisible: visible, restoringFocus: restoringFocus)
+        presentationGeneration &+= 1
+        let generation = presentationGeneration
+        monitor.stop()
+        let visible = panel.isVisible
+        panel.orderOut(nil)
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.presentationGeneration == generation else { return }
+            self.model.reset()
+            self.restoration.dismiss(wasVisible: visible, restoringFocus: restoringFocus)
+        }
     }
 }
 

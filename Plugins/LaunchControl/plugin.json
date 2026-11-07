@@ -186,7 +186,7 @@
     }
   },
   "version": "2.2.0",
-  "minHostVersion": "2.0.1",
+  "minHostVersion": "2.2.1",
   "pluginKitVersion": 7,
   "bundleRelativePath": "LaunchControl.bundle",
   "factoryClass": "LaunchControlPlugin.LaunchControlPluginFactory",
@@ -198,7 +198,7 @@
     "panelItems": [
       "row"
     ],
-    "settings": "workspace"
+    "settings": "form"
   },
   "permissions": [],
   "category": "productivity",

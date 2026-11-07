@@ -433,108 +433,17 @@ final class WindowSwitcherPluginTests: XCTestCase {
         XCTAssertFalse(loaded.configuration.isEnabled)
     }
 
-    func testManualShortcutTakesPriorityOverConflictingAutomaticShortcut() {
-        let entries = [
-            makeEntry(index: 0, appName: "Safari", bundleIdentifier: "com.apple.Safari"),
-            makeEntry(index: 1, appName: "Finder", bundleIdentifier: "com.apple.finder"),
-        ]
-        let state = WindowSwitcherShortcutBindingState(
-            manual: ["bundle:com.apple.Safari": "f"],
-            automatic: ["bundle:com.apple.finder": "f"]
-        )
+    func testDirectKeysFollowTheCurrentWindowPositions() {
+        let first = makeEntry(index: 1, appName: "Editor", bundleIdentifier: "com.example.editor")
+        let second = makeEntry(index: 2, appName: "Finder", bundleIdentifier: "com.apple.finder")
+        var session = WindowSwitcherSession(entries: [first, second], selectedID: nil,
+            isPersistent: true, originalWindowID: nil)
+        session.usesDirectKeys = true
+        XCTAssertEqual(session.results.map(\.shortcutToken), ["f", "j"])
 
-        let result = WindowSwitcherShortcutAssignment.assignShortcuts(
-            to: entries,
-            bindingState: state
-        )
-
-        XCTAssertEqual(result.entries[0].shortcutToken, "f")
-        XCTAssertEqual(result.entries[1].shortcutToken, "j")
-        XCTAssertEqual(result.bindingState.manual["bundle:com.apple.Safari"], "f")
-        XCTAssertEqual(result.bindingState.automatic["bundle:com.apple.finder"], "j")
-    }
-
-    func testManualShortcutRejectsConflictWithRunningEntry() {
-        let store = WindowSwitcherStore(storage: WindowSwitcherMemoryStorage())
-        let entries = store.assignShortcuts(to: [
-            makeEntry(index: 0, appName: "Safari", bundleIdentifier: "com.apple.Safari"),
-            makeEntry(index: 1, appName: "Finder", bundleIdentifier: "com.apple.finder"),
-        ])
-        let finderToken = entries[1].shortcutToken
-        let bindingsBeforeConflict = store.shortcutBindings
-
-        let result = store.setManualShortcut(finderToken, for: entries[0].id, in: entries)
-
-        guard case .conflict = result else {
-            return XCTFail("Expected an active shortcut conflict.")
-        }
-        XCTAssertEqual(store.shortcutBindings, bindingsBeforeConflict)
-        XCTAssertEqual(store.assignShortcuts(to: entries), entries)
-    }
-
-    func testManualShortcutPersistsAndSurvivesSortingChanges() {
-        let storage = WindowSwitcherMemoryStorage()
-        let store = WindowSwitcherStore(storage: storage)
-        let entries = store.assignShortcuts(to: [
-            makeEntry(index: 0, appName: "Safari", bundleIdentifier: "com.apple.Safari"),
-            makeEntry(index: 1, appName: "Finder", bundleIdentifier: "com.apple.finder"),
-        ])
-
-        let result = store.setManualShortcut("q", for: entries[0].id, in: entries)
-        guard case let .updated(updatedEntries) = result else {
-            return XCTFail("Expected a saved manual shortcut.")
-        }
-
-        XCTAssertEqual(updatedEntries[0].shortcutToken, "q")
-        let loaded = WindowSwitcherStore(storage: storage)
-        let reordered = loaded.assignShortcuts(to: [entries[1], entries[0]])
-        XCTAssertEqual(reordered[0].shortcutToken, entries[1].shortcutToken)
-        XCTAssertEqual(reordered[1].shortcutToken, "q")
-        XCTAssertEqual(loaded.shortcutBindings.manual["bundle:com.apple.Safari"], "q")
-    }
-
-    func testClearingManualShortcutRestoresAutomaticShortcut() {
-        let store = WindowSwitcherStore(storage: WindowSwitcherMemoryStorage())
-        let entries = store.assignShortcuts(to: [
-            makeEntry(index: 0, appName: "Safari", bundleIdentifier: "com.apple.Safari"),
-        ])
-        XCTAssertEqual(entries[0].shortcutToken, "s")
-        guard case let .updated(customized) = store.setManualShortcut(
-            "q",
-            for: entries[0].id,
-            in: entries
-        ) else {
-            return XCTFail("Expected a saved manual shortcut.")
-        }
-
-        let result = store.setManualShortcut(nil, for: customized[0].id, in: customized)
-
-        guard case let .updated(restored) = result else {
-            return XCTFail("Expected the manual shortcut to be cleared.")
-        }
-        XCTAssertEqual(restored[0].shortcutToken, "s")
-        XCTAssertTrue(store.shortcutBindings.manual.isEmpty)
-        XCTAssertEqual(store.shortcutBindings.automatic["bundle:com.apple.Safari"], "s")
-    }
-
-    func testMultiWindowEntriesUseDistinctPersistentBindingIdentities() {
-        let store = WindowSwitcherStore(storage: WindowSwitcherMemoryStorage())
-        let entries = store.assignShortcuts(to: [
-            makeEntry(index: 0, appName: "Safari", bundleIdentifier: "com.apple.Safari"),
-            makeEntry(index: 1, appName: "Safari", bundleIdentifier: "com.apple.Safari"),
-        ])
-
-        let result = store.setManualShortcut("q", for: entries[1].id, in: entries)
-
-        guard case let .updated(updated) = result else {
-            return XCTFail("Expected a saved shortcut for the second window.")
-        }
-        XCTAssertEqual(updated[0].shortcutToken, "s")
-        XCTAssertEqual(updated[1].shortcutToken, "q")
-        XCTAssertEqual(
-            store.shortcutBindings.manual["bundle:com.apple.Safari#window:2"],
-            "q"
-        )
+        session.query = "Finder"
+        XCTAssertEqual(session.results.map(\.id), [second.id])
+        XCTAssertEqual(session.results.first?.shortcutToken, "f")
     }
 
     func testFocusStillRaisesWindowWhenFocusedAttributeIsReadOnly() {
@@ -561,45 +470,6 @@ final class WindowSwitcherPluginTests: XCTestCase {
             [kAXMainAttribute as String, kAXFocusedAttribute as String]
         )
         XCTAssertTrue(didRaise)
-    }
-
-    func testPortableCanonicalAppBindingSurvivesDifferentProcessAndWindowIdentities() throws {
-        let source = WindowSwitcherStore(storage: WindowSwitcherMemoryStorage())
-        let app = makeEntry(index: 0, appName: "Editor", bundleIdentifier: "com.example.editor")
-        _ = source.setManualShortcut("q", for: app.id, in: [app])
-        let data = try XCTUnwrap(source.portableBackup())
-        let storage = WindowSwitcherMemoryStorage()
-        let destination = WindowSwitcherStore(storage: storage)
-        XCTAssertTrue(destination.restorePortableBackup(data))
-        var firstWindow = app
-        firstWindow.windowNumber = 42
-        XCTAssertEqual(destination.assignShortcuts(to: [firstWindow]).first?.shortcutToken, "q")
-        XCTAssertEqual(destination.portableBackup(), data)
-        let reloaded = WindowSwitcherStore(storage: storage)
-        var secondWindow = makeEntry(index: 20, appName: "Editor", bundleIdentifier: "com.example.editor")
-        secondWindow.windowNumber = 900
-        let entries = reloaded.assignShortcuts(to: [secondWindow])
-        XCTAssertEqual(entries.first?.shortcutToken, "q")
-        XCTAssertEqual(reloaded.portableBackup(), data)
-        _ = reloaded.setManualShortcut(nil, for: secondWindow.id, in: entries)
-        XCTAssertNil(reloaded.shortcutBindings.manual["bundle:com.example.editor"])
-    }
-
-    func testFailedManualWriteReportsFailureAndInactiveDuplicateTokensRemainPortable() throws {
-        let storage = FakePluginStorage()
-        let store = WindowSwitcherStore(storage: storage)
-        let a = makeEntry(index: 0, appName: "A", bundleIdentifier: "com.example.a")
-        let b = makeEntry(index: 1, appName: "B", bundleIdentifier: "com.example.b")
-        _ = store.setManualShortcut("q", for: a.id, in: [a])
-        _ = store.setManualShortcut("q", for: b.id, in: [b])
-        XCTAssertNotNil(store.portableBackup())
-        let before = store.shortcutBindings
-        var signals = 0
-        store.onPersistentPreferencesChange = { signals += 1 }
-        storage.rejectedKeys.insert("shortcut-bindings")
-        if case .updated = store.setManualShortcut("w", for: b.id, in: [b]) { XCTFail("Failed write reported success") }
-        XCTAssertEqual(store.shortcutBindings, before)
-        XCTAssertEqual(signals, 0)
     }
 
     private func makeEntry(

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import MacToolsPluginKit
 
-struct DiskCleanSettingsWorkspaceView: View {
+struct DiskCleanRecordsWorkspaceView: View {
     @ObservedObject var controller: DiskCleanController
     @ObservedObject var developerController: DiskCleanController
     @ObservedObject var installersController: DiskCleanController
@@ -13,30 +13,25 @@ struct DiskCleanSettingsWorkspaceView: View {
     @State private var showsScanLog = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.section) {
-            DiskCleanRemovalSettingsView(controller: controller, localization: localization,
-                otherControllers: [developerController, installersController], isBusy: controller.snapshot.isBusy || developerController.snapshot.isBusy || installersController.snapshot.isBusy)
-            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
-                HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                    DiskCleanSectionHeader(title: copy("settings.records", "记录"), symbolName: "clock.arrow.circlepath")
-                    Spacer(minLength: 0)
-                    Picker(copy("settings.records", "记录"), selection: $showsScanLog) {
-                        Text(copy("settings.cleanupRecords", "清理记录")).tag(false)
-                        Text(copy("detail.scanLog.title", "扫描日志")).tag(true)
-                    }
-                    .pickerStyle(.segmented).labelsHidden().controlSize(.small)
-                    .fixedSize(horizontal: true, vertical: false)
+        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
+            HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
+                DiskCleanSectionHeader(title: copy("settings.records", "记录"), symbolName: "clock.arrow.circlepath")
+                Spacer(minLength: 0)
+                Picker(copy("settings.records", "记录"), selection: $showsScanLog) {
+                    Text(copy("settings.cleanupRecords", "清理记录")).tag(false)
+                    Text(copy("detail.scanLog.title", "扫描日志")).tag(true)
                 }
-                if showsScanLog {
-                    DiskCleanScanLogWorkspace(sources: scanSources, localization: localization)
-                } else {
-                    DiskCleanCleanupHistorySection(provider: history, localization: localization,
-                        reloadToken: .init(results: [controller.snapshot.executionResult, developerController.snapshot.executionResult,
-                            installersController.snapshot.executionResult, applications.lastExecutionResult, leftovers.lastExecutionResult],
-                            isCleanupReady: controller.snapshot.isCleanupReady))
-                }
+                .pickerStyle(.segmented).labelsHidden().controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if showsScanLog {
+                DiskCleanScanLogWorkspace(sources: scanSources, localization: localization)
+            } else {
+                DiskCleanCleanupHistorySection(provider: history, localization: localization,
+                    reloadToken: .init(results: [controller.snapshot.executionResult, developerController.snapshot.executionResult,
+                        installersController.snapshot.executionResult, applications.lastExecutionResult, leftovers.lastExecutionResult],
+                        isCleanupReady: controller.snapshot.isCleanupReady))
+            }
         }
         .padding(PluginSettingsTheme.Spacing.rowHorizontal)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -54,15 +49,38 @@ struct DiskCleanSettingsWorkspaceView: View {
     private func copy(_ key: String, _ fallback: String) -> String { localization.string(key, defaultValue: fallback) }
 }
 
-struct DiskCleanRemovalSettingsView: View {
+struct DiskCleanPreferencesWorkspaceView: View {
     @ObservedObject var controller: DiskCleanController
+    @ObservedObject var developerController: DiskCleanController
+    @ObservedObject var installersController: DiskCleanController
     let localization: PluginLocalization
-    var otherControllers: [DiskCleanController] = []
-    var isBusy = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
-            DiskCleanSectionHeader(title: copy("detail.settings.title", "清理设置"), symbolName: "gearshape")
+            DiskCleanSectionHeader(title: copy("settings.preferences", "设置"), symbolName: "gearshape")
+            DiskCleanRemovalSettingsView(
+                controller: controller, localization: localization,
+                developerController: developerController,
+                installersController: installersController
+            )
+            .pluginSettingsCardBackground(.standard)
+            Spacer(minLength: 0)
+        }
+        .padding(PluginSettingsTheme.Spacing.rowHorizontal)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func copy(_ key: String, _ fallback: String) -> String { localization.string(key, defaultValue: fallback) }
+}
+
+struct DiskCleanRemovalSettingsView: View {
+    @ObservedObject var controller: DiskCleanController
+    let localization: PluginLocalization
+    @ObservedObject var developerController: DiskCleanController
+    @ObservedObject var installersController: DiskCleanController
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
             VStack(spacing: 0) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
@@ -78,7 +96,6 @@ struct DiskCleanRemovalSettingsView: View {
                 }
                 .pluginSettingsListRowPadding(interactive: true)
             }
-            .pluginSettingsCardBackground(.standard)
         }
     }
 
@@ -97,13 +114,13 @@ struct DiskCleanRemovalSettingsView: View {
     private var modePicker: some View {
         Picker(copy("detail.removalMode.title", "删除方式"), selection: Binding(
             get: { controller.snapshot.removalMode }, set: { mode in
-                ([controller] + otherControllers).forEach { $0.setRemovalMode(mode) }
+                [controller, developerController, installersController].forEach { $0.setRemovalMode(mode) }
             })) {
                 Text(copy("detail.removalMode.trash", "废纸篓")).tag(DiskCleanRemovalMode.trash)
                 Text(copy("detail.removalMode.permanent", "永久删除")).tag(DiskCleanRemovalMode.permanent)
             }
             .pickerStyle(.segmented).labelsHidden().controlSize(.small)
-            .disabled(isBusy || controller.snapshot.isBusy)
+            .disabled([controller, developerController, installersController].contains { $0.snapshot.isBusy })
     }
 
     private func copy(_ key: String, _ fallback: String) -> String { localization.string(key, defaultValue: fallback) }

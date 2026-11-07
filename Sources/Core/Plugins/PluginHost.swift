@@ -5,7 +5,6 @@ import SwiftUI
 import MacToolsPluginKit
 
 enum FeatureSettingsPane: Hashable {
-    case actionsAndShortcuts
     case launcher
     case launcherCategory(LauncherCategory)
     case automation
@@ -23,6 +22,7 @@ enum SettingsPresentationRequest: Equatable {
     case starterPacks(StarterPack? = nil)
     case pluginMarketplaceDetail(MarketplacePluginDetailTarget)
     case pluginConfiguration(String)
+    case pluginPreferences(String, entryID: String? = nil)
     case automationWorkflow(UUID)
     case feature(FeatureSettingsPane)
 }
@@ -138,7 +138,7 @@ enum AppShortcutAction: String, CaseIterable, Hashable {
         case .openSettings, .openCommandPalette:
             .general
         case .toggleDashboard, .toggleFeaturePanel:
-            .feature(.actionsAndShortcuts)
+            .general
         }
     }
 
@@ -349,6 +349,11 @@ final class PluginHost: ObservableObject {
         let pluginTitle: String
         let definition: PluginShortcutDefinition
         let plugin: any MacToolsPlugin
+
+        var isGlobalInSettings: Bool {
+            // Paused AI templates keep their global binding editable while unregistered.
+            definition.scope == .global || pluginID == "ai-assistant"
+        }
     }
 
     private struct ShortcutResolutionSnapshot {
@@ -388,6 +393,11 @@ final class PluginHost: ObservableObject {
 
     lazy var applicationCatalog = ApplicationCatalog(defaults: shortcutStore.userDefaults)
     lazy var systemSettingsCatalog = LauncherSystemSettingsCatalog()
+    func makeLauncherPreferences() -> LauncherPreferences {
+        LauncherPreferences(defaults: shortcutStore.userDefaults, onPersistentChange: { [weak self] in
+            self?.preferencesBackupChangeReporter.didPersist(.application)
+        })
+    }
     let launcherOperations = LauncherOperationRegistry(providerID: "mactools-launcher")
     let launcherSystemActions = LauncherSystemActionProvider()
     var launcherPluginIDs: Set<String> {
@@ -410,12 +420,56 @@ final class PluginHost: ObservableObject {
         // Plugin-owned actions always belong to Plugin Features, including older system-role declarations.
         return role.map { _ in .pluginFeature }
     }
+    /// Plugins that host their task UI in their own window. Launcher entries
+    /// derive from the optional declaration instead of a hard-coded allowlist,
+    /// so every migrated workspace plugin is reachable without a policy edit.
     var launcherWorkspaces: [PluginSettingsPageItem] {
         let activeIDs = launcherPluginIDs
-        return pluginSettingsItems.filter { LauncherActionPolicy.workspaces.contains($0.id) && activeIDs.contains($0.id) }
+        let windowPluginIDs = Set(
+            activePlugins
+                .filter { !isPluginIsolated($0) && $0 is any PluginWorkspaceWindowPresenting }
+                .map(\.metadata.id)
+        )
+        return pluginSettingsItems.filter { item in
+            activeIDs.contains(item.id) && (
+                windowPluginIDs.contains(item.id)
+                    || (item.layout == .workspace && LauncherActionPolicy.workspaces.contains(item.id))
+            )
+        }
     }
+
+    var launcherPreferencePages: [PluginSettingsPageItem] {
+        let activeIDs = launcherPluginIDs
+        return pluginSettingsItems.filter {
+            LauncherActionPolicy.preferenceWindows.contains($0.pluginID)
+                && activeIDs.contains($0.pluginID)
+                && !$0.preferenceSections.isEmpty
+        }
+    }
+
+    @discardableResult
+    func presentLauncherPluginPreferences(pluginID: String) -> Bool {
+        guard launcherPreferencePages.contains(where: { $0.pluginID == pluginID }) else { return false }
+        return presentPluginPreferences(pluginID: pluginID)
+    }
+
     func canOpenLauncherWorkspace(_ pluginID: String) -> Bool {
         launcherWorkspaces.contains { $0.id == pluginID }
+    }
+
+    @discardableResult
+    func presentPluginWorkspaceWindow(pluginID: String) -> Bool {
+        guard let plugin = corePlugin(for: pluginID), !isPluginIsolated(plugin) else { return false }
+        if let presenter = plugin as? any PluginWorkspaceWindowPresenting {
+            return guardPluginCall(plugin, operation: "present workspace window") {
+                presenter.presentPluginWorkspaceWindow()
+            }
+        }
+        guard pluginSettingsItems.contains(where: { $0.id == pluginID && $0.layout == .workspace }) else {
+            return false
+        }
+        presentPluginSettings(pluginID: pluginID)
+        return true
     }
     func seedLauncherShortcut() {
         let key = "launcher.default-shortcut.initialized.v1"
@@ -512,7 +566,6 @@ final class PluginHost: ObservableObject {
     private var dynamicPluginCategoriesByID: [String: String?] = [:]
     private var dynamicPluginReleaseChannelsByID: [String: String?] = [:]
     private var dynamicPluginManifestsByID: [String: PluginPackageManifest] = [:]
-    private var dynamicPluginInstalledAtByID: [String: Date] = [:]
     private var shortcutErrors: [String: String] = [:]
     private let shortcutBindingDeliveries = PluginShortcutBindingTracker()
     private var appShortcutErrors: [AppShortcutAction: String] = [:]
@@ -552,7 +605,6 @@ final class PluginHost: ObservableObject {
     @Published private(set) var shortcutItems: [ShortcutSettingsItem] = []
     private var shortcutMutationMetadataByRowID: [String: ShortcutMutationMetadata] = [:]
     @Published private(set) var appShortcutItems: [AppShortcutSettingsItem] = []
-    @Published private(set) var actionShortcutItems: [ActionShortcutSettingsItem] = []
     @Published private(set) var actionShortcutCatalogItems: [ActionShortcutCatalogItem] = []
 
     var actionShortcutLoadError: String? {
@@ -831,7 +883,6 @@ final class PluginHost: ObservableObject {
             self.dynamicPluginCategoriesByID = installedMetadata.categoriesByID
             self.dynamicPluginReleaseChannelsByID = installedMetadata.releaseChannelsByID
             self.dynamicPluginManifestsByID = installedMetadata.manifestsByID
-            self.dynamicPluginInstalledAtByID = installedMetadata.installedAtByID
             self.pluginManagementItems = dynamicPluginManager.pluginManagementItems
             self.pluginCatalogStatus = pluginCatalogManager?.status ?? .unavailable
             configureCallbacks(for: self.dynamicPlugins)
@@ -1015,6 +1066,7 @@ final class PluginHost: ObservableObject {
 
         for plugin in activePlugins {
             guardPluginCall(plugin, operation: "deactivate plugin") {
+                (plugin as? any PluginWorkspaceWindowPresenting)?.closePluginWorkspaceWindow()
                 plugin.deactivate(reason: reason)
             }
         }
@@ -1059,6 +1111,15 @@ final class PluginHost: ObservableObject {
 
         actionRegistry.invalidateAvailability()
         rebuildDerivedState(dirtyPluginIDs: providerIDs)
+    }
+
+    /// Asks one provider to refresh its own snapshot without rebuilding host state.
+    /// Catalog changes still arrive later through that plugin's state-change callback.
+    func refreshLauncherProviderIfNeeded(_ providerID: String) {
+        guard let plugin = corePlugin(for: providerID), !isPluginIsolated(plugin) else { return }
+        guardPluginCall(plugin, operation: "refresh launcher source") {
+            plugin.refresh()
+        }
     }
 
     func makePreferencesBackup(
@@ -2316,6 +2377,27 @@ final class PluginHost: ObservableObject {
         appPresentationHandler?(.settings(.pluginConfiguration(pluginID)))
     }
 
+    func hasPluginPreferences(pluginID: String) -> Bool {
+        pluginSettingsItems.contains { $0.pluginID == pluginID && !$0.preferenceSections.isEmpty }
+    }
+
+    @discardableResult
+    func presentPluginPreferences(pluginID: String, entryID: String? = nil) -> Bool {
+        guard let appPresentationHandler,
+              hasPluginPreferences(pluginID: pluginID) else {
+            return false
+        }
+        appPresentationHandler(.settings(.pluginPreferences(pluginID, entryID: entryID)))
+        return true
+    }
+
+    func openPluginPreferencesNavigation(pluginID: String) -> PluginWindowPageNavigation? {
+        guard let plugin = corePlugin(for: pluginID),
+              let presenter = plugin as? any PluginPreferencesPagePresenting else { return nil }
+        return guardedOptionalValue(for: plugin, operation: "open workspace preferences",
+            presenter.openPluginPreferencesNavigation())
+    }
+
     func installActionGridPresenter(
         _ presenter: @escaping ([ActionGridPresentationEntry], ActionExecutionSource) -> Bool
     ) {
@@ -2359,7 +2441,7 @@ final class PluginHost: ObservableObject {
     @discardableResult
     func selectFeatureSettingsPane(_ pane: FeatureSettingsPane) -> Bool {
         switch pane {
-        case .actionsAndShortcuts, .launcher, .launcherCategory, .automation, .marketplace:
+        case .launcher, .launcherCategory, .automation, .marketplace:
             return true
         case let .configuration(pluginID):
             guard pluginSettingsItems.contains(where: { $0.id == pluginID }) else {
@@ -2414,6 +2496,7 @@ final class PluginHost: ObservableObject {
     func hasPluginSettingsSearchField(pluginID: String) -> Bool {
         guard hasPluginSettings(pluginID: pluginID) else { return false }
         guard let plugin = corePlugin(for: pluginID),
+              !(plugin is any PluginWorkspaceWindowPresenting),
               plugin is any PluginSettingsSearchFocusing else {
             return false
         }
@@ -2437,6 +2520,10 @@ final class PluginHost: ObservableObject {
               let searchFocusing = plugin as? any PluginSettingsSearchFocusing else {
             return false
         }
+        if let item = pluginSettingsItems.first(where: { $0.pluginID == pluginID }), !item.preferenceSections.isEmpty,
+           !presentPluginPreferences(pluginID: pluginID, entryID: pluginSettingsSearchFocusTarget(pluginID: pluginID)?.entryID) {
+            return false
+        }
         return guardPluginCall(plugin, operation: "focus settings search") {
             searchFocusing.focusSettingsSearch()
         }
@@ -2454,7 +2541,11 @@ final class PluginHost: ObservableObject {
             return false
         }
 
-        if item.missingPermissionCards.contains(where: { $0.id == target.entryID }) {
+        if item.permissionCards.contains(where: { $0.id == target.entryID }) {
+            return true
+        }
+
+        if item.functionRows.contains(where: { $0.id == target.entryID }) {
             return true
         }
 
@@ -3715,8 +3806,15 @@ final class PluginHost: ObservableObject {
                 }
             }
             if let settingsPresenting = plugin as? any PluginSettingsPresenting {
+                let presentsWorkspace = plugin is any PluginWorkspaceWindowPresenting
                 settingsPresenting.requestSettingsPresentation = { [weak self] in
-                    self?.presentPluginSettings(pluginID: pluginID)
+                    guard let self else { return }
+                    if presentPluginPreferences(pluginID: pluginID) { return }
+                    if presentsWorkspace {
+                        presentPluginWorkspaceWindow(pluginID: pluginID)
+                    } else {
+                        presentPluginSettings(pluginID: pluginID)
+                    }
                 }
             }
             if let dashboardPresenting = plugin as? any PluginDashboardPresenting {
@@ -3910,7 +4008,6 @@ final class PluginHost: ObservableObject {
             catch { AppLog.pluginHost.error("Failed to remove stopped plugin archive: \(error.localizedDescription, privacy: .public)") }
         }
         dynamicPluginManifestsByID = nextManifests
-        dynamicPluginInstalledAtByID = metadata?.installedAtByID ?? [:]
         pluginManagementItems = dynamicPluginManager?.pluginManagementItems ?? []
         pluginCatalogStatus = pluginCatalogManager?.status ?? .unavailable
     }
@@ -4062,8 +4159,8 @@ final class PluginHost: ObservableObject {
         ).conflictOwners
         var shortcutMutationMetadataByRowID: [String: ShortcutMutationMetadata] = [:]
         shortcutItems = shortcutDescriptors.flatMap { descriptor -> [ShortcutSettingsItem] in
-            // Ordinary global shortcuts backed by canonical Actions are managed only in
-            // Actions & Shortcuts. Active-only, required, and key-phase shortcuts remain
+            // Ordinary global shortcuts backed by canonical Actions are managed in
+            // the plugin's function rows. Active-only, required, and key-phase shortcuts remain
             // plugin-specific settings because their behavior cannot be represented by a
             // one-shot Action invocation.
             if actionReference(for: descriptor) != nil {
@@ -4175,21 +4272,6 @@ final class PluginHost: ObservableObject {
             }
         }
 
-        pluginSettingsItems = buildPluginSettingsItems(
-            descriptors: orderedDescriptors,
-            permissionCards: permissionCards,
-            missingPermissionCardIDs: missingPermissionCardIDs,
-            shortcutItems: shortcutItems
-        )
-        if let dirtyPluginIDs {
-            for pluginID in dirtyPluginIDs {
-                settingsViewCache = settingsViewCache.filter { $0.key.pluginID != pluginID }
-            }
-        } else {
-            settingsViewCache.removeAll()
-        }
-        trimSettingsViewCache(keeping: Set(pluginSettingsItems.map(\.id)))
-
         let newHasActivePlugin = panelCoordinator.catalog.contains {
             switch $0.definition.content {
             case .row(let row): row.state.isOn
@@ -4207,6 +4289,40 @@ final class PluginHost: ObservableObject {
         } else {
             updateActionShortcutCatalog(descriptors: orderedDescriptors, shortcuts: shortcutSnapshot)
         }
+
+        let pluginFunctionRows = buildPluginFunctionRows(
+            descriptors: orderedDescriptors,
+            shortcutDescriptors: shortcutDescriptors,
+            editableShortcutIDs: Set(shortcutItems.map(\.id))
+        )
+        let allGlobalShortcutIDs = Set(shortcutDescriptors.filter(\.isGlobalInSettings).map(\.itemID))
+        let editableShortcutIDs = Set(shortcutItems.map(\.id))
+        let claimedShortcutItemIDs = Set(pluginFunctionRows.flatMap { row in
+            row.shortcutDefinitionIDs.map {
+                shortcutItemID(pluginID: row.pluginID, shortcutDefinitionID: $0)
+            }
+        })
+        // A shortcut that belongs to one action stays on that function row. A shortcut
+        // with no action is listed in the Shortcuts section instead.
+        let shortcutOnlyItemIDs = allGlobalShortcutIDs
+            .intersection(editableShortcutIDs)
+            .subtracting(claimedShortcutItemIDs)
+        pluginSettingsItems = buildPluginSettingsItems(
+            descriptors: orderedDescriptors,
+            permissionCards: permissionCards,
+            missingPermissionCardIDs: missingPermissionCardIDs,
+            shortcutItems: shortcutItems,
+            globalShortcutIDs: allGlobalShortcutIDs.subtracting(shortcutOnlyItemIDs),
+            functionRows: pluginFunctionRows
+        )
+        if let dirtyPluginIDs {
+            for pluginID in dirtyPluginIDs {
+                settingsViewCache = settingsViewCache.filter { $0.key.pluginID != pluginID }
+            }
+        } else {
+            settingsViewCache.removeAll()
+        }
+        trimSettingsViewCache(keeping: Set(pluginSettingsItems.map(\.id)))
 
         if isolatedPluginFailures.count > isolatedPluginCountAtStart {
             rebuildDerivedState(synchronizingShortcuts: synchronizingShortcuts)
@@ -5128,6 +5244,7 @@ final class PluginHost: ObservableObject {
         )
 
         switch PluginInvocationGuard.run(operation: "deactivate isolated plugin \(pluginID)", {
+            (plugin as? any PluginWorkspaceWindowPresenting)?.closePluginWorkspaceWindow()
             plugin.deactivate(reason: .disabled)
         }) {
         case .success:
@@ -5224,13 +5341,17 @@ final class PluginHost: ObservableObject {
         descriptors: [PluginDescriptor],
         permissionCards: [PluginPermissionCard],
         missingPermissionCardIDs: Set<String>,
-        shortcutItems: [ShortcutSettingsItem]
+        shortcutItems: [ShortcutSettingsItem],
+        globalShortcutIDs: Set<String>,
+        functionRows: [PluginFunctionRowItem]
     ) -> [PluginSettingsPageItem] {
         let permissionCardsByPluginID = Dictionary(grouping: permissionCards, by: \.pluginID)
         let shortcutItemsByPluginID = Dictionary(grouping: shortcutItems, by: \.pluginID)
+        let functionRowsByPluginID = Dictionary(grouping: functionRows, by: \.pluginID)
         return descriptors.filter { !isPluginIsolated($0.plugin) }.compactMap { descriptor in
             let pluginID = descriptor.metadata.id
             let matchingPermissionCards = permissionCardsByPluginID[pluginID] ?? []
+            let matchingFunctionRows = functionRowsByPluginID[pluginID] ?? []
             let matchingMissingPermissionCardIDs = missingPermissionCardIDs.intersection(
                 matchingPermissionCards.map(\.id)
             )
@@ -5314,10 +5435,13 @@ final class PluginHost: ObservableObject {
             } else {
                 actionShortcutSettingsConfiguration = nil
             }
-            let hasSettingsSurface = !matchingMissingPermissionCardIDs.isEmpty
+            // Host-generated function rows are a settings surface on their own: a plugin
+            // that returns no page still needs somewhere to edit its shortcuts and terms.
+            let hasSettingsSurface = !matchingPermissionCards.isEmpty
                 || !matchingShortcutItems.isEmpty
                 || actionShortcutSettingsConfiguration != nil
                 || !shortcutSettingsGroups.isEmpty
+                || !matchingFunctionRows.isEmpty
                 || page != nil
 
             guard hasSettingsSurface else {
@@ -5343,11 +5467,11 @@ final class PluginHost: ObservableObject {
                 description: description,
                 iconName: descriptor.metadata.iconName,
                 iconTint: descriptor.metadata.iconTint,
-                installedAt: dynamicPluginInstalledAtByID[pluginID],
                 page: page,
                 permissionCards: matchingPermissionCards,
                 missingPermissionCardIDs: matchingMissingPermissionCardIDs,
                 shortcutItems: matchingShortcutItems,
+                globalShortcutIDs: globalShortcutIDs.intersection(matchingShortcutItems.map(\.id)),
                 actionShortcutSettingsConfiguration: shortcutSettingsGroups.isEmpty
                     ? actionShortcutSettingsConfiguration
                     : nil,
@@ -5357,9 +5481,131 @@ final class PluginHost: ObservableObject {
                 collapsibleShortcutSettingsGroupIDs:
                     shortcutGroupPresentation?.collapsibleShortcutSettingsGroupIDs ?? [],
                 collapsibleActionSettingsGroupIDs:
-                    shortcutGroupPresentation?.collapsibleActionSettingsGroupIDs ?? []
+                    shortcutGroupPresentation?.collapsibleActionSettingsGroupIDs ?? [],
+                functionRows: matchingFunctionRows
             )
         }
+    }
+
+    private func buildPluginFunctionRows(
+        descriptors: [PluginDescriptor],
+        shortcutDescriptors: [ShortcutDescriptor],
+        editableShortcutIDs: Set<String>
+    ) -> [PluginFunctionRowItem] {
+        // Keep saved shortcuts editable when a dynamic instance leaves the live catalog.
+        var knownReferences = Set(actionCatalogEntries.map(\.reference))
+        let savedEntries = actionShortcutCatalogItems.compactMap { item -> ActionCatalogEntry? in
+            guard knownReferences.insert(item.reference).inserted else { return nil }
+            return ActionCatalogEntry(reference: item.reference, title: item.title)
+        }
+        let availabilityByReference = Dictionary(
+            actionShortcutCatalogItems.map { ($0.reference, $0.availability) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let entriesByPluginID = Dictionary(
+            grouping: actionCatalogEntries + savedEntries,
+            by: \.reference.key.providerID
+        )
+        let shortcutsByPluginID = Dictionary(grouping: shortcutDescriptors, by: \.pluginID)
+        return descriptors
+            .filter { !isPluginIsolated($0.plugin) }
+            .flatMap { descriptor -> [PluginFunctionRowItem] in
+                let pluginID = descriptor.metadata.id
+                let entries = entriesByPluginID[pluginID] ?? []
+                let shortcuts = shortcutsByPluginID[pluginID] ?? []
+                let globalShortcuts = shortcuts.filter {
+                    $0.isGlobalInSettings && editableShortcutIDs.contains($0.itemID)
+                }
+                var remainingShortcuts = Dictionary(grouping: globalShortcuts, by: \.definition.actionID)
+                let rows = fallbackFunctionRows(
+                    pluginID: pluginID,
+                    entries: entries,
+                    availabilityByReference: availabilityByReference
+                )
+                let actionRows = rows.map { row in
+                    let shortcuts = row.references.flatMap {
+                        remainingShortcuts.removeValue(forKey: $0.key.actionID) ?? []
+                    }
+                    let ids = Set(shortcuts.map(\.definition.id))
+                    return ids.isEmpty ? row : row.addingShortcutDefinitions(ids)
+                }
+                // The Launcher lists every window plugin under its own name. Settings
+                // keeps that same open entry ahead of any other functions the plugin publishes.
+                guard descriptor.plugin is any PluginWorkspaceWindowPresenting else {
+                    return actionRows
+                }
+                return [workspaceFunctionRow(pluginID: pluginID, metadata: descriptor.metadata)] + actionRows
+            }
+    }
+
+    private func workspaceFunctionRow(pluginID: String, metadata: PluginMetadata) -> PluginFunctionRowItem {
+        let description = metadata.defaultDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+        let icon = metadata.iconName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return PluginFunctionRowItem(
+            id: "\(pluginID).function.workspace",
+            pluginID: pluginID,
+            title: metadata.title,
+            detail: description.isEmpty || description == metadata.title ? nil : description,
+            systemImage: icon.isEmpty ? "macwindow" : icon,
+            references: [],
+            shortcutDefinitionIDs: [],
+            state: .available,
+            opensWorkspace: true
+        )
+    }
+
+    private func fallbackFunctionRows(
+        pluginID: String,
+        entries: [ActionCatalogEntry],
+        availabilityByReference: [ActionReference: ActionAvailability]
+    ) -> [PluginFunctionRowItem] {
+        entries.map { entry in
+            let definition = actionRegistry.definition(for: entry.reference.key)
+            let subtitle = entry.subtitle?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return functionRow(
+                pluginID: pluginID,
+                id: "\(pluginID).function.\(LauncherIdentity.action(entry.reference))",
+                title: entry.title,
+                detail: subtitle.flatMap { $0.isEmpty || $0 == entry.title ? nil : $0 } ?? definition?.description,
+                systemImage: definition?.systemImage ?? "wand.and.stars",
+                references: [entry.reference],
+                shortcutDefinitionIDs: [],
+                availabilityByReference: availabilityByReference,
+                opensWorkspace: false
+            )
+        }
+    }
+
+    private func functionRow(
+        pluginID: String,
+        id: String,
+        title: String,
+        detail: String?,
+        systemImage: String,
+        references: [ActionReference],
+        shortcutDefinitionIDs: Set<String>,
+        availabilityByReference: [ActionReference: ActionAvailability],
+        opensWorkspace: Bool
+    ) -> PluginFunctionRowItem {
+        // A window-opening group may own no action at all; it is still available.
+        let availabilities = references.map { availabilityByReference[$0] ?? .unavailable("") }
+        let state: PluginFunctionRowState
+        if let first = availabilities.first, !availabilities.contains(where: \.isAvailable) {
+            state = .unavailable(first.reason ?? "")
+        } else {
+            state = .available
+        }
+        return PluginFunctionRowItem(
+            id: id,
+            pluginID: pluginID,
+            title: title,
+            detail: detail,
+            systemImage: systemImage,
+            references: references,
+            shortcutDefinitionIDs: shortcutDefinitionIDs,
+            state: state,
+            opensWorkspace: opensWorkspace
+        )
     }
 
 
@@ -6246,9 +6492,6 @@ final class PluginHost: ObservableObject {
                 ? legacyResolvedBinding(for: descriptor) : nil
             notifyShortcutBindingChange(for: descriptor, binding: binding, onlyIfChanged: true)
         }
-        if actionShortcutItems != shortcutAssignmentService.settingsItems {
-            actionShortcutItems = shortcutAssignmentService.settingsItems
-        }
         if shortcutBindingRevision != shortcutAssignmentService.revision {
             shortcutBindingRevision = shortcutAssignmentService.revision
         }
@@ -6350,6 +6593,7 @@ final class PluginHost: ObservableObject {
                     systemImage: action.definition.systemImage,
                     bindingText: assignmentItem?.bindingText ?? "",
                     status: status,
+                    availability: availability,
                     // Availability is live execution state, not configurability. Let users
                     // prepare a shortcut while an interactive action is temporarily unavailable.
                     canAssign: action.definition.capabilities.contains(.foregroundInteractive)
@@ -6372,6 +6616,7 @@ final class PluginHost: ObservableObject {
                 systemImage: "puzzlepiece.extension",
                 bindingText: item.bindingText,
                 status: actionShortcutCatalogStatus(for: item.state),
+                availability: .unavailable(FeatureL10n.string("操作不可用。")),
                 canAssign: false
             )
         })

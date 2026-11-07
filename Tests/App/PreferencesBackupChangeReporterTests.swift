@@ -50,23 +50,6 @@ final class PreferencesBackupChangeReporterTests: XCTestCase {
         XCTAssertEqual(sources, [.application, .application])
     }
 
-    func testSidebarStoreReportsOnlyEffectiveChanges() {
-        let store = SettingsSidebarPreferencesStore(
-            userDefaults: defaults,
-            preferencesBackupChangeReporter: reporter
-        )
-        let items = [
-            SettingsSidebarPluginOrderItem(id: "a", title: "A", installedAt: nil),
-            SettingsSidebarPluginOrderItem(id: "b", title: "B", installedAt: nil),
-        ]
-
-        store.setSortMode(.nameDescending, availableItems: items)
-        XCTAssertEqual(sources, [.settingsSidebar])
-
-        store.setSortMode(.nameDescending, availableItems: items)
-        XCTAssertEqual(sources, [.settingsSidebar])
-    }
-
     func testShortcutStoreReportsOnlyEffectiveChanges() {
         let store = ShortcutStore(
             userDefaults: defaults,

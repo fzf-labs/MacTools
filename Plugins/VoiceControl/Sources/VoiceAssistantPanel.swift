@@ -8,6 +8,7 @@ final class VoiceAssistantPanel: ObservableObject {
     @Published private(set) var visible = false
     @Published private(set) var expanded = false
     private var panel: AssistantWindow?
+    private let preferencesNavigation = PluginWindowPageNavigation()
     let conversation: VoiceConversation
     var openSettings: (() -> Void)?
 
@@ -25,7 +26,14 @@ final class VoiceAssistantPanel: ObservableObject {
             panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = true
             panel.isMovableByWindowBackground = true
             panel.onDismiss = { [weak self] in self?.dismiss() }
-            panel.contentView = NSHostingView(rootView: VoiceAssistantView(presenter: self, model: conversation))
+            panel.preferencesNavigation = preferencesNavigation
+            let hostingView = NSHostingView(rootView: VoiceAssistantWindowContent(
+                presenter: self,
+                navigation: preferencesNavigation,
+                onPageChange: { [weak self] in self?.resize() }
+            ))
+            hostingView.sizingOptions = []
+            panel.contentView = hostingView
             self.panel = panel
             resize()
             if let screen = NSScreen.main {
@@ -44,7 +52,18 @@ final class VoiceAssistantPanel: ObservableObject {
         conversation.stop()
         panel?.orderOut(nil)
         visible = false
+        preferencesNavigation.showWorkspace()
     }
+    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
+        guard let panel, visible else { return nil }
+        if !preferencesNavigation.isShowingPreferences {
+            conversation.stop()
+            panel.makeFirstResponder(nil)
+        }
+        PluginPanelPresentation.present(panel)
+        return preferencesNavigation
+    }
+
     func tearDown() {
         dismiss()
         panel?.contentView = nil
@@ -54,7 +73,13 @@ final class VoiceAssistantPanel: ObservableObject {
     func toggleExpanded() { expanded.toggle(); resize() }
     private func resize() {
         guard let panel else { return }
-        let size = expanded ? NSSize(width: 440, height: 520) : NSSize(width: 380, height: 290)
+        var size = preferencesNavigation.isShowingPreferences
+            ? NSSize(width: 650, height: 520)
+            : (expanded ? NSSize(width: 440, height: 520) : NSSize(width: 380, height: 290))
+        if let screen = panel.screen ?? NSScreen.main {
+            size.width = min(size.width, screen.visibleFrame.width)
+            size.height = min(size.height, screen.visibleFrame.height)
+        }
         let top = panel.frame.maxY
         var frame = NSRect(origin: panel.frame.origin, size: size)
         if top > 0 { frame.origin.y = top - size.height }
@@ -71,8 +96,26 @@ private final class AssistantWindow: NSPanel {
     var onDismiss: (() -> Void)?
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
-    override func cancelOperation(_ sender: Any?) { onDismiss?() }
+    weak var preferencesNavigation: PluginWindowPageNavigation?
+    override func cancelOperation(_ sender: Any?) {
+        if let preferencesNavigation, preferencesNavigation.isShowingPreferences {
+            preferencesNavigation.showWorkspace()
+        } else {
+            onDismiss?()
+        }
+    }
     override func close() { onDismiss?() }
+}
+
+private struct VoiceAssistantWindowContent: View {
+    let presenter: VoiceAssistantPanel
+    @ObservedObject var navigation: PluginWindowPageNavigation
+    let onPageChange: () -> Void
+
+    var body: some View {
+        navigation.pages { VoiceAssistantView(presenter: presenter, model: presenter.conversation) }
+            .onChange(of: navigation.isShowingPreferences) { _, _ in onPageChange() }
+    }
 }
 
 @MainActor

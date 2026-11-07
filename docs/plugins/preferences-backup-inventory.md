@@ -6,7 +6,7 @@ Run `python3 scripts/plugins/generate-preferences-backup-inventory.py` after cha
 Declarations describe supported field boundaries. Runtime availability and export/restore failures are reported separately.
 See [the backup contract](preferences-backup.md) for exclusions and recovery limits.
 
-localOnly: 2; none: 24; partial: 36; portable: 7; unsupported: 1.
+localOnly: 2; none: 19; partial: 36; portable: 7; unsupported: 1.
 
 | Plugin | ID | Coverage | Exclusion codes |
 | --- | --- | --- | --- |
@@ -30,14 +30,12 @@ localOnly: 2; none: 24; partial: 36; portable: 7; unsupported: 1.
 | [Disk Cleanup](../../Plugins/DiskClean) | `disk-clean` | localOnly | local-policy |
 | [Display Brightness](../../Plugins/DisplayBrightness) | `display-brightness` | partial | device-state |
 | [Display Resolution](../../Plugins/DisplayResolution) | `display-resolution` | none | — |
-| [Display Sleep](../../Plugins/DisplaySleep) | `display-sleep` | none | — |
 | [True Tone](../../Plugins/DisplayTrueColor) | `display-true-color` | none | — |
 | [Display Volume](../../Plugins/DisplayVolume) | `display-volume` | partial | device-state |
 | [Hide Active App on Dock Click](../../Plugins/DockClickMinimize) | `dock-click-minimize` | portable | — |
 | [Dock Lock](../../Plugins/DockLock) | `dock-lock` | portable | — |
 | [Duo Status](../../Plugins/DuoStatus) | `duo-status` | partial | device-state |
 | [Eject Disks](../../Plugins/EjectDisk) | `eject-disk` | none | — |
-| [Empty Trash](../../Plugins/EmptyTrash) | `empty-trash` | none | — |
 | [Fan Control](../../Plugins/FanControl) | `fan-control` | partial | device-state |
 | [Fix Damaged Apps](../../Plugins/FixDamagedApp) | `fix-damaged-app` | portable | — |
 | [Hide Notch](../../Plugins/HideNotch) | `hide-notch` | partial | device-state |
@@ -48,16 +46,15 @@ localOnly: 2; none: 24; partial: 36; portable: 7; unsupported: 1.
 | [Key Stats](../../Plugins/KeyStats) | `key-stats` | localOnly | local-activation, history |
 | [Launch Items](../../Plugins/LaunchControl) | `launch-control` | partial | private-content, local-activation, local-policy |
 | [Launchpad](../../Plugins/Launchpad) | `launchpad` | partial | application-paths |
-| [Lock Screen](../../Plugins/LockScreen) | `lock-screen` | none | — |
 | [Mac Settings](../../Plugins/MacSettings) | `mac-settings` | partial | device-state |
 | [Hide Menu Bar Icons](../../Plugins/MenuBarHidden) | `menu-bar-hidden` | partial | device-state |
-| [Microphone Mute](../../Plugins/MicrophoneMute) | `microphone-mute` | none | — |
 | [Middle Click](../../Plugins/MiddleClick) | `middle-click` | portable | — |
 | [Mouse Enhancer](../../Plugins/MouseEnhancer) | `mouse-enhancer` | partial | device-state |
 | [Night Shift](../../Plugins/NightShift) | `night-shift` | none | — |
 | [Dynamic Island Hover Panel](../../Plugins/NotchHoverPanel) | `notch-hover-panel` | none | — |
 | [Clean Mode](../../Plugins/PhysicalCleanMode) | `physical-clean-mode` | none | — |
 | [Power Status](../../Plugins/PowerStatus) | `power-status` | none | — |
+| [Programming](../../Plugins/Programming) | `com.mactools.plugin.programming` | none | — |
 | [Quit Apps](../../Plugins/QuitApps) | `quit-apps` | none | — |
 | [Right Click](../../Plugins/RightClick) | `right-click` | partial | application-paths, local-activation |
 | [Saved Scripts](../../Plugins/SavedScripts) | `saved-scripts` | partial | private-content, external-authorization |
@@ -67,8 +64,6 @@ localOnly: 2; none: 24; partial: 36; portable: 7; unsupported: 1.
 | [Stage Manager](../../Plugins/StageManager) | `stage-manager` | none | — |
 | [Storage Explorer](../../Plugins/StorageExplorer) | `com.mactools.plugin.storage-explorer` | none | — |
 | [System Data](../../Plugins/SystemData) | `system-data` | partial | history |
-| [System Mute](../../Plugins/SystemMute) | `system-mute` | none | — |
-| [Power Actions](../../Plugins/SystemPower) | `system-power` | none | — |
 | [System Soft Restart](../../Plugins/SystemSoftRestart) | `system-soft-restart` | portable | — |
 | [System Status](../../Plugins/SystemStatus) | `system-status` | portable | — |
 | [Trackpad Gestures](../../Plugins/TrackpadGestures) | `trackpad-gestures` | partial | permissions |

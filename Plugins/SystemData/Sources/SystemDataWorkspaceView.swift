@@ -12,6 +12,7 @@ struct SystemDataWorkspaceView: View {
     @ObservedObject var controller: SystemDataController
     @ObservedObject var preferences: SystemDataDisplayPreferences
     let localization: PluginLocalization
+    let openSettings: () -> Void
 
     private let homeDirectory = FileManager.default.homeDirectoryForCurrentUser.path
 
@@ -21,7 +22,6 @@ struct SystemDataWorkspaceView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.section) {
             statusRow
-            showAllToggle
             summaryCard
             if !visibleGroups.isEmpty {
                 groupControls
@@ -41,28 +41,6 @@ struct SystemDataWorkspaceView: View {
             groups: controller.groups,
             showAllItems: preferences.showAllItems
         )
-    }
-
-    private var showAllToggle: some View {
-        Toggle(isOn: $preferences.showAllItems) {
-            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-                Text(localization.string(
-                    "settings.showAllItems",
-                    defaultValue: "显示所有条目"
-                ))
-                .font(PluginSettingsTheme.Typography.rowTitle)
-                Text(localization.string(
-                    "settings.showAllItems.description",
-                    defaultValue: "关闭时隐藏未发现的条目"
-                ))
-                .font(PluginSettingsTheme.Typography.rowDescription)
-                .foregroundStyle(.secondary)
-            }
-        }
-        .toggleStyle(.switch)
-        .padding(PluginSettingsTheme.Spacing.cardContent)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .pluginSettingsCardBackground(.standard)
     }
 
     // MARK: - Status row
@@ -87,6 +65,11 @@ struct SystemDataWorkspaceView: View {
                 }
             }
             Spacer(minLength: PluginSettingsTheme.Spacing.rowContentControl)
+            Button(action: openSettings) {
+                Label(localization.string("settings.preferences", defaultValue: "设置"), systemImage: "gearshape")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
             statusButton
         }
     }
@@ -449,5 +432,31 @@ struct SystemDataWorkspaceView: View {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setString(path, forType: .string)
+    }
+}
+
+struct SystemDataPreferencesView: View {
+    @ObservedObject var preferences: SystemDataDisplayPreferences
+    let localization: PluginLocalization
+
+    var body: some View {
+        Toggle(isOn: $preferences.showAllItems) {
+            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
+                Text(localization.string(
+                    "settings.showAllItems",
+                    defaultValue: "显示所有条目"
+                ))
+                .font(PluginSettingsTheme.Typography.rowTitle)
+                Text(localization.string(
+                    "settings.showAllItems.description",
+                    defaultValue: "关闭时隐藏未发现的条目"
+                ))
+                .font(PluginSettingsTheme.Typography.rowDescription)
+                .foregroundStyle(.secondary)
+            }
+        }
+        .toggleStyle(.switch)
+        .padding(PluginSettingsTheme.Spacing.cardContent)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

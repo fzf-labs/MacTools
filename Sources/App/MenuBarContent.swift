@@ -1053,6 +1053,11 @@ struct MenuBarContent: View {
         let panel: PluginPanelSecondaryPanel
     }
 
+    private func openPluginPreferences(_ pluginID: String) {
+        onDismiss()
+        pluginHost.presentPluginPreferences(pluginID: pluginID)
+    }
+
     @ViewBuilder
     private var featureCards: some View {
         let templates = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
@@ -1074,9 +1079,17 @@ struct MenuBarContent: View {
                                height: suppliedRowOffsets == nil ? placement.height : contentBodyHeight,
                                retainedIDs: retainedIDs) { id in
                 if let item = templates[id] {
+                    let hasPreferences = pluginHost.hasPluginPreferences(pluginID: item.pluginID)
                     if item.usesCompactPresentation {
                         PanelCompactSwitchView(item: item) { value in
                             _ = handlePanelSwitchChange(value, for: item)
+                        }
+                        .contextMenu {
+                            if hasPreferences {
+                                Button(AppL10n.settings("plugins.configuration.openPreferences", defaultValue: "打开插件设置")) {
+                                    openPluginPreferences(item.pluginID)
+                                }
+                            }
                         }
                     } else {
                         FeatureRowView(
@@ -1309,64 +1322,65 @@ struct FeatureRowView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: detailToDisplay == nil ? 0 : MenuBarPanelLayout.detailSpacing) {
-            switch item.controlStyle {
-            case .switch:
-                rowHeader
-            case .disclosure:
-                Button {
-                    onDisclosureToggle(!item.isExpanded)
-                } label: {
+            HStack(spacing: FeatureRowLayout.rowSpacing) {
+                switch item.controlStyle {
+                case .switch:
                     rowHeader
-                }
-                .buttonStyle(.plain)
-                .disabled(!item.isEnabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            case .button:
-                HStack(alignment: .center, spacing: FeatureRowLayout.rowSpacing) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: FeatureRowLayout.iconCornerRadius, style: .continuous)
-                            .fill(theme.surfaces.control)
-
-                        Image(systemName: PluginSystemImage.resolvedName(item.iconName))
-                            .font(PluginTypography.control.font.weight(.semibold))
-                            .foregroundStyle(item.isEnabled ? theme.text.secondary : theme.text.disabled)
-                    }
-                    .frame(width: FeatureRowLayout.iconSize, height: FeatureRowLayout.iconSize)
-
-                    rowText
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
+                case .disclosure:
                     Button {
-                        if let actionID = item.buttonActionID {
-                            onActionInvoke(actionID, item.menuActionBehavior)
-                        }
+                        onDisclosureToggle(!item.isExpanded)
                     } label: {
-                        Text(actionButtonTitle)
-                            .font(PluginTypography.detail.font)
-                            .lineLimit(1)
-                            .foregroundStyle(
-                                item.isEnabled ? theme.text.onAccent : theme.text.disabled
-                            )
-                            .padding(.horizontal, FeatureRowLayout.actionButtonHorizontalPadding)
-                            .frame(
-                                minWidth: FeatureRowLayout.actionButtonWidth,
-                                minHeight: FeatureRowLayout.actionButtonHeight
-                            )
-                            .background(
-                                item.isEnabled
-                                    ? theme.prominentControlFill
-                                    : theme.surfaces.control,
-                                in: Capsule()
-                            )
+                        rowHeader
                     }
                     .buttonStyle(.plain)
                     .disabled(!item.isEnabled)
-                    .help(actionButtonTitle)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                case .button:
+                    HStack(alignment: .center, spacing: FeatureRowLayout.rowSpacing) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: FeatureRowLayout.iconCornerRadius, style: .continuous)
+                                .fill(theme.surfaces.control)
 
+                            Image(systemName: PluginSystemImage.resolvedName(item.iconName))
+                                .font(PluginTypography.control.font.weight(.semibold))
+                                .foregroundStyle(item.isEnabled ? theme.text.secondary : theme.text.disabled)
+                        }
+                        .frame(width: FeatureRowLayout.iconSize, height: FeatureRowLayout.iconSize)
+
+                        rowText
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        Button {
+                            if let actionID = item.buttonActionID {
+                                onActionInvoke(actionID, item.menuActionBehavior)
+                            }
+                        } label: {
+                            Text(actionButtonTitle)
+                                .font(PluginTypography.detail.font)
+                                .lineLimit(1)
+                                .foregroundStyle(
+                                    item.isEnabled ? theme.text.onAccent : theme.text.disabled
+                                )
+                                .padding(.horizontal, FeatureRowLayout.actionButtonHorizontalPadding)
+                                .frame(
+                                    minWidth: FeatureRowLayout.actionButtonWidth,
+                                    minHeight: FeatureRowLayout.actionButtonHeight
+                                )
+                                .background(
+                                    item.isEnabled
+                                        ? theme.prominentControlFill
+                                        : theme.surfaces.control,
+                                    in: Capsule()
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!item.isEnabled)
+                        .help(actionButtonTitle)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
             }
 
             if let detail = detailToDisplay {

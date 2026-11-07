@@ -15,15 +15,11 @@ final class PreferencesBackupStore: PreferencesBackupApplicationStoring {
     }
 
     func applicationPreferences() -> PreferencesBackup.ApplicationPreferences {
-        let sidebarSortMode = SettingsSidebarPreferencesStore.storedSortMode(in: userDefaults)
-        return PreferencesBackup.ApplicationPreferences(
+        PreferencesBackup.ApplicationPreferences(
             appearancePreference: AppAppearancePreference.stored(in: userDefaults).rawValue,
             launcherPersonalization: LauncherPreferences(defaults: userDefaults).personalization.portable,
             floatingPanelAppearance: PluginFloatingPanelAppearance.stored(in: userDefaults).rawValue,
-            languagePreference: AppLanguagePreference.stored(in: userDefaults).rawValue,
-            settingsSidebarPluginSortMode: sidebarSortMode.rawValue,
-            settingsSidebarCustomPluginOrder:
-                SettingsSidebarPreferencesStore.storedCustomOrderIfInitialized(in: userDefaults)
+            languagePreference: AppLanguagePreference.stored(in: userDefaults).rawValue
         )
     }
 
@@ -39,24 +35,7 @@ final class PreferencesBackupStore: PreferencesBackupApplicationStoring {
             return false
         }
 
-        switch (
-            preferences.settingsSidebarPluginSortMode,
-            preferences.settingsSidebarCustomPluginOrder
-        ) {
-        case (nil, nil):
-            return true
-        case let (rawSortMode?, customOrder):
-            guard SettingsSidebarPluginSortMode(rawValue: rawSortMode) != nil else {
-                return false
-            }
-            guard let customOrder else {
-                return true
-            }
-            return customOrder.allSatisfy { !$0.isEmpty }
-                && Set(customOrder).count == customOrder.count
-        case (nil, _?):
-            return false
-        }
+        return true
     }
 
     func apply(_ preferences: PreferencesBackup.ApplicationPreferences) {
@@ -87,14 +66,6 @@ final class PreferencesBackupStore: PreferencesBackupApplicationStoring {
         floatingPanelAppearance.store(in: userDefaults)
         language.store(in: userDefaults)
 
-        if let rawSortMode = preferences.settingsSidebarPluginSortMode,
-           let sortMode = SettingsSidebarPluginSortMode(rawValue: rawSortMode) {
-            SettingsSidebarPreferencesStore.applyImportedPreferences(
-                sortMode: sortMode,
-                customOrderedPluginIDs: preferences.settingsSidebarCustomPluginOrder,
-                to: userDefaults
-            )
-        }
         if applicationPreferences() != previousPreferences {
             preferencesBackupChangeReporter?.didPersist(.application)
         }

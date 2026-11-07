@@ -170,7 +170,7 @@
     "discovery.network-speed-test": "@localizable.speed.title"
   },
   "version": "2.2.0",
-  "minHostVersion": "2.0.1",
+  "minHostVersion": "2.2.1",
   "pluginKitVersion": 7,
   "bundleRelativePath": "IPOverview.bundle",
   "factoryClass": "IPOverviewPlugin.IPOverviewPluginFactory",
@@ -182,7 +182,7 @@
     "panelItems": [
       "row"
     ],
-    "settings": "workspace"
+    "settings": "form"
   },
   "permissions": [],
   "category": "monitoring",

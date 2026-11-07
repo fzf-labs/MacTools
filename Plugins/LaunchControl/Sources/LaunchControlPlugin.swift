@@ -21,7 +21,7 @@ private struct LaunchControlPluginProvider: PluginProvider {
 
 @MainActor
 final class LaunchControlPlugin:
-    MacToolsPlugin, PluginSettingsPresenting, PluginSettingsSearchFocusing, PluginActionProviding {
+    MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting {
     var panelItems: [PluginPanelItem] {
         return [
             .row(id: "control", initialPlacement: .featurePanel,
@@ -69,16 +69,18 @@ final class LaunchControlPlugin:
 
     private let controller: LaunchControlController
     private let localization: PluginLocalization
-    private let settingsSearchFocusController = LaunchControlSettingsSearchFocusController()
+    private let showManager: (() -> Void)?
     private var isExpanded = false
 
     init(
         context: PluginRuntimeContext = PluginRuntimeContext(pluginID: "launch-control"),
         controller: LaunchControlController? = nil,
-        localization: PluginLocalization? = nil
+        localization: PluginLocalization? = nil,
+        showManager: (() -> Void)? = nil
     ) {
         let localization = localization ?? PluginLocalization(bundle: context.resourceBundle)
         self.localization = localization
+        self.showManager = showManager
         self.controller = controller ?? LaunchControlController(context: context, localization: localization)
         self.controller.onPersistentPreferencesChange = { [weak self] in self?.onPersistentPreferencesChange?() }
         self.controller.onStateChange = { [weak self] in
@@ -160,19 +162,50 @@ final class LaunchControlPlugin:
         }
     }
 
-    var settingsPage: PluginSettingsPage? {
-        let localization = localization
-        return .workspace(description: metadata.defaultDescription, scrolling: .selfManaged) { _ in
-            LaunchControlManagerView(
-                controller: self.controller,
-                localization: localization,
-                searchFocusController: self.settingsSearchFocusController
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
+                LaunchControlManagerView(
+                    controller: self.controller,
+                    localization: self.localization,
+                    openSettings: { [weak self] in self?.requestSettingsPresentation?() }
+                )
+                .background(.background)
             )
+        }
+    )
+
+    var settingsPage: PluginSettingsPage? {
+        let workspace = PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: metadata.defaultDescription
+        )
+        guard case let .form(sections) = workspace.body else { return workspace }
+        return .form(description: workspace.description, sections: sections + [
+            PluginSettingsSection(id: "backup-options", systemImage: "externaldrive") { [weak self] _ in
+                if let self {
+                    LaunchControlBackupPreference(controller: self.controller, localization: self.localization)
+                }
+            },
+        ])
+    }
+
+    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
+        workspacePresenter.openPluginPreferencesNavigation()
+    }
+
+    func presentPluginWorkspaceWindow() {
+        if let showManager {
+            showManager()
+        } else {
+            workspacePresenter.present()
         }
     }
 
-    func focusSettingsSearch() {
-        settingsSearchFocusController.requestFocus()
+    func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     func refresh() {
@@ -194,7 +227,7 @@ final class LaunchControlPlugin:
             if controlID == ControlID.refresh {
                 controller.refresh()
             } else if controlID == ControlID.openManager {
-                requestSettingsPresentation?()
+                presentPluginWorkspaceWindow()
             }
         case .setSwitch,
              .setSelection,
@@ -211,7 +244,10 @@ final class LaunchControlPlugin:
     }
 
     func handlePermissionAction(id: String) {}
-    func handleSettingsAction(_ action: PluginSettingsAction) {}
+    func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        presentPluginWorkspaceWindow()
+    }
     func handleShortcutAction(id: String) {}
 
     private func buildDetail(for snapshot: LaunchControlSnapshot) -> PluginPanelDetail {

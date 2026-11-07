@@ -106,7 +106,7 @@ final class XcodeCleanConfirmWindowPresenter: XcodeCleanConfirmationPresenting {
 
 @MainActor
 final class XcodeCleanPlugin:
-    MacToolsPlugin, DropZoneAnchorProviding, PluginSettingsPresenting, PluginActionProviding {
+    MacToolsPlugin, DropZoneAnchorProviding, PluginSettingsPresenting, PluginActionProviding, PluginWorkspaceWindowPresenting {
     var panelItems: [PluginPanelItem] {
         return [
             .row(id: "control", initialPlacement: .featurePanel,
@@ -261,18 +261,40 @@ final class XcodeCleanPlugin:
         )
     }
 
-    var settingsPage: PluginSettingsPage? {
-        guard let controller = controller as? XcodeCleanController else { return nil }
-        let localization = localization
-        return .workspace(description: metadata.defaultDescription, scrolling: .host) { _ in
-            XcodeCleanDetailView(
-                controller: controller,
-                localization: localization,
-                showsHeader: false,
-                contentPadding: 0,
-                minimumContentHeight: 0
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            guard let controller = self.controller as? XcodeCleanController else { return AnyView(EmptyView()) }
+            return AnyView(
+                ScrollView {
+                    XcodeCleanDetailView(
+                        controller: controller,
+                        localization: self.localization,
+                        showsHeader: false,
+                        contentPadding: 0,
+                        minimumContentHeight: 0
+                    )
+                        .padding(PluginSettingsTheme.Spacing.pagePadding)
+                }
+                .background(.background)
             )
         }
+    )
+
+    var settingsPage: PluginSettingsPage? {
+        PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: metadata.defaultDescription
+        )
+    }
+
+    func presentPluginWorkspaceWindow() {
+        workspacePresenter.present()
+    }
+
+    func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     func handleAction(_ action: PluginPanelAction) {
@@ -297,7 +319,10 @@ final class XcodeCleanPlugin:
     }
 
     func handlePermissionAction(id: String) {}
-    func handleSettingsAction(_ action: PluginSettingsAction) {}
+    func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        workspacePresenter.present()
+    }
     func handleShortcutAction(id: String) {}
 
     // MARK: - Private

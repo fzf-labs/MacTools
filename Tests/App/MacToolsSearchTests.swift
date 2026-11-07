@@ -199,7 +199,7 @@ final class MacToolsSearchTests: XCTestCase {
         let host = makePluginHostForTests(plugins: [plugin])
         let result = try XCTUnwrap(
             MacToolsSearchIndexBuilder.build(pluginHost: host).items.first {
-                $0.title == "让显示器休眠"
+                $0.kind == .command && $0.title == "让显示器休眠"
             }
         )
 

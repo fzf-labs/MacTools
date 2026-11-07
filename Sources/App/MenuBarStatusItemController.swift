@@ -136,7 +136,7 @@ final class MenuBarStatusItemController: NSObject {
                 self?.pluginHost.presentPluginSettings(pluginID: "disk-clean")
             },
             onPresentLaunchControlConfiguration: { [weak self] in
-                self?.pluginHost.presentPluginSettings(pluginID: "launch-control")
+                self?.pluginHost.presentPluginWorkspaceWindow(pluginID: "launch-control")
             },
             onAllPanelsClosed: { [weak self] in
                 self?.removeDismissMonitorsIfNeeded()

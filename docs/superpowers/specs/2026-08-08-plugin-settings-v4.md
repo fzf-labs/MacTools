@@ -1,5 +1,7 @@
 # Plugin Settings v4
 
+> **Superseded in part by the [plugin settings refactor](../plans/2026-11-04-plugin-settings-refactor.md).** `PluginSettingsPage.workspace` is a frozen legacy value; new manifests declare only `none` or `form`, task UI lives in a plugin-owned window, and the host synthesizes a page from functions, permissions, and options even when no plugin-authored form is declared.
+
 ## Decision
 
 MacTools owns the settings experience; plugins contribute settings data and bounded custom content. PluginKit 4 deliberately removes the v3 configuration API instead of carrying a compatibility renderer.

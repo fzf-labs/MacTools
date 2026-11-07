@@ -1,7 +1,6 @@
 import AppKit
 import Foundation
 import MacToolsPluginKit
-import Security
 import SwiftUI
 import XCTest
 @testable import ClipboardHistoryPlugin
@@ -194,297 +193,6 @@ final class ClipboardHistoryPluginTests: XCTestCase {
         }
         XCTAssertTrue(pastedSnippet)
         XCTAssertEqual(pasteboard.text, "Snippet History value")
-    }
-
-    func testItemShortcutsPasteTwoItemsIndependentlyAndReexpandSnippet() async throws {
-        let historyItem = ClipboardHistoryItem(
-            id: UUID(), text: "History value", capturedAt: Date(),
-            sourceApplication: nil, isPinned: false, lastUsedAt: nil
-        )
-        let snippet = ClipboardSavedItem(
-            title: "Template", savedKind: .snippet,
-            payload: .plainText("Hello {{clipboard}}"), templateText: "Hello {{clipboard}}"
-        )
-        let historyPersistence = BlockingClipboardHistoryPersistence(items: [historyItem])
-        historyPersistence.allowSaveToFinish()
-        let savedPersistence = InMemoryClipboardSavedLibraryPersistence()
-        try savedPersistence.save(snippet, payloadChanged: true)
-        let board = PluginTestClipboardPasteboard()
-        let sender = FakeClipboardPasteCommandSender()
-        let plugin = makePlugin(
-            pasteboard: board, persistence: historyPersistence, savedPersistence: savedPersistence,
-            pasteCommandSender: sender, frontmostProcessIdentifier: { 42 }
-        )
-        defer { plugin.deactivate(reason: .hostShutdown) }
-        plugin.inlineShortcutSettingsContextProvider = {
-            PluginSettingsContext(pluginID: ClipboardHistoryPlugin.pluginID)
-        }
-        plugin.controller.start()
-        plugin.savedLibraryController.start()
-        await waitUntilLoaded(plugin.controller)
-        let savedLoaded = await waitUntil { plugin.savedLibraryController.isLoaded }
-        XCTAssertTrue(savedLoaded)
-
-        let assignedHistory = await plugin.assignItemShortcut(
-            itemID: historyItem.id, lifetime: .fiveMinutes,
-            binding: ShortcutBinding(keyCode: 1, modifiers: [.command, .option])
-        )
-        XCTAssertEqual(assignedHistory, .accepted)
-        board.simulateCopy("first external copy")
-        plugin.handleShortcutAction(id: ClipboardItemShortcutStore.definitionID(for: historyItem.id))
-        let firstPaste = await waitUntil { sender.sendCount == 1 }
-        XCTAssertTrue(firstPaste)
-        XCTAssertEqual(board.text, "History value")
-        let historyUsageRecorded = await waitUntil {
-            plugin.controller.items.first(where: { $0.id == historyItem.id })?.lastUsedAt != nil
-        }
-        XCTAssertTrue(historyUsageRecorded)
-        board.simulateCopy("second external copy")
-        plugin.handleShortcutAction(id: ClipboardItemShortcutStore.definitionID(for: historyItem.id))
-        let secondPaste = await waitUntil { sender.sendCount == 2 }
-        XCTAssertTrue(secondPaste)
-        XCTAssertEqual(board.text, "History value")
-
-        let assignedSnippet = await plugin.assignItemShortcut(
-            itemID: snippet.id, lifetime: .untilRemoved,
-            binding: ShortcutBinding(keyCode: 2, modifiers: [.command, .option])
-        )
-        XCTAssertEqual(assignedSnippet, .accepted)
-        let duplicateSnippetFormat = await plugin.assignItemShortcut(
-            itemID: snippet.id, pasteFormat: .plainText, lifetime: .oneHour,
-            binding: ShortcutBinding(keyCode: 3, modifiers: [.command, .option])
-        )
-        guard case .rejected = duplicateSnippetFormat else {
-            return XCTFail("Snippets already paste text and need one shortcut action")
-        }
-        XCTAssertEqual(plugin.itemShortcutStore.assignments.count, 2)
-        board.simulateCopy("Ada")
-        plugin.handleShortcutAction(id: ClipboardItemShortcutStore.definitionID(for: snippet.id))
-        let thirdPaste = await waitUntil { sender.sendCount == 3 }
-        XCTAssertTrue(thirdPaste)
-        XCTAssertEqual(board.text, "Hello Ada")
-        let snippetUsageRecorded = await waitUntil {
-            plugin.savedLibraryController.items.first(where: { $0.id == snippet.id })?.lastUsedAt != nil
-        }
-        XCTAssertTrue(snippetUsageRecorded)
-        board.simulateCopy("Grace")
-        plugin.handleShortcutAction(id: ClipboardItemShortcutStore.definitionID(for: snippet.id))
-        let fourthPaste = await waitUntil { sender.sendCount == 4 }
-        XCTAssertTrue(fourthPaste)
-        XCTAssertEqual(board.text, "Hello Grace")
-
-        let edited = await plugin.savedLibraryController.saveSnippet(ClipboardSnippetDraft(
-            id: snippet.id, title: "Template", content: "Updated {{clipboard}}",
-            tags: [], keyword: nil
-        ))
-        XCTAssertNotNil(edited)
-        board.simulateCopy("Lin")
-        plugin.handleShortcutAction(id: ClipboardItemShortcutStore.definitionID(for: snippet.id))
-        let editedPaste = await waitUntil { sender.sendCount == 5 }
-        XCTAssertTrue(editedPaste)
-        XCTAssertEqual(board.text, "Updated Lin")
-
-        plugin.handleShortcutAction(id: ClipboardItemShortcutStore.definitionID(for: historyItem.id))
-        let independentPaste = await waitUntil { sender.sendCount == 6 }
-        XCTAssertTrue(independentPaste)
-        XCTAssertEqual(board.text, "History value")
-
-        plugin.removeItemShortcut(itemID: snippet.id)
-        plugin.handleShortcutAction(id: ClipboardItemShortcutStore.definitionID(for: snippet.id))
-        XCTAssertNil(plugin.itemShortcutStore.assignment(for: snippet.id))
-        XCTAssertNotNil(plugin.itemShortcutStore.assignment(for: historyItem.id))
-        XCTAssertEqual(sender.sendCount, 6)
-    }
-
-    func testItemShortcutRegistersWithHostAndUnregistersWhenRemoved() async throws {
-        let suite = "ClipboardItemShortcutHostTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
-        addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
-        let storage = UserDefaultsPluginStorage(
-            pluginID: ClipboardHistoryPlugin.pluginID, userDefaults: defaults
-        )
-        let item = ClipboardHistoryItem(
-            id: UUID(),
-            payload: ClipboardHistoryPayload(pasteboardItems: [
-                ClipboardStoredPasteboardItem(representations: [
-                    ClipboardStoredRepresentation(
-                        typeIdentifier: ClipboardRepresentationType.plainText,
-                        data: Data("Template".utf8)
-                    ),
-                    ClipboardStoredRepresentation(
-                        typeIdentifier: ClipboardRepresentationType.rtf,
-                        data: Data("{\\rtf1 Template}".utf8)
-                    ),
-                ]),
-            ]),
-            capturedAt: Date(), sourceApplication: nil, isPinned: false, lastUsedAt: nil
-        )
-        let secondItem = ClipboardHistoryItem(
-            id: UUID(), text: "Other template", capturedAt: Date(),
-            sourceApplication: nil, isPinned: false, lastUsedAt: nil
-        )
-        let persistence = BlockingClipboardHistoryPersistence(items: [item, secondItem])
-        persistence.allowSaveToFinish()
-        let plugin = makePlugin(persistence: persistence, storage: storage)
-        defer { plugin.deactivate(reason: .hostShutdown) }
-        let registrar = FakeCarbonHotKeyRegistrar()
-        let host = PluginHost(
-            plugins: [plugin],
-            shortcutStore: ShortcutStore(userDefaults: defaults),
-            pluginOrderingStore: PluginOrderingStore(userDefaults: defaults),
-            preferencesBackupStore: PreferencesBackupStore(userDefaults: defaults),
-            globalShortcutManager: GlobalShortcutManager(registrar: registrar)
-        )
-        plugin.controller.start()
-        plugin.savedLibraryController.start()
-        await waitUntilLoaded(plugin.controller)
-        _ = await waitUntil { plugin.savedLibraryController.isLoaded }
-
-        let binding = ShortcutBinding(keyCode: 1, modifiers: [.command, .option, .control])
-        let lastingHistory = await plugin.assignItemShortcut(
-            itemID: item.id, lifetime: .untilRemoved, binding: binding
-        )
-        XCTAssertEqual(lastingHistory, .accepted)
-        XCTAssertEqual(plugin.itemShortcutStore.assignment(for: item.id)?.source, .saved)
-        XCTAssertNil(plugin.itemShortcutStore.assignment(for: item.id)?.expiresAt)
-        XCTAssertTrue(plugin.controller.items.first { $0.id == item.id }?.isSaved == true)
-
-        let result = await plugin.assignItemShortcut(
-            itemID: item.id, lifetime: .oneHour, binding: binding
-        )
-        XCTAssertEqual(result, .accepted)
-        await host.waitForScheduledPluginStateRebuildForTests()
-        let shortcutID = "clipboard.shortcut.\(ClipboardItemShortcutStore.definitionID(for: item.id))"
-        XCTAssertTrue(host.shortcutItems.contains { $0.id == shortcutID })
-        XCTAssertTrue(registrar.registeredBindings.contains(binding))
-
-        let duplicateFormat = await plugin.assignItemShortcut(
-            itemID: item.id, pasteFormat: .plainText, lifetime: .oneDay, binding: binding
-        )
-        guard case .rejected = duplicateFormat else {
-            return XCTFail("One key must not invoke both paste formats")
-        }
-        XCTAssertNil(plugin.itemShortcutStore.assignment(for: item.id, pasteFormat: .plainText))
-        XCTAssertNotNil(plugin.itemShortcutStore.assignment(for: item.id))
-
-        let plainBinding = ShortcutBinding(keyCode: 2, modifiers: [.command, .option, .control])
-        let plainResult = await plugin.assignItemShortcut(
-            itemID: item.id, pasteFormat: .plainText, lifetime: .oneDay, binding: plainBinding
-        )
-        XCTAssertEqual(plainResult, .accepted)
-        await host.waitForScheduledPluginStateRebuildForTests()
-        let plainDefinitionID = ClipboardItemShortcutStore.definitionID(for: item.id, pasteFormat: .plainText)
-        let plainShortcutID = "clipboard.shortcut.\(plainDefinitionID)"
-        XCTAssertTrue(host.shortcutItems.contains { $0.id == plainShortcutID })
-        XCTAssertTrue(registrar.registeredBindings.contains(plainBinding))
-
-        let conflict = await plugin.assignItemShortcut(
-            itemID: secondItem.id, lifetime: .oneDay, binding: binding
-        )
-        guard case .rejected = conflict else { return XCTFail("Duplicate binding must be rejected") }
-        XCTAssertNil(plugin.itemShortcutStore.assignment(for: secondItem.id))
-
-        plugin.removeItemShortcut(itemID: item.id, pasteFormat: .original)
-        await host.waitForScheduledPluginStateRebuildForTests()
-        XCTAssertFalse(host.shortcutItems.contains { $0.id == shortcutID })
-        XCTAssertTrue(host.shortcutItems.contains { $0.id == plainShortcutID })
-        XCTAssertGreaterThan(registrar.unregisteredCount, 0)
-        XCTAssertNil(defaults.data(forKey: "shortcut.customization.\(shortcutID)"))
-        plugin.removeItemShortcut(itemID: item.id, pasteFormat: .plainText)
-        await host.waitForScheduledPluginStateRebuildForTests()
-        XCTAssertFalse(host.shortcutItems.contains { $0.id == plainShortcutID })
-        XCTAssertTrue(plugin.controller.items.first { $0.id == item.id }?.isSaved == true)
-    }
-
-    func testTemporaryItemLoadFailureAndCancellationKeepShortcut() async throws {
-        let item = ClipboardHistoryItem(
-            id: UUID(), text: "Template", capturedAt: Date(),
-            sourceApplication: nil, isPinned: false, lastUsedAt: nil
-        )
-        let persistence = BlockingClipboardHistoryPersistence(items: [item])
-        persistence.allowSaveToFinish()
-        let hud = FakeClipboardPrivacyHUDPresenter()
-        let plugin = makePlugin(
-            persistence: persistence, privacyHUDPresenter: hud,
-            frontmostProcessIdentifier: { 42 }
-        )
-        defer { plugin.deactivate(reason: .hostShutdown) }
-        plugin.inlineShortcutSettingsContextProvider = {
-            PluginSettingsContext(pluginID: ClipboardHistoryPlugin.pluginID)
-        }
-        plugin.controller.start()
-        plugin.savedLibraryController.start()
-        await waitUntilLoaded(plugin.controller)
-        let savedLibraryLoaded = await waitUntil { plugin.savedLibraryController.isLoaded }
-        XCTAssertTrue(savedLibraryLoaded)
-        let assigned = await plugin.assignItemShortcut(
-            itemID: item.id, lifetime: .oneHour,
-            binding: ShortcutBinding(keyCode: 1, modifiers: [.command, .option])
-        )
-        XCTAssertEqual(assigned, .accepted)
-
-        item.configurePayloadLoader({ throw ClipboardHistoryPayloadAccessError.unavailable }, discardCachedPayload: true)
-        plugin.handleShortcutAction(id: ClipboardItemShortcutStore.definitionID(for: item.id))
-        await plugin.waitForItemShortcutPasteForTesting()
-        XCTAssertNotNil(plugin.itemShortcutStore.assignment(for: item.id))
-        XCTAssertEqual(hud.failures.count, 1)
-        XCTAssertNil(plugin.controller.items.first?.lastUsedAt)
-
-        item.configurePayloadLoader({ throw CancellationError() }, discardCachedPayload: true)
-        plugin.handleShortcutAction(id: ClipboardItemShortcutStore.definitionID(for: item.id))
-        await plugin.waitForItemShortcutPasteForTesting()
-        XCTAssertNotNil(plugin.itemShortcutStore.assignment(for: item.id))
-        XCTAssertEqual(hud.failures.count, 1)
-    }
-
-    func testItemShortcutRejectsAnotherPluginsActionBinding() async throws {
-        let suite = "ClipboardItemShortcutActionConflictTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
-        addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
-        let item = ClipboardHistoryItem(
-            id: UUID(), text: "Template", capturedAt: Date(),
-            sourceApplication: nil, isPinned: false, lastUsedAt: nil
-        )
-        let persistence = BlockingClipboardHistoryPersistence(items: [item])
-        persistence.allowSaveToFinish()
-        let plugin = makePlugin(
-            persistence: persistence,
-            storage: UserDefaultsPluginStorage(pluginID: ClipboardHistoryPlugin.pluginID, userDefaults: defaults)
-        )
-        defer { plugin.deactivate(reason: .hostShutdown) }
-        let actionPlugin = ClipboardShortcutConflictActionPlugin()
-        let manager = GlobalShortcutManager(registrar: FakeCarbonHotKeyRegistrar())
-        let host = PluginHost(
-            plugins: [actionPlugin, plugin],
-            shortcutStore: ShortcutStore(userDefaults: defaults),
-            pluginOrderingStore: PluginOrderingStore(userDefaults: defaults),
-            preferencesBackupStore: PreferencesBackupStore(userDefaults: defaults),
-            globalShortcutManager: manager
-        )
-        plugin.controller.start()
-        plugin.savedLibraryController.start()
-        await waitUntilLoaded(plugin.controller)
-        let savedLibraryLoaded = await waitUntil { plugin.savedLibraryController.isLoaded }
-        XCTAssertTrue(savedLibraryLoaded)
-        let binding = ShortcutBinding(keyCode: 1, modifiers: [.command, .option, .control])
-        let reference = actionPlugin.actionCatalogEntries[0].reference
-        XCTAssertNil(host.setActionShortcutBindingAndReturnError(binding, for: reference))
-
-        let result = await plugin.assignItemShortcut(itemID: item.id, lifetime: .oneDay, binding: binding)
-        guard case let .rejected(message) = result else { return XCTFail("Expected duplicate binding rejection") }
-        XCTAssertTrue(message.contains("Other Plugin"))
-        XCTAssertNil(plugin.itemShortcutStore.assignment(for: item.id))
-        let lastingResult = await plugin.assignItemShortcut(
-            itemID: item.id, lifetime: .untilRemoved, binding: binding
-        )
-        guard case .rejected = lastingResult else { return XCTFail("Expected lasting shortcut conflict") }
-        XCTAssertFalse(plugin.controller.items.first { $0.id == item.id }?.isSaved ?? true)
-        XCTAssertNil(plugin.itemShortcutStore.assignment(for: item.id))
-        XCTAssertTrue(manager.debugRegistrationsForTests.contains {
-            $0.binding == binding && $0.shortcutID.hasPrefix("action-shortcut.")
-        })
     }
 
     func testExternalCopyDuringPlainTextPasteWaitCancelsDispatch() async {
@@ -909,13 +617,44 @@ final class ClipboardHistoryPluginTests: XCTestCase {
         plugin.controller.stop()
     }
 
-    func testTemporaryKeychainFailureCanRetryWithoutResettingHistory() async throws {
+    func testLocalStorageKeepsItsFirstKey() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let suiteName = "ClipboardLocalStorageTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let context = PluginRuntimeContext(
+            pluginID: ClipboardHistoryPlugin.pluginID,
+            storage: UserDefaultsPluginStorage(pluginID: ClipboardHistoryPlugin.pluginID, userDefaults: defaults),
+            supportDirectory: directory
+        )
+        let plugin = ClipboardHistoryPlugin(context: context, pasteboard: PluginTestClipboardPasteboard())
+        plugin.controller.start()
+        defer { plugin.controller.stop() }
+        await waitUntilLoaded(plugin.controller)
+
+        XCTAssertNil(plugin.controller.storageError)
+        let localDirectory = directory.appendingPathComponent("local-storage")
+        let keyURL = localDirectory.appendingPathComponent("clipboard.key")
+        let keyStore = ClipboardHistoryLocalKeyStore(fileURL: keyURL)
+        let key = try XCTUnwrap(keyStore.loadKey())
+        XCTAssertEqual(key.count, 32)
+        try keyStore.saveKey(Data(repeating: 42, count: 32))
+        XCTAssertEqual(try keyStore.loadKey(), key)
+        for (url, mode) in [(localDirectory, 0o700), (keyURL, 0o600)] {
+            let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+            XCTAssertEqual(attributes[.posixPermissions] as? Int, mode)
+        }
+    }
+
+    func testTemporaryStorageFailureCanRetryWithoutResettingHistory() async throws {
         let item = historyItem()
-        let persistence = RetryableKeychainClipboardHistoryPersistence(items: [item])
+        let persistence = RetryableClipboardHistoryPersistence(items: [item])
         let plugin = makePlugin(persistence: persistence)
         plugin.controller.start()
         await waitUntilLoaded(plugin.controller)
-        XCTAssertEqual(plugin.controller.storageError, .keychain(errSecInteractionNotAllowed))
+        XCTAssertEqual(plugin.controller.storageError, .unavailableStorage)
         XCTAssertTrue(plugin.controller.items.isEmpty)
 
         plugin.controller.retryStorageAccess()
@@ -968,7 +707,7 @@ final class ClipboardHistoryPluginTests: XCTestCase {
         XCTAssertFalse(reloaded.controller.settings.isRetentionDeferred)
         let prunedPersisted = await waitUntil { !persistence.savedItems.contains { $0.id == item.id } }
         XCTAssertTrue(prunedPersisted)
-        let localReference = ActionReference(key: ActionKey(providerID: "clipboard", actionID: ClipboardItemShortcutStore.definitionID(for: item.id)))
+        let localReference = ActionReference(key: ActionKey(providerID: "clipboard", actionID: "item-paste-\(item.id.uuidString.lowercased())"))
         XCTAssertEqual(plugin.backupDisposition(for: localReference), .excluded)
     }
 
@@ -1215,7 +954,7 @@ private final class LoadFailingResettableClipboardHistoryPersistence: ClipboardH
     func removeAll() throws {}
 }
 
-private final class RetryableKeychainClipboardHistoryPersistence: ClipboardHistoryPersisting, @unchecked Sendable {
+private final class RetryableClipboardHistoryPersistence: ClipboardHistoryPersisting, @unchecked Sendable {
     private let lock = NSLock()
     private let items: [ClipboardHistoryItem]
     private var loadCount = 0
@@ -1233,7 +972,7 @@ private final class RetryableKeychainClipboardHistoryPersistence: ClipboardHisto
         try lock.withLock {
             loadCount += 1
             if loadCount == 1 {
-                throw ClipboardHistoryStoreError.keychain(errSecInteractionNotAllowed)
+                throw ClipboardHistoryStoreError.unavailableStorage
             }
             return items
         }

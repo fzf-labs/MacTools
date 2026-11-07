@@ -1,24 +1,10 @@
 import SwiftUI
 import MacToolsPluginKit
 
-@MainActor
-final class HomebrewSettingsSearchFocusController: ObservableObject {
-    @Published private(set) var requestID: UInt = 0
-
-    func requestFocus() {
-        requestID &+= 1
-    }
-}
-
 struct HomebrewDetailView: View {
-    private enum SearchField {
-        case installed
-        case online
-    }
-
     @ObservedObject var controller: HomebrewController
-    @ObservedObject var searchFocusController: HomebrewSettingsSearchFocusController
     private let localization: PluginLocalization
+    private let openSettings: () -> Void
     private let showsHeader: Bool
     private let contentPadding: CGFloat
     private let minimumContentHeight: CGFloat
@@ -33,10 +19,8 @@ struct HomebrewDetailView: View {
     @State private var selectedSearchPkg: BrewPackage?
     @State private var onlinePackageDetail: BrewPackage?
     @State private var isFetchingOnlineDetail = false
-    @State private var customBrewPath = ""
     @State private var pendingAction: HomebrewPendingAction?
     @State private var didRequestInitialScan = false
-    @FocusState private var focusedSearchField: SearchField?
     
     enum BrewTabSection: String, CaseIterable, Identifiable {
         case installed
@@ -87,14 +71,14 @@ struct HomebrewDetailView: View {
         showsHeader: Bool = true,
         contentPadding: CGFloat = 16,
         minimumContentHeight: CGFloat = 450,
-        searchFocusController: HomebrewSettingsSearchFocusController = .init()
+        openSettings: @escaping () -> Void
     ) {
         self.controller = controller
         self.localization = localization
         self.showsHeader = showsHeader
+        self.openSettings = openSettings
         self.contentPadding = contentPadding
         self.minimumContentHeight = minimumContentHeight
-        self.searchFocusController = searchFocusController
     }
     
     var body: some View {
@@ -109,7 +93,10 @@ struct HomebrewDetailView: View {
                 pathNotFoundView
             } else {
                 VStack(alignment: .center, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
-                    tabBar
+                    HStack {
+                        tabBar
+                        settingsButton
+                    }
                     statusSummaryBar
                 }
                 .padding(.horizontal, contentPadding)
@@ -144,21 +131,9 @@ struct HomebrewDetailView: View {
                 }
             }
         }
-        .onChange(of: searchFocusController.requestID) {
-            if activeTab != .installed && activeTab != .search {
-                activeTab = .installed
-            }
-            DispatchQueue.main.async {
-                focusedSearchField = activeTab == .search ? .online : .installed
-            }
-        }
         .frame(minHeight: minimumContentHeight)
         .onAppear {
-            customBrewPath = controller.brewPath
             requestInitialScanIfNeeded()
-        }
-        .onChange(of: controller.brewPath) { _, newPath in
-            customBrewPath = newPath
         }
         .onChange(of: controller.isBrewAvailable) { _, _ in
             requestInitialScanIfNeeded()
@@ -356,7 +331,7 @@ struct HomebrewDetailView: View {
     private var installedToolbar: some View {
         HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
             TextField(localization.string("detail.search.placeholder", defaultValue: "搜索已安装包"), text: $localSearchText)
-                .focused($focusedSearchField, equals: .installed)
+
                 .textFieldStyle(.roundedBorder)
                 .controlSize(.small)
 
@@ -469,7 +444,7 @@ struct HomebrewDetailView: View {
     private var searchToolbar: some View {
         HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
             TextField(localization.string("detail.search.onlinePlaceholder", defaultValue: "搜索软件包"), text: $onlineSearchText)
-                .focused($focusedSearchField, equals: .online)
+
                 .textFieldStyle(.roundedBorder)
                 .controlSize(.small)
                 .onSubmit {
@@ -632,27 +607,6 @@ struct HomebrewDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.section) {
                 VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
-                    sectionHeader(title: localization.string("detail.diagnostics.pathTitle", defaultValue: "brew 路径"), icon: "terminal")
-
-                    HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                        TextField(localization.string("detail.diagnostics.pathPlaceholder", defaultValue: "例如 /opt/homebrew/bin/brew"), text: $customBrewPath)
-                            .textFieldStyle(.roundedBorder)
-                            .controlSize(.small)
-
-                        Button {
-                            controller.updateCustomPath(customBrewPath)
-                        } label: {
-                            Label(localization.string("detail.diagnostics.pathApply", defaultValue: "应用"), systemImage: "checkmark")
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .disabled(customBrewPath == controller.brewPath || customBrewPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
-                    .pluginSettingsListRowPadding(interactive: true)
-                    .pluginSettingsCardBackground(.standard)
-                }
-
-                VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
                     sectionHeader(title: localization.string("detail.diagnostics.maintenance.title", defaultValue: "维护操作"), icon: "wrench.and.screwdriver")
 
                     VStack(spacing: 0) {
@@ -697,6 +651,14 @@ struct HomebrewDetailView: View {
         .padding(.horizontal, contentPadding)
     }
 
+    private var settingsButton: some View {
+        Button(action: openSettings) {
+            Label(localization.string("settings.preferences", defaultValue: "设置"), systemImage: "gearshape")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+    }
+
     private var pathNotFoundView: some View {
         VStack(spacing: PluginSettingsTheme.Spacing.section) {
             Spacer()
@@ -713,24 +675,8 @@ struct HomebrewDetailView: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 480)
             
-            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
-                HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                    TextField(localization.string("detail.diagnostics.pathPlaceholder", defaultValue: "例如 /opt/homebrew/bin/brew"), text: $customBrewPath)
-                        .textFieldStyle(.roundedBorder)
-                        .controlSize(.small)
-                    
-                    Button {
-                        controller.updateCustomPath(customBrewPath)
-                    } label: {
-                        Label(localization.string("detail.diagnostics.pathApply", defaultValue: "应用"), systemImage: "checkmark")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                    .disabled(customBrewPath.isEmpty)
-                }
-            }
-            .frame(maxWidth: 480)
-            
+            settingsButton
+
             VStack(alignment: .leading, spacing: 6) {
                 Text(localization.string("detail.diagnostics.pathHelpTitle", defaultValue: "常见安装位置"))
                     .font(.caption.weight(.semibold))
@@ -1371,5 +1317,28 @@ private enum HomebrewPendingAction: Identifiable {
         case .untap:
             return localization.string("detail.confirm.untap.button", defaultValue: "移除")
         }
+    }
+}
+
+struct HomebrewPathPreference: View {
+    @ObservedObject var controller: HomebrewController
+    let localization: PluginLocalization
+    @State private var path = ""
+
+    var body: some View {
+        HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
+            TextField(localization.string("detail.diagnostics.pathTitle", defaultValue: "brew 路径"), text: $path,
+                prompt: Text(localization.string("detail.diagnostics.pathPlaceholder", defaultValue: "例如 /opt/homebrew/bin/brew")))
+                .textFieldStyle(.roundedBorder)
+                .controlSize(.small)
+            Button(localization.string("detail.diagnostics.pathApply", defaultValue: "应用")) {
+                controller.updateCustomPath(path)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(path == controller.brewPath || path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+        .pluginSettingsListRowPadding(interactive: true)
+        .onChange(of: controller.brewPath, initial: true) { _, newPath in path = newPath }
     }
 }

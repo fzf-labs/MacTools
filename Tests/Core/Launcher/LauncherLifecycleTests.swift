@@ -48,6 +48,29 @@ final class LauncherLifecycleTests: XCTestCase {
         XCTAssertTrue(settings.results(for: .pluginFeatures).isEmpty)
     }
 
+    func testRepeatedQueriesReuseOneCatalogSnapshot() async throws {
+        let defaults = try defaults()
+        var snapshots = 0
+        let host = host([DeclaredLauncherTestPlugin()], defaults: defaults)
+        let model = LauncherModel(host: host, defaults: defaults, systemSettings: { snapshots += 1; return [] })
+        model.present()
+        for _ in 0..<4 { await Task.yield() }
+        let baseline = snapshots
+        model.query = "T"
+        model.query = "To"
+        model.query = "Tool"
+        XCTAssertEqual(snapshots, baseline)
+        XCTAssertEqual(model.results.map(\.title), ["Tool"])
+        model.setSearchComposing(true)
+        model.query = "gongju"
+        XCTAssertEqual(snapshots, baseline)
+        XCTAssertEqual(model.results.map(\.title), ["Tool"])
+        model.setSearchComposing(false)
+        XCTAssertEqual(snapshots, baseline)
+        XCTAssertTrue(model.results.isEmpty)
+        model.reset()
+    }
+
     func testOnlyDeclaredFunctionsAppearAndEmptyHomeHasNoPromotions() throws {
         let defaults = try defaults()
         let provider = DeclaredLauncherTestPlugin()
@@ -64,6 +87,36 @@ final class LauncherLifecycleTests: XCTestCase {
         XCTAssertTrue(model.preferences.personalization.favorites.contains("tool.calculator.calculator"))
         model.reset()
     }
+    func testResultMenuSavesAliasAndKeepsHiddenResultAvailableInSettings() throws {
+        let defaults = try defaults()
+        let host = host([DeclaredLauncherTestPlugin()], defaults: defaults)
+        let model = LauncherModel(host: host, defaults: defaults, systemSettings: { [] })
+        model.present()
+        defer { model.reset() }
+        model.query = "Tool"
+        let id = try XCTUnwrap(model.selectedID)
+
+        XCTAssertTrue(model.openActions(for: id))
+        model.finishActions(generation: model.actionsGeneration, targetID: id,
+                            action: "edit-alias", restoringFocus: true)
+        XCTAssertEqual(model.aliasEntry?.id, id)
+        XCTAssertTrue(model.saveAlias("Quick Tool"))
+        model.query = "Quick Tool"
+        XCTAssertEqual(model.results.map(\.id), [id])
+
+        XCTAssertTrue(model.openActions(for: id))
+        model.finishActions(generation: model.actionsGeneration, targetID: id,
+                            action: "hide-result", restoringFocus: true)
+        XCTAssertTrue(model.results.isEmpty)
+
+        let settings = LauncherSettingsModel(host: host, defaults: defaults)
+        XCTAssertTrue(settings.results(for: nil).contains { $0.id == id })
+        XCTAssertTrue(settings.preferences.personalization.hidden.contains(id))
+        settings.preferences.update { $0.hidden.remove(id) }
+        model.rebuild()
+        XCTAssertEqual(model.results.map(\.id), [id])
+    }
+
     func testCatalogRefreshKeepsSelectionAndWithdrawalPreservesPreferences() async throws {
         let defaults = try defaults()
         let provider = DeclaredLauncherTestPlugin()
@@ -88,6 +141,40 @@ final class LauncherLifecycleTests: XCTestCase {
         XCTAssertEqual(provider.executions, 0)
         model.reset()
     }
+
+    func testFunctionVisibilityCanBeRestoredWithoutChangingItsShortcut() throws {
+        let defaults = try defaults()
+        let plugin = DeclaredLauncherTestPlugin()
+        let host = host([plugin], defaults: defaults)
+        let model = LauncherModel(host: host, defaults: defaults, systemSettings: { [] })
+        model.present()
+        defer { model.reset() }
+        model.query = "Tool"
+
+        let result = try XCTUnwrap(model.selected)
+        let row = try XCTUnwrap(host.pluginSettingsItems
+            .first { $0.pluginID == plugin.metadata.id }?.functionRows
+            .first { $0.title == result.title })
+        let reference = try XCTUnwrap(row.references.first)
+        let id = LauncherIdentity.action(reference)
+        XCTAssertEqual(id, result.id)
+        let binding = ShortcutBinding(keyCode: 17, modifiers: [.control, .option, .command])
+        guard case .success = host.setActionShortcutBinding(binding, to: reference) else {
+            return XCTFail("The fixture must have an assigned shortcut")
+        }
+
+        let preferences = host.makeLauncherPreferences()
+        preferences.setHidden(true, for: id, title: row.title)
+        model.rebuild()
+        XCTAssertTrue(model.results.isEmpty)
+        XCTAssertTrue(host.pluginSettingsItems.flatMap(\.functionRows).contains { $0.id == row.id })
+        XCTAssertEqual(host.actionShortcutSettingsItem(for: reference)?.assignment.binding, binding)
+        XCTAssertTrue(host.actionAvailability(for: reference).isAvailable)
+
+        preferences.setHidden(false, for: id, title: row.title)
+        model.rebuild()
+        XCTAssertEqual(model.results.map(\.id), [id])
+    }
     func testLegacyInventoryAllowsActualWorkspaceActionsAndExcludesUnknownProviders() throws {
         let defaults = try defaults()
         let legacy = LegacyLauncherTestPlugin(id: "disk-clean", actionID: "scan-and-review")
@@ -108,9 +195,11 @@ final class LauncherLifecycleTests: XCTestCase {
         let other = try XCTUnwrap(model.catalogResults().first { $0.title == "Other Tool" })
         for _ in 0..<3 { model.preferences.record(other.id) }
         model.present(); model.query = "Tool"
-        XCTAssertEqual(model.results.first?.title, "Tool")
-        model.hideSelected()
-        model.rebuild()
+        let selected = try XCTUnwrap(model.selected)
+        XCTAssertEqual(selected.title, "Tool")
+        XCTAssertTrue(model.openActions(for: selected.id))
+        model.finishActions(generation: model.actionsGeneration, targetID: selected.id,
+                            action: "hide-result", restoringFocus: true)
         XCTAssertEqual(model.results.map(\.title), ["Other Tool"])
         model.reset()
     }

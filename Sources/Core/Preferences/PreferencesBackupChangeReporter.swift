@@ -2,7 +2,6 @@ import Foundation
 
 enum PreferencesBackupChangeSource: Hashable, Sendable {
     case application
-    case settingsSidebar
     case pluginDisplay
     case shortcuts
     case actionShortcutAssignments

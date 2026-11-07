@@ -1258,15 +1258,13 @@ enum ClipboardRetentionPolicy {
         _ items: [ClipboardHistoryItem],
         settings: ClipboardHistorySettings,
         now: Date = Date(),
-        protectedItemIDs: Set<UUID> = [],
-        shortcutRetainedItemIDs: Set<UUID> = []
+        protectedItemIDs: Set<UUID> = []
     ) -> [ClipboardHistoryItem] {
         evaluate(
             items,
             settings: settings,
             now: now,
-            protectedItemIDs: protectedItemIDs,
-            shortcutRetainedItemIDs: shortcutRetainedItemIDs
+            protectedItemIDs: protectedItemIDs
         ).items
     }
 
@@ -1274,8 +1272,7 @@ enum ClipboardRetentionPolicy {
         _ items: [ClipboardHistoryItem],
         settings: ClipboardHistorySettings,
         now: Date = Date(),
-        protectedItemIDs: Set<UUID> = [],
-        shortcutRetainedItemIDs: Set<UUID> = []
+        protectedItemIDs: Set<UUID> = []
     ) -> ClipboardRetentionResult {
         let historyItems = items.filter(\.isInHistory)
         let newestFirstItems: [ClipboardHistoryItem]
@@ -1291,7 +1288,6 @@ enum ClipboardRetentionPolicy {
             let cutoff = now.addingTimeInterval(-interval)
             unexpired = newestFirstItems.filter {
                 protectedItemIDs.contains($0.id)
-                    || shortcutRetainedItemIDs.contains($0.id)
                     || $0.lastActivityAt >= cutoff
             }
         } else {
@@ -1300,19 +1296,14 @@ enum ClipboardRetentionPolicy {
         let queueProtected = unexpired.filter {
             protectedItemIDs.contains($0.id)
         }
-        // Shortcut-retained History remains available until its timer ends, but it does not
-        // consume the ordinary History count or payload budget used for new captures.
-        let shortcutRetained = unexpired.filter {
-            !protectedItemIDs.contains($0.id) && shortcutRetainedItemIDs.contains($0.id)
-        }
         let recent = unexpired.filter {
-            !protectedItemIDs.contains($0.id) && !shortcutRetainedItemIDs.contains($0.id)
+            !protectedItemIDs.contains($0.id)
         }
         let maximumItemCount = max(0, settings.maximumItemCount)
 
         // Active sequential queues protect their immutable snapshot until completion or
-        // cancellation. Shortcut-retained items are exempt from ordinary History retention.
-        var retained = queueProtected + shortcutRetained
+        // cancellation.
+        var retained = queueProtected
         let protectedItemCount = queueProtected.count
         let protectedPayloadBytes = queueProtected.reduce(0) { $0 + $1.payloadByteCount }
         var retainedPayloadBytes = protectedPayloadBytes

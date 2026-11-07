@@ -5,21 +5,17 @@ import XCTest
 
 @MainActor
 final class WindowSwitcherMigrationTests: XCTestCase {
-    func testStableProfileKeepsDirectKeysAndAssignmentsAcrossRelaunch() throws {
+    func testStableProfileKeepsDirectKeyModeAcrossRelaunch() {
         let storage = WindowSwitcherMemoryStorage()
         storage.set(Data(#"{"mode":"keyWindow","sortMode":"recentUse"}"#.utf8), forKey: "configuration")
-        let saved = WindowSwitcherShortcutBindingState(manual: ["fixture": "cmd+w"], automatic: ["other": "j"])
-        storage.set(try JSONEncoder().encode(saved), forKey: "shortcut-bindings")
+        storage.set(Data(#"{"version":1,"manual":{"fixture":"cmd+w"},"automatic":{"other":"j"}}"#.utf8), forKey: "shortcut-bindings")
         let store = WindowSwitcherStore(storage: storage)
         XCTAssertEqual(store.configuration.mode, .keyWindow)
         XCTAssertTrue(store.configuration.protectsLegacyCommands)
-        XCTAssertEqual(store.shortcutBindings, saved)
         let reopened = WindowSwitcherStore(storage: storage)
         XCTAssertEqual(reopened.configuration.mode, .keyWindow)
-        XCTAssertEqual(reopened.shortcutBindings, saved)
         store.setMode(.searchSelect)
         XCTAssertEqual(WindowSwitcherStore(storage: storage).configuration.mode, .searchSelect)
-        XCTAssertEqual(store.shortcutBindings, saved)
         XCTAssertTrue(store.configuration.protectsLegacyCommands)
         store.setMode(.keyWindow)
         XCTAssertEqual(WindowSwitcherStore(storage: storage).configuration.mode, .keyWindow)
@@ -40,9 +36,9 @@ final class WindowSwitcherMigrationTests: XCTestCase {
         XCTAssertEqual(WindowSwitcherStore(storage: storage).configuration.mode, .keyWindow)
     }
 
-    func testBindingsWithoutConfigurationIdentifyAnExistingInstallation() throws {
+    func testBindingsWithoutConfigurationIdentifyAnExistingInstallation() {
         let storage = WindowSwitcherMemoryStorage()
-        storage.set(try JSONEncoder().encode(WindowSwitcherShortcutBindingState(manual: ["fixture": "f"])), forKey: "shortcut-bindings")
+        storage.set(Data(#"{"version":1,"manual":{"fixture":"f"},"automatic":{}}"#.utf8), forKey: "shortcut-bindings")
         XCTAssertEqual(WindowSwitcherStore(storage: storage).configuration.mode, .keyWindow)
     }
 

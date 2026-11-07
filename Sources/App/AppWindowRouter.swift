@@ -408,6 +408,8 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
     private var runtimeLocaleCancellable: AnyCancellable?
     private let commandPaletteDismissal = PluginPanelDismissalMonitor()
     private var launcherController: LauncherWindowController?
+    private var pluginPreferencesWindows: [String: PluginPreferencesWindow] = [:]
+    private var pluginPreferencesAvailability: AnyCancellable?
 
     func toggleLauncher() {
         if launcherController == nil {
@@ -473,8 +475,7 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
             userDefaults: appearanceUserDefaults
         )
         self.settingsSidebarPreferences = SettingsSidebarPreferencesStore(
-            userDefaults: appearanceUserDefaults,
-            preferencesBackupChangeReporter: pluginHost.preferencesBackupChangeReporter
+            userDefaults: appearanceUserDefaults
         )
         self.commandPaletteFocusRestoration = commandPaletteFocusRestoration
         super.init()
@@ -889,7 +890,44 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
         ) ?? false
     }
 
+    private func presentPluginPreferences(_ pluginID: String, entryID: String?) {
+        guard let item = pluginHost.pluginSettingsItems.first(where: { $0.pluginID == pluginID }),
+              !item.preferenceSections.isEmpty else { return }
+        dismissCommandPalette(restoringFocus: false)
+        settingsNavigationCoordinator?.dismissUnifiedSearch()
+        onProgrammaticSettingsPresentation()
+        if let navigation = pluginHost.openPluginPreferencesNavigation(pluginID: pluginID) {
+            pluginPreferencesWindows[pluginID]?.close()
+            showPluginPreferencesPage(host: pluginHost, item: item, navigation: navigation, entryID: entryID)
+            return
+        }
+        if pluginPreferencesAvailability == nil {
+            pluginPreferencesAvailability = pluginHost.$pluginSettingsItems.sink { [weak self] items in
+                self?.closeUnavailablePluginPreferences(items: items)
+            }
+        }
+        let window = pluginPreferencesWindows[pluginID] ?? PluginPreferencesWindow(
+            host: pluginHost,
+            item: item,
+            onClose: { [weak self] in self?.pluginPreferencesWindows.removeValue(forKey: pluginID) }
+        )
+        pluginPreferencesWindows[pluginID] = window
+        window.present(entryID: entryID)
+    }
+
+    private func closeUnavailablePluginPreferences(items: [PluginSettingsPageItem]) {
+        let available = Set(items.filter { !$0.preferenceSections.isEmpty }.map(\.pluginID))
+        let unavailable = pluginPreferencesWindows.filter { !available.contains($0.key) }
+        for (_, window) in unavailable {
+            window.close()
+        }
+    }
+
     func presentSettings(_ request: SettingsPresentationRequest) {
+        if case let .pluginPreferences(pluginID, entryID) = request {
+            presentPluginPreferences(pluginID, entryID: entryID)
+            return
+        }
         if case let .starterPacks(pack) = request,
            settingsWindow?.isVisible != true,
            pluginHost.starterPacks.canResumeOnboarding || onboardingWindow != nil {
@@ -903,7 +941,7 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
         settingsNavigationCoordinator?.dismissUnifiedSearch()
 
         switch request {
-        case .settings:
+        case .settings, .pluginPreferences:
             pendingAppUpdateVersion = nil
         case .general:
             pendingAppUpdateVersion = nil

@@ -1,6 +1,5 @@
 import CryptoKit
 import Foundation
-import Security
 import SQLite3
 
 actor EncryptedClipboardSequentialPasteStore: ClipboardSequentialPasteSessionPersisting {
@@ -106,7 +105,7 @@ actor EncryptedClipboardSequentialPasteStore: ClipboardSequentialPasteSessionPer
             } else if hasDatabase {
                 throw ClipboardHistoryStoreError.missingEncryptionKey
             } else {
-                try keyStore.saveKey(Self.makeRandomKey())
+                try keyStore.saveKey(EncryptedClipboardHistoryStore.makeRandomKey())
             }
         }
         let database = try openDatabase()
@@ -160,12 +159,7 @@ actor EncryptedClipboardSequentialPasteStore: ClipboardSequentialPasteSessionPer
         }
     }
 
-    private static func makeRandomKey() throws -> Data {
-        var bytes = [UInt8](repeating: 0, count: EncryptedClipboardHistoryStore.keyByteCount)
-        let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-        guard status == errSecSuccess else { throw ClipboardHistoryStoreError.keychain(status) }
-        return Data(bytes)
-    }
+
 
     private func openDatabase() throws -> OpaquePointer {
         var database: OpaquePointer?

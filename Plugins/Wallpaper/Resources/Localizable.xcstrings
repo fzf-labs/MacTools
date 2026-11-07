@@ -6385,78 +6385,78 @@
         }
       }
     },
-    "More Settings": {
+    "Wallpaper Settings": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "More Settings"
+            "value": "Wallpaper Settings"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "更多设置"
+            "value": "壁纸设置"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "更多設定"
+            "value": "桌布設定"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weitere Einstellungen"
+            "value": "Hintergrundeinstellungen"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus de réglages"
+            "value": "Réglages du fond d’écran"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Más ajustes"
+            "value": "Ajustes del fondo de pantalla"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mais ajustes"
+            "value": "Ajustes do papel de parede"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "その他の設定"
+            "value": "壁紙設定"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "추가 설정"
+            "value": "배경화면 설정"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Другие настройки"
+            "value": "Настройки обоев"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diğer Ayarlar"
+            "value": "Duvar Kağıdı Ayarları"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "المزيد من الإعدادات"
+            "value": "إعدادات خلفية الشاشة"
           }
         }
       }
@@ -8282,6 +8282,237 @@
           "stringUnit": {
             "state": "translated",
             "value": "حفظ الصورة…"
+          }
+        }
+      }
+    },
+    "settings.workspaceWindow.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح مساحة عمل المكوّن الإضافي في نافذة منفصلة."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Arbeitsansicht des Plugins in einem eigenen Fenster öffnen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the plugin workspace in a separate window."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre el espacio de trabajo del complemento en una ventana independiente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir l’espace de travail du module dans une fenêtre séparée."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プラグインのワークスペースを個別のウインドウで開きます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플러그인 작업 공간을 별도 윈도우에서 엽니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abra o espaço de trabalho do plugin numa janela separada."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть рабочую область плагина в отдельном окне."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eklentinin çalışma alanını ayrı bir pencerede aç."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在独立窗口中打开插件的工作界面。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在獨立視窗中開啟外掛的工作介面。"
+          }
+        }
+      }
+    },
+    "settings.workspaceWindow.section": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نافذة العمل"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbeitsfenster"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workspace Window"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventana de trabajo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fenêtre de travail"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワークスペースウインドウ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작업 공간 윈도우"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Janela de trabalho"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рабочее окно"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma Penceresi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作窗口"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作視窗"
+          }
+        }
+      }
+    },
+    "settings.workspaceWindow.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح النافذة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fenster öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Window"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ventana"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir la fenêtre"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウインドウを開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "윈도우 열기"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir janela"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть окно"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pencereyi Aç"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开窗口"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟視窗"
           }
         }
       }

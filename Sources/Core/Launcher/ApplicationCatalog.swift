@@ -162,6 +162,9 @@ final class ApplicationCatalog: ObservableObject {
     }
     private var observers: [NSObjectProtocol] = []
     private let icons = NSCache<NSString, NSImage>()
+    func cachedIcon(for application: ApplicationCatalogItem) -> NSImage? {
+        icons.object(forKey: application.id as NSString)
+    }
     func icon(for application: ApplicationCatalogItem) -> NSImage {
         let key = application.id as NSString
         if let image = icons.object(forKey: key) { return image }
@@ -223,8 +226,14 @@ final class ApplicationCatalog: ObservableObject {
             let roots = searchRoots, scan = scan
             let items = await Task.detached { scan(roots) }.value
             guard !Task.isCancelled, revision == generation else { return }
-            icons.removeAllObjects(); hasLoadedSnapshot = true; task = nil; self.items = items
-            isRefreshing = false; onChange?()
+            hasLoadedSnapshot = true
+            task = nil
+            isRefreshing = false
+            if self.items != items {
+                icons.removeAllObjects()
+                self.items = items
+            }
+            onChange?()
         }
     }
     var context: ApplicationCatalogHostContext {

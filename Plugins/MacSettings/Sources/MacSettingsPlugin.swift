@@ -100,7 +100,7 @@ private struct MacSettingsPluginProvider: PluginProvider {
 
 @MainActor
 final class MacSettingsPlugin:
-    MacToolsPlugin, PluginSettingsPresenting, PluginSettingsSearchFocusing, PluginActionProviding, PluginActionExecutionHostContextConsuming, PluginPortablePreferencesProviding, PluginPortablePreferencesRestorationReporting, PluginPortablePreferencesActionReferencesProviding, PluginActionReferenceBackupProviding, PluginPersistentPreferencesChangeSignaling {
+    MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginActionExecutionHostContextConsuming, PluginPortablePreferencesProviding, PluginPortablePreferencesRestorationReporting, PluginPortablePreferencesActionReferencesProviding, PluginActionReferenceBackupProviding, PluginPersistentPreferencesChangeSignaling, PluginWorkspaceWindowPresenting {
     var panelItems: [PluginPanelItem] {
         return [
             .row(id: "control", initialPlacement: .featurePanel,
@@ -241,13 +241,32 @@ final class MacSettingsPlugin:
     }
     var shortcutDefinitions: [PluginShortcutDefinition] { [] }
 
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        onPresent: { [weak self] in self?.controller.refresh() },
+        onClose: { [weak self] in self?.controller.cancelRefresh() },
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
+                MacSettingsWorkspaceView(controller: self.controller)
+                .background(.background)
+            )
+        }
+    )
+
     var settingsPage: PluginSettingsPage? {
-        .workspace(description: metadata.defaultDescription, scrolling: .selfManaged) { _ in
-            MacSettingsWorkspaceView(controller: self.controller)
-        }
-        .onVisibilityChange { [weak controller] visible in
-            if visible { controller?.refresh() } else { controller?.cancelRefresh() }
-        }
+        PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: metadata.defaultDescription
+        )
+    }
+
+    func presentPluginWorkspaceWindow() {
+        workspacePresenter.present()
+    }
+
+    func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     var actionDefinitions: [ActionDefinition] {
@@ -524,10 +543,6 @@ final class MacSettingsPlugin:
         externalObservers = []
     }
 
-    func focusSettingsSearch() {
-        controller.requestSearchFocus()
-    }
-
     func actionExecutionCatalogDidChange() {
         updateProviderAvailability()
     }
@@ -585,7 +600,10 @@ final class MacSettingsPlugin:
         openSystemSettings(url)
     }
 
-    func handleSettingsAction(_ action: PluginSettingsAction) {}
+    func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        workspacePresenter.present()
+    }
     func handleShortcutAction(id: String) {}
 
     private func settingsRequiringPermission(

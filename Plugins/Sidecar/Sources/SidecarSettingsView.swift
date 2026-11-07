@@ -6,15 +6,9 @@ import MacToolsPluginKit
 private enum SidecarSettingsColumnWidth {
     static let picker: CGFloat = 144
     static let shortcutRecorder = PluginSettingsTheme.Size.shortcutRecorderWidth
-    static let shortcutActionButton: CGFloat = 22
     static let shortcutActions: CGFloat = 50
 }
 
-private struct SidecarShortcutConflictWarning: Identifiable {
-    let id = UUID()
-    let itemID: String
-    let binding: ShortcutBinding
-}
 
 struct SidecarSettingsView: View {
     @ObservedObject var store: SidecarPreferencesStore
@@ -461,7 +455,6 @@ private struct SidecarDeviceSettingsRow: View {
     let onTransportChange: (SidecarConnectionTransport) -> Void
     let onShortcutActionChange: (SidecarShortcutAction) -> Void
     let isReorderable: Bool
-    @State private var pendingShortcutConflictWarning: SidecarShortcutConflictWarning?
 
     var body: some View {
         let _ = locale
@@ -471,34 +464,6 @@ private struct SidecarDeviceSettingsRow: View {
             shortcutLine
         }
         .pluginSettingsListRowPadding(interactive: true)
-        .alert(item: $pendingShortcutConflictWarning) { warning in
-            Alert(
-                title: Text(localization.format(
-                    "settings.shortcut.commonConflictWarning.title",
-                    defaultValue: "仍要使用“%@”？",
-                    ShortcutFormatter.displayString(for: warning.binding)
-                )),
-                message: Text(localization.string(
-                    "settings.shortcut.commonConflictWarning.message",
-                    defaultValue: "这是全局快捷键，可能覆盖其他应用的常用操作。"
-                )),
-                primaryButton: .default(
-                    Text(localization.string(
-                        "settings.shortcut.commonConflictWarning.confirm",
-                        defaultValue: "仍要使用"
-                    )),
-                    action: {
-                        _ = settingsContext.recordShortcut(warning.binding, for: warning.itemID)
-                    }
-                ),
-                secondaryButton: .cancel(
-                    Text(localization.string(
-                        "settings.shortcut.commonConflictWarning.cancel",
-                        defaultValue: "取消"
-                    ))
-                )
-            )
-        }
     }
 
     private var connectionLine: some View {
@@ -612,73 +577,11 @@ private struct SidecarDeviceSettingsRow: View {
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
 
-    @ViewBuilder
     private var shortcutControl: some View {
-        if let shortcutItem {
-            HStack(alignment: .center, spacing: PluginSettingsTheme.Spacing.controlCluster) {
-                PluginShortcutRecorder(
-                    title: shortcutItem.title,
-                    displayText: shortcutItem.bindingText,
-                    minWidth: SidecarSettingsColumnWidth.shortcutRecorder,
-                    onRecord: { binding in
-                        recordShortcut(binding, for: shortcutItem.id)
-                    },
-                    onBeginRecording: {
-                        settingsContext.beginShortcutRecording(for: shortcutItem.id)
-                    }
-                )
-                .frame(width: SidecarSettingsColumnWidth.shortcutRecorder)
-
-                HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
-                    if let errorMessage = shortcutItem.errorMessage {
-                        Image(systemName: "exclamationmark.circle.fill")
-                            .foregroundStyle(.red)
-                            .frame(width: SidecarSettingsColumnWidth.shortcutActionButton)
-                            .help(errorMessage)
-                    }
-
-                    if shortcutItem.canClear {
-                        Button {
-                            settingsContext.clearShortcut(for: shortcutItem.id)
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(PluginSettingsTheme.Typography.rowIcon)
-                                .frame(
-                                    width: SidecarSettingsColumnWidth.shortcutActionButton,
-                                    height: SidecarSettingsColumnWidth.shortcutActionButton
-                                )
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.secondary)
-                        .help(localization.string("settings.shortcut.clear", defaultValue: "清除快捷键"))
-                    }
-                }
-                .frame(width: SidecarSettingsColumnWidth.shortcutActions, alignment: .leading)
-            }
-        } else {
-            PluginShortcutRecorderField(
-                displayText: "",
-                isRecording: false,
-                minWidth: SidecarSettingsColumnWidth.shortcutRecorder
-            )
-            .frame(width: SidecarSettingsColumnWidth.shortcutRecorder)
-            .disabled(true)
-        }
-    }
-
-    private func recordShortcut(
-        _ binding: ShortcutBinding,
-        for itemID: String
-    ) -> PluginShortcutRecordingResult {
-        if CommonApplicationShortcutBindings.requiresConflictWarning(for: binding) {
-            pendingShortcutConflictWarning = SidecarShortcutConflictWarning(
-                itemID: itemID,
-                binding: binding
-            )
-            return .accepted
-        }
-
-        return settingsContext.recordShortcut(binding, for: itemID)
+        Text(shortcutItem.map { $0.bindingText.isEmpty ? "—" : $0.bindingText } ?? "—")
+            .font(PluginSettingsTheme.Typography.monospacedValue)
+            .foregroundStyle(.secondary)
+            .help(shortcutItem?.errorMessage ?? "")
     }
 
     private var shortcutItem: ShortcutSettingsItem? {

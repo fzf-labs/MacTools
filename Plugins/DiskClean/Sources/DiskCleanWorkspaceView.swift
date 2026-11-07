@@ -3,7 +3,7 @@ import SwiftUI
 import MacToolsPluginKit
 
 enum DiskCleanWorkspaceDestination: String, CaseIterable, Identifiable {
-    case caches, uninstall, installers, leftovers, projects, settings
+    case caches, uninstall, installers, leftovers, projects, settings, preferences
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -12,7 +12,8 @@ enum DiskCleanWorkspaceDestination: String, CaseIterable, Identifiable {
         case .projects: return "项目清理"
         case .uninstall: return "应用卸载"
         case .leftovers: return "疑似应用残留"
-        case .settings: return "设置与记录"
+        case .settings: return "记录"
+        case .preferences: return "设置"
         }
     }
     var symbol: String {
@@ -23,6 +24,7 @@ enum DiskCleanWorkspaceDestination: String, CaseIterable, Identifiable {
         case .uninstall: return "app.badge"
         case .leftovers: return "folder.badge.questionmark"
         case .settings: return "clock.arrow.circlepath"
+        case .preferences: return "gearshape"
         }
     }
     var tint: Color {
@@ -33,6 +35,7 @@ enum DiskCleanWorkspaceDestination: String, CaseIterable, Identifiable {
         case .uninstall: return .teal
         case .leftovers: return .orange
         case .settings: return .secondary
+        case .preferences: return .gray
         }
     }
 }
@@ -51,10 +54,15 @@ struct DiskCleanWorkspaceView: View {
         HStack(spacing: 0) {
             List(selection: $destination) {
                 Section {
-                    ForEach(DiskCleanWorkspaceDestination.allCases.filter { $0 != .settings }) { item in navigation(item) }
+                    ForEach(DiskCleanWorkspaceDestination.allCases.filter { $0 != .settings && $0 != .preferences }) { item in
+                        navigation(item)
+                    }
                 }
                 Section {
                     navigation(.settings)
+                }
+                Section {
+                    navigation(.preferences)
                 }
             }
             .listStyle(.sidebar)
@@ -77,13 +85,13 @@ struct DiskCleanWorkspaceView: View {
                 .frame(width: PluginSettingsTheme.Size.controlHeight, height: PluginSettingsTheme.Size.controlHeight)
                 .background(item.tint.gradient, in: RoundedRectangle(cornerRadius: PluginSettingsTheme.Radius.control))
                 .accessibilityHidden(true)
-            Text(copy("workspace." + item.rawValue, item.title))
+            Text(copy(item.localizationKey, item.title))
                 .font(destination == item
                     ? PluginSettingsTheme.Typography.emphasizedRowTitle
                     : PluginSettingsTheme.Typography.rowTitle)
                 .foregroundStyle(.primary)
                 .lineLimit(1)
-                .help(copy("workspace." + item.rawValue, item.title))
+                .help(copy(item.localizationKey, item.title))
             Spacer(minLength: 0)
         }
         .padding(.horizontal, PluginSettingsTheme.Spacing.controlCluster)
@@ -108,10 +116,23 @@ struct DiskCleanWorkspaceView: View {
         case .installers:
             DiskCleanScanWorkspaceView(controller: installersController, localization: localization)
         case .settings:
-            DiskCleanSettingsWorkspaceView(controller: controller, developerController: developerController,
+            DiskCleanRecordsWorkspaceView(controller: controller, developerController: developerController,
                 installersController: installersController, applications: applications, leftovers: leftovers,
                 history: history, localization: localization)
+        case .preferences:
+            DiskCleanPreferencesWorkspaceView(controller: controller, developerController: developerController,
+                installersController: installersController, localization: localization)
         }
     }
     private func copy(_ key: String, _ fallback: String) -> String { localization.string(key, defaultValue: fallback) }
+}
+
+extension DiskCleanWorkspaceDestination {
+    fileprivate var localizationKey: String {
+        switch self {
+        case .settings: return "settings.records"
+        case .preferences: return "settings.preferences"
+        default: return "workspace." + rawValue
+        }
+    }
 }

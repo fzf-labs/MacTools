@@ -7,7 +7,7 @@ import XCTest
 final class ActionRunLinkServiceTests: XCTestCase {
     func testParameterlessActionHasStableReleaseAndDebugRepresentations() throws {
         let reference = ActionReference(
-            key: ActionKey(providerID: "display-sleep", actionID: "sleep")
+            key: ActionKey(providerID: "night-shift", actionID: "set-enabled")
         )
         let release = try makeService(reference: reference, scheme: "mactools")
         let debug = try makeService(reference: reference, scheme: "mactools-dev")
@@ -16,15 +16,15 @@ final class ActionRunLinkServiceTests: XCTestCase {
             release.service.presentation(for: reference),
             .available(
                 ActionRunLinkRepresentation(
-                    url: "mactools://app/actions/display-sleep/sleep",
-                    terminalCommand: "open 'mactools://app/actions/display-sleep/sleep'"
+                    url: "mactools://app/actions/night-shift/set-enabled",
+                    terminalCommand: "open 'mactools://app/actions/night-shift/set-enabled'"
                 ),
                 presetID: nil
             )
         )
         XCTAssertEqual(
             debug.service.representation(for: .direct(reference.key)).url,
-            "mactools-dev://app/actions/display-sleep/sleep"
+            "mactools-dev://app/actions/night-shift/set-enabled"
         )
         XCTAssertEqual(release.service.resolve(.direct(reference.key)), .success(reference))
     }

@@ -1,6 +1,6 @@
 # Disk Cleanup
 
-Disk Clean provides Junk Cleanup, Uninstall Apps, Installer Cleanup, Suspected App Leftovers, Project Cleanup, and Settings & Records in its own window. Open that window from the menu-bar item or from Settings. Settings keeps Full Disk Access guidance and the button that opens the window. Disk-usage visualization belongs to the separate Storage Explorer plugin; Disk Clean has no navigation to it.
+Disk Clean provides Junk Cleanup, Uninstall Apps, Installer Cleanup, Suspected App Leftovers, Project Cleanup, Records, and Settings in its own window. Open that window from the menu-bar item or from Settings. Settings keeps Full Disk Access guidance and the button that opens the window. Disk-usage visualization belongs to the separate Storage Explorer plugin; Disk Clean has no navigation to it.
 
 ## Review and removal
 
@@ -10,9 +10,9 @@ All scans are read-only. Application inventory refreshes automatically; related-
 
 Cleanup defaults to Trash. Moving items to Trash does not immediately free disk space, and the displayed size is an estimate. The existing permanent-delete option requires a second confirmation and does not apply to application uninstall or application leftovers. Interrupted staging in ordinary cleanup is reconciled before new cleanup is enabled; unresolved records remain visible in history. Installed-app removal delegates ephemeral file references to native Finder Trash operations, preserving the original name and allowing system authorization without changing directory permissions.
 
-## Settings and records
+## Records
 
-Settings & Records shows cleanup history immediately, with operation summaries, searchable file details, and pinned recovery issues. Scan logs can be switched between cleanup workflows and cover the current session only. The deletion-mode setting applies to junk, installer, and project cleanup; app uninstall and app leftovers always use Trash.
+Records shows cleanup history immediately, with operation summaries, searchable file details, and pinned recovery issues. Scan logs can be switched between cleanup workflows and cover the current session only. Deletion mode is in the Settings item below Records and applies to junk, installer, and project cleanup; app uninstall and app leftovers always use Trash.
 
 ## Applications and personal data
 

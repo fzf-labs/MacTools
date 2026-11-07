@@ -21,11 +21,10 @@ private struct AIAssistantPluginProvider: PluginProvider {
 @MainActor
 final class AIAssistantPlugin:
     MacToolsPlugin,
-    PluginSettingsPresenting,
+    PluginSettingsPresenting, PluginPreferencesPagePresenting,
     PluginActionProviding,
     PluginActionPermissionProviding,
     PluginShortcutEventHandling,
-    PluginGroupedShortcutSettingsProviding,
     PluginShortcutBindingValidating,
     PluginFocusedWindowTargetConsuming
 {
@@ -285,17 +284,6 @@ final class AIAssistantPlugin:
         return ActionExecutionHandle { .succeeded() }
     }
 
-    var shortcutSettingsGroups: [PluginShortcutSettingsGroupConfiguration] {
-        [
-            PluginShortcutSettingsGroupConfiguration(
-                id: "ai-assistant-prompts",
-                title: localization.string("settings.shortcuts.title", defaultValue: "快捷键"),
-                systemImage: "command",
-                shortcutDefinitionIDs: Set(prompts.map { Self.shortcutID(for: $0.id) })
-            )
-        ]
-    }
-
     func shortcutValidationMessage(definitionID: String, binding: ShortcutBinding) -> String? {
         if CommonApplicationShortcutBindings.requiresConflictWarning(for: binding) {
             return localization.string(
@@ -402,15 +390,13 @@ final class AIAssistantPlugin:
                 id: "ai-prompts",
                 title: localization.string("settings.prompts.title", defaultValue: "处理模板"),
                 systemImage: "square.stack.3d.up",
-                presentation: .edgeToEdge,
-                embeddedShortcutGroupIDs: ["ai-assistant-prompts"]
+                presentation: .edgeToEdge
             ) { [weak self] settingsContext in
                 if let self {
                     let localization = self.localization
                     AIAssistantPromptSettingsView(
                         prompts: self.prompts,
                         localization: localization,
-                        settingsContext: settingsContext,
                         shortcutItemProvider: { prompt in
                             settingsContext.shortcutItem(definitionID: Self.shortcutID(for: prompt.id))
                         },
@@ -497,6 +483,10 @@ final class AIAssistantPlugin:
             onPersistentPreferencesChange?()
         } else { storage.set(value, forKey: controlID) }
         onStateChange?()
+    }
+
+    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
+        (panelController as? AIAssistantPanelController)?.openPluginPreferencesNavigation()
     }
 
     func deactivate(reason: PluginDeactivationReason) {

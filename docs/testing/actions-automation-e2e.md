@@ -1,6 +1,6 @@
 # Actions and Automation E2E Evidence
 
-This opt-in local harness prepares deterministic, non-destructive examples for the Actions & Shortcuts, Automation, Run Link, and Action Grid features from issues #247, #249, #250, and #251. It uses the stable signed Debug app at `~/Applications/MacTools Dev.app` and never runs from Derived Data.
+This opt-in local harness prepares deterministic, non-destructive examples for the plugin Functions region, Automation, Run Link, and Action Grid features from issues #247, #249, #250, and #251. It uses the stable signed Debug app at `~/Applications/MacTools Dev.app` and never runs from Derived Data.
 
 The harness is not part of the normal build, test, CI, release, or production launch flow.
 
@@ -18,7 +18,7 @@ The fixture preserves unrelated action shortcut assignments and creates:
 - two Trackpad Gestures examples that dispatch Action Grid and the safe workflow through the shared action catalog;
 - English and the light appearance for deterministic starting evidence.
 
-The background workflow reads the current system mute value and writes the same value back. Fixture workflows never contain Display Sleep, Lock Screen, Empty Trash, or another side-effecting confirmation action: workflow invocations are not external Run Links and therefore do not apply `confirmAlways`. Confirmation is tested separately at the Run Link boundary and must always be cancelled. Display brightness remains a functional action test, not screencast evidence, because screen capture and display processing can make the real brightness change invisible in the encoded video.
+The background workflow reads the current Stage Manager value and writes the same value back. Fixture workflows never contain a retired plugin action or another side-effecting confirmation action: workflow invocations are not external Run Links and therefore do not apply `confirmAlways`. Confirmation is tested separately at the Run Link boundary and must always be cancelled. Display brightness remains a functional action test, not screencast evidence, because screen capture and display processing can make the real brightness change invisible in the encoded video.
 
 The harness compiles two tiny ad-hoc-signed helper apps and a private recorder inside the session directory. The helper windows contain only fixed test labels and never read files, account state, clipboard data, or another app. The backdrop helper provides a neutral surface on every connected display. The recorder resolves and allowlists the exact process ID for the stable MacTools instance and each session helper, not every process sharing their bundle identifiers. Pixels from ChatGPT, Finder, notifications, test hosts, stale helper instances, and all other applications are therefore excluded at capture time even if their windows remain open or overlap the capture rectangle.
 
@@ -106,13 +106,13 @@ scripts/e2e/mactools-e2e.sh checkpoint "$E2E_SESSION" marketplace-visible pass
 ### Baseline cross-surface path
 
 1. Open `mactools-dev://app/settings/plugins/marketplace`; assert the current local catalog contains every plugin ID declared by `Plugins/*/plugin.json` and installed local plugins are verified.
-2. Open Actions & Shortcuts; assert its search field and all four fixture assignments are visible.
+2. Open a plugin page with Functions; assert its search field, five filters, and the fixture assignments are visible. The retired global Actions & Shortcuts route now redirects to General.
 3. Open Automation; assert all seven workflows, their expected step counts, and all three rules are visible.
 4. Run `E2E Safe Workflow`; assert its three steps and overall run succeed and the app remains responsive.
-5. Run `E2E Run Link Workflow` through its Run Link; assert its idempotent System Mute step and overall run succeed with persisted source `publishedAction.runLink`, without changing the current mute state.
+5. Run `E2E Run Link Workflow` through its Run Link; assert its idempotent Stage Manager step and overall run succeed with persisted source `publishedAction.runLink`, without changing the current Stage Manager state.
 6. Open `mactools-dev://app/actions/action-grid/show`; assert nine accessible grid controls, then dismiss with Escape.
-7. In Actions & Shortcuts, assert the Launchpad action is available. Do not open Launchpad in a recorded session because its contents reflect the user's installed applications.
-8. Launch the primary session helper with `scripts/e2e/mactools-e2e.sh privacy-helper "$E2E_SESSION" primary`; assert `E2E Privacy Helper Activation` succeeds, `E2E Privacy Helper Condition Skip` records a condition skip, and fixture audit still reports `systemMuteStatePreserved: true`.
+7. In the plugin page Functions region, assert the Launchpad action is available. Do not open Launchpad in a recorded session because its contents reflect the user's installed applications.
+8. Launch the primary session helper with `scripts/e2e/mactools-e2e.sh privacy-helper "$E2E_SESSION" primary`; assert `E2E Privacy Helper Activation` succeeds, `E2E Privacy Helper Condition Skip` records a condition skip, and fixture audit still reports `stageManagerStatePreserved: true`.
 9. Close Settings, send Control-Command-3, and assert General Settings appears. Send Control-Command-4 and assert one Action Grid overlay appears.
 10. Quit and relaunch the stable app; assert the four shortcuts, seven workflows, one Saved Script, three rules, nine top-level grid entries with their nested folders, two Trackpad action mappings, and recent history persist.
 
@@ -127,7 +127,7 @@ scripts/e2e/mactools-e2e.sh shortcut "$E2E_SESSION" safe-workflow --dry-run
 
 ### Shortcut lifecycle
 
-Reseed first. In Actions & Shortcuts, try assigning Control-Command-5 to Open Settings. Assert the existing Dashboard conflict is named, approve replacement, verify Dashboard becomes unassigned, clear the replacement, and verify both rows update. Assign or clear the same action from Command-K search and assert the central shortcuts page updates immediately. Reseed afterward.
+Reseed first. In the plugin page Functions region, try assigning Control-Command-5 to Open Settings. Assert the existing Dashboard conflict is named, approve replacement, verify Dashboard becomes unassigned, clear the replacement, and verify both rows update. Assign or clear the same action from Command-K search and assert the plugin page Functions region updates immediately. Reseed afterward.
 
 ### Workflow resilience
 
@@ -141,7 +141,7 @@ After every run, assert the deliberately unavailable step remains editable and v
 
 ### Automation conditions
 
-Reseed and verify all three enabled rules. Launch the primary privacy helper once and assert one successful run and one skipped condition result, with no duplicate success. Launch the secondary helper and assert its rule succeeds once. Audit the fixture again to prove the mute state was preserved. These helpers contain fixed test copy only; Calculator, TextEdit, Finder, and other state-restoring apps must not be used as recorded automation targets. Reseed afterward.
+Reseed and verify all three enabled rules. Launch the primary privacy helper once and assert one successful run and one skipped condition result, with no duplicate success. Launch the secondary helper and assert its rule succeeds once. Audit the fixture again to prove the Stage Manager state was preserved. These helpers contain fixed test copy only; Calculator, TextEdit, Finder, and other state-restoring apps must not be used as recorded automation targets. Reseed afterward.
 
 ```bash
 scripts/e2e/mactools-e2e.sh privacy-helper "$E2E_SESSION" primary
@@ -164,20 +164,20 @@ This is the visual proof workflow. Do not substitute display brightness: brightn
 
 Reseed and open Saved Scripts. Assert the seeded `E2E Privacy-Safe Visual Proof` script has a stable action ID, a 15-second timeout, local confirmation disabled, Run Links enabled with mandatory external confirmation, and portable source backup enabled. Run it directly from the manager and from the menu-bar panel; assert the running indicator remains visible during its three-second delay and the captured output contains only the two deterministic status lines.
 
-In Actions & Shortcuts, search for the script and assert it is a canonical action. In the root Action Grid editor, search for the script and assert it appears even though the fixture also assigns it inside the nested Automation folder. Run that grid entry and assert no local confirmation appears. Open its Run Link and cancel the mandatory external confirmation. Finally audit, reseed, and audit again; the action ID must remain `run.00000000-0000-4000-8000-000000000290`. Portable backup/restore coverage must preserve the same ID so scripts that call the URL do not break.
+In the Saved Scripts plugin page Functions region, search for the script and assert it is a canonical action. In the root Action Grid editor, search for the script and assert it appears even though the fixture also assigns it inside the nested Automation folder. Run that grid entry and assert no local confirmation appears. Open its Run Link and cancel the mandatory external confirmation. Finally audit, reseed, and audit again; the action ID must remain `run.00000000-0000-4000-8000-000000000290`. Portable backup/restore coverage must preserve the same ID so scripts that call the URL do not break.
 
 ### Run Link security and lifecycle
 
-Use `E2E Run Link Workflow` for successful direct-link and copy checks. Expand Run Link, copy both the URL and terminal command, and assert the temporary copied-state feedback appears. Then invoke the `E2E Safe Workflow` Run Link and assert the workflow records its host-only first step as unavailable, skips the remaining steps, and reports failure without navigating. This expected rejection proves that a Run Link cannot bypass an action's external-invocation policy. For the parameterized preset, read `systemMuteValue` from `fixture.audit.json`, find the System Mute catalog action that sets that same value, create and execute its preset, and assert the mute value remains unchanged. Delete the preset and verify its old link no longer runs. Never choose the opposite mute action for this test.
+Use `E2E Run Link Workflow` for successful direct-link and copy checks. Expand Run Link, copy both the URL and terminal command, and assert the temporary copied-state feedback appears. Then invoke the `E2E Safe Workflow` Run Link and assert the workflow records its host-only first step as unavailable, skips the remaining steps, and reports failure without navigating. This expected rejection proves that a Run Link cannot bypass an action's external-invocation policy. For the parameterized preset, read `stageManagerValue` from `fixture.audit.json`, find the Stage Manager catalog action that sets that same value, create and execute its preset, and assert the Stage Manager state remains unchanged. Delete the preset and verify its old link no longer runs. Never choose the opposite action for this test.
 
-Search Actions & Shortcuts for Display Sleep, invoke its direct Run Link, and cancel the external confirmation. Never press the Sleep button. Exercise rejection with an unknown action and a percent-encoded path separator, for example:
+In the Battery Charge Limit plugin page Functions region, copy the Run Link for its `set-enabled` action, invoke it, and cancel the external confirmation. Never confirm a battery-limit change. Exercise rejection with an unknown action and a percent-encoded path separator, for example:
 
 ```bash
 open -a "$HOME/Applications/MacTools Dev.app" 'mactools-dev://app/actions/e2e-missing-provider/not-installed'
 open -a "$HOME/Applications/MacTools Dev.app" 'mactools-dev://app/actions/mactools%2Fbad/app.open-settings'
 ```
 
-Assert visible rejection or matching diagnostics and no side effect. Finally quit the app, submit a navigation link followed immediately by the distinct `E2E Run Link Workflow` and `E2E Background Workflow` links, and assert the cold-launch queue runs each idempotent action once and in submission order without changing the current mute state. Reseed afterward.
+Assert visible rejection or matching diagnostics and no side effect. Finally quit the app, submit a navigation link followed immediately by the distinct `E2E Run Link Workflow` and `E2E Background Workflow` links, and assert the cold-launch queue runs each idempotent action once and in submission order without changing the current Stage Manager state. Reseed afterward.
 
 ### Action Grid interactions
 

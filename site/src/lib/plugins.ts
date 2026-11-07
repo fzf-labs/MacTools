@@ -48,7 +48,14 @@ export async function loadPluginCatalog(): Promise<PluginCatalog> {
   };
 }
 
-export function hasPluginSettings(plugin: Plugin): boolean {
+/**
+ * True when the package ships a plugin-authored settings form.
+ *
+ * `capabilities.settings: none` only means the plugin contributes no custom form.
+ * The host still synthesizes a page from permissions and published functions, so
+ * this predicate must not be read as "the plugin has no settings page".
+ */
+export function hasPluginAuthoredSettings(plugin: Plugin): boolean {
   if (plugin.capabilities.settings !== undefined) {
     return plugin.capabilities.settings !== "none";
   }

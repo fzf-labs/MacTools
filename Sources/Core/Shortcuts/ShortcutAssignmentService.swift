@@ -65,6 +65,7 @@ struct ActionShortcutCatalogItem: Identifiable, Equatable {
     let systemImage: String
     let bindingText: String
     let status: ActionShortcutCatalogStatus
+    let availability: ActionAvailability
     let canAssign: Bool
 
     var id: ID { ID(reference: reference, assignmentID: assignmentID) }

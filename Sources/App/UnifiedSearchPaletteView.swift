@@ -1055,26 +1055,20 @@ struct UnifiedSearchPaletteView: View {
                 },
                 onEndRecording: { isRecordingShortcut = false }
             )
-            .controlSize(.mini)
-            .fixedSize(horizontal: true, vertical: false)
-            .help(shortcut?.bindingText ?? FeatureL10n.string("设置快捷键"))
-            .accessibilityValue(Text(shortcut?.bindingText ?? ""))
-
-            if shortcut != nil {
-                Button {
+            .clearingShortcut(
+                FeatureL10n.string("清除快捷键"),
+                enabled: shortcut != nil,
+                perform: {
                     pluginHost.clearActionShortcut(
                         for: reference,
                         assignmentID: shortcut?.assignment.id
                     )
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(
-                    isSelected ? unifiedSearchSelectedRowTextColor : Color.secondary
-                )
-                .help(FeatureL10n.string("清除快捷键"))
-            }
+            )
+            .controlSize(.mini)
+            .fixedSize(horizontal: true, vertical: false)
+            .help(shortcut?.bindingText ?? FeatureL10n.string("设置快捷键"))
+            .accessibilityValue(Text(shortcut?.bindingText ?? ""))
 
             ActionRunLinkCopyButton(
                 pluginHost: pluginHost,

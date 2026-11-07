@@ -23,7 +23,7 @@ private struct KeyStatsPluginProvider: PluginProvider {
 }
 
 @MainActor
-final class KeyStatsPlugin: MacToolsPlugin, TrackpadInputServiceConsuming, PluginSettingsPresenting {
+final class KeyStatsPlugin: MacToolsPlugin, TrackpadInputServiceConsuming, PluginSettingsPresenting, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting {
     private enum ControlID {
         static let trackingEnabled = "tracking-enabled"
         static let openSettings = "open-settings"
@@ -146,10 +146,52 @@ final class KeyStatsPlugin: MacToolsPlugin, TrackpadInputServiceConsuming, Plugi
         )
     }
 
-    var settingsPage: PluginSettingsPage? {
-        .workspace(description: metadata.defaultDescription, scrolling: .host) { [controller, localization] _ in
-            KeyStatsSettingsView(controller: controller, localization: localization)
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
+                ScrollView {
+                    KeyStatsSettingsView(controller: self.controller, localization: self.localization, openSettings: { [weak self] in
+                        self?.requestSettingsPresentation?()
+                    })
+                        .padding(PluginSettingsTheme.Spacing.pagePadding)
+                }
+                .background(.background)
+            )
         }
+    )
+
+    var settingsPage: PluginSettingsPage? {
+        let workspace = PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: metadata.defaultDescription
+        )
+        guard case let .form(sections) = workspace.body else { return workspace }
+        return .form(description: workspace.description, sections: sections + [
+            PluginSettingsSection(id: "tracking-options", systemImage: "keyboard") { [weak self] _ in
+                if let self {
+                    KeyStatsTrackingPreference(controller: self.controller, localization: self.localization)
+                }
+            },
+        ])
+    }
+
+    func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        workspacePresenter.present()
+    }
+
+    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
+        workspacePresenter.openPluginPreferencesNavigation()
+    }
+
+    func presentPluginWorkspaceWindow() {
+        workspacePresenter.present()
+    }
+
+    func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     var permissionRequirements: [PluginPermissionRequirement] {
@@ -304,7 +346,7 @@ final class KeyStatsPlugin: MacToolsPlugin, TrackpadInputServiceConsuming, Plugi
     private func handleInvoke(controlID: String) {
         switch controlID {
         case ControlID.openSettings:
-            requestSettingsPresentation?()
+            presentPluginWorkspaceWindow()
         case ControlID.openInputMonitoring:
             controller.openInputMonitoringSettings()
         default:

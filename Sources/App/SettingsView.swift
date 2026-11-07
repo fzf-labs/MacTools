@@ -44,8 +44,6 @@ private func settingsNavigationTitle(
         "\(LauncherText.title) · \(LauncherText.general)"
     case let .plugins(.launcherCategory(category)):
         "\(LauncherText.title) · \(category.title)"
-    case .plugins(.actionsAndShortcuts):
-        FeatureL10n.string("操作与快捷键")
     case .plugins(.automation):
         FeatureL10n.string("自动化")
     case .plugins(.marketplace):
@@ -81,14 +79,11 @@ struct SettingsView: View {
         // Recreate native AppKit-backed controls when the shared locale changes.
         let _ = runtimeLocale.revision
         let configurationItems = presentation.configurationItems
-        let orderItems = configurationItems.map {
-            SettingsSidebarPluginOrderItem(
-                id: $0.id,
-                title: $0.title,
-                installedAt: $0.installedAt
-            )
-        }
-        let orderedConfigurationIDs = sidebarPreferences.orderedPluginIDs(for: orderItems)
+        let orderedConfigurationIDs = sidebarPreferences.orderedPluginIDs(
+            for: configurationItems.map {
+                SettingsSidebarPluginOrderItem(id: $0.id, title: $0.title)
+            }
+        )
         let orderedSidebarDestinations = SettingsNavigationDestination.settingsSidebarOrder(
             configurationIDs: orderedConfigurationIDs
         )
@@ -281,6 +276,7 @@ struct PermissionSettingsRow: View {
     let card: PluginPermissionCard
     let statusColor: Color
     let onAction: () -> Void
+    var showsAction = true
 
     var body: some View {
         HStack(alignment: .center, spacing: PluginSettingsTheme.Spacing.rowContentControl) {
@@ -316,8 +312,10 @@ struct PermissionSettingsRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button(card.buttonTitle, action: onAction)
-                .buttonStyle(.bordered)
+            if showsAction {
+                Button(card.buttonTitle, action: onAction)
+                    .buttonStyle(.bordered)
+            }
         }
         .padding(.vertical, 4)
     }
@@ -768,6 +766,18 @@ struct GeneralSettingsView: View {
                     )
                 }
                 Section {
+                    SystemIntegrationSettingsCard(pluginHost: pluginHost)
+                        .settingsGroupedFormRowWidth(widths.sectionLayout)
+                } header: {
+                    SettingsGroupedFormSectionHeader(
+                        title: AppL10n.settings(
+                            "general.section.systemIntegration",
+                            defaultValue: "系统集成"
+                        ),
+                        layoutWidth: widths.readableContent
+                    )
+                }
+                Section {
                     if CLIInstallController.isSupportedChannel {
                         CLIInstallSettingsView()
                             .settingsGroupedFormRowWidth(widths.sectionLayout)
@@ -1035,10 +1045,6 @@ private struct AppShortcutSettingsRows: View {
 
 private struct AppShortcutSettingsRow: View {
     private enum Layout {
-        static let recorderWidth = PluginSettingsTheme.Size.shortcutRecorderWidth
-        static let actionButtonSize: CGFloat = 22
-        static let controlSpacing = PluginSettingsTheme.Spacing.controlCluster
-        static let controlClusterWidth = recorderWidth + controlSpacing + actionButtonSize
         static let summaryMinWidth: CGFloat = 220
     }
 
@@ -1121,45 +1127,24 @@ private struct AppShortcutSettingsRow: View {
     }
 
     private var shortcutControl: some View {
-        HStack(spacing: Layout.controlSpacing) {
-            PluginShortcutRecorder(
-                title: item.title,
-                displayText: item.bindingText,
-                minWidth: Layout.recorderWidth,
-                onRecord: { binding in
-                    record(binding)
-                },
-                onBeginRecording: {
-                    pluginHost.clearAppShortcutError(item.action)
-                }
-            )
-            .frame(width: Layout.recorderWidth)
-
-            if item.canClear {
-                Button {
-                    pluginHost.clearAppShortcut(
-                        item.action,
-                        assignmentID: item.assignmentID
-                    )
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(PluginSettingsTheme.Typography.rowIcon)
-                        .symbolRenderingMode(.monochrome)
-                        .frame(
-                            width: Layout.actionButtonSize,
-                            height: Layout.actionButtonSize
-                        )
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.secondary)
-                .help(AppL10n.settings("shortcuts.clearHelp", defaultValue: "清除快捷键"))
-            } else {
-                Color.clear
-                    .frame(width: Layout.actionButtonSize, height: Layout.actionButtonSize)
-                    .accessibilityHidden(true)
+        PluginSettingsShortcutRecorderControl(
+            title: item.title,
+            displayText: item.bindingText,
+            canClear: item.canClear,
+            clearTitle: AppL10n.settings("shortcuts.clearHelp", defaultValue: "清除快捷键"),
+            onRecord: { binding in
+                record(binding)
+            },
+            onBeginRecording: {
+                pluginHost.clearAppShortcutError(item.action)
+            },
+            onClear: {
+                pluginHost.clearAppShortcut(
+                    item.action,
+                    assignmentID: item.assignmentID
+                )
             }
-        }
-        .frame(width: Layout.controlClusterWidth, alignment: .trailing)
+        )
     }
 }
 
@@ -3198,11 +3183,13 @@ private struct SettingsSidebar: View {
                                         shortcutNumbers: shortcutNumbers
                                     )
                                 }
-                                .onMove(perform: moveConfigurations)
                             }
                         }
                     } header: {
-                        configurationSectionHeader
+                        disclosureSectionHeader(
+                            title: configurationSectionTitle,
+                            section: .pluginSettings
+                        )
                     }
                 }
                 .listStyle(.sidebar)
@@ -3265,16 +3252,6 @@ private struct SettingsSidebar: View {
             "settings.sidebar.customizeSection",
             defaultValue: "自定义"
         )
-    }
-
-    private var configurationOrderItems: [SettingsSidebarPluginOrderItem] {
-        configurationItems.map {
-            SettingsSidebarPluginOrderItem(
-                id: $0.id,
-                title: $0.title,
-                installedAt: $0.installedAt
-            )
-        }
     }
 
     private var appDestinations: [SettingsNavigationDestination] {
@@ -3344,8 +3321,6 @@ private struct SettingsSidebar: View {
                 SettingsSidebarRow(title: title, systemImage: "gearshape", iconTint: .gray, shortcutNumber: shortcutNumber)
             case let .plugins(.launcherCategory(category)):
                 SettingsSidebarRow(title: title, systemImage: category.sidebarImage, iconTint: .blue, shortcutNumber: shortcutNumber)
-            case .plugins(.actionsAndShortcuts):
-                SettingsSidebarRow(title: title, systemImage: "command", iconTint: .orange, shortcutNumber: shortcutNumber)
             case .plugins(.automation):
                 SettingsSidebarRow(title: title, systemImage: "bolt.horizontal.circle", iconTint: .indigo, shortcutNumber: shortcutNumber)
             case .plugins(.marketplace):
@@ -3365,107 +3340,6 @@ private struct SettingsSidebar: View {
         }
         .tag(destination)
         .id(destination)
-    }
-
-    private var configurationSectionHeader: some View {
-        HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
-            disclosureSectionHeader(
-                title: configurationSectionTitle,
-                section: .pluginSettings
-            )
-
-            Spacer(minLength: 0)
-
-            Menu {
-                Picker(
-                    AppL10n.settings(
-                        "plugins.sidebar.configurationSection",
-                        defaultValue: "插件设置"
-                    ),
-                    selection: configurationSortMode
-                ) {
-                    Section {
-                        sortOption(.installedOldestFirst)
-                        sortOption(.installedNewestFirst)
-                    }
-
-                    Section {
-                        sortOption(.nameAscending)
-                        sortOption(.nameDescending)
-                    }
-
-                    Section {
-                        sortOption(.custom)
-                    }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-
-                Divider()
-
-                Button(AppL10n.settings(
-                    "settings.sidebar.pluginSort.resetCustom",
-                    defaultValue: "重置自定义顺序"
-                )) {
-                    sidebarPreferences.resetCustomOrder()
-                }
-                .disabled(sidebarPreferences.customOrderedPluginIDs.isEmpty)
-
-                Divider()
-
-                Button {} label: {
-                    Label(
-                        AppL10n.settings(
-                            "settings.sidebar.pluginSort.scopeNote",
-                            defaultValue: "仅影响设置侧边栏"
-                        ),
-                        systemImage: "info.circle"
-                    )
-                }
-                .disabled(true)
-            } label: {
-                Color.clear
-                    .frame(width: SettingsSidebarAccessoryLayout.width, height: 11)
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .overlay(alignment: .trailing) {
-                // Keep the visible symbol outside the native menu label's tinting.
-                Image(systemName: "arrow.up.arrow.down")
-                    .font(.caption2.weight(.medium))
-                    .symbolRenderingMode(.monochrome)
-                    .foregroundStyle(sectionHeaderForegroundColor(for: .pluginSettings))
-                    .frame(width: 11, height: 11, alignment: .center)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-            .scaleEffect(0.80, anchor: .trailing)
-            .padding(
-                .trailing,
-                SettingsSidebarAccessoryLayout.sectionHeaderTrailingInset
-            )
-            .accessibilityLabel(sidebarPreferences.sortMode.localizedTitle)
-            .help(AppL10n.settings(
-                "settings.sidebar.pluginSortHelp",
-                defaultValue: "调整设置侧边栏中的插件页面顺序，不影响仪表盘或功能面板"
-            ))
-        }
-    }
-
-    private var configurationSortMode: Binding<SettingsSidebarPluginSortMode> {
-        Binding {
-            sidebarPreferences.sortMode
-        } set: { sortMode in
-            sidebarPreferences.setSortMode(
-                sortMode,
-                availableItems: configurationOrderItems
-            )
-        }
-    }
-
-    private func sortOption(_ sortMode: SettingsSidebarPluginSortMode) -> some View {
-        Text(sortMode.localizedTitle)
-            .tag(sortMode)
     }
 
     private var configurationSectionTitle: String {
@@ -3690,14 +3564,6 @@ private struct SettingsSidebar: View {
         }
     }
 
-    private func moveConfigurations(fromOffsets: IndexSet, toOffset: Int) {
-        _ = sidebarPreferences.movePlugins(
-            fromOffsets: fromOffsets,
-            toOffset: toOffset,
-            availableItems: configurationOrderItems
-        )
-    }
-
     private var optionalSelectionBinding: Binding<SettingsNavigationDestination?> {
         Binding(
             get: { selection },
@@ -3914,39 +3780,6 @@ private struct SettingsSidebarKeyboardCandidateBackground: View {
     }
 }
 
-private extension SettingsSidebarPluginSortMode {
-    var localizedTitle: String {
-        switch self {
-        case .installedOldestFirst:
-            AppL10n.settings(
-                "settings.sidebar.pluginSort.installedOldestFirst",
-                defaultValue: "安装时间：最早优先"
-            )
-        case .installedNewestFirst:
-            AppL10n.settings(
-                "settings.sidebar.pluginSort.installedNewestFirst",
-                defaultValue: "安装时间：最新优先"
-            )
-        case .nameAscending:
-            AppL10n.settings(
-                "settings.sidebar.pluginSort.nameAscending",
-                defaultValue: "名称：升序"
-            )
-        case .nameDescending:
-            AppL10n.settings(
-                "settings.sidebar.pluginSort.nameDescending",
-                defaultValue: "名称：降序"
-            )
-        case .custom:
-            AppL10n.settings(
-                "settings.sidebar.pluginSort.custom",
-                defaultValue: "自定义顺序"
-            )
-        }
-    }
-
-}
-
 private struct SettingsDetailPane: View {
     let pluginHost: PluginHost
     @ObservedObject var navigationCoordinator: SettingsNavigationCoordinator
@@ -4020,11 +3853,6 @@ private struct PluginSettingsDestinationPane: View {
         switch selectedPane {
         case .launcher, .launcherCategory:
             LauncherSettingsView(host: pluginHost, category: launcherCategory)
-        case .actionsAndShortcuts:
-            ActionShortcutSettingsView(
-                pluginHost: pluginHost,
-                navigationCoordinator: navigationCoordinator
-            )
         case .automation:
             AutomationSettingsView(
                 pluginHost: pluginHost,
@@ -4108,9 +3936,9 @@ private struct PluginSettingsDetailPane: View {
         }
         .background(Color(nsColor: .windowBackgroundColor))
         .onAppear {
-            transitionVisiblePlugin(to: item?.pluginID)
+            transitionVisiblePlugin(to: item?.layout == .workspace ? item?.pluginID : nil)
         }
-        .onChange(of: item?.pluginID) { _, pluginID in
+        .onChange(of: item?.layout == .workspace ? item?.pluginID : nil) { _, pluginID in
             transitionVisiblePlugin(to: pluginID)
         }
         .onDisappear {
@@ -4189,6 +4017,17 @@ private struct PluginSettingsDetailPane: View {
             return nil
         }
 
+        if let item, !item.preferenceSections.isEmpty {
+            let entryID = item.preferenceAnchor(for: target.entryID)
+                ?? (item.hasHostSearchAnchor(for: target.entryID) ? nil : pluginHost.pluginSettingsSearchItems.first {
+                    $0.pluginID == pluginID && $0.entry.id == target.entryID
+                }?.entry.id)
+            if let entryID, pluginHost.presentPluginPreferences(pluginID: pluginID, entryID: entryID) {
+                navigationCoordinator.clearSearchRevealRequest(request)
+                return nil
+            }
+        }
+
         clearSearchTargetTask?.cancel()
         activeSearchTarget = target
         clearSearchTargetTask = Task { @MainActor in
@@ -4205,15 +4044,153 @@ private struct PluginSettingsDetailPane: View {
     }
 }
 
+@MainActor
+func showPluginPreferencesPage(
+    host: PluginHost,
+    item: PluginSettingsPageItem,
+    navigation: PluginWindowPageNavigation,
+    entryID: String?
+) {
+    let selection = PluginPreferencesSelection()
+    selection.reveal = entryID.map { PluginPreferencesSelection.Reveal(entryID: $0) }
+    navigation.showPreferences(AnyView(
+        PluginPreferencesWindowContent(
+            host: host,
+            pluginID: item.pluginID,
+            selection: selection,
+            onBack: { [weak navigation] in navigation?.showWorkspace() }
+        )
+    ))
+}
+
+@MainActor
+final class PluginPreferencesWindow {
+    private let selection = PluginPreferencesSelection()
+    private let presenter: PluginWorkspaceWindowPresenter
+
+    init(host: PluginHost, item: PluginSettingsPageItem, onClose: @escaping () -> Void) {
+        let selection = self.selection
+        let pluginID = item.pluginID
+        presenter = PluginWorkspaceWindowPresenter(
+            title: AppL10n.settingsFormat("plugins.configuration.preferencesTitle", defaultValue: "%@设置", item.title),
+            contentSize: NSSize(width: 760, height: 650),
+            minimumSize: NSSize(width: 600, height: 420),
+            onClose: onClose
+        ) { [weak host] in
+            guard let host else { return AnyView(EmptyView()) }
+            return AnyView(PluginPreferencesWindowContent(host: host, pluginID: pluginID, selection: selection))
+        }
+    }
+
+    func present(entryID: String?) {
+        presenter.present()
+        if let entryID {
+            selection.reveal = PluginPreferencesSelection.Reveal(entryID: entryID)
+        }
+    }
+
+    func close() {
+        presenter.close()
+    }
+}
+
+@MainActor
+private final class PluginPreferencesSelection: ObservableObject {
+    struct Reveal: Equatable {
+        let entryID: String
+        private let token = UUID()
+    }
+
+    @Published var reveal: Reveal?
+}
+
+private struct PluginPreferencesWindowContent: View {
+    @ObservedObject var host: PluginHost
+    let pluginID: String
+    @ObservedObject var selection: PluginPreferencesSelection
+    var onBack: (() -> Void)? = nil
+    @State private var target: PluginSettingsSearchTarget?
+    @State private var clearHighlight: Task<Void, Never>?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let onBack {
+                HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
+                    Button(action: onBack) {
+                        Label(AppL10n.settings("secondaryPanel.back", defaultValue: "返回"), systemImage: "chevron.backward")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .keyboardShortcut(.cancelAction)
+
+                    if let title = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID })?.title {
+                        Text(AppL10n.settingsFormat("plugins.configuration.preferencesTitle", defaultValue: "%@设置", title))
+                            .font(PluginSettingsTheme.Typography.sectionTitle)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(PluginSettingsTheme.Spacing.rowHorizontal)
+                Divider()
+            }
+            form
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(SettingsStyle.contentBackground)
+        .onAppear { host.setPluginSettingsPage(pluginID, visible: true) }
+        .onChange(of: host.hasPluginPreferences(pluginID: pluginID)) { _, isAvailable in
+            if !isAvailable { onBack?() }
+        }
+        .onDisappear {
+            clearHighlight?.cancel()
+            host.setPluginSettingsPage(pluginID, visible: false)
+        }
+    }
+
+    private var form: some View {
+        ScrollViewReader { proxy in
+            SettingsGroupedFormLayout { widths in
+                if let item = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID }) {
+                    ForEach(item.preferenceSections) { section in
+                        PluginFormSection(
+                            pluginHost: host,
+                            pluginID: pluginID,
+                            section: section,
+                            shortcutItems: item.shortcutItems,
+                            layoutWidths: widths
+                        )
+                    }
+                }
+            }
+            .environment(\.pluginSettingsSearchTarget, target)
+            .onChange(of: selection.reveal, initial: true) { _, reveal in
+                guard let reveal else { return }
+                let requested = PluginSettingsSearchTarget(pluginID: pluginID, entryID: reveal.entryID)
+                target = requested
+                clearHighlight?.cancel()
+                clearHighlight = Task { @MainActor in
+                    await Task.yield()
+                    guard !Task.isCancelled else { return }
+                    proxy.scrollTo(requested.scrollID, anchor: .center)
+                    do {
+                        try await Task.sleep(for: .seconds(2))
+                        target = nil
+                    } catch {}
+                }
+            }
+        }
+    }
+}
+
 private struct PluginFormPage: View {
     @ObservedObject var pluginHost: PluginHost
     let item: PluginSettingsPageItem
 
     var body: some View {
         SettingsGroupedFormPageScaffold(introduction: item.introductionConfiguration) { widths in
-            if !item.missingPermissionCards.isEmpty {
+            if !item.permissionCards.isEmpty {
                 Section {
-                    ForEach(item.missingPermissionCards) { card in
+                    ForEach(item.permissionCards) { card in
                         PermissionSettingsRow(
                             card: card,
                             statusColor: statusColor(for: card.statusTone),
@@ -4226,14 +4203,17 @@ private struct PluginFormPage: View {
                                         mouseLocation: NSEvent.mouseLocation
                                     )
                                 )
-                            }
+                            },
+                            showsAction: item.missingPermissionCardIDs.contains(card.id)
                         )
                         .pluginSettingsSearchAnchor(
                             pluginID: card.pluginID,
                             entryID: card.id
                         )
                         .settingsGroupedFormRowWidth(widths.sectionLayout)
-                        .listRowBackground(Color.orange.opacity(0.08))
+                        .listRowBackground(
+                            item.missingPermissionCardIDs.contains(card.id) ? Color.orange.opacity(0.08) : Color.clear
+                        )
                     }
                 } header: {
                     SettingsGroupedFormSectionHeader(
@@ -4241,12 +4221,13 @@ private struct PluginFormPage: View {
                             "plugins.configuration.section.permissions",
                             defaultValue: "权限"
                         ),
-                        systemImage: "exclamationmark.shield",
+                        systemImage: "checkmark.shield",
                         layoutWidth: widths.readableContent
                     )
-                    .foregroundStyle(.orange)
                 }
             }
+
+            PluginFunctionRowsSection(pluginHost: pluginHost, item: item, widths: widths)
 
             let inputItems = pluginHost.actionInputRegistry.items.filter {
                 $0.id.providerID == item.pluginID && !$0.descriptor.aliases.isEmpty
@@ -4265,7 +4246,7 @@ private struct PluginFormPage: View {
                 }
             }
 
-            ForEach(item.sections.filter(\.isVisible)) { section in
+            ForEach(item.hostSections) { section in
                 PluginFormSection(
                     pluginHost: pluginHost,
                     pluginID: item.pluginID,
@@ -4274,16 +4255,6 @@ private struct PluginFormPage: View {
                     layoutWidths: widths
                 )
 
-                if let configuration = item.actionShortcutSettingsConfiguration,
-                   configuration.placementAfterSectionID == section.id {
-                    PluginActionShortcutFormSection(
-                        pluginHost: pluginHost,
-                        pluginID: item.pluginID,
-                        configuration: configuration,
-                        layoutWidths: widths
-                    )
-                }
-
                 ForEach(item.standaloneShortcutSettingsGroups.filter {
                     $0.placementAfterSectionID == section.id
                 }) { configuration in
@@ -4291,7 +4262,7 @@ private struct PluginFormPage: View {
                         pluginHost: pluginHost,
                         pluginID: item.pluginID,
                         configuration: configuration,
-                        shortcutItems: item.shortcutItems,
+                        shortcutItems: item.shortcutItems.filter { !item.globalShortcutIDs.contains($0.id) },
                         definitionsFirst: item.shortcutDefinitionFirstSettingsGroupIDs.contains(configuration.id),
                         collapsesAllContent: item.collapsibleShortcutSettingsGroupIDs.contains(configuration.id),
                         collapsesActionContent: item.collapsibleActionSettingsGroupIDs.contains(configuration.id),
@@ -4300,22 +4271,9 @@ private struct PluginFormPage: View {
                 }
             }
 
-            if let configuration = item.actionShortcutSettingsConfiguration,
-               configuration.placementAfterSectionID == nil
-                   || !item.sections.contains(where: {
-                       $0.isVisible && $0.id == configuration.placementAfterSectionID
-                   }) {
-                PluginActionShortcutFormSection(
-                    pluginHost: pluginHost,
-                    pluginID: item.pluginID,
-                    configuration: configuration,
-                    layoutWidths: widths
-                )
-            }
-
             ForEach(item.standaloneShortcutSettingsGroups.filter { configuration in
                 configuration.placementAfterSectionID == nil
-                    || !item.sections.contains(where: {
+                    || !item.hostSections.contains(where: {
                         $0.isVisible && $0.id == configuration.placementAfterSectionID
                     })
             }) { configuration in
@@ -4323,7 +4281,7 @@ private struct PluginFormPage: View {
                     pluginHost: pluginHost,
                     pluginID: item.pluginID,
                     configuration: configuration,
-                    shortcutItems: item.shortcutItems,
+                    shortcutItems: item.shortcutItems.filter { !item.globalShortcutIDs.contains($0.id) },
                     definitionsFirst: item.shortcutDefinitionFirstSettingsGroupIDs.contains(configuration.id),
                     collapsesAllContent: item.collapsibleShortcutSettingsGroupIDs.contains(configuration.id),
                     collapsesActionContent: item.collapsibleActionSettingsGroupIDs.contains(configuration.id),
@@ -4546,41 +4504,6 @@ struct PluginMixedShortcutFormSection: View {
     }
 }
 
-private struct PluginActionShortcutFormSection: View {
-    @ObservedObject var pluginHost: PluginHost
-    let pluginID: String
-    let configuration: PluginActionShortcutSettingsConfiguration
-    let layoutWidths: SettingsGroupedFormWidths
-
-    var body: some View {
-        Section {
-            PluginActionShortcutRowsContent(
-                pluginHost: pluginHost,
-                providerID: pluginID,
-                actionIDs: configuration.actionIDs
-            )
-            .settingsGroupedFormRowWidth(layoutWidths.sectionLayout)
-            // Keep search decoration on the row so Form can lay out the
-            // section header and footer outside its native card.
-            .pluginSettingsSearchAnchor(
-                pluginID: pluginID,
-                entryID: PluginActionShortcutSettingsConfiguration.settingsSearchEntryID
-            )
-        } header: {
-            SettingsGroupedFormSectionHeader(
-                title: configuration.title,
-                systemImage: configuration.systemImage,
-                layoutWidth: layoutWidths.readableContent
-            )
-        } footer: {
-            if let description = configuration.description {
-                Text(description)
-                    .frame(width: layoutWidths.sectionLayout, alignment: .leading)
-            }
-        }
-    }
-}
-
 private extension PluginSettingsPageItem {
     var introductionConfiguration: SettingsPageIntroductionConfiguration {
         SettingsPageIntroductionConfiguration(
@@ -4684,6 +4607,7 @@ private struct PluginFormSection: View {
                     ).content
                 }
             }
+            .pluginSettingsSearchAnchor(pluginID: pluginID, entryID: section.id)
         }
     }
 }
@@ -4691,6 +4615,8 @@ private struct PluginFormSection: View {
 private struct PluginWorkspacePage: View {
     @ObservedObject var pluginHost: PluginHost
     let item: PluginSettingsPageItem
+    @Environment(\.pluginSettingsSearchTarget) private var searchTarget
+    @State private var showsFunctions = false
 
     var body: some View {
         SettingsPageScaffold(widthPolicy: workspaceWidthPolicy) {
@@ -4703,6 +4629,7 @@ private struct PluginWorkspacePage: View {
                     ) {
                         introduction
                         workspacePermissions
+                        functions
                         aliasSettings
                         workspaceContent
                     }
@@ -4714,9 +4641,37 @@ private struct PluginWorkspacePage: View {
                 ) {
                     introduction
                     workspacePermissions
+                    functions
                     aliasSettings
                     workspaceContent
                         .frame(maxHeight: .infinity, alignment: .topLeading)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var functions: some View {
+        if !item.functionRows.isEmpty {
+            DisclosureGroup(isExpanded: $showsFunctions) {
+                if item.workspaceScrolling == .selfManaged {
+                    ScrollView {
+                        PluginFunctionRowsSection(pluginHost: pluginHost, item: item)
+                    }
+                    .frame(maxHeight: 260)
+                } else {
+                    PluginFunctionRowsSection(pluginHost: pluginHost, item: item)
+                }
+            } label: {
+                Label(
+                    AppL10n.settings("plugins.configuration.section.functions", defaultValue: "功能"),
+                    systemImage: "square.grid.2x2"
+                )
+                .font(PluginSettingsTheme.Typography.sectionTitle)
+            }
+            .onChange(of: searchTarget, initial: true) { _, target in
+                if let target, target.pluginID == item.pluginID,
+                   item.functionRows.contains(where: { $0.id == target.entryID }) {
+                    showsFunctions = true
                 }
             }
         }
@@ -4758,7 +4713,7 @@ private struct PluginWorkspacePage: View {
 
     @ViewBuilder
     private var workspacePermissions: some View {
-        if !item.missingPermissionCards.isEmpty {
+        if !item.permissionCards.isEmpty {
             VStack(
                 alignment: .leading,
                 spacing: PluginSettingsTheme.Spacing.sectionHeaderContent
@@ -4768,13 +4723,13 @@ private struct PluginWorkspacePage: View {
                         "plugins.configuration.section.permissions",
                         defaultValue: "权限"
                     ),
-                    systemImage: "exclamationmark.shield"
+                    systemImage: "checkmark.shield"
                 )
                 .font(PluginSettingsTheme.Typography.sectionTitle)
-                .foregroundStyle(.orange)
+                .foregroundStyle(.secondary)
 
                 VStack(spacing: 0) {
-                    ForEach(Array(item.missingPermissionCards.enumerated()), id: \.element.id) { index, card in
+                    ForEach(Array(item.permissionCards.enumerated()), id: \.element.id) { index, card in
                         PermissionSettingsRow(
                             card: card,
                             statusColor: statusColor(for: card.statusTone),
@@ -4787,7 +4742,8 @@ private struct PluginWorkspacePage: View {
                                         mouseLocation: NSEvent.mouseLocation
                                     )
                                 )
-                            }
+                            },
+                            showsAction: item.missingPermissionCardIDs.contains(card.id)
                         )
                         .pluginSettingsSearchAnchor(
                             pluginID: card.pluginID,
@@ -4795,7 +4751,7 @@ private struct PluginWorkspacePage: View {
                         )
                         .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
 
-                        if index < item.missingPermissionCards.count - 1 {
+                        if index < item.permissionCards.count - 1 {
                             Divider()
                                 .padding(.leading, PluginSettingsTheme.Spacing.rowHorizontal)
                         }
@@ -5312,7 +5268,7 @@ private struct PluginSettingsActionButton: View {
     }
 }
 
-private struct PluginShortcutRowsContent: View {
+struct PluginShortcutRowsContent: View {
     @ObservedObject var pluginHost: PluginHost
     let items: [ShortcutSettingsItem]
 

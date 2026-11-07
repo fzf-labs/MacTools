@@ -10,6 +10,7 @@ final class TranslatorPanelController: TranslatorPanelControlling {
 
     private var panelWindow: TranslatorPanelWindow?
     private var lastFrame: NSRect?
+    private let preferencesNavigation = PluginWindowPageNavigation()
     private let model = TranslatorPanelModel()
     private let localization: PluginLocalization
     private var localeSubscription: AnyCancellable?
@@ -48,10 +49,20 @@ final class TranslatorPanelController: TranslatorPanelControlling {
     func close() {
         guard let panelWindow else { return }
 
+        preferencesNavigation.showWorkspace()
         lastFrame = panelWindow.frame
         panelWindow.performProgrammaticClose {
             panelWindow.orderOut(nil)
         }
+    }
+
+    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
+        guard let panelWindow, panelWindow.isVisible else { return nil }
+        if !preferencesNavigation.isShowingPreferences {
+            panelWindow.makeFirstResponder(nil)
+        }
+        PluginPanelPresentation.present(panelWindow)
+        return preferencesNavigation
     }
 
     private func makePanel() -> TranslatorPanelWindow {
@@ -69,7 +80,8 @@ final class TranslatorPanelController: TranslatorPanelControlling {
         let rootView = TranslatorPanelHostView(model: model, localization: localization) { [weak self] action in
             self?.onAction?(action)
         }
-        let hostingView = NSHostingView(rootView: rootView)
+        panel.preferencesNavigation = preferencesNavigation
+        let hostingView = NSHostingView(rootView: preferencesNavigation.pages { rootView })
         hostingView.frame = effectView.bounds
         hostingView.autoresizingMask = [.width, .height]
         effectView.addSubview(hostingView)

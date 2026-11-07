@@ -25,15 +25,13 @@ private struct ActionGridPluginProvider: PluginProvider {
 @MainActor
 final class ActionGridPlugin:
     MacToolsPlugin,
-    PluginSettingsPresenting,
     PluginActionProviding,
     ActionGridHostContextConsuming,
     ActionSurfaceAssignmentSummarizing,
     PluginPortablePreferencesProviding,
     PluginPersistentPreferencesChangeSignaling,
     PluginPortablePreferencesRestorationReporting,
-    PluginPortablePreferencesActionReferencesProviding
-{
+    PluginPortablePreferencesActionReferencesProviding, PluginWorkspaceWindowPresenting {
     static let showActionKey = ActionKey(providerID: "action-grid", actionID: "show")
 
     var metadata: PluginMetadata {
@@ -53,7 +51,6 @@ final class ActionGridPlugin:
     var onStateChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
     var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
-    var requestSettingsPresentation: (() -> Void)?
     var onPersistentPreferencesChange: (() -> Void)? {
         get { persistentPreferencesChanges.onChange }
         set { persistentPreferencesChanges.onChange = newValue }
@@ -84,20 +81,38 @@ final class ActionGridPlugin:
         }
     }
 
-    var settingsPage: PluginSettingsPage? {
-        .workspace(
-            description: localization.string(
-                "metadata.description",
-                defaultValue: "在指针附近打开常用操作网格"
-            ),
-            scrolling: .host
-        ) { [weak self] _ in
-            if let self {
-                ActionGridSettingsView(plugin: self, store: self.store)
-            } else {
-                EmptyView()
-            }
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
+                ScrollView {
+                    ActionGridSettingsView(plugin: self, store: self.store)
+                        .padding(PluginSettingsTheme.Spacing.pagePadding)
+                }
+                .background(.background)
+            )
         }
+    )
+
+    var settingsPage: PluginSettingsPage? {
+        PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: localization.string("metadata.description", defaultValue: "在指针附近打开常用操作网格")
+        )
+    }
+
+    func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        workspacePresenter.present()
+    }
+
+    func presentPluginWorkspaceWindow() {
+        workspacePresenter.present()
+    }
+
+    func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     var actionDefinitions: [ActionDefinition] {
@@ -218,9 +233,9 @@ final class ActionGridPlugin:
     func suggestedReferences() -> [ActionReference] {
         let items = catalogItems()
         let priorities = [
-            ActionKey(providerID: "lock-screen", actionID: "execute"),
-            ActionKey(providerID: "display-sleep", actionID: "execute"),
-            ActionKey(providerID: "microphone-mute", actionID: "set-enabled"),
+            ActionKey(providerID: "quit-apps", actionID: "choose-apps"),
+            ActionKey(providerID: "eject-disk", actionID: "eject-all"),
+            ActionKey(providerID: "night-shift", actionID: "set-enabled"),
             ActionKey(providerID: "launchpad", actionID: "toggleLaunchpad"),
         ]
         var result = priorities.compactMap { key in items.first { $0.reference.key == key }?.reference }

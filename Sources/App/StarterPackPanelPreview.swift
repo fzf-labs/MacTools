@@ -305,13 +305,11 @@ private struct StarterPackSamplePanelRows: View {
     }
 
     private func previewRow(_ id: String) -> some View {
-        let switches: Set<String> = ["keep-awake", "microphone-mute", "system-mute", "translator", "stage-manager", "auto-hide-dock", "night-shift", "display-true-color", "auto-input", "app-hotkey"]
+        let switches: Set<String> = ["keep-awake", "translator", "stage-manager", "auto-hide-dock", "night-shift", "display-true-color", "auto-input", "app-hotkey"]
         let disclosures: Set<String> = ["display-brightness", "display-resolution", "display-volume", "app-volume", "sidecar", "saved-scripts", "xcode-clean", "disk-clean"]
         let buttonTitle: String = switch id {
-        case "lock-screen": FeatureL10n.string("starterPack.preview.lock")
-        case "empty-trash": FeatureL10n.string("starterPack.preview.empty")
+        case "quit-apps", "homebrew": FeatureL10n.string("starterPack.preview.manage")
         case "eject-disk": FeatureL10n.string("starterPack.preview.eject")
-        case "homebrew": FeatureL10n.string("starterPack.preview.manage")
         case "zsh-config": FeatureL10n.string("starterPack.preview.edit")
         case "ip-overview": FeatureL10n.string("starterPack.preview.check")
         case "screenshot": FeatureL10n.string("starterPack.preview.capture")
@@ -319,8 +317,6 @@ private struct StarterPackSamplePanelRows: View {
         }
         let subtitle: String = switch id {
         case "keep-awake": FeatureL10n.string("starterPack.preview.keepAwake.subtitle")
-        case "microphone-mute", "system-mute": FeatureL10n.string("starterPack.preview.unmuted")
-        case "lock-screen": FeatureL10n.string("starterPack.preview.lock.subtitle")
         case "app-hotkey": FeatureL10n.string("starterPack.preview.hotkey.subtitle")
         case "auto-input": FeatureL10n.string("starterPack.preview.autoInput.subtitle")
         case "auto-hide-dock", "stage-manager", "night-shift", "display-true-color": FeatureL10n.string("已关闭")

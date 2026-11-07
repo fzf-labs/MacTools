@@ -35,18 +35,6 @@ enum ClipboardHistorySetupAccessibility {
     }
 }
 
-private struct ClipboardHistorySetupShortcutWarning: Identifiable {
-    enum Target {
-        case plugin(itemID: String)
-        case action(actionID: String)
-    }
-
-    let id = UUID()
-    let target: Target
-    let shortcutKey: String
-    let binding: ShortcutBinding
-}
-
 struct ClipboardHistorySetupProgress: Equatable {
     let storageReady: Bool
     let collectionEnabled: Bool
@@ -90,15 +78,14 @@ struct ClipboardHistorySetupProgress: Equatable {
 @MainActor
 struct ClipboardHistorySetupSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @ObservedObject private var controller: ClipboardHistoryController
     @ObservedObject private var settings: ClipboardHistorySettingsStore
     private let localization: PluginLocalization
     private let settingsContext: PluginSettingsContext
     @State private var expandedStep: ClipboardHistorySetupStep?
-    @State private var shortcutBindingTexts: [String: String]
-    @State private var assignedShortcutIDs: Set<String>
+    private let assignedShortcutIDs: Set<String>
     @State private var hasRevealedShortcutSections: Bool
-    @State private var pendingShortcutWarning: ClipboardHistorySetupShortcutWarning?
 
     init(
         controller: ClipboardHistoryController,
@@ -110,17 +97,14 @@ struct ClipboardHistorySetupSheet: View {
         self.settingsContext = settingsContext
         _settings = ObservedObject(wrappedValue: controller.settings)
 
-        var bindingTexts: [String: String] = [:]
         var assignedIDs: Set<String> = []
         for item in settingsContext.shortcutItems {
-            bindingTexts[item.id] = item.bindingText
             if item.canClear {
                 assignedIDs.insert(item.id)
             }
         }
         for item in settingsContext.actionShortcutItems {
             let key = Self.actionShortcutKey(item.actionID)
-            bindingTexts[key] = item.bindingText
             if item.canClear {
                 assignedIDs.insert(key)
             }
@@ -138,8 +122,7 @@ struct ClipboardHistorySetupSheet: View {
             hasRevealedShortcutSections: collectionEnabled || completedPreviously
         )
 
-        _shortcutBindingTexts = State(initialValue: bindingTexts)
-        _assignedShortcutIDs = State(initialValue: assignedIDs)
+        assignedShortcutIDs = assignedIDs
         _hasRevealedShortcutSections = State(
             initialValue: collectionEnabled || completedPreviously
         )
@@ -175,30 +158,6 @@ struct ClipboardHistorySetupSheet: View {
             if isEnabled {
                 hasRevealedShortcutSections = true
             }
-        }
-        .alert(item: $pendingShortcutWarning) { warning in
-            Alert(
-                title: Text(localization.format(
-                    "settings.shortcut.commonConflictWarning.title",
-                    defaultValue: "仍要使用“%@”？",
-                    ShortcutFormatter.displayString(for: warning.binding)
-                )),
-                message: Text(localization.string(
-                    "settings.shortcut.commonConflictWarning.message",
-                    defaultValue: "这是全局快捷键，可能覆盖其他应用的常用操作。"
-                )),
-                primaryButton: .default(
-                    Text(localization.string(
-                        "settings.shortcut.commonConflictWarning.confirm",
-                        defaultValue: "仍要使用"
-                    )),
-                    action: { saveShortcut(warning) }
-                ),
-                secondaryButton: .cancel(Text(localization.string(
-                    "settings.shortcut.commonConflictWarning.cancel",
-                    defaultValue: "取消"
-                )))
-            )
         }
     }
 
@@ -373,9 +332,9 @@ struct ClipboardHistorySetupSheet: View {
             pluginShortcutRow(
                 settingsContext.shortcutItem(
                     definitionID: ClipboardHistoryPlugin.ShortcutID.pastePlainText
-                ),
-                isOptional: true
+                )
             )
+            openShortcutSettings
         }
     }
 
@@ -384,16 +343,15 @@ struct ClipboardHistorySetupSheet: View {
             pluginShortcutRow(
                 settingsContext.shortcutItem(
                     definitionID: ClipboardHistoryPlugin.ShortcutID.privateCopy
-                ),
-                isOptional: true
+                )
             )
             PluginSettingsListDivider()
             pluginShortcutRow(
                 settingsContext.shortcutItem(
                     definitionID: ClipboardHistoryPlugin.ShortcutID.ignoreNextCopy
-                ),
-                isOptional: true
+                )
             )
+            openShortcutSettings
         }
     }
 
@@ -423,147 +381,37 @@ struct ClipboardHistorySetupSheet: View {
     @ViewBuilder
     private func actionShortcutRow(_ item: PluginSettingsActionShortcutItem?) -> some View {
         if let item {
-            let shortcutKey = Self.actionShortcutKey(item.actionID)
-            shortcutRow(
-                title: item.title,
-                description: item.description,
-                systemImage: "clipboard",
-                bindingText: shortcutBindingTexts[shortcutKey] ?? item.bindingText,
-                canAssign: item.canAssign,
-                canClear: assignedShortcutIDs.contains(shortcutKey),
-                isOptional: false,
-                onRecord: { binding in
-                    recordShortcut(
-                        target: .action(actionID: item.actionID),
-                        shortcutKey: shortcutKey,
-                        binding: binding
-                    )
-                },
-                onBeginRecording: nil,
-                onClear: {
-                    settingsContext.clearActionShortcut(for: item.actionID)
-                    shortcutBindingTexts[shortcutKey] = ""
-                    assignedShortcutIDs.remove(shortcutKey)
-                }
-            )
+            shortcutSummary(title: item.title, systemImage: "clipboard", binding: item.bindingText)
         }
     }
 
     @ViewBuilder
-    private func pluginShortcutRow(_ item: ShortcutSettingsItem?, isOptional: Bool) -> some View {
+    private func pluginShortcutRow(_ item: ShortcutSettingsItem?) -> some View {
         if let item {
-            shortcutRow(
-                title: item.settingsControlTitle ?? item.title,
-                description: item.description,
-                systemImage: item.settingsControlSystemImage ?? "command",
-                bindingText: shortcutBindingTexts[item.id] ?? item.bindingText,
-                canAssign: true,
-                canClear: assignedShortcutIDs.contains(item.id),
-                isOptional: isOptional,
-                onRecord: { binding in
-                    recordShortcut(
-                        target: .plugin(itemID: item.id),
-                        shortcutKey: item.id,
-                        binding: binding
-                    )
-                },
-                onBeginRecording: { settingsContext.beginShortcutRecording(for: item.id) },
-                onClear: {
-                    settingsContext.clearShortcut(for: item.id)
-                    shortcutBindingTexts[item.id] = ""
-                    assignedShortcutIDs.remove(item.id)
-                }
-            )
+            shortcutSummary(title: item.settingsControlTitle ?? item.title,
+                            systemImage: item.settingsControlSystemImage ?? "command",
+                            binding: item.bindingText)
         }
     }
 
-    private func recordShortcut(
-        target: ClipboardHistorySetupShortcutWarning.Target,
-        shortcutKey: String,
-        binding: ShortcutBinding
-    ) -> PluginShortcutRecordingResult {
-        if CommonApplicationShortcutBindings.requiresConflictWarning(for: binding) {
-            pendingShortcutWarning = ClipboardHistorySetupShortcutWarning(
-                target: target,
-                shortcutKey: shortcutKey,
-                binding: binding
-            )
-            return .accepted
+    private func shortcutSummary(title: String, systemImage: String, binding: String) -> some View {
+        PluginSettingsItem(title: title, systemImage: systemImage) {
+            Text(binding.isEmpty ? localization.string("setup.optional", defaultValue: "可选") : binding)
+                .foregroundStyle(.secondary)
         }
-        return saveShortcut(target: target, shortcutKey: shortcutKey, binding: binding)
+        .pluginSettingsListRowPadding()
     }
 
-    private func saveShortcut(_ warning: ClipboardHistorySetupShortcutWarning) {
-        _ = saveShortcut(
-            target: warning.target,
-            shortcutKey: warning.shortcutKey,
-            binding: warning.binding
-        )
-    }
-
-    private func saveShortcut(
-        target: ClipboardHistorySetupShortcutWarning.Target,
-        shortcutKey: String,
-        binding: ShortcutBinding
-    ) -> PluginShortcutRecordingResult {
-        let result: PluginShortcutRecordingResult
-        switch target {
-        case let .plugin(itemID):
-            result = settingsContext.recordShortcut(binding, for: itemID)
-        case let .action(actionID):
-            result = settingsContext.recordActionShortcut(binding, for: actionID)
+    private var openShortcutSettings: some View {
+        Button(localization.string("setup.shortcuts.openSettings", defaultValue: "打开快捷键设置")) {
+            guard let urlTypes = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]],
+                  let scheme = urlTypes.compactMap({ ($0["CFBundleURLSchemes"] as? [String])?.first }).first,
+                  let url = URL(string: "\(scheme)://app/settings/plugins/clipboard") else { return }
+            dismiss()
+            openURL(url)
         }
-        if result == .accepted {
-            shortcutBindingTexts[shortcutKey] = ShortcutFormatter.displayString(for: binding)
-            assignedShortcutIDs.insert(shortcutKey)
-        }
-        return result
-    }
-
-    private func shortcutRow(
-        title: String,
-        description: String,
-        systemImage: String,
-        bindingText: String,
-        canAssign: Bool,
-        canClear: Bool,
-        isOptional: Bool,
-        onRecord: @escaping (ShortcutBinding) -> PluginShortcutRecordingResult,
-        onBeginRecording: (() -> Void)?,
-        onClear: @escaping () -> Void
-    ) -> some View {
-        HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-            Image(systemName: PluginSystemImage.resolvedName(systemImage))
-                .pluginSettingsRowIconStyle(.secondary)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(title)
-                        .font(PluginSettingsTheme.Typography.rowTitle)
-                    if isOptional {
-                        statusBadge(
-                            localization.string("setup.optional", defaultValue: "可选"),
-                            color: .secondary
-                        )
-                    }
-                }
-                Text(description)
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            PluginSettingsShortcutRecorderControl(
-                title: title,
-                displayText: bindingText,
-                canAssign: canAssign,
-                canClear: canClear,
-                clearTitle: localization.string("common.remove", defaultValue: "移除"),
-                onRecord: onRecord,
-                onBeginRecording: onBeginRecording,
-                onClear: onClear
-            )
-        }
-        .pluginSettingsListRowPadding(interactive: true)
+        .buttonStyle(.borderless)
+        .pluginSettingsListRowPadding()
     }
 
     private func stepStatusIcon(for step: ClipboardHistorySetupStep) -> some View {
@@ -620,7 +468,7 @@ struct ClipboardHistorySetupSheet: View {
                 ? localization.string("setup.collection.enabled", defaultValue: "已开启")
                 : localization.string("setup.collection.disabled", defaultValue: "已暂停")
         case .primaryShortcuts:
-            let binding = shortcutBindingTexts[Self.openHistoryShortcutKey] ?? ""
+            let binding = settingsContext.actionShortcutItem(actionID: ClipboardHistoryPlugin.ActionID.openHistory)?.bindingText ?? ""
             return binding.isEmpty
                 ? localization.string("setup.notConfigured", defaultValue: "未配置")
                 : binding
@@ -670,7 +518,7 @@ struct ClipboardHistorySetupSheet: View {
         }
         return localization.string(
             "setup.collection.readyDescription",
-            defaultValue: "安全存储已就绪。钥匙串只保存本机密钥；不需要 iCloud 钥匙串。"
+            defaultValue: "本机加密存储已就绪。"
         )
     }
 

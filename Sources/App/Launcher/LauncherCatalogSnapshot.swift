@@ -50,6 +50,14 @@ enum LauncherCatalogSnapshot {
                 .init(id: "workspace." + page.id, title: page.title, subtitle: "", systemImage: page.iconName,
                       keywords: [], category: .pluginFeatures, pluginID: page.id, target: .workspace(page.id))
             }
+            output += host.launcherPreferencePages.map { page in
+                let title = AppL10n.settingsFormat(
+                    "plugins.configuration.preferencesTitle", defaultValue: "%@设置", page.title
+                )
+                return .init(id: "preferences." + page.pluginID, title: title, subtitle: page.description,
+                             systemImage: "gearshape", keywords: [page.title, page.pluginID],
+                             category: .pluginFeatures, pluginID: page.pluginID, target: .pluginPreferences(page.pluginID))
+            }
         }
         var seen = Set<String>()
         return output.filter { seen.insert($0.id).inserted }

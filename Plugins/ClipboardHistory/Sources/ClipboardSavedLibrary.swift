@@ -1026,10 +1026,6 @@ final class ClipboardSavedLibraryController: ObservableObject {
                 guard !Task.isCancelled else { return }
                 let snippets = loadedItems.filter(\.isSnippet)
                 items = ClipboardSavedLibrarySearch.sorted(snippets)
-                for legacyClip in loadedItems where !legacyClip.isSnippet {
-                    guard !Task.isCancelled else { return }
-                    try? await worker.delete(id: legacyClip.id, generation: generation)
-                }
                 guard !Task.isCancelled else { return }
                 errorMessage = nil
                 fatalErrorMessage = nil

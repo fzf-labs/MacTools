@@ -1,5 +1,7 @@
 # Saved Scripts
 
+> **Superseded in part by the [plugin settings refactor](../plans/2026-11-04-plugin-settings-refactor.md).** The global Actions & Shortcuts page and the Launcher Plugin Features settings child page were retired; shortcut, alias, hidden, inclusion, and Run Link editing now live in each plugin page's Functions region.
+
 ## Product goal
 
 Saved Scripts is useful as a complete standalone tool. Automation, Action Grid, gestures, shortcuts, and Run Links are optional ways to reuse a script, not prerequisites for creating or running one.
@@ -13,7 +15,7 @@ Saved Scripts is useful as a complete standalone tool. Automation, Action Grid, 
 
 ## Unified action model
 
-Every saved script publishes one canonical action with a stable identifier derived from the script UUID. The same action can be selected by Actions & Shortcuts, Trackpad Gestures, Action Grid, and Automation without copying script source into those features. Deleting a script leaves consumers with an unavailable action reference that can recover if a backup restores the same script identifier.
+Every saved script publishes one canonical action with a stable identifier derived from the script UUID. The same action can be selected from the plugin page Functions region, Trackpad Gestures, Action Grid, and Automation without copying script source into those features. Deleting a script leaves consumers with an unavailable action reference that can recover if a backup restores the same script identifier.
 
 Run Links are disabled per script by default and always require confirmation when enabled. Normal action surfaces also require confirmation by default; an individual script may turn that confirmation off to run immediately from Action Grid, Trackpad Gestures, shortcuts, and workflows. Direct Run from Saved Scripts or its Feature Panel is already an explicit user action and does not add a second prompt.
 

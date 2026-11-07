@@ -32,14 +32,13 @@ private struct StorageExplorerPluginProvider: PluginProvider {
 }
 
 @MainActor
-public final class StorageExplorerPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginRuntimeLocalizationRefreshing {
+public final class StorageExplorerPlugin: MacToolsPlugin, PluginRuntimeLocalizationRefreshing, PluginWorkspaceWindowPresenting {
     public let controller: StorageExplorerController
     public let localization: PluginLocalization
 
     public var onStateChange: (() -> Void)?
     public var requestPermissionGuidance: ((String) -> Void)?
     public var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
-    public var requestSettingsPresentation: (() -> Void)?
 
     public init(
         controller: StorageExplorerController,
@@ -65,18 +64,38 @@ public final class StorageExplorerPlugin: MacToolsPlugin, PluginSettingsPresenti
         onStateChange?()
     }
 
-    public var settingsPage: PluginSettingsPage? {
-        .workspace(
-            description: "",
-            scrolling: .selfManaged
-        ) { [weak self] _ in
-            if let self {
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
                 StorageExplorerWorkspaceView(
                     controller: self.controller,
                     localization: self.localization
                 )
-            }
+                .background(.background)
+            )
         }
+    )
+
+    public var settingsPage: PluginSettingsPage? {
+        PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: ""
+        )
+    }
+
+    public func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        workspacePresenter.present()
+    }
+
+    public func presentPluginWorkspaceWindow() {
+        workspacePresenter.present()
+    }
+
+    public func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 }
 

@@ -411,6 +411,14 @@ private struct ComponentGridView: View {
                     measuresDetailAnchor: id == detailAnchorID,
                     onFrameChange: { onCardFrameChange(id, $0) }
                 )
+                .contextMenu {
+                    if pluginHost.hasPluginPreferences(pluginID: item.pluginID) {
+                        Button(AppL10n.settings("plugins.configuration.openPreferences", defaultValue: "打开插件设置")) {
+                            onDismiss()
+                            pluginHost.presentPluginPreferences(pluginID: item.pluginID)
+                        }
+                    }
+                }
             }
         }
         .background {

@@ -11,6 +11,8 @@ struct PluginPackageManifest: Codable, Equatable {
         enum Settings: String, Codable, CaseIterable {
             case none
             case form
+            /// Frozen legacy value. Published manifests may no longer declare it,
+            /// but installed packages built against the old contract still decode.
             case workspace
 
             var layout: PluginSettingsLayout? {

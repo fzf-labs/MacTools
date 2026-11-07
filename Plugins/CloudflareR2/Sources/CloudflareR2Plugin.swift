@@ -100,7 +100,7 @@ private struct CloudflareR2PluginProvider: PluginProvider {
 }
 
 @MainActor
-final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding {
+final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting {
     var panelItems: [PluginPanelItem] {
         let state = rowState
         let descriptor = rowDescriptor
@@ -306,14 +306,50 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
         )
     }
 
-    var settingsPage: PluginSettingsPage? {
-        .workspace(description: metadata.defaultDescription, scrolling: .host) { [weak self] _ in
-            if let self {
-                R2SettingsView(plugin: self, localization: localization)
-            } else {
-                EmptyView()
-            }
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
+                R2UploadView(plugin: self, localization: self.localization, openSettings: { [weak self] in
+                    self?.requestSettingsPresentation?()
+                })
+                .background(.background)
+            )
         }
+    )
+
+    var settingsPage: PluginSettingsPage? {
+        let workspace = PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: metadata.defaultDescription
+        )
+        guard case let .form(sections) = workspace.body else { return workspace }
+        return .form(description: workspace.description, sections: sections + [
+            PluginSettingsSection(id: "r2-configuration", presentation: .edgeToEdge) { [weak self] _ in
+                if let self {
+                    R2SettingsView(store: self.configurationStore, localization: self.localization)
+                        .padding(PluginSettingsTheme.Spacing.pagePadding)
+                }
+            },
+        ])
+    }
+
+    func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        workspacePresenter.present()
+    }
+
+    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
+        workspacePresenter.openPluginPreferencesNavigation()
+    }
+
+    func presentPluginWorkspaceWindow() {
+        workspacePresenter.present()
+    }
+
+    func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     func deactivate(reason: PluginDeactivationReason) {

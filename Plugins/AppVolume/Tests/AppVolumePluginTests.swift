@@ -142,6 +142,26 @@ final class AppVolumePluginTests: XCTestCase {
         XCTAssertTrue(plugin.permissionState(for: "system-audio-recording").isGranted)
     }
 
+    func testVolumeActionsLeaveTheListWhenPlaybackStops() {
+        let monitor = AppVolumeMonitorMock()
+        let plugin = makePlugin(monitor: monitor)
+        plugin.activate(context: PluginRuntimeContext(pluginID: "app-volume"))
+        defer { plugin.deactivate(reason: .hostShutdown) }
+        XCTAssertNotNil(plugin.settingsPage)
+
+        monitor.send(snapshot(applications: [
+            application(id: "com.example.music", name: "Music", objectID: 51),
+        ]))
+        XCTAssertEqual(plugin.actionCatalogEntries.map(\.title), [
+            "Music · 0%", "Music · 50%", "Music · 100%",
+        ])
+        XCTAssertNil(plugin.settingsPage)
+
+        monitor.send(snapshot(applications: []))
+        XCTAssertTrue(plugin.actionCatalogEntries.isEmpty)
+        XCTAssertNotNil(plugin.settingsPage)
+    }
+
     func testCanonicalMuteRequestsAccessAndRoutesTheTarget() async throws {
         let monitor = AppVolumeMonitorMock()
         let router = AppVolumeRouterMock(accessResult: true)

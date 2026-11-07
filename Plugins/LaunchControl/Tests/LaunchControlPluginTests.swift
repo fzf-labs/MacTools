@@ -76,10 +76,10 @@ final class LaunchControlCanonicalActionTests: XCTestCase {
         )
     }
 
-    func testOpenManagerRequestsConfigurationPresentation() {
-        let plugin = LaunchControlPlugin()
+    func testOpenManagerPresentsTheWorkspace() {
         var requests = 0
-        plugin.requestSettingsPresentation = { requests += 1 }
+        let plugin = LaunchControlPlugin(showManager: { requests += 1 })
+        plugin.requestSettingsPresentation = { XCTFail("The manager action must open the workspace.") }
 
         plugin.handleAction(.invokeAction(controlID: LaunchControlPlugin.ControlID.openManager))
 

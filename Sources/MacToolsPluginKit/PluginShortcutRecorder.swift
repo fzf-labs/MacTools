@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import SwiftUI
 
 public enum PluginShortcutRecordingResult: Equatable {
@@ -37,6 +38,24 @@ enum PluginShortcutRecorderAccessibility {
             return placeholder
         }
         return displayText
+    }
+}
+
+/// The closure runs on the main actor from the recording popover.
+struct PluginShortcutRecorderClearAction: @unchecked Sendable {
+    var title: String
+    var allowsRecording: Bool
+    var perform: () -> Void
+}
+
+private struct PluginShortcutRecorderClearActionKey: EnvironmentKey {
+    static let defaultValue: PluginShortcutRecorderClearAction? = nil
+}
+
+extension EnvironmentValues {
+    var pluginShortcutRecorderClearAction: PluginShortcutRecorderClearAction? {
+        get { self[PluginShortcutRecorderClearActionKey.self] }
+        set { self[PluginShortcutRecorderClearActionKey.self] = newValue }
     }
 }
 
@@ -200,6 +219,25 @@ public struct PluginShortcutRecorder: View {
         self.onEndRecording = onEndRecording
     }
 
+    /// Moves shortcut removal into the recording popover opened by this control.
+    public func clearingShortcut(
+        _ title: String,
+        enabled: Bool = true,
+        allowsRecording: Bool = true,
+        perform: @escaping () -> Void
+    ) -> some View {
+        environment(
+            \.pluginShortcutRecorderClearAction,
+            enabled
+                ? PluginShortcutRecorderClearAction(
+                    title: title,
+                    allowsRecording: allowsRecording,
+                    perform: perform
+                )
+                : nil
+        )
+    }
+
     public var body: some View {
         PluginShortcutRecorderButton(
             title: title,
@@ -237,12 +275,30 @@ public struct PluginShortcutRecordingAnchor: View {
     }
 
     public var body: some View {
+        anchor()
+    }
+
+    /// Adds a clear button without changing the existing recorder's view layout.
+    public func withClearAction(
+        title: String,
+        allowsRecording: Bool = true,
+        perform: @escaping () -> Void
+    ) -> some View {
+        anchor(allowsRecording: allowsRecording, clearAction: (title, perform))
+    }
+
+    private func anchor(
+        allowsRecording: Bool = true,
+        clearAction: (title: String, perform: () -> Void)? = nil
+    ) -> some View {
         GeometryReader { proxy in
             PluginShortcutRecorderPopoverAnchor(
                 isPresented: $isPresented,
                 onRecord: onRecord,
                 onBeginRecording: onBeginRecording,
-                onEndRecording: onEndRecording
+                onEndRecording: onEndRecording,
+                allowsRecording: allowsRecording,
+                clearAction: clearAction
             )
             .frame(width: max(proxy.size.width, 1), height: max(proxy.size.height, 1))
             .allowsHitTesting(false)
@@ -250,10 +306,9 @@ public struct PluginShortcutRecordingAnchor: View {
     }
 }
 
-/// Keeps the recorder and its trailing clear affordance in stable columns.
-/// Reset remains available from the recorder's context menu when a caller supports it.
+/// Records a shortcut from its field. Clearing an assigned shortcut happens in the
+/// recording popover. Reset remains available from the context menu when a caller supports it.
 public struct PluginSettingsShortcutRecorderControl: View {
-    private static let shortcutActionButtonSize: CGFloat = 22
     public let title: String
     public let displayText: String
     public let canAssign: Bool
@@ -290,26 +345,7 @@ public struct PluginSettingsShortcutRecorderControl: View {
     }
 
     public var body: some View {
-        HStack(alignment: .center, spacing: PluginSettingsTheme.Spacing.controlCluster) {
-            recorder
-
-            Button(action: onClear) {
-                Image(systemName: "xmark.circle.fill")
-                    .font(PluginSettingsTheme.Typography.rowIcon)
-                    .symbolRenderingMode(.monochrome)
-                    .frame(
-                        width: Self.shortcutActionButtonSize,
-                        height: Self.shortcutActionButtonSize
-                    )
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Color.secondary)
-            .help(clearTitle)
-            .accessibilityLabel(clearTitle)
-            .opacity(canClear ? 1 : 0)
-            .disabled(!canClear)
-            .accessibilityHidden(!canClear)
-        }
+        recorder
     }
 
     @ViewBuilder
@@ -321,8 +357,14 @@ public struct PluginSettingsShortcutRecorderControl: View {
             onRecord: onRecord,
             onBeginRecording: onBeginRecording
         )
+        .clearingShortcut(
+            clearTitle,
+            enabled: canClear,
+            allowsRecording: canAssign,
+            perform: onClear
+        )
         .frame(width: PluginSettingsTheme.Size.shortcutRecorderWidth)
-        .disabled(!canAssign)
+        .disabled(!canAssign && !canClear)
 
         if let resetTitle, let onReset {
             recorder.contextMenu {
@@ -344,6 +386,7 @@ private struct PluginShortcutRecorderButton: View {
     let onRecord: (ShortcutBinding) -> PluginShortcutRecordingResult
     let onBeginRecording: (() -> Void)?
     let onEndRecording: (() -> Void)?
+    @Environment(\.pluginShortcutRecorderClearAction) private var clearAction
 
     private var accessibilityValue: String {
         PluginShortcutRecorderAccessibility.value(
@@ -396,7 +439,11 @@ private struct PluginShortcutRecorderButton: View {
                     isPresented: $isPresented,
                     onRecord: onRecord,
                     onBeginRecording: onBeginRecording,
-                    onEndRecording: onEndRecording
+                    onEndRecording: onEndRecording,
+                    allowsRecording: clearAction?.allowsRecording ?? true,
+                    clearAction: clearAction.map { action in
+                        (title: action.title, perform: action.perform)
+                    }
                 )
                 .frame(width: max(proxy.size.width, 1), height: max(proxy.size.height, 1))
                 .allowsHitTesting(false)
@@ -407,16 +454,42 @@ private struct PluginShortcutRecorderButton: View {
 
 private struct PluginShortcutRecorderPopoverView: View {
     @ObservedObject var displayState: PluginShortcutRecorderDisplayState
+    let allowsRecording: Bool
+    let clearAction: (title: String, perform: () -> Void)?
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
+            if allowsRecording {
+                recordingContent
+            }
+            if let clearAction {
+                if allowsRecording {
+                    Divider()
+                        .padding(.vertical, 2)
+                }
+                Button(action: clearAction.perform) {
+                    Text(clearAction.title)
+                        .font(PluginSettingsTheme.Typography.rowTitle)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+            }
+        }
+        .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
+        .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
+        .frame(minWidth: 200)
+    }
+
+    private var recordingContent: some View {
+        Group {
             Text(displayState.previewText)
                 .font(PluginSettingsTheme.Typography.secondaryLabel)
                 .foregroundStyle(Color.accentColor)
                 .lineLimit(1)
                 .padding(.horizontal, PluginSettingsTheme.Spacing.rowContentControl)
                 .padding(.vertical, PluginSettingsTheme.Spacing.controlCluster)
-                .frame(minWidth: 130, alignment: .center)
+                .frame(maxWidth: .infinity, alignment: .center)
                 .background(
                     RoundedRectangle(cornerRadius: PluginSettingsTheme.Radius.field, style: .continuous)
                         .fill(
@@ -445,9 +518,6 @@ private struct PluginShortcutRecorderPopoverView: View {
                 ))
             }
         }
-        .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
-        .padding(.vertical, PluginSettingsTheme.Spacing.rowContentControl)
-        .frame(minWidth: 160)
     }
 }
 
@@ -456,6 +526,8 @@ private struct PluginShortcutRecorderPopoverAnchor: NSViewRepresentable {
     let onRecord: (ShortcutBinding) -> PluginShortcutRecordingResult
     var onBeginRecording: (() -> Void)?
     var onEndRecording: (() -> Void)?
+    var allowsRecording = true
+    var clearAction: (title: String, perform: () -> Void)?
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -472,7 +544,9 @@ private struct PluginShortcutRecorderPopoverAnchor: NSViewRepresentable {
             onRecord: onRecord,
             onDismiss: { isPresented = false },
             onBeginRecording: onBeginRecording,
-            onEndRecording: onEndRecording
+            onEndRecording: onEndRecording,
+            allowsRecording: allowsRecording,
+            clearAction: clearAction
         )
     }
 
@@ -492,6 +566,8 @@ private struct PluginShortcutRecorderPopoverAnchor: NSViewRepresentable {
         private var onDismiss: (() -> Void)?
         private var onBeginRecording: (() -> Void)?
         private var onEndRecording: (() -> Void)?
+        private var allowsRecording = true
+        private var clearAction: (title: String, perform: () -> Void)?
 
         func update(
             isPresented: Bool,
@@ -499,13 +575,17 @@ private struct PluginShortcutRecorderPopoverAnchor: NSViewRepresentable {
             onRecord: @escaping (ShortcutBinding) -> PluginShortcutRecordingResult,
             onDismiss: @escaping () -> Void,
             onBeginRecording: (() -> Void)?,
-            onEndRecording: (() -> Void)?
+            onEndRecording: (() -> Void)?,
+            allowsRecording: Bool,
+            clearAction: (title: String, perform: () -> Void)?
         ) {
             wantsPresentation = isPresented
             self.onRecord = onRecord
             self.onDismiss = onDismiss
             self.onBeginRecording = onBeginRecording
             self.onEndRecording = onEndRecording
+            self.allowsRecording = allowsRecording
+            self.clearAction = clearAction
 
             if isPresented {
                 requestPresentation(from: sourceView)
@@ -522,24 +602,34 @@ private struct PluginShortcutRecorderPopoverAnchor: NSViewRepresentable {
                 return
             }
 
-            let dismiss = onDismiss
-            let endRecording = onEndRecording
-            let wasRecording = displayState != nil
-
             popover.delegate = nil
             self.popover = nil
             popover.close()
+            finishClosing()
+        }
+
+        func popoverShouldClose(_ popover: NSPopover) -> Bool {
+            guard allowsRecording, !committed else { return true }
+            displayState?.triggerShake()
+            return false
+        }
+
+        func popoverDidClose(_ notification: Notification) {
+            guard let closedPopover = notification.object as? NSPopover, closedPopover === popover else { return }
+            popover = nil
+            wantsPresentation = false
+            finishClosing()
+        }
+
+        private func finishClosing() {
+            let dismiss = onDismiss
+            let endRecording = onEndRecording
+            let wasRecording = displayState != nil
             cleanup()
             dismiss?()
             if wasRecording {
                 endRecording?()
             }
-        }
-
-        func popoverShouldClose(_ popover: NSPopover) -> Bool {
-            guard !committed else { return true }
-            displayState?.triggerShake()
-            return false
         }
 
         private func requestPresentation(from sourceView: NSView) {
@@ -572,11 +662,18 @@ private struct PluginShortcutRecorderPopoverAnchor: NSViewRepresentable {
         private func present(from sourceView: NSView) {
             committed = false
             let state = PluginShortcutRecorderDisplayState()
-            displayState = state
+            if allowsRecording {
+                displayState = state
+                onBeginRecording?()
+            }
 
-            onBeginRecording?()
-
-            let content = PluginShortcutRecorderPopoverView(displayState: state)
+            let content = PluginShortcutRecorderPopoverView(
+                displayState: state,
+                allowsRecording: allowsRecording,
+                clearAction: clearAction.map { clear in
+                    (clear.title, { [weak self] in self?.clearBinding() })
+                }
+            )
             let controller = NSHostingController(rootView: content)
             controller.view.layoutSubtreeIfNeeded()
 
@@ -588,6 +685,19 @@ private struct PluginShortcutRecorderPopoverAnchor: NSViewRepresentable {
             popover.delegate = self
             self.popover = popover
 
+            if allowsRecording {
+                installEventMonitor()
+            }
+
+            let anchorBounds = sourceView.bounds
+            PluginPresentationSafety.prepareForWindowOrdering()
+            popover.show(relativeTo: anchorBounds, of: sourceView, preferredEdge: .maxY)
+            if clearAction != nil {
+                controller.view.window?.makeKey()
+            }
+        }
+
+        private func installEventMonitor() {
             keyMonitor = NSEvent.addLocalMonitorForEvents(
                 matching: NSEvent.EventTypeMask.keyDown
                     .union(.flagsChanged)
@@ -605,23 +715,32 @@ private struct PluginShortcutRecorderPopoverAnchor: NSViewRepresentable {
                 guard let self else { return event }
                 return self.handleEvent(event)
             }
+        }
 
-            let anchorBounds = sourceView.bounds
-            PluginPresentationSafety.prepareForWindowOrdering()
-            popover.show(relativeTo: anchorBounds, of: sourceView, preferredEdge: .maxY)
+        private func clearBinding() {
+            guard let perform = clearAction?.perform else { return }
+            close()
+            perform()
         }
 
         private func handleEvent(_ event: NSEvent) -> NSEvent? {
+            let isInPopover = clearAction != nil
+                && event.window != nil
+                && event.window === popover?.contentViewController?.view.window
             switch event.type {
             case .flagsChanged:
                 handleFlagsChanged(event)
                 return event
             case .keyDown:
+                if isInPopover, ShortcutModifiers.from(event.modifierFlags).isEmpty,
+                   [UInt16(kVK_Tab), UInt16(kVK_Space), UInt16(kVK_Return)].contains(event.keyCode) {
+                    return event
+                }
                 return handleKey(event)
             case .leftMouseDown, .rightMouseDown, .otherMouseDown,
                  .leftMouseUp, .rightMouseUp, .otherMouseUp,
                  .scrollWheel, .mouseEntered, .mouseExited, .mouseMoved:
-                return nil
+                return isInPopover ? event : nil
             default:
                 return event
             }
@@ -678,6 +797,7 @@ private struct PluginShortcutRecorderPopoverAnchor: NSViewRepresentable {
             onDismiss = nil
             onBeginRecording = nil
             onEndRecording = nil
+            clearAction = nil
         }
     }
 }

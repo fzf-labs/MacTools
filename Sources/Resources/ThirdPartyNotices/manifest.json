@@ -261,6 +261,23 @@
         "Plugins/VoiceControl/Resources/SileroVAD.mlpackage"
       ],
       "licenseFile": "Sources/Resources/ThirdPartyNotices/SileroVAD-LICENSE.txt"
+    },
+    {
+      "id": "yams",
+      "name": "Yams and LibYAML",
+      "repository": "https://github.com/jpsim/Yams",
+      "revision": "a27b21e0c81c5bf42049b897a62aaf387e80f279",
+      "license": "MIT",
+      "gpl3Compatibility": "compatible",
+      "relationship": "dependency",
+      "products": [
+        "plugin:com.mactools.plugin.programming"
+      ],
+      "paths": [
+        "Plugins/Programming/project.yml",
+        "Plugins/Programming/Sources/JSONConversions.swift"
+      ],
+      "licenseFile": "Sources/Resources/ThirdPartyNotices/Yams-LICENSE.txt"
     }
   ]
 }

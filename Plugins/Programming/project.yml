@@ -1,0 +1,10 @@
+settings:
+  base:
+    # Yams's Swift module references its Clang target when loaded from an Xcode project.
+    SWIFT_INCLUDE_PATHS: $(BUILD_DIR)/../../SourcePackages/checkouts/Yams/Sources/CYaml/include
+core:
+  dependencies:
+    - package: Yams
+bundle:
+  dependencies:
+    - package: Yams

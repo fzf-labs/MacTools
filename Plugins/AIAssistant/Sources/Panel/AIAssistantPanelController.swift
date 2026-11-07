@@ -23,6 +23,7 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
 
     private var panelWindow: AIAssistantPanelWindow?
     private var lastFrame: NSRect?
+    private let preferencesNavigation = PluginWindowPageNavigation()
     private let model = AIAssistantPanelModel()
     private let localization: PluginLocalization
     private var localeSubscription: AnyCancellable?
@@ -71,6 +72,7 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
     func hide() {
         guard let panelWindow else { return }
 
+        preferencesNavigation.showWorkspace()
         lastFrame = panelWindow.frame
         panelWindow.performProgrammaticClose {
             panelWindow.orderOut(nil)
@@ -80,11 +82,21 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
     func close() {
         guard let panelWindow else { return }
 
+        preferencesNavigation.showWorkspace()
         lastFrame = panelWindow.frame
         panelWindow.performProgrammaticClose {
             panelWindow.orderOut(nil)
         }
         self.panelWindow = nil
+    }
+
+    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
+        guard let panelWindow, panelWindow.isVisible else { return nil }
+        if !preferencesNavigation.isShowingPreferences {
+            panelWindow.makeFirstResponder(nil)
+        }
+        PluginPanelPresentation.present(panelWindow)
+        return preferencesNavigation
     }
 
     private func makePanel() -> AIAssistantPanelWindow {
@@ -104,7 +116,8 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
         let rootView = AIAssistantPanelHostView(model: model, localization: localization) { [weak self] action in
             self?.onAction?(action)
         }
-        let hostingView = NSHostingView(rootView: rootView)
+        panel.preferencesNavigation = preferencesNavigation
+        let hostingView = NSHostingView(rootView: preferencesNavigation.pages { rootView })
         hostingView.frame = effectView.bounds
         hostingView.autoresizingMask = [.width, .height]
         effectView.addSubview(hostingView)

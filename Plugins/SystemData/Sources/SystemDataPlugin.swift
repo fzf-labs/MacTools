@@ -21,7 +21,7 @@ private struct SystemDataPluginProvider: PluginProvider {
 }
 
 @MainActor
-public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting {
+public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting {
     public let metadata: PluginMetadata
 
     let controller: SystemDataController
@@ -38,6 +38,7 @@ public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting {
     private enum ControlID {
         static let rescan = "system-data-rescan"
         static let openDetails = "system-data-open-details"
+        static let openSettings = "system-data-open-settings"
     }
 
     private enum ItemID {
@@ -210,7 +211,13 @@ public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting {
             showsLeadingDivider: true,
             isEnabled: true
         )
-        return PluginPanelDetail(controls: [rescanControl, openDetailsControl])
+        let settingsControl = PluginPanelControl(
+            id: ControlID.openSettings, kind: .actionRow, options: [], selectedOptionID: nil,
+            dateValue: nil, minimumDate: nil, displayedComponents: nil, datePickerStyle: nil, sectionTitle: nil,
+            actionTitle: localization.string("settings.preferences", defaultValue: "设置"),
+            actionIconSystemName: "gearshape", actionBehavior: .dismissBeforeHandling, isEnabled: true
+        )
+        return PluginPanelDetail(controls: [rescanControl, openDetailsControl, settingsControl])
     }
 
     private func makeWidgetDetail(
@@ -228,7 +235,7 @@ public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting {
                     localization: localization,
                     openSettings: { [weak self] in
                         dismiss()
-                        self?.requestSettingsPresentation?()
+                        self?.presentPluginWorkspaceWindow()
                     }
                 )
             )
@@ -245,6 +252,8 @@ public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting {
             case ControlID.rescan:
                 controller.scan()
             case ControlID.openDetails:
+                presentPluginWorkspaceWindow()
+            case ControlID.openSettings:
                 requestSettingsPresentation?()
             default:
                 break
@@ -256,16 +265,55 @@ public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting {
 
     // MARK: - Settings
 
-    public var settingsPage: PluginSettingsPage? {
-        .workspace(description: metadata.defaultDescription, scrolling: .host) { [weak self] _ in
-            if let self {
-                SystemDataWorkspaceView(
-                    controller: controller,
-                    preferences: preferences,
-                    localization: localization
-                )
-            }
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
+                ScrollView {
+                    SystemDataWorkspaceView(
+                        controller: self.controller,
+                        preferences: self.preferences,
+                        localization: self.localization,
+                        openSettings: { [weak self] in self?.requestSettingsPresentation?() }
+                    )
+                        .padding(PluginSettingsTheme.Spacing.pagePadding)
+                }
+                .background(.background)
+            )
         }
+    )
+
+    public var settingsPage: PluginSettingsPage? {
+        let workspace = PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: metadata.defaultDescription
+        )
+        guard case let .form(sections) = workspace.body else { return workspace }
+        return .form(description: workspace.description, sections: sections + [
+            PluginSettingsSection(id: "display-options", systemImage: "eye") { [weak self] _ in
+                if let self {
+                    SystemDataPreferencesView(preferences: self.preferences, localization: self.localization)
+                }
+            },
+        ])
+    }
+
+    public func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        workspacePresenter.present()
+    }
+
+    public func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
+        workspacePresenter.openPluginPreferencesNavigation()
+    }
+
+    public func presentPluginWorkspaceWindow() {
+        workspacePresenter.present()
+    }
+
+    public func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     // MARK: - Permissions

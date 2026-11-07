@@ -7,7 +7,7 @@ import actionData from "@/generated/actions.json";
 import { buildPluginSearch } from "@/lib/plugin-search";
 import {
   categoryLabel,
-  hasPluginSettings,
+  hasPluginAuthoredSettings,
   loadPluginCatalog,
   localizedPluginText,
 } from "@/lib/plugins";
@@ -786,7 +786,7 @@ const pluginSearch = buildPluginSearch(catalog.plugins, actionData.actions);
 const plugins = [...catalog.plugins].sort((a, b) =>
   localizedPluginText(a).zh.displayName.localeCompare(localizedPluginText(b).zh.displayName, "zh-CN")
 );
-const settingsPlugins = plugins.filter(hasPluginSettings);
+const settingsPlugins = plugins.filter(hasPluginAuthoredSettings);
 
 const categoryOrder = ["display", "audio", "system", "storage", "productivity", "monitoring", "other"];
 const counts = new Map<string, number>();
@@ -998,8 +998,8 @@ const structuredDataFor = (language: "zh" | "en") => ({
                 {plugins.map((plugin) => {
                   const text = localizedPluginText(plugin);
                   const category = plugin.category ?? "other";
-                  const isInitiallyInstalled = hasPluginSettings(plugin);
-                  const capability = hasPluginSettings(plugin)
+                  const isInitiallyInstalled = hasPluginAuthoredSettings(plugin);
+                  const capability = hasPluginAuthoredSettings(plugin)
                     ? t("功能面板 · 可配置", "Feature panel · Configurable")
                     : plugin.capabilities.componentPanel
                       ? t("仪表盘组件", "Dashboard widget")

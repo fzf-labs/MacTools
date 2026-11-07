@@ -1,6 +1,6 @@
 # Canonical action provider coverage
 
-`PluginActionProviding` is the default integration point for a reusable plugin operation. A canonical action can appear in Actions & Shortcuts, Unified Search, Trackpad Gestures, Action Grid, and Automation. It may also support Run Links when its parameters and safety model are suitable for external invocation.
+`PluginActionProviding` is the default integration point for a reusable plugin operation. A canonical action can appear in plugin Functions regions, Unified Search, Trackpad Gestures, Action Grid, and Automation. It may also support Run Links when its parameters and safety model are suitable for external invocation.
 
 Plugins that publish or consume this action surface require MacTools 1.2.0 or later because the shared action contracts are part of that host ABI. Keep `plugin.json.minHostVersion` at or above the first host version that exports every PluginKit type used by the plugin.
 
@@ -12,10 +12,10 @@ The following plugin source directories publish canonical actions:
 
 - Core action surfaces: `ActionGrid`, `SavedScripts`, `Siri`.
 - App and input control: `AppHotkey`, `AppVolume`, `AutoInput`, `MiddleClick`, `WindowSwitcher`.
-- Display and workspace control: `Appearance`, `DisplayBrightness`, `DisplayResolution`, `DisplaySleep`, `DisplayTrueColor`, `DisplayVolume`, `DockLock`, `HideNotch`, `NightShift`, `Sidecar`, `StageManager`.
+- Display and workspace control: `Appearance`, `DisplayBrightness`, `DisplayResolution`, `DisplayTrueColor`, `DisplayVolume`, `DockLock`, `HideNotch`, `NightShift`, `Sidecar`, `StageManager`.
 - Menu bar and Dock control: `AutoHideDock`, `AutoHideMenuBar`, `MenuBarHidden`.
-- System and device control: `BatteryChargeLimit`, `FanControl`, `KeepAwake`, `LockScreen`, `MicrophoneMute`, `SystemMute`, `SystemPower`, `SystemSoftRestart`.
-- Productivity and maintenance: `ActivityBar`, `AIAssistant`, `AppleShortcuts`, `ClipboardHistory`, `CloudflareR2`, `DiskClean`, `EjectDisk`, `EmptyTrash`, `FixDamagedApp`, `Homebrew`, `IPOverview`, `LaunchControl`, `Launchpad`, `PhysicalCleanMode`, `QuitApps`, `Screenshot`, `Translator`, `WindowLayouts`, `XcodeClean`.
+- System and device control: `BatteryChargeLimit`, `FanControl`, `KeepAwake`, `SystemSoftRestart`.
+- Productivity and maintenance: `ActivityBar`, `AIAssistant`, `AppleShortcuts`, `ClipboardHistory`, `CloudflareR2`, `DiskClean`, `EjectDisk`, `FixDamagedApp`, `Homebrew`, `IPOverview`, `LaunchControl`, `Launchpad`, `PhysicalCleanMode`, `QuitApps`, `Screenshot`, `Translator`, `WindowLayouts`, `XcodeClean`.
 
 Parameterized actions publish concrete catalog entries rather than asking each action surface to construct parameters. For example, Sidecar publishes per-device entries, Display Resolution publishes current display modes, App Volume publishes current audio apps, Battery Charge Limit publishes useful limit presets, and Fan Control publishes saved presets. Availability is resolved again at execution time so stale hardware, processes, or configuration fail safely.
 

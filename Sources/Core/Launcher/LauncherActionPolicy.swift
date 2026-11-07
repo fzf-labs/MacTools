@@ -9,7 +9,17 @@ enum LauncherActionPolicy {
         if featureActions[key.providerID]?.contains(key.actionID) == true { return .pluginFeature }
         return nil
     }
+    /// Configuration-only plugins whose settings are useful Launcher destinations.
+    static let preferenceWindows: Set<String> = ["auto-input"]
+
+    /// Historical settings-workspace IDs retained for installed legacy packages.
+    /// Launcher workspace entries now derive from `PluginWorkspaceWindowPresenting`
+    /// in `PluginHost.launcherWorkspaces`; do not add migrated plugins here.
     static let workspaces: Set<String> = ["key-stats", "com.mactools.plugin.storage-explorer", "system-data"]
+    /// Reviewed keys for packages that predate explicit launcher declarations. The six
+    /// Phase 5–retired duplicates (lock screen, display sleep, power, system/microphone
+    /// mute, empty Trash) stay here: already-installed legacy packages keep working and
+    /// must still be classified correctly. Do not add new plugins to this inventory.
     static let systemActions: [String: Set<String>] = [
         "lock-screen": ["execute"],
         "system-power": ["sleep", "log-out", "restart", "shut-down"],

@@ -35,8 +35,10 @@ enum AppDeepLink: Equatable {
             return .settings(.permissions)
         case .settings(.about):
             return .settings(.about)
+        // Retired pane: keep the deep link resolvable during the deprecation
+        // window and land on General, which now owns System integration.
         case .settings(.actionsAndShortcuts):
-            return .settings(.feature(.actionsAndShortcuts))
+            return .settings(.general)
         case .settings(.automation):
             return .settings(.feature(.automation))
         case .settings(.pluginMarketplace):

@@ -26,8 +26,6 @@ final class DiskCleanPluginTests: XCTestCase {
         let controller = FakeDiskCleanPluginController()
         let presenter = SpyDiskCleanWorkspacePresenter()
         let plugin = DiskCleanPlugin(controller: controller, workspacePresenter: presenter)
-        var presentationRequests = 0
-        plugin.requestSettingsPresentation = { presentationRequests += 1 }
         let definition = try XCTUnwrap(plugin.actionDefinitions.first)
 
         XCTAssertEqual(definition.key.actionID, "scan-and-review")
@@ -45,7 +43,6 @@ final class DiskCleanPluginTests: XCTestCase {
         let result = await handle.result()
         XCTAssertEqual(result, .succeeded())
         XCTAssertEqual(presenter.presentCount, 1)
-        XCTAssertEqual(presentationRequests, 0)
         XCTAssertEqual(controller.scanCallCount, 1)
         XCTAssertEqual(controller.cleanCallCount, 0)
     }
@@ -56,14 +53,11 @@ final class DiskCleanPluginTests: XCTestCase {
             controller: FakeDiskCleanPluginController(),
             workspacePresenter: presenter
         )
-        var presentationRequests = 0
-        plugin.requestSettingsPresentation = { presentationRequests += 1 }
 
         plugin.handleAction(.invokeAction(controlID: DiskCleanPlugin.ControlID.openDetails))
         plugin.handleSettingsAction(.invoke(controlID: DiskCleanPlugin.ControlID.openWindow))
 
         XCTAssertEqual(presenter.presentCount, 2)
-        XCTAssertEqual(presentationRequests, 0)
         guard case .form = plugin.settingsPage?.body else {
             return XCTFail("Expected the settings page to stay a form")
         }

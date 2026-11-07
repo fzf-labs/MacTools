@@ -1,7 +1,5 @@
 import CryptoKit
 import Foundation
-import MacToolsPluginKit
-import Security
 
 protocol ClipboardHistoryPersisting: Sendable {
     func prepare() throws
@@ -84,7 +82,6 @@ enum ClipboardHistoryStoreError: Error, Equatable, Sendable {
     case historyTooLarge
     case insufficientDiskSpace
     case unavailableStorage
-    case keychain(OSStatus)
 }
 
 extension ClipboardHistoryStoreError: LocalizedError {
@@ -104,74 +101,65 @@ extension ClipboardHistoryStoreError: LocalizedError {
             "可用磁盘空间不足，无法保存新的剪贴板历史。"
         case .unavailableStorage:
             "无法使用剪贴板历史的专用存储空间。"
-        case .keychain:
-            "无法访问用于保护剪贴板历史的钥匙串密钥。"
         }
     }
 }
 
-struct ClipboardHistoryKeychainStore: ClipboardHistoryKeyStoring {
-    static let defaultService = PluginPrivateDataKeychainIdentity.service(pluginID: "clipboard")
-    static let defaultAccount = PluginPrivateDataKeychainIdentity.encryptionKeyAccount
-
-    let service: String
-    let account: String
-
-    init(
-        service: String = Self.defaultService,
-        account: String = Self.defaultAccount
-    ) {
-        self.service = service
-        self.account = account
-    }
+struct ClipboardHistoryLocalKeyStore: ClipboardHistoryKeyStoring {
+    let fileURL: URL
+    private var fileManager: FileManager { .default }
 
     func loadKey() throws -> Data? {
-        var query = baseQuery
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-        var result: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
-        if status == errSecItemNotFound {
+        do {
+            let attributes = try fileManager.attributesOfItem(atPath: fileURL.path)
+            guard attributes[.type] as? FileAttributeType == .typeRegular,
+                  attributes[.size] as? Int == EncryptedClipboardHistoryStore.keyByteCount else {
+                throw ClipboardHistoryStoreError.invalidEncryptionKey
+            }
+            let data = try Data(contentsOf: fileURL)
+            guard data.count == EncryptedClipboardHistoryStore.keyByteCount else {
+                throw ClipboardHistoryStoreError.invalidEncryptionKey
+            }
+            return data
+        } catch let error as ClipboardHistoryStoreError {
+            throw error
+        } catch CocoaError.fileNoSuchFile, CocoaError.fileReadNoSuchFile {
             return nil
+        } catch {
+            throw ClipboardHistoryStoreError.unavailableStorage
         }
-        guard status == errSecSuccess, let data = result as? Data else {
-            throw ClipboardHistoryStoreError.keychain(status)
-        }
-        return data
     }
 
     func saveKey(_ data: Data) throws {
         guard data.count == EncryptedClipboardHistoryStore.keyByteCount else {
             throw ClipboardHistoryStoreError.invalidEncryptionKey
         }
-        var attributes = baseQuery
-        attributes[kSecValueData as String] = data
-        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        let status = SecItemAdd(attributes as CFDictionary, nil)
-        if status == errSecSuccess {
-            return
+        let directory = fileURL.deletingLastPathComponent()
+        let stagingURL = directory.appendingPathComponent(".key-\(UUID().uuidString)")
+        defer { try? fileManager.removeItem(at: stagingURL) }
+        do {
+            try fileManager.createDirectory(at: directory, withIntermediateDirectories: true,
+                                            attributes: [.posixPermissions: 0o700])
+            try fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
+            try data.write(to: stagingURL, options: .withoutOverwriting)
+            try fileManager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: stagingURL.path)
+            // Publish the complete key without replacing one created by another instance.
+            try fileManager.linkItem(at: stagingURL, to: fileURL)
+        } catch CocoaError.fileWriteFileExists {
+            guard try loadKey() != nil else { throw ClipboardHistoryStoreError.unavailableStorage }
+        } catch {
+            throw ClipboardHistoryStoreError.unavailableStorage
         }
-        guard status == errSecDuplicateItem else {
-            throw ClipboardHistoryStoreError.keychain(status)
-        }
-        // Key creation is intentionally create-only. A concurrent initializer may
-        // have installed the winning key after our preceding load returned nil.
-        // Replacing that key would make data encrypted by the winner unreadable.
     }
 
     func deleteKey() throws {
-        let status = SecItemDelete(baseQuery as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw ClipboardHistoryStoreError.keychain(status)
+        do {
+            try fileManager.removeItem(at: fileURL)
+        } catch CocoaError.fileNoSuchFile, CocoaError.fileReadNoSuchFile {
+            return
+        } catch {
+            throw ClipboardHistoryStoreError.unavailableStorage
         }
-    }
-
-    private var baseQuery: [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
     }
 }
 
@@ -195,7 +183,7 @@ final class EncryptedClipboardHistoryStore: ClipboardHistoryPersisting, @uncheck
 
     init(
         fileURL: URL,
-        keyStore: any ClipboardHistoryKeyStoring = ClipboardHistoryKeychainStore(),
+        keyStore: any ClipboardHistoryKeyStoring,
         fileManager: FileManager = .default
     ) {
         self.fileURL = fileURL
@@ -284,7 +272,7 @@ final class EncryptedClipboardHistoryStore: ClipboardHistoryPersisting, @uncheck
         if let existing = try keyStore.loadKey() {
             keyData = existing
         } else {
-            keyData = try Self.makeRandomKey()
+            keyData = Self.makeRandomKey()
             try keyStore.saveKey(keyData)
         }
         guard keyData.count == Self.keyByteCount else {
@@ -379,13 +367,8 @@ final class EncryptedClipboardHistoryStore: ClipboardHistoryPersisting, @uncheck
         try keyStore.saveKey(Self.makeRandomKey())
     }
 
-    private static func makeRandomKey() throws -> Data {
-        var bytes = [UInt8](repeating: 0, count: keyByteCount)
-        let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-        guard status == errSecSuccess else {
-            throw ClipboardHistoryStoreError.keychain(status)
-        }
-        return Data(bytes)
+    static func makeRandomKey() -> Data {
+        SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
     }
 }
 

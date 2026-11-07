@@ -99,8 +99,25 @@ final class LauncherPreferences: ObservableObject {
         update { if alias.isEmpty { $0.aliases[id] = nil } else { $0.aliases[id] = alias }; if let title { $0.labels[id] = title } }
         return true
     }
-    func toggleFavorite(_ id: String) {
-        update { if $0.favorites.contains(id) { $0.favorites.removeAll { $0 == id } } else { $0.favorites.append(id) } }
+    func toggleFavorite(_ id: String, title: String? = nil) {
+        update {
+            if let title { $0.labels[id] = title }
+            if $0.favorites.contains(id) {
+                $0.favorites.removeAll { $0 == id }
+            } else {
+                $0.favorites.append(id)
+            }
+        }
+    }
+    func setHidden(_ hidden: Bool, for id: String, title: String? = nil) {
+        update {
+            if let title { $0.labels[id] = title }
+            if hidden {
+                $0.hidden.insert(id)
+            } else {
+                $0.hidden.remove(id)
+            }
+        }
     }
     func record(_ id: String, now: Date = .now) {
         usage[id] = Usage(count: min((usage[id]?.count ?? 0) + 1, 1_000_000), lastUsed: now)

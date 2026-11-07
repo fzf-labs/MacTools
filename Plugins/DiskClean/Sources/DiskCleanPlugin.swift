@@ -66,7 +66,7 @@ private struct DiskCleanPluginProvider: PluginProvider {
 }
 
 @MainActor
-final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding {
+final class DiskCleanPlugin: MacToolsPlugin, PluginActionProviding, PluginPreferencesPagePresenting, PluginWorkspaceWindowPresenting {
     var panelItems: [PluginPanelItem] {
         return [
             .row(id: "control", initialPlacement: .featurePanel,
@@ -110,8 +110,6 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
     var onStateChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
     var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
-    /// Host injection for the Settings page. The review workspace opens in the plugin window.
-    var requestSettingsPresentation: (() -> Void)?
 
     private let controller: DiskCleanControlling
     /// Controllers for the two P2 sections on the detail page (design §10).
@@ -130,7 +128,16 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
     private var isExpanded = false
     private let applications: DiskCleanApplicationReviewModel
     private let leftovers: DiskCleanApplicationReviewModel
-    private let workspacePresenter: any DiskCleanWorkspacePresenting
+    private let injectedWorkspacePresenter: (any DiskCleanWorkspacePresenting)?
+    private lazy var workspacePresenter = injectedWorkspacePresenter ?? DiskCleanWorkspacePresenter.make(
+        controller: controller,
+        developerController: developerArtifactsController,
+        installersController: installersController,
+        applications: applications,
+        leftovers: leftovers,
+        localization: localization,
+        history: DiskCleanAuditLogHistoryProvider(directory: storageDirectory)
+    )
     private var applicationObserver: DiskCleanApplicationObserver?
 
     init(
@@ -160,15 +167,7 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
         let roots = DiskCleanScanRoots(store: applicationRoots)
         self.applications = DiskCleanApplicationReviewModel(executor: reviewExecutor, readiness: cleanupReadiness, localization: localization, roots: roots)
         self.leftovers = DiskCleanApplicationReviewModel(executor: reviewExecutor, readiness: cleanupReadiness, localization: localization, roots: roots)
-        self.workspacePresenter = workspacePresenter ?? DiskCleanWorkspacePresenter.make(
-            controller: controller,
-            developerController: developerArtifactsController,
-            installersController: installersController,
-            applications: applications,
-            leftovers: leftovers,
-            localization: localization,
-            history: DiskCleanAuditLogHistoryProvider(directory: storageDirectory)
-        )
+        self.injectedWorkspacePresenter = workspacePresenter
         self.applications.onInventoryChange = { [weak self] in
             guard let self, applicationObserver != nil else { return }
             restartApplicationObserver()
@@ -250,7 +249,7 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
                         message: controller.snapshot.errorMessage ?? PluginKitLocalization.actionUnavailable
                     )
                 }
-                self.presentWorkspace()
+                self.presentPluginWorkspaceWindow()
                 controller.scan()
                 while controller.snapshot.isBusy {
                     if Task.isCancelled { return .cancelled }
@@ -356,6 +355,10 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
         controller.cancelCurrentOperation()
         developerArtifactsController.cancelCurrentOperation()
         installersController.cancelCurrentOperation()
+        closePluginWorkspaceWindow()
+    }
+
+    func closePluginWorkspaceWindow() {
         workspacePresenter.close()
     }
 
@@ -396,10 +399,14 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
     }
     func handleSettingsAction(_ action: PluginSettingsAction) {
         guard case .invoke(ControlID.openWindow) = action else { return }
-        presentWorkspace()
+        presentPluginWorkspaceWindow()
     }
 
-    private func presentWorkspace() {
+    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
+        (workspacePresenter as? PluginWorkspaceWindowPresenter)?.openPluginPreferencesNavigation()
+    }
+
+    func presentPluginWorkspaceWindow() {
         workspacePresenter.present()
     }
     func handleShortcutAction(id: String) {}
@@ -415,7 +422,7 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginAct
         case ControlID.cancelClean:
             controller.cancelPendingClean()
         case ControlID.openDetails:
-            presentWorkspace()
+            presentPluginWorkspaceWindow()
         default:
             break
         }

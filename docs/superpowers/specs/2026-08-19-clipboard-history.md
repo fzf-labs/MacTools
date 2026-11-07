@@ -90,7 +90,7 @@ Rich-text previews initially follow the app appearance. The local light/dark but
 
 ## Storage and Privacy
 
-Captured items use one table and one stable identity in the SQLite database; History membership and Saved metadata are persisted on that record. Authored snippets use their own table because they have editable template content and expansion metadata rather than captured pasteboard provenance. Searchable metadata and payloads are independently AES-GCM encrypted; large payloads decrypt lazily. One device-local 256-bit key is stored in Keychain. iCloud Keychain is not required.
+Captured items use one table and one stable identity in the SQLite database. History membership and Saved metadata are persisted on that record. Authored snippets use their own table because they have editable template content and expansion metadata. Searchable metadata and payloads are independently AES-GCM encrypted. Large payloads decrypt lazily. The database and its 256-bit key live in Clipboard's local data folder, with access restricted to the account. See [Clipboard backup and restore](../../plugins/clipboard-backup.md) for moving data from an earlier version.
 
 History clearing removes History membership and deletes only captured records that are not Saved. Clear Saved Clips removes Saved metadata and deletes captured records that are no longer in History; it never deletes snippets. Delete All Snippets affects only authored snippets. A confirmed unreadable-store reset cryptographically erases the shared key and database, so its warning explicitly includes both History and Saved. Uninstall removes the entire private database and key.
 

@@ -57,7 +57,7 @@
     "summary": "@summary"
   },
   "version": "1.1.0",
-  "minHostVersion": "2.1.0",
+  "minHostVersion": "2.2.1",
   "pluginKitVersion": 7,
   "bundleRelativePath": "KeyStats.bundle",
   "factoryClass": "KeyStatsPlugin.KeyStatsPluginFactory",
@@ -70,7 +70,7 @@
       "row",
       "widget"
     ],
-    "settings": "workspace"
+    "settings": "form"
   },
   "permissions": [
     "inputMonitoring"

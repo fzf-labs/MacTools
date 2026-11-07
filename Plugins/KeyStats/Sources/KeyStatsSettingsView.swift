@@ -5,6 +5,7 @@ import MacToolsPluginKit
 struct KeyStatsSettingsView: View {
     @ObservedObject var controller: KeyStatsController
     let localization: PluginLocalization
+    let openSettings: () -> Void
 
     @State private var showsResetConfirmation = false
     @State private var hoveredKeyDate: String?
@@ -30,29 +31,13 @@ struct KeyStatsSettingsView: View {
 
     private var overviewCard: some View {
         VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
-            HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
-                Label(
-                    localization.string("settings.tracking.title", defaultValue: "启用统计"),
-                    systemImage: "keyboard"
-                )
-                .font(PluginSettingsTheme.Typography.sectionTitle)
-                .foregroundStyle(.secondary)
-
-                Spacer(minLength: PluginSettingsTheme.Spacing.controlCluster)
-
-                Toggle(
-                    "",
-                    isOn: Binding(
-                        get: { controller.isTrackingEnabled },
-                        set: { controller.setTrackingEnabled($0) }
-                    )
-                )
-                .labelsHidden()
-                .toggleStyle(.switch)
+            HStack {
+                Spacer()
+                Button(action: openSettings) {
+                    Label(localization.string("settings.preferences", defaultValue: "设置"), systemImage: "gearshape")
+                }
+                .buttonStyle(.bordered)
                 .controlSize(.small)
-                .accessibilityLabel(
-                    localization.string("settings.tracking.title", defaultValue: "启用统计")
-                )
             }
 
             HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
@@ -452,5 +437,26 @@ struct KeyStatsSettingsView: View {
         dateComponents.month = components[1]
         dateComponents.day = components[2]
         return Calendar.autoupdatingCurrent.date(from: dateComponents) ?? Date()
+    }
+}
+
+struct KeyStatsTrackingPreference: View {
+    @ObservedObject var controller: KeyStatsController
+    let localization: PluginLocalization
+
+    var body: some View {
+        Toggle(isOn: Binding(
+            get: { controller.isTrackingEnabled },
+            set: { controller.setTrackingEnabled($0) }
+        )) {
+            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
+                Text(localization.string("settings.tracking.title", defaultValue: "启用统计"))
+                Text(localization.string("settings.tracking.description", defaultValue: "统计每个按键和触控板使用次数，数据只保存在本机。"))
+                    .font(PluginSettingsTheme.Typography.rowDescription)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .toggleStyle(.switch)
+        .pluginSettingsListRowPadding(interactive: true)
     }
 }

@@ -5,9 +5,8 @@ import UniformTypeIdentifiers
 
 enum ClipboardHistorySettingsContentSection: Hashable {
     case history
-    case queue
     case snippets
-    case advanced
+    case exclusions
     case data
 }
 
@@ -26,6 +25,7 @@ private final class ClipboardHistorySettingsPresentationModel: ObservableObject 
         var isClearingHistory: Bool
         var isCollectionOperational: Bool
         var canResetUnreadableHistory: Bool
+        var isIgnoringNextCopy: Bool
     }
 
     @Published private(set) var snapshot: Snapshot
@@ -57,6 +57,7 @@ private final class ClipboardHistorySettingsPresentationModel: ObservableObject 
         next.isClearingHistory = controller.isClearingHistory
         next.isCollectionOperational = controller.isCollectionOperational
         next.canResetUnreadableHistory = controller.canResetUnreadablePersistentHistory
+        next.isIgnoringNextCopy = controller.isIgnoringNextCopy
         publish(next)
     }
 
@@ -96,38 +97,29 @@ private final class ClipboardHistorySettingsPresentationModel: ObservableObject 
             isHistoryLoaded: controller.isLoaded,
             isClearingHistory: controller.isClearingHistory,
             isCollectionOperational: controller.isCollectionOperational,
-            canResetUnreadableHistory: controller.canResetUnreadablePersistentHistory
+            canResetUnreadableHistory: controller.canResetUnreadablePersistentHistory,
+            isIgnoringNextCopy: controller.isIgnoringNextCopy
         )
     }
 }
 
 @MainActor
 struct ClipboardHistorySettingsView: View {
-    @Environment(\.pluginSettingsSearchTarget) private var searchTarget
     @Environment(\.locale) private var locale
     @Environment(\.layoutDirection) private var layoutDirection
     let controller: ClipboardHistoryController
     let savedLibraryController: ClipboardSavedLibraryController
     @ObservedObject private var settings: ClipboardHistorySettingsStore
     @StateObject private var presentation: ClipboardHistorySettingsPresentationModel
-    @ObservedObject private var itemShortcutStore: ClipboardItemShortcutStore
     private let localization: PluginLocalization
     private let settingsContext: PluginSettingsContext?
     private let contentSections: Set<ClipboardHistorySettingsContentSection>
     private let onManageSnippets: (() -> Void)?
-    private let onRemoveItemShortcut: (UUID, ClipboardItemShortcutStore.PasteFormat) -> Void
     private let backupService: (() -> ClipboardBackupService?)?
     private let onBackupSuspend: () -> Void
     private let onBackupResume: (Bool) -> Void
-    private let provisionalSavedMetadataForBackup: () -> [UUID: ClipboardHistorySavedMetadata]
     @State private var clearRequest: ClipboardHistorySettingsClearRequest?
     @State private var setupDestination: ClipboardHistorySetupDestination?
-    @State private var isHistoryAdvancedExpanded = false
-    @State private var isQueueAdvancedExpanded = false
-    @State private var isExclusionsExpanded = false
-    @State private var isWindowShortcutsExpanded = false
-    @State private var isPrivateCopyShortcutsExpanded = false
-    @State private var isSnippetAdvancedExpanded = false
 
     init(
         controller: ClipboardHistoryController,
@@ -137,17 +129,13 @@ struct ClipboardHistorySettingsView: View {
         contentSections: Set<ClipboardHistorySettingsContentSection> = [
             .history,
             .snippets,
-            .queue,
-            .advanced,
+            .exclusions,
             .data,
         ],
         onManageSnippets: (() -> Void)? = nil,
-        itemShortcutStore: ClipboardItemShortcutStore,
-        onRemoveItemShortcut: @escaping (UUID, ClipboardItemShortcutStore.PasteFormat) -> Void = { _, _ in },
         backupService: (() -> ClipboardBackupService?)? = nil,
         onBackupSuspend: @escaping () -> Void = {},
-        onBackupResume: @escaping (Bool) -> Void = { _ in },
-        provisionalSavedMetadataForBackup: @escaping () -> [UUID: ClipboardHistorySavedMetadata] = { [:] }
+        onBackupResume: @escaping (Bool) -> Void = { _ in }
     ) {
         self.controller = controller
         self.savedLibraryController = savedLibraryController
@@ -155,12 +143,9 @@ struct ClipboardHistorySettingsView: View {
         self.settingsContext = settingsContext
         self.contentSections = contentSections
         self.onManageSnippets = onManageSnippets
-        self.itemShortcutStore = itemShortcutStore
-        self.onRemoveItemShortcut = onRemoveItemShortcut
         self.backupService = backupService
         self.onBackupSuspend = onBackupSuspend
         self.onBackupResume = onBackupResume
-        self.provisionalSavedMetadataForBackup = provisionalSavedMetadataForBackup
         _settings = ObservedObject(wrappedValue: controller.settings)
         _presentation = StateObject(wrappedValue: ClipboardHistorySettingsPresentationModel(
             controller: controller,
@@ -176,18 +161,12 @@ struct ClipboardHistorySettingsView: View {
             if contentSections.contains(.snippets) {
                 snippetsSection
             }
-            if contentSections.contains(.queue) {
-                sequentialPasteSection
-            }
-            if contentSections.contains(.advanced) {
-                advancedSection
+            if contentSections.contains(.exclusions) {
+                exclusionsSection
             }
             if contentSections.contains(.data) {
                 dataSection
             }
-        }
-        .onChange(of: searchTarget, initial: true) { _, target in
-            revealShortcutGroup(target)
         }
         .onReceive(controller.objectWillChange) { _ in
             refreshHistoryStatusAfterPublication()
@@ -279,7 +258,7 @@ struct ClipboardHistorySettingsView: View {
                     )),
                     message: Text(localization.string(
                         "settings.storage.reset.message",
-                        defaultValue: "This deletes the encrypted Clipboard database and its Keychain key. History, Saved clips, and snippets cannot be recovered."
+                        defaultValue: "This deletes the current Clipboard database and its local key. Its History, Saved clips, and snippets cannot be recovered."
                     )),
                     primaryButton: .destructive(Text(localization.string(
                         "settings.storage.reset.confirm",
@@ -324,111 +303,22 @@ struct ClipboardHistorySettingsView: View {
         )
     }
 
-    private func revealShortcutGroup(_ target: PluginSettingsSearchTarget?) {
-        guard let target, target.pluginID == ClipboardHistoryPlugin.pluginID else { return }
-        switch target.entryID {
-        case ClipboardHistoryPlugin.ShortcutID.panelGroup
-            where contentSections.contains(.advanced):
-            isWindowShortcutsExpanded = true
-        case ClipboardHistoryPlugin.ShortcutID.collectionGroup
-            where contentSections.contains(.history):
-            isHistoryAdvancedExpanded = true
-        case ClipboardHistoryPlugin.ShortcutID.privacyGroup
-            where contentSections.contains(.advanced):
-            isPrivateCopyShortcutsExpanded = true
-        case ClipboardHistoryPlugin.ShortcutID.queueGroup where contentSections.contains(.queue):
-            isQueueAdvancedExpanded = true
-        default:
-            break
-        }
-    }
-
-    @ViewBuilder
-    private var itemShortcutRows: some View {
-        if itemShortcutStore.assignments.isEmpty {
-            PluginSettingsListDivider()
-            PluginSettingsItem(
-                title: localization.string("itemShortcut.settings.title", defaultValue: "Item Shortcuts"),
-                description: localization.string(
-                    "itemShortcut.settings.empty",
-                    defaultValue: "Choose Assign Shortcut from an item's Actions menu."
-                ),
-                systemImage: "keyboard"
-            ) { EmptyView() }
-            .pluginSettingsListRowPadding(interactive: false)
-        }
-        ForEach(itemShortcutStore.assignments) { assignment in
-            PluginSettingsListDivider()
-            VStack(alignment: .leading, spacing: 4) {
-                pluginShortcutRow(assignment.definitionID)
-                HStack {
-                    Text(assignment.expiresAt.map {
-                        localization.format("settings.quickPaste.until", defaultValue: "Until %@",
-                                            $0.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(PluginRuntimeLocalization.locale)))
-                    } ?? localization.string("settings.quickPaste.noExpiry", defaultValue: "Until removed"))
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.secondary)
-                    Spacer()
-                    Button(localization.string("settings.quickPaste.remove", defaultValue: "Remove Shortcut")) {
-                        onRemoveItemShortcut(assignment.itemID, assignment.pasteFormat)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                }
-                .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
-            }
-        }
-    }
-
     private var historySection: some View {
         VStack(spacing: 0) {
-            privacyAndStorageOverview
-            PluginSettingsListDivider()
+            if showsPrivacyOverview {
+                privacyAndStorageOverview
+                PluginSettingsListDivider()
+            }
             collectionSection
             PluginSettingsListDivider()
-            VStack(spacing: 0) {
-                actionShortcutRow(ClipboardHistoryPlugin.ActionID.openHistory, systemImage: "clipboard")
-                PluginSettingsListDivider()
-                pluginShortcutRow(ClipboardHistoryPlugin.ShortcutID.pastePlainText)
-                itemShortcutRows
-            }
-            .pluginSettingsSearchAnchor(
-                pluginID: ClipboardHistoryPlugin.pluginID,
-                entryID: ClipboardHistoryPlugin.ShortcutID.primaryGroup
-            )
+            clipboardMaintenanceRows
             PluginSettingsListDivider()
-            ClipboardSettingsDisclosure(
-                isExpanded: $isHistoryAdvancedExpanded,
-                accessibilityValue: disclosureAccessibilityValue(isHistoryAdvancedExpanded),
-                headerHorizontalPadding: PluginSettingsTheme.Spacing.rowHorizontal
-            ) {
-                VStack(spacing: 0) {
-                    retentionOptions
-                    PluginSettingsListDivider()
-                    if let context = settingsContext {
-                        ForEach(ClipboardHistoryPlugin.collectionControlActionIDs, id: \.self) { actionID in
-                            if context.actionShortcutItem(actionID: actionID) != nil {
-                                actionShortcutRow(actionID, systemImage: collectionControlIcon(actionID))
-                                if actionID != ClipboardHistoryPlugin.collectionControlActionIDs.last {
-                                    PluginSettingsListDivider()
-                                }
-                            }
-                        }
-                    }
-                }
-            } label: {
-                PluginSettingsItem(
-                    title: localization.string("settings.advanced.title", defaultValue: "Advanced"),
-                    description: retentionSummary,
-                    systemImage: "slider.horizontal.3"
-                ) {}
-            }
-            .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
-            .pluginSettingsSearchAnchor(
-                pluginID: ClipboardHistoryPlugin.pluginID,
-                entryID: ClipboardHistoryPlugin.ShortcutID.collectionGroup
-            )
+            retentionOptions
         }
+    }
+
+    private var showsPrivacyOverview: Bool {
+        presentation.snapshot.historyErrorMessage != nil || !settings.hasCompletedInitialSetup
     }
 
     private var privacyAndStorageOverview: some View {
@@ -436,7 +326,7 @@ struct ClipboardHistorySettingsView: View {
             title: localization.string("settings.privacyOverview.section", defaultValue: "Privacy & Storage"),
             description: localization.string(
                 "settings.privacyOverview.summary",
-                defaultValue: "Content is encrypted on this Mac. The key is stored in Keychain."
+                defaultValue: "Content and its encryption key are stored in Clipboard’s local data folder."
             ),
             systemImage: "lock.shield"
         ) {
@@ -556,28 +446,16 @@ struct ClipboardHistorySettingsView: View {
                     .pluginSettingsListRowPadding()
             }
             PluginSettingsListDivider()
-            ClipboardSettingsDisclosure(
-                isExpanded: $isSnippetAdvancedExpanded,
-                accessibilityValue: disclosureAccessibilityValue(isSnippetAdvancedExpanded),
-                headerHorizontalPadding: PluginSettingsTheme.Spacing.rowHorizontal
+            settingPickerRow(
+                title: localization.string("settings.snippets.expandedLimit.title", defaultValue: "Expanded Text Limit"),
+                description: localization.string("settings.snippets.expandedLimit.description", defaultValue: "Limits the final text after variables expand. Oversized output is rejected."),
+                systemImage: "textformat.size",
+                selection: $settings.maximumExpandedTextByteCount
             ) {
-                settingPickerRow(
-                    title: localization.string("settings.snippets.expandedLimit.title", defaultValue: "Expanded Text Limit"),
-                    description: localization.string("settings.snippets.expandedLimit.description", defaultValue: "Limits the final text after variables expand. Oversized output is rejected."),
-                    systemImage: "textformat.size",
-                    selection: $settings.maximumExpandedTextByteCount
-                ) {
-                    ForEach(ClipboardHistorySettingsStore.allowedExpandedTextByteCounts, id: \.self) { count in
-                        Text(byteCountTitle(count)).tag(count)
-                    }
+                ForEach(ClipboardHistorySettingsStore.allowedExpandedTextByteCounts, id: \.self) { count in
+                    Text(byteCountTitle(count)).tag(count)
                 }
-            } label: {
-                PluginSettingsItem(
-                    title: localization.string("settings.advanced.title", defaultValue: "Advanced"),
-                    systemImage: "slider.horizontal.3"
-                ) {}
             }
-            .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
         }
     }
 
@@ -653,92 +531,48 @@ struct ClipboardHistorySettingsView: View {
         .pluginSettingsListRowPadding(interactive: true)
     }
 
-    private var advancedSection: some View {
+    private var clipboardMaintenanceRows: some View {
         VStack(spacing: 0) {
-            exclusionsSection
+            PluginSettingsItem(
+                title: localization.string("action.clearCurrent.title", defaultValue: "Clear Current Clipboard"),
+                description: localization.string(
+                    "action.clearCurrent.description",
+                    defaultValue: "Clear the current clipboard contents. History and Saved items are kept."
+                ),
+                systemImage: "clipboard"
+            ) {
+                Button(localization.string("common.clear", defaultValue: "Clear")) {
+                    controller.clearCurrentClipboard()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+            .pluginSettingsListRowPadding(interactive: true)
             PluginSettingsListDivider()
-            privateCopyShortcutsSection
-            PluginSettingsListDivider()
-            windowShortcutsSection
-        }
-    }
-
-    private var windowShortcutsSection: some View {
-        ClipboardSettingsDisclosure(
-            isExpanded: $isWindowShortcutsExpanded,
-            accessibilityValue: disclosureAccessibilityValue(isWindowShortcutsExpanded),
-            headerHorizontalPadding: PluginSettingsTheme.Spacing.rowHorizontal
-        ) {
-            VStack(spacing: 0) {
-                Text(localization.string("panel.shortcuts.group.description", defaultValue: "These shortcuts work only while the Clipboard window is focused."))
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .pluginSettingsListRowPadding()
-                if let context = settingsContext {
-                    ForEach(context.shortcutItems.filter {
-                        $0.settingsGroupID == ClipboardHistoryPlugin.ShortcutID.panelGroup
-                    }) { item in
-                        PluginSettingsListDivider()
-                        ClipboardSettingsShortcutRow(
-                            title: item.settingsControlTitle ?? item.title,
-                            description: item.description,
-                            systemImage: item.settingsControlSystemImage ?? "keyboard",
-                            bindingText: item.bindingText,
-                            canAssign: true,
-                            canClear: item.canClear,
-                            localization: localization,
-                            warnsAboutGlobalConflicts: false,
-                            onRecord: { context.recordShortcut($0, for: item.id) },
-                            onBeginRecording: { context.beginShortcutRecording(for: item.id) },
-                            onClear: { context.clearShortcut(for: item.id) }
-                        )
+            PluginSettingsItem(
+                title: localization.string("shortcut.ignoreNext.title", defaultValue: "Ignore Next Copy"),
+                description: localization.string(
+                    "shortcut.ignoreNext.description",
+                    defaultValue: "The next clipboard change won’t be read or saved and will cancel automatically after 15 seconds."
+                ),
+                systemImage: "eye.slash"
+            ) {
+                Button(
+                    presentation.snapshot.isIgnoringNextCopy
+                        ? localization.string("panel.action.cancelIgnore", defaultValue: "Cancel Ignore Next Copy")
+                        : localization.string("shortcut.ignoreNext.title", defaultValue: "Ignore Next Copy")
+                ) {
+                    if controller.isIgnoringNextCopy {
+                        controller.cancelNextCaptureSuppression()
+                    } else {
+                        _ = controller.ignoreNextCopy()
                     }
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(!controller.canSuppressNextCapture && !controller.isIgnoringNextCopy)
             }
-        } label: {
-            PluginSettingsItem(
-                title: localization.string("panel.shortcuts.group", defaultValue: "Clipboard Window Shortcuts"),
-                systemImage: "keyboard"
-            ) {}
-        }
-        .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
-        .pluginSettingsSearchAnchor(
-            pluginID: ClipboardHistoryPlugin.pluginID,
-            entryID: ClipboardHistoryPlugin.ShortcutID.panelGroup
-        )
-    }
-
-    private var privateCopyShortcutsSection: some View {
-        ClipboardSettingsDisclosure(
-            isExpanded: $isPrivateCopyShortcutsExpanded,
-            accessibilityValue: disclosureAccessibilityValue(isPrivateCopyShortcutsExpanded),
-            headerHorizontalPadding: PluginSettingsTheme.Spacing.rowHorizontal
-        ) {
-            VStack(spacing: 0) {
-                pluginShortcutRow(ClipboardHistoryPlugin.ShortcutID.privateCopy)
-                PluginSettingsListDivider()
-                pluginShortcutRow(ClipboardHistoryPlugin.ShortcutID.ignoreNextCopy)
-            }
-        } label: {
-            PluginSettingsItem(
-                title: localization.string("shortcut.group.title", defaultValue: "Private Copy Shortcuts"),
-                systemImage: "eye.slash"
-            ) {}
-        }
-        .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
-        .pluginSettingsSearchAnchor(
-            pluginID: ClipboardHistoryPlugin.pluginID,
-            entryID: ClipboardHistoryPlugin.ShortcutID.privacyGroup
-        )
-    }
-
-    private func collectionControlIcon(_ actionID: String) -> String {
-        switch actionID {
-        case ClipboardHistoryPlugin.ActionID.pauseCollection: "pause.circle"
-        case ClipboardHistoryPlugin.ActionID.resumeCollection: "play.circle"
-        case ClipboardHistoryPlugin.ActionID.clearAllHistory: "trash"
-        default: "playpause"
+            .pluginSettingsListRowPadding(interactive: true)
         }
     }
 
@@ -770,119 +604,6 @@ struct ClipboardHistorySettingsView: View {
         )
     }
 
-    private var sequentialPasteSection: some View {
-        VStack(spacing: 0) {
-            if let context = settingsContext,
-               let item = context.shortcutItem(definitionID: "paste-sequentially") {
-                ClipboardSettingsShortcutRow(
-                    title: item.settingsControlTitle ?? item.title,
-                    description: item.description,
-                    systemImage: "list.number",
-                    bindingText: item.bindingText,
-                    canAssign: true,
-                    canClear: item.canClear,
-                    localization: localization,
-                    onRecord: { context.recordShortcut($0, for: item.id) },
-                    onBeginRecording: { context.beginShortcutRecording(for: item.id) },
-                    onClear: { context.clearShortcut(for: item.id) }
-                )
-            }
-            PluginSettingsListDivider()
-            sequentialPasteAdvancedOptions
-        }
-        .pluginSettingsSearchAnchor(
-            pluginID: ClipboardHistoryPlugin.pluginID,
-            entryID: ClipboardHistoryPlugin.ShortcutID.queueGroup
-        )
-    }
-
-    private var sequentialPasteAdvancedOptions: some View {
-        ClipboardSettingsDisclosure(
-            isExpanded: $isQueueAdvancedExpanded,
-            accessibilityValue: disclosureAccessibilityValue(isQueueAdvancedExpanded),
-            headerHorizontalPadding: PluginSettingsTheme.Spacing.rowHorizontal
-        ) {
-            VStack(spacing: 0) {
-                settingPickerRow(
-                    title: localization.string(
-                        "settings.sequentialPaste.dismiss.title",
-                        defaultValue: "Hide Queue HUD After"
-                    ),
-                    description: localization.string(
-                        "settings.sequentialPaste.dismiss.description",
-                        defaultValue: "The movable HUD appears automatically after sequential paste."
-                    ),
-                    selection: $settings.sequentialHUDDismissal
-                ) {
-                    ForEach(ClipboardSequentialHUDDismissal.allCases) { option in
-                        Text(sequentialHUDDismissalTitle(option)).tag(option)
-                    }
-                }
-                PluginSettingsListDivider()
-                PluginSettingsItem(
-                    title: localization.string("settings.sequentialPaste.hidePreview.title", defaultValue: "Hide Content Preview"),
-                    description: localization.string("settings.sequentialPaste.hidePreview.description", defaultValue: "Show only queue position and controls in the HUD."),
-                    systemImage: "eye.slash"
-                ) {
-                    ClipboardSettingsSwitch(
-                        accessibilityLabel: localization.string("settings.sequentialPaste.hidePreview.title", defaultValue: "Hide Content Preview"),
-                        isOn: $settings.hidesSequentialHUDPreview
-                    )
-                }
-                .pluginSettingsListRowPadding(interactive: true)
-                if let context = settingsContext {
-                    ForEach(ClipboardHistoryPlugin.queueControlActionIDs, id: \.self) { actionID in
-                        if let item = context.actionShortcutItem(actionID: actionID) {
-                            PluginSettingsListDivider()
-                            ClipboardSettingsShortcutRow(
-                                title: item.title,
-                                description: item.description,
-                                systemImage: queueControlIcon(actionID),
-                                bindingText: item.bindingText,
-                                canAssign: item.canAssign,
-                                canClear: item.canClear,
-                                localization: localization,
-                                onRecord: { context.recordActionShortcut($0, for: actionID) },
-                                onBeginRecording: nil,
-                                onClear: { context.clearActionShortcut(for: actionID) }
-                            )
-                        }
-                    }
-                }
-            }
-        } label: {
-            PluginSettingsItem(
-                title: localization.string("settings.advanced.title", defaultValue: "Advanced"),
-                systemImage: "slider.horizontal.3"
-            ) {}
-        }
-        .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
-    }
-
-    private func queueControlIcon(_ actionID: String) -> String {
-        switch actionID {
-        case ClipboardHistoryPlugin.ActionID.previousSequentialQueueItem: "backward.end"
-        case ClipboardHistoryPlugin.ActionID.skipSequentialQueueItem: "forward.end"
-        case ClipboardHistoryPlugin.ActionID.restartSequentialQueue: "arrow.counterclockwise"
-        default: "xmark.circle"
-        }
-    }
-
-    private func sequentialHUDDismissalTitle(
-        _ option: ClipboardSequentialHUDDismissal
-    ) -> String {
-        switch option {
-        case .fiveSeconds:
-            localization.string("settings.sequentialPaste.dismiss.5", defaultValue: "5 seconds")
-        case .tenSeconds:
-            localization.string("settings.sequentialPaste.dismiss.10", defaultValue: "10 seconds")
-        case .thirtySeconds:
-            localization.string("settings.sequentialPaste.dismiss.30", defaultValue: "30 seconds")
-        case .never:
-            localization.string("settings.sequentialPaste.dismiss.never", defaultValue: "Never")
-        }
-    }
-
     private var encryptedStorageStatusTitle: String {
         if presentation.snapshot.historyErrorMessage != nil {
             return localization.string("settings.storage.status.attention", defaultValue: "需要处理")
@@ -904,11 +625,6 @@ struct ClipboardHistorySettingsView: View {
 
     private var storageRecoveryDescription: String? {
         switch presentation.snapshot.storageError {
-        case .keychain:
-            localization.string(
-                "settings.storage.recovery.keychain",
-                defaultValue: "如 macOS 显示提示，请允许 MacTools 访问本机钥匙串，然后重试。现有历史记录尚未删除。"
-            )
         case .missingEncryptionKey, .invalidEncryptionKey:
             localization.string(
                 "settings.storage.recovery.missingKey",
@@ -950,22 +666,6 @@ struct ClipboardHistorySettingsView: View {
             }
             PluginSettingsListDivider()
             settingPickerRow(
-                title: localization.string(
-                    "settings.retention.storageLimit.title",
-                    defaultValue: "历史容量"
-                ),
-                description: localization.string(
-                    "settings.retention.storageLimit.description",
-                    defaultValue: "达到容量上限时移除最早的历史记录。实际保存仍受可用磁盘空间限制。"
-                ),
-                selection: $settings.maximumTotalPayloadByteCount
-            ) {
-                ForEach(ClipboardHistorySettingsStore.allowedTotalPayloadByteCounts, id: \.self) { count in
-                    Text(byteCountTitle(count)).tag(count)
-                }
-            }
-            PluginSettingsListDivider()
-            settingPickerRow(
                 title: localization.string("settings.retention.expiration.title", defaultValue: "闲置过期时间"),
                 description: localization.string(
                     "settings.retention.expiration.description",
@@ -977,84 +677,52 @@ struct ClipboardHistorySettingsView: View {
                     Text(expirationTitle(expiration)).tag(expiration)
                 }
             }
-            PluginSettingsListDivider()
-            settingPickerRow(
-                title: localization.string("settings.retention.itemLimit.title", defaultValue: "Per-item Content Limit"),
-                description: localization.string(
-                    "settings.retention.itemLimit.description",
-                    defaultValue: "Text, images, and embedded content above this explicit limit are not saved; files store references only."
-                ),
-                selection: $settings.maximumItemByteCount
-            ) {
-                ForEach(ClipboardHistorySettingsStore.allowedItemByteCounts, id: \.self) { count in
-                    Text(byteCountTitle(count)).tag(count)
-                }
-            }
         }
     }
 
-    private var retentionSummary: String {
-        let itemLimit = localization.format(
-            "settings.retention.itemCount",
-            defaultValue: "%d items",
-            settings.maximumItemCount
-        )
-        return [
-            itemLimit,
-            byteCountTitle(settings.maximumTotalPayloadByteCount),
-            expirationTitle(settings.expiration),
-        ].joined(separator: " · ")
-    }
-
     private var exclusionsSection: some View {
-        ClipboardSettingsDisclosure(
-            isExpanded: $isExclusionsExpanded,
-            accessibilityValue: disclosureAccessibilityValue(isExclusionsExpanded),
-            headerHorizontalPadding: PluginSettingsTheme.Spacing.rowHorizontal
-        ) {
-            VStack(spacing: 0) {
-                HStack {
-                    Spacer()
-                    Button {
-                        chooseExcludedApplications()
-                    } label: {
-                        Label(localization.string("common.add", defaultValue: "添加"), systemImage: "plus")
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+        VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                Button {
+                    chooseExcludedApplications()
+                } label: {
+                    Label(localization.string("common.add", defaultValue: "添加"), systemImage: "plus")
                 }
-                .pluginSettingsListRowPadding(interactive: true)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+            .pluginSettingsListRowPadding(interactive: true)
 
-                PluginSettingsListDivider()
+            PluginSettingsListDivider()
 
-                if settings.excludedApplications.isEmpty {
-                    Text(localization.string("settings.exclusions.empty", defaultValue: "未排除任何应用"))
-                        .font(PluginSettingsTheme.Typography.rowDescription)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .pluginSettingsListRowPadding()
-                } else {
-                    ForEach(Array(settings.excludedApplications.enumerated()), id: \.element.id) { index, app in
-                        let localizedAppName = displayName(for: app)
-                        PluginSettingsItem(title: localizedAppName, systemImage: "app") {
-                            Button {
-                                settings.removeExcludedApplication(bundleIdentifier: app.bundleIdentifier)
-                            } label: {
-                                Image(systemName: "minus.circle")
-                            }
-                            .buttonStyle(.borderless)
-                            .help(localization.string("common.remove", defaultValue: "移除"))
-                            .accessibilityLabel(localization.format(
-                                "settings.exclusions.removeAccessibility",
-                                defaultValue: "移除 %@",
-                                localizedAppName
-                            ))
+            if settings.excludedApplications.isEmpty {
+                Text(localization.string("settings.exclusions.empty", defaultValue: "未排除任何应用"))
+                    .font(PluginSettingsTheme.Typography.rowDescription)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .pluginSettingsListRowPadding()
+            } else {
+                ForEach(Array(settings.excludedApplications.enumerated()), id: \.element.id) { index, app in
+                    let localizedAppName = displayName(for: app)
+                    PluginSettingsItem(title: localizedAppName, systemImage: "app") {
+                        Button {
+                            settings.removeExcludedApplication(bundleIdentifier: app.bundleIdentifier)
+                        } label: {
+                            Image(systemName: "minus.circle")
                         }
-                        .help(app.bundleIdentifier)
-                        .pluginSettingsListRowPadding(interactive: true)
-                        if index < settings.excludedApplications.count - 1 {
-                            PluginSettingsListDivider()
-                        }
+                        .buttonStyle(.borderless)
+                        .help(localization.string("common.remove", defaultValue: "移除"))
+                        .accessibilityLabel(localization.format(
+                            "settings.exclusions.removeAccessibility",
+                            defaultValue: "移除 %@",
+                            localizedAppName
+                        ))
+                    }
+                    .help(app.bundleIdentifier)
+                    .pluginSettingsListRowPadding(interactive: true)
+                    if index < settings.excludedApplications.count - 1 {
+                        PluginSettingsListDivider()
                     }
                 }
             }
@@ -1066,58 +734,19 @@ struct ClipboardHistorySettingsView: View {
                 .font(PluginSettingsTheme.Typography.rowDescription)
                 .foregroundStyle(.secondary)
                 .pluginSettingsListRowPadding()
-        } label: {
-            PluginSettingsItem(
-                title: localization.string("settings.exclusions.section", defaultValue: "Excluded Apps"),
-                description: exclusionsSummary,
-                systemImage: "app.badge.checkmark"
-            ) {}
         }
-        .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
-    }
-
-    private var exclusionsSummary: String {
-        if settings.excludedApplications.isEmpty {
-            return localization.string("settings.exclusions.empty", defaultValue: "No excluded apps")
-        }
-        let names = settings.excludedApplications.prefix(2).map(displayName(for:))
-        let remainingCount = settings.excludedApplications.count - names.count
-        if remainingCount == 0 {
-            return names.joined(separator: ", ")
-        }
-        return names.joined(separator: ", ") + " +\(remainingCount)"
     }
 
     private var dataSection: some View {
         VStack(spacing: 0) {
             clearDataRow(
-                title: localization.string("settings.data.history.title", defaultValue: "History"),
-                description: localDataUsageSummary(presentation.snapshot.usage),
-                systemImage: "clock.arrow.circlepath",
-                request: .all,
-                disabled: presentation.snapshot.historyErrorMessage != nil
-                    || presentation.snapshot.historyItemCount == 0
-                    || presentation.snapshot.isClearingHistory
-            )
-            PluginSettingsListDivider()
-            clearDataRow(
                 title: localization.string("settings.data.saved.title", defaultValue: "Saved Clips"),
-                description: localization.string("settings.data.clearSaved.summary", defaultValue: "Remove saved clips; keep history and snippets."),
+                description: localization.string("settings.data.clearSaved.summary", defaultValue: "Clear saved clips and keep history."),
                 systemImage: "bookmark",
                 request: .savedClips,
                 disabled: presentation.snapshot.historyErrorMessage != nil
                     || presentation.snapshot.savedItemCount == 0
                     || presentation.snapshot.isClearingHistory
-            )
-            PluginSettingsListDivider()
-            clearDataRow(
-                title: localization.string("settings.snippets.section", defaultValue: "Snippets"),
-                description: localization.string("settings.data.clearSnippets.summary", defaultValue: "Delete snippets and their keywords; keep history and saved clips."),
-                systemImage: "text.quote",
-                request: .snippets,
-                disabled: (presentation.snapshot.snippetCount == 0
-                    && presentation.snapshot.savedFatalErrorMessage == nil)
-                    || presentation.snapshot.savedErrorMessage != nil
             )
             if let backupService {
                 PluginSettingsListDivider()
@@ -1127,7 +756,7 @@ struct ClipboardHistorySettingsView: View {
                     makeService: backupService,
                     suspend: onBackupSuspend,
                     resume: onBackupResume,
-                    provisionalSavedMetadata: provisionalSavedMetadataForBackup
+                    provisionalSavedMetadata: { [:] }
                 )
             }
             if let errorMessage = presentation.snapshot.historyErrorMessage {
@@ -1193,24 +822,6 @@ struct ClipboardHistorySettingsView: View {
         .pluginSettingsListRowPadding(interactive: true)
     }
 
-    private func localDataUsageSummary(_ usage: ClipboardHistoryUsage) -> String {
-        localization.format(
-            "settings.data.savedCount",
-            defaultValue: "%d / %d items · %@ / %@",
-            usage.itemCount,
-            settings.maximumItemCount,
-            byteCountTitle(usage.payloadByteCount),
-            byteCountTitle(settings.maximumTotalPayloadByteCount)
-        )
-    }
-
-    private func disclosureAccessibilityValue(_ isExpanded: Bool) -> String {
-        ClipboardHistorySetupAccessibility.disclosureValue(
-            isExpanded: isExpanded,
-            localization: localization
-        )
-    }
-
     private func displayName(for application: ClipboardExcludedApplication) -> String {
         let installedLocalizedName: String? = if let applicationURL = NSWorkspace.shared.urlForApplication(
             withBundleIdentifier: application.bundleIdentifier
@@ -1235,44 +846,6 @@ struct ClipboardHistorySettingsView: View {
             default:
                 nil
             }
-        }
-    }
-
-    @ViewBuilder
-    private func pluginShortcutRow(_ definitionID: String) -> some View {
-        if let context = settingsContext,
-           let item = context.shortcutItem(definitionID: definitionID) {
-            ClipboardSettingsShortcutRow(
-                title: item.settingsControlTitle ?? item.title,
-                description: item.description,
-                systemImage: item.settingsControlSystemImage ?? "keyboard",
-                bindingText: item.bindingText,
-                canAssign: true,
-                canClear: item.canClear,
-                localization: localization,
-                onRecord: { context.recordShortcut($0, for: item.id) },
-                onBeginRecording: { context.beginShortcutRecording(for: item.id) },
-                onClear: { context.clearShortcut(for: item.id) }
-            )
-        }
-    }
-
-    @ViewBuilder
-    private func actionShortcutRow(_ actionID: String, systemImage: String) -> some View {
-        if let context = settingsContext,
-           let item = context.actionShortcutItem(actionID: actionID) {
-            ClipboardSettingsShortcutRow(
-                title: item.title,
-                description: item.description,
-                systemImage: systemImage,
-                bindingText: item.bindingText,
-                canAssign: item.canAssign,
-                canClear: item.canClear,
-                localization: localization,
-                onRecord: { context.recordActionShortcut($0, for: actionID) },
-                onBeginRecording: nil,
-                onClear: { context.clearActionShortcut(for: actionID) }
-            )
         }
     }
 
@@ -1349,96 +922,6 @@ struct ClipboardHistorySettingsView: View {
     }
 }
 
-@MainActor
-private struct ClipboardSettingsShortcutRow: View {
-    let title: String
-    let description: String
-    let systemImage: String
-    let bindingText: String
-    let canAssign: Bool
-    let canClear: Bool
-    let localization: PluginLocalization
-    var warnsAboutGlobalConflicts = true
-    let onRecord: (ShortcutBinding) -> PluginShortcutRecordingResult
-    let onBeginRecording: (() -> Void)?
-    let onClear: () -> Void
-    @State private var displayedBinding: String?
-    @State private var pendingBinding: ShortcutBinding?
-    @State private var showsConflictWarning = false
-    @State private var errorMessage: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-            PluginSettingsItem(title: title, description: description, systemImage: systemImage) {
-                PluginSettingsShortcutRecorderControl(
-                    title: title,
-                    displayText: displayedBinding ?? bindingText,
-                    canAssign: canAssign,
-                    canClear: displayedBinding.map { !$0.isEmpty } ?? canClear,
-                    clearTitle: localization.string("common.remove", defaultValue: "移除"),
-                    onRecord: { binding in
-                        if warnsAboutGlobalConflicts && CommonApplicationShortcutBindings.requiresConflictWarning(for: binding) {
-                            pendingBinding = binding
-                            showsConflictWarning = true
-                            return .accepted
-                        }
-                        return save(binding)
-                    },
-                    onBeginRecording: {
-                        errorMessage = nil
-                        onBeginRecording?()
-                    },
-                    onClear: {
-                        onClear()
-                        displayedBinding = ""
-                        errorMessage = nil
-                    }
-                )
-            }
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.red)
-            }
-        }
-        .pluginSettingsListRowPadding(interactive: true)
-        .onChange(of: bindingText) { _, _ in displayedBinding = nil }
-        .alert(
-            localization.format(
-                "settings.shortcut.commonConflictWarning.title",
-                defaultValue: "仍要使用“%@”？",
-                pendingBinding.map { ShortcutFormatter.displayString(for: $0) } ?? ""
-            ),
-            isPresented: $showsConflictWarning
-        ) {
-            Button(localization.string("settings.shortcut.commonConflictWarning.confirm", defaultValue: "仍要使用")) {
-                if let pendingBinding { _ = save(pendingBinding) }
-                pendingBinding = nil
-            }
-            Button(localization.string("common.cancel", defaultValue: "取消"), role: .cancel) {
-                pendingBinding = nil
-            }
-        } message: {
-            Text(localization.string(
-                "settings.shortcut.commonConflictWarning.message",
-                defaultValue: "这是全局快捷键，可能覆盖其他应用的常用操作。"
-            ))
-        }
-    }
-
-    private func save(_ binding: ShortcutBinding) -> PluginShortcutRecordingResult {
-        let result = onRecord(binding)
-        switch result {
-        case .accepted:
-            displayedBinding = ShortcutFormatter.displayString(for: binding)
-            errorMessage = nil
-        case let .rejected(message):
-            errorMessage = message
-        }
-        return result
-    }
-}
-
 private enum ClipboardHistorySettingsClearRequest: String, Identifiable {
     case all
     case savedClips
@@ -1493,78 +976,5 @@ private final class ClipboardAccessibleSwitch: NSSwitch {
     override func accessibilityPerformPress() -> Bool {
         performClick(nil)
         return true
-    }
-}
-
-struct ClipboardSettingsDisclosure<Label: View, Content: View>: View {
-    @Binding var isExpanded: Bool
-    private let accessibilityValue: String
-    private let headerHorizontalPadding: CGFloat
-    private let label: Label
-    private let content: Content
-
-    init(
-        isExpanded: Binding<Bool>,
-        accessibilityValue: String,
-        headerHorizontalPadding: CGFloat = 0,
-        @ViewBuilder content: () -> Content,
-        @ViewBuilder label: () -> Label
-    ) {
-        _isExpanded = isExpanded
-        self.accessibilityValue = accessibilityValue
-        self.headerHorizontalPadding = headerHorizontalPadding
-        self.content = content()
-        self.label = label()
-    }
-
-    var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
-            content
-        } label: {
-            label
-        }
-        .disclosureGroupStyle(ClipboardSettingsDisclosureStyle(
-            accessibilityValue: accessibilityValue,
-            headerHorizontalPadding: headerHorizontalPadding
-        ))
-    }
-}
-
-private struct ClipboardSettingsDisclosureStyle: DisclosureGroupStyle {
-    let accessibilityValue: String
-    let headerHorizontalPadding: CGFloat
-
-    func makeBody(configuration: Configuration) -> some View {
-        VStack(alignment: .leading, spacing: configuration.isExpanded ? PluginSettingsTheme.Spacing.sectionHeaderContent : 0) {
-            Button {
-                // Keep the full-row hit target without fading/sliding the form
-                // or interpolating its scroll position as sections change size.
-                var transaction = Transaction(animation: nil)
-                transaction.disablesAnimations = true
-                withTransaction(transaction) {
-                    configuration.isExpanded.toggle()
-                }
-            } label: {
-                HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                    configuration.label
-                    Spacer(minLength: PluginSettingsTheme.Spacing.rowContentControl)
-                    Image(systemName: configuration.isExpanded ? "chevron.down" : "chevron.forward")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 12)
-                        .accessibilityHidden(true)
-                }
-                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-                .padding(.horizontal, headerHorizontalPadding)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(Text(accessibilityValue))
-
-            if configuration.isExpanded {
-                configuration.content
-                    .transition(.identity)
-            }
-        }
     }
 }

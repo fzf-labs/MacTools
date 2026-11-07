@@ -118,7 +118,7 @@ final class StarterPackControllerTests: XCTestCase {
         XCTAssertEqual(preview[MenuBarPanelDefinition.featuresID]?.count, 5)
         controller.apply()
         await controller.waitForInstallation()
-        XCTAssertEqual(fixture.installs, ["microphone-mute", "system-mute", "lock-screen", "display-brightness"])
+        XCTAssertEqual(fixture.installs, ["display-volume", "night-shift", "quit-apps", "display-brightness"])
         XCTAssertEqual(fixture.layout.placementsByPanelID[customPanel.id], [existing, copy])
         XCTAssertEqual(fixture.layout.placementsByPanelID[MenuBarPanelDefinition.featuresID]?.count, 5)
         XCTAssertNil(fixture.layout.placementsByPanelID[MenuBarPanelDefinition.componentsID])
@@ -178,7 +178,7 @@ final class StarterPackControllerTests: XCTestCase {
 
     func testAppliedPreviewExcludesFailedPlacementsAndUnusablePlugins() async {
         let fixture = Fixture()
-        fixture.unusable = ["microphone-mute"]
+        fixture.unusable = ["display-volume"]
         var services = fixture.services
         let addPlacement = services.addPlacement
         services.addPlacement = { item, panel in
@@ -190,7 +190,7 @@ final class StarterPackControllerTests: XCTestCase {
         let preview = controller.panelItemsByPanelID(showsAppliedSelection: true)
         XCTAssertNil(preview[MenuBarPanelDefinition.componentsID])
         XCTAssertEqual(Set(preview[MenuBarPanelDefinition.featuresID, default: []].map(\.pluginID)),
-                       ["keep-awake", "system-mute", "lock-screen", "display-brightness"])
+                       ["keep-awake", "night-shift", "quit-apps", "display-brightness"])
         XCTAssertEqual(controller.resultPanelID, MenuBarPanelDefinition.featuresID)
         XCTAssertEqual(controller.setupMessages.count, 1)
     }
@@ -235,7 +235,7 @@ final class StarterPackControllerTests: XCTestCase {
 
     func testPartialFailureKeepsSuccessesAndRetryInstallsOnlyTheMissingPlugin() async {
         let fixture = Fixture()
-        fixture.failures = ["microphone-mute"]
+        fixture.failures = ["display-volume"]
         let controller = StarterPackController(defaults: defaults(), hasExistingSetup: false, services: fixture.services)
         controller.apply()
         await controller.waitForInstallation()
@@ -245,7 +245,7 @@ final class StarterPackControllerTests: XCTestCase {
         fixture.failures = []
         controller.apply()
         await controller.waitForInstallation()
-        XCTAssertEqual(fixture.installs.suffix(1), ["microphone-mute"])
+        XCTAssertEqual(fixture.installs.suffix(1), ["display-volume"])
         XCTAssertEqual(fixture.installs.count, 7)
         XCTAssertEqual(fixture.layout.placementsByPanelID[MenuBarPanelDefinition.componentsID]?.prefix(3), preserved[MenuBarPanelDefinition.componentsID]?.prefix(3))
     }
@@ -361,13 +361,13 @@ final class StarterPackControllerTests: XCTestCase {
         controller.selectPack(.windows, isSelected: true)
         XCTAssertEqual(controller.selectedIDs.count, 12)
         XCTAssertTrue(controller.draft.addToPanel)
-        controller.updateDraft { $0.selectedPluginIDs.remove("system-mute") }
+        controller.updateDraft { $0.selectedPluginIDs.remove("night-shift") }
         controller.selectPack(.meetings, isSelected: true)
-        XCTAssertFalse(controller.selectedIDs.contains("system-mute"))
+        XCTAssertFalse(controller.selectedIDs.contains("night-shift"))
         controller.selectPack(.meetings, isSelected: false)
         controller.selectPack(.everyday, isSelected: false)
         XCTAssertTrue(controller.selectedIDs.contains("keep-awake"))
-        XCTAssertFalse(controller.selectedIDs.contains("microphone-mute"))
+        XCTAssertFalse(controller.selectedIDs.contains("display-volume"))
         controller.apply()
         await controller.waitForInstallation()
         XCTAssertEqual(Set(fixture.installs), Set(StarterPack.windows.pluginIDs).subtracting(["keep-awake"]))

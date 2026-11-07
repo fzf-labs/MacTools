@@ -16,7 +16,7 @@ The three schemes route to the matching installation. Stable, development, and N
 | General settings | `mactools://app/settings/general` |
 | Permissions | `mactools://app/settings/permissions` |
 | About | `mactools://app/settings/about` |
-| Actions & Shortcuts | `mactools://app/settings/features/actions-and-shortcuts` |
+| Actions & Shortcuts (deprecated) | `mactools://app/settings/features/actions-and-shortcuts` |
 | Automation | `mactools://app/settings/features/automation` |
 | Plugin Marketplace | `mactools://app/settings/plugins/marketplace` |
 | Starter pack chooser | `mactools://app/settings/starter-packs` |
@@ -33,6 +33,8 @@ The three schemes route to the matching installation. Stable, development, and N
 | Dashboard | `mactools://app/panels/dashboard` |
 | Feature Panel | `mactools://app/panels/feature` |
 | Unified search | `mactools://app/search` |
+
+The `settings/features/actions-and-shortcuts` route is kept for a deprecation window and redirects to General. Each plugin's Functions region manages shortcuts and provides copy commands for supported Run Links. The Launcher result menu provides alias editing and hiding. Restore hidden results in Launcher Settings. App Intents, Siri, and Spotlight are managed under General > System integration.
 
 Starter pack links open the chooser or the specified pack's review without installing plugins, changing a layout, assigning shortcuts, or granting permissions. Users confirm the setup in MacTools. Known pack IDs are `everyday`, `windows`, `writing`, `meetings`, `displays`, `developer`, and `maintenance`; unknown IDs and all query parameters are rejected. A first link replaces the untouched first-run suggestion; later links add to the current selection without clearing individual exclusions. If a pack is currently installing, another pack link shows its existing progress instead of replacing the active setup.
 

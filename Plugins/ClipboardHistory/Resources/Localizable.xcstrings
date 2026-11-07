@@ -385,77 +385,78 @@
       }
     },
     "settings.storage.encrypted.description": {
+      "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يُحفظ السجل والعناصر المحفوظة في قاعدة بيانات محلية مشفّرة ويمكن مسحهما بشكل منفصل. تحفظ سلسلة المفاتيح المفتاح المحلي فقط؛ ولا تُطلب سلسلة مفاتيح iCloud."
+            "value": "يُحفظ السجل والعناصر المحفوظة في قاعدة بيانات محلية مشفرة. يُخزَّن المفتاح في مجلد بيانات الحافظة."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verlauf und gespeicherte Elemente liegen in einer lokalen verschlüsselten Datenbank und können getrennt gelöscht werden. Der Schlüsselbund enthält nur den lokalen Schlüssel; iCloud-Schlüsselbund ist nicht erforderlich."
+            "value": "Verlauf und gespeicherte Einträge liegen in einer verschlüsselten lokalen Datenbank. Der Schlüssel liegt im Datenordner der Zwischenablage."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "History and Saved items are stored in a local encrypted database and can be cleared separately. Keychain holds only this Mac’s encryption key; iCloud Keychain is not required."
+            "value": "History and Saved items are stored in a local encrypted database. The key is stored in Clipboard’s data folder."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El historial y los elementos guardados se almacenan en una base de datos local cifrada y pueden borrarse por separado. El Llavero solo guarda la clave de este Mac; no se requiere el Llavero de iCloud."
+            "value": "El historial y los elementos guardados se almacenan en una base de datos local cifrada. La clave se guarda en la carpeta de datos del portapapeles."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’historique et les éléments enregistrés sont stockés dans une base locale chiffrée et peuvent être effacés séparément. Le trousseau ne contient que la clé de ce Mac ; le trousseau iCloud n’est pas requis."
+            "value": "L’historique et les éléments enregistrés sont stockés dans une base locale chiffrée. La clé se trouve dans le dossier de données du presse-papiers."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "履歴と保存済み項目はローカルの暗号化データベースに保存され、個別に消去できます。キーチェーンにはこのMacの暗号化キーのみ保持され、iCloudキーチェーンは不要です。"
+            "value": "履歴と保存済み項目はローカルの暗号化データベースに保存されます。鍵はクリップボードのデータフォルダに保存されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "기록과 저장된 항목은 로컬 암호화 데이터베이스에 저장되며 별도로 지울 수 있습니다. 키체인에는 이 Mac의 암호화 키만 보관되며 iCloud 키체인은 필요하지 않습니다."
+            "value": "기록과 저장 항목은 암호화된 로컬 데이터베이스에 저장됩니다. 키는 클립보드 데이터 폴더에 저장됩니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O histórico e os itens salvos ficam em um banco de dados local criptografado e podem ser apagados separadamente. As Chaves guardam apenas a chave deste Mac; as Chaves do iCloud não são necessárias."
+            "value": "O histórico e os itens salvos ficam em um banco de dados local criptografado. A chave fica na pasta de dados da área de transferência."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "История и сохранённые элементы находятся в локальной зашифрованной базе и могут очищаться отдельно. В Связке ключей хранится только ключ этого Mac; Связка ключей iCloud не требуется."
+            "value": "История и сохранённые элементы хранятся в локальной зашифрованной базе. Ключ хранится в папке данных буфера обмена."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geçmiş ve kayıtlı öğeler yerel bir şifreli veritabanında saklanır ve ayrı ayrı temizlenebilir. Keychain yalnızca bu Mac'in şifreleme anahtarını tutar; iCloud Keychain gerekmez."
+            "value": "Geçmiş ve kaydedilen öğeler yerel şifreli veritabanında saklanır. Anahtar pano veri klasöründedir."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "历史和已保存项目存放在本机加密数据库中；两者可分别清除。钥匙串只保存这台 Mac 的加密密钥，不需要 iCloud 钥匙串。"
+            "value": "历史和收藏存放在本机加密数据库中。密钥保存在剪贴板数据文件夹中。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "記錄和已儲存項目存放在本機加密資料庫中；兩者可分別清除。鑰匙圈只儲存這部 Mac 的加密金鑰，不需要 iCloud 鑰匙圈。"
+            "value": "記錄與收藏存放在本機加密資料庫中。金鑰儲存在剪貼簿資料夾中。"
           }
         }
       }
@@ -933,7 +934,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear saved clips; keep history and snippets."
+            "value": "Clear saved clips and keep history."
           }
         },
         "es": {
@@ -981,7 +982,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "清除已存项目，保留历史和片段。"
+            "value": "清除收藏，保留历史记录。"
           }
         },
         "zh-Hant": {
@@ -1057,7 +1058,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已存项目"
+            "value": "收藏"
           }
         },
         "zh-Hant": {
@@ -14749,77 +14750,78 @@
       }
     },
     "settings.privacyOverview.summary": {
+      "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يُحفظ المحتوى مشفرًا على هذا الـ Mac، ويُحفظ المفتاح في سلسلة المفاتيح."
+            "value": "يُحفظ المحتوى ومفتاح تشفيره في مجلد بيانات الحافظة المحلي."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inhalte werden auf diesem Mac verschlüsselt gespeichert. Der Schlüssel liegt im Schlüsselbund."
+            "value": "Inhalte und ihr Schlüssel liegen im lokalen Datenordner der Zwischenablage."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Content is encrypted on this Mac. The key is stored in Keychain."
+            "value": "Content and its encryption key are stored in Clipboard’s local data folder."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El contenido se cifra en este Mac. La clave se guarda en el llavero."
+            "value": "El contenido y su clave de cifrado se guardan en la carpeta de datos local del portapapeles."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le contenu est chiffré sur ce Mac. La clé est conservée dans le trousseau."
+            "value": "Le contenu et sa clé de chiffrement sont stockés dans le dossier de données local du presse-papiers."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "内容はこのMac上で暗号化され、鍵はキーチェーンに保存されます。"
+            "value": "内容と暗号化キーはクリップボードのローカルデータフォルダに保存されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "콘텐츠는 이 Mac에 암호화되어 저장되며 키는 키체인에 보관됩니다."
+            "value": "콘텐츠와 암호화 키는 클립보드의 로컬 데이터 폴더에 저장됩니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O conteúdo é criptografado neste Mac. A chave fica nas Chaves."
+            "value": "O conteúdo e a chave de criptografia ficam na pasta de dados local da área de transferência."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Данные шифруются на этом Mac. Ключ хранится в Связке ключей."
+            "value": "Содержимое и ключ шифрования хранятся в локальной папке данных буфера обмена."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İçerik bu Mac'te şifrelenir. Anahtar Keychain'de saklanır."
+            "value": "İçerik ve şifreleme anahtarı panonun yerel veri klasöründe saklanır."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "内容在本机加密保存，密钥存于钥匙串。"
+            "value": "剪贴板内容和加密密钥存放在本机数据文件夹中。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "內容在本機加密儲存，密鑰存於鑰匙圈。"
+            "value": "剪貼簿內容與加密金鑰存放在本機資料夾中。"
           }
         }
       }
@@ -15280,6 +15282,160 @@
         }
       }
     },
+    "settings.storage.legacy.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بيانات الحافظة السابقة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frühere Zwischenablagedaten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earlier Clipboard Data"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos anteriores del portapapeles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anciennes données du presse-papiers"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前のクリップボードデータ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 클립보드 데이터"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dados anteriores da área de transferência"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прежние данные буфера обмена"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki Pano Verileri"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧版剪贴板数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "舊版剪貼簿資料"
+          }
+        }
+      }
+    },
+    "settings.storage.legacy.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تزال البيانات السابقة على جهاز Mac. لنقلها، صدّر نسخة احتياطية من الإصدار السابق واستعدها هنا."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frühere Daten bleiben auf diesem Mac. Exportiere eine Sicherung in der früheren Version und stelle sie hier wieder her."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earlier data is still on this Mac. To bring it over, export a clipboard backup with the earlier version and restore it here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los datos anteriores siguen en este Mac. Para trasladarlos, exporta una copia desde la versión anterior y restáurala aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les anciennes données sont toujours sur ce Mac. Exportez une sauvegarde avec la version précédente, puis restaurez-la ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前のデータはこのMacに残っています。以前のバージョンでバックアップを書き出し、ここで復元してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 데이터는 이 Mac에 남아 있습니다. 이전 버전에서 백업을 내보낸 다음 여기에서 복원하세요."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os dados anteriores continuam neste Mac. Exporte um backup na versão anterior e restaure-o aqui."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прежние данные остались на этом Mac. Экспортируйте резервную копию в предыдущей версии и восстановите её здесь."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki veriler bu Mac’te duruyor. Önceki sürümde bir pano yedeği dışa aktarın ve burada geri yükleyin."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧版数据仍保存在本机。如需迁移，请用旧版导出剪贴板备份，再在这里恢复。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "舊版資料仍保存在本機。如需移轉，請用舊版匯出剪貼簿備份，再在此復原。"
+          }
+        }
+      }
+    },
     "settings.storage.reset.title": {
       "localizations": {
         "ar": {
@@ -15357,77 +15513,78 @@
       }
     },
     "settings.storage.reset.message": {
+      "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "سيؤدي هذا إلى حذف قاعدة بيانات الحافظة المشفّرة ومفتاحها من سلسلة المفاتيح. لا يمكن استعادة السجل أو المقاطع المحفوظة أو المقتطفات."
+            "value": "يُحذف بذلك ملف قاعدة بيانات الحافظة الحالي ومفتاحه المحلي. لا يمكن استعادة السجل والعناصر المحفوظة والمقتطفات منه."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dadurch werden die verschlüsselte Zwischenablagedatenbank und ihr Schlüsselbundschlüssel gelöscht. Verlauf, gespeicherte Clips und Textbausteine können nicht wiederhergestellt werden."
+            "value": "Die aktuelle Datenbank und ihr lokaler Schlüssel werden gelöscht. Verlauf, gespeicherte Einträge und Textbausteine daraus können nicht wiederhergestellt werden."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This deletes the encrypted Clipboard database and its Keychain key. History, Saved clips, and snippets cannot be recovered."
+            "value": "This deletes the current Clipboard database and its local key. Its History, Saved clips, and snippets cannot be recovered."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esto elimina la base de datos cifrada del portapapeles y su clave del Llavero. El historial, los clips guardados y los fragmentos no se podrán recuperar."
+            "value": "Se eliminarán la base de datos actual del portapapeles y su clave local. Su historial, elementos guardados y fragmentos no se podrán recuperar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette opération supprime la base chiffrée du presse-papiers et sa clé du trousseau. L’historique, les clips enregistrés et les extraits ne pourront pas être récupérés."
+            "value": "Cette action efface la base actuelle du presse-papiers et sa clé locale. Son historique, ses éléments enregistrés et ses extraits seront irrécupérables."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "暗号化されたクリップボードデータベースとキーチェーン内のキーが削除されます。履歴、保存済みクリップ、スニペットは復元できません。"
+            "value": "現在のクリップボードデータベースとローカルキーを削除します。その履歴、保存済み項目、スニペットは復元できません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "암호화된 클립보드 데이터베이스와 키체인 키가 삭제됩니다. 기록, 저장된 클립 및 스니펫은 복구할 수 없습니다."
+            "value": "현재 클립보드 데이터베이스와 로컬 키를 삭제합니다. 해당 기록, 저장 항목, 스니펫은 복구할 수 없습니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isto apaga o banco de dados criptografado da área de transferência e a respectiva chave nas Chaves. O histórico, os clipes salvos e os snippets não poderão ser recuperados."
+            "value": "Isso apaga o banco de dados atual da área de transferência e a chave local. Seu histórico, itens salvos e trechos não poderão ser recuperados."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Зашифрованная база буфера обмена и её ключ в Связке ключей будут удалены. Историю, сохранённые фрагменты и сниппеты восстановить нельзя."
+            "value": "Текущая база буфера обмена и её локальный ключ будут удалены. Историю, сохранённые элементы и сниппеты из неё нельзя будет восстановить."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu işlem, şifreli Pano veritabanını ve onun Keychain anahtarını siler. Geçmiş, kayıtlı öğeler ve parçacıklar kurtarılamaz."
+            "value": "Mevcut pano veritabanı ve yerel anahtarı silinir. Bu veritabanındaki geçmiş, kayıtlı öğeler ve parçacıklar kurtarılamaz."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这会删除加密的剪贴板数据库及其钥匙串密钥。历史、已保存片段和文本片段都将无法恢复。"
+            "value": "这会删除当前剪贴板数据库及其本地密钥。其中的历史、收藏和片段无法恢复。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這會刪除加密的剪貼簿資料庫及其鑰匙圈金鑰。記錄、已儲存片段和文字片段都將無法復原。"
+            "value": "這會刪除目前的剪貼簿資料庫及其本機金鑰。其中的記錄、收藏與片段無法復原。"
           }
         }
       }
@@ -15504,82 +15661,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "刪除並重新開始"
-          }
-        }
-      }
-    },
-    "settings.storage.recovery.keychain": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إذا عرض macOS مطالبة، فاسمح لـ MacTools بالوصول إلى سلسلة المفاتيح المحلية ثم أعد المحاولة. لم يُحذف السجل الحالي."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erlaube MacTools bei einer macOS-Abfrage den Zugriff auf den lokalen Schlüsselbund und versuche es erneut. Der vorhandene Verlauf wurde nicht gelöscht."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If macOS prompts, allow MacTools to access the local Keychain, then retry. Existing history has not been deleted."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si macOS lo solicita, permite que MacTools acceda al Llavero local y vuelve a intentarlo. El historial existente no se ha eliminado."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si macOS vous le demande, autorisez MacTools à accéder au trousseau local, puis réessayez. L’historique existant n’a pas été supprimé."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "macOSに求められた場合はMacToolsによるローカルキーチェーンへのアクセスを許可してから再試行してください。既存の履歴は削除されていません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "macOS에 메시지가 표시되면 MacTools의 로컬 키체인 접근을 허용한 다음 다시 시도하세요. 기존 기록은 삭제되지 않았습니다."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se o macOS pedir, permita que o MacTools acesse as Chaves locais e tente novamente. O histórico existente não foi apagado."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Если macOS запросит доступ, разрешите MacTools использовать локальную Связку ключей и повторите попытку. Существующая история не удалена."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "macOS sorarsa MacTools'un yerel Keychain'e erişmesine izin verin, sonra yeniden deneyin. Mevcut geçmiş silinmedi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "如 macOS 显示提示，请允许 MacTools 访问本机钥匙串，然后重试。现有历史记录尚未删除。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "若 macOS 顯示提示，請允許 MacTools 存取本機鑰匙圈，然後重試。現有記錄尚未刪除。"
           }
         }
       }
@@ -16497,77 +16578,78 @@
       }
     },
     "setup.collection.readyDescription": {
+      "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "التخزين الآمن جاهز. تحتفظ سلسلة المفاتيح بالمفتاح المحلي فقط، ولا يلزم استخدام سلسلة مفاتيح iCloud."
+            "value": "التخزين المحلي المشفر جاهز."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der sichere Speicher ist bereit. Der Schlüsselbund enthält nur den lokalen Schlüssel; iCloud-Schlüsselbund ist nicht erforderlich."
+            "value": "Der verschlüsselte lokale Speicher ist bereit."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Secure storage is ready. Keychain stores only the local key; iCloud Keychain is not required."
+            "value": "Encrypted local storage is ready."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El almacenamiento seguro está listo. El Llavero solo guarda la clave local; no se requiere el Llavero de iCloud."
+            "value": "El almacenamiento local cifrado está listo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le stockage sécurisé est prêt. Le trousseau ne contient que la clé locale ; le trousseau iCloud n’est pas requis."
+            "value": "Le stockage local chiffré est prêt."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "安全なストレージの準備が完了しました。キーチェーンにはローカルキーのみ保存され、iCloudキーチェーンは不要です。"
+            "value": "ローカルの暗号化ストレージが使用できます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "안전한 저장 공간이 준비되었습니다. 키체인에는 로컬 키만 저장되며 iCloud 키체인은 필요하지 않습니다."
+            "value": "암호화된 로컬 저장소가 준비되었습니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O armazenamento seguro está pronto. As Chaves guardam apenas a chave local; as Chaves do iCloud não são necessárias."
+            "value": "O armazenamento local criptografado está pronto."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Защищённое хранилище готово. В Связке ключей находится только локальный ключ; Связка ключей iCloud не требуется."
+            "value": "Локальное зашифрованное хранилище готово."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Güvenli depolama hazır. Keychain yalnızca yerel anahtarı saklar; iCloud Keychain gerekmez."
+            "value": "Yerel şifreli depolama hazır."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "安全存储已就绪。钥匙串只保存本机密钥；不需要 iCloud 钥匙串。"
+            "value": "本机加密存储已就绪。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "安全儲存空間已就緒。鑰匙圈只儲存本機金鑰；不需要 iCloud 鑰匙圈。"
+            "value": "本機加密儲存空間已就緒。"
           }
         }
       }
@@ -17197,7 +17279,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Search history, saved items, and snippets"
+            "value": "Search history and saved items"
           }
         },
         "es": {
@@ -17245,7 +17327,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "搜索历史、已存项目和片段"
+            "value": "搜索历史和已存项目"
           }
         },
         "zh-Hant": {
@@ -19173,7 +19255,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Clipboard History"
+            "value": "Clipboard"
           }
         },
         "es": {
@@ -19221,13 +19303,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开剪贴板历史"
+            "value": "剪贴板"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟剪貼簿記錄"
+            "value": "剪貼簿"
           }
         }
       }
@@ -21512,82 +21594,6 @@
         }
       }
     },
-    "error.keychain": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تعذر الوصول إلى مفتاح سلسلة المفاتيح الذي يحمي سجل الحافظة."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auf den Schlüsselbundschlüssel zum Schutz des Zwischenablageverlaufs konnte nicht zugegriffen werden."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Keychain key protecting clipboard history couldn’t be accessed."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo acceder a la clave del Llavero que protege el historial."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible d’accéder à la clé du trousseau qui protège l’historique."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "クリップボード履歴を保護するキーチェーンキーにアクセスできません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "클립보드 기록을 보호하는 키체인 키에 접근할 수 없습니다."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível acessar a chave das Chaves que protege o histórico."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось получить доступ к ключу Связки ключей, защищающему историю."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pano geçmişini koruyan Keychain anahtarına erişilemedi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法访问用于保护剪贴板历史的钥匙串密钥。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無法存取用來保護剪貼簿記錄的鑰匙圈金鑰。"
-          }
-        }
-      }
-    },
     "error.missingEncryptionKey": {
       "localizations": {
         "ar": {
@@ -22441,7 +22447,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Search encrypted History and manage reusable snippets and Saved items"
+            "value": "Search encrypted clipboard history and manage saved clips"
           }
         },
         "es": {
@@ -22489,7 +22495,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "搜索加密历史，并管理可重复使用的片段和已存项目"
+            "value": "搜索本机加密的剪贴板历史，并管理收藏"
           }
         },
         "zh-Hant": {
@@ -22648,6 +22654,158 @@
           "stringUnit": {
             "state": "translated",
             "value": "開啟"
+          }
+        }
+      }
+    },
+    "panel.category.saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المحفوظات"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeichert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistré"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장됨"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённое"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏"
+          }
+        }
+      }
+    },
+    "panel.category.image": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صورة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imagen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미지"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imagem"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изображение"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görsel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图像"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圖像"
           }
         }
       }
@@ -24025,73 +24183,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يُستخدم لإرسال Command-C للنسخ الخاص، وكذلك للصق عبر Return وShift-Return و⌘1–9 في التطبيق السابق."
+            "value": "يُستخدم لإرسال Command-C للنسخ الخاص، وكذلك للصق عبر Return وShift-Return في التطبيق السابق."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sendet Command-C für „Privates Kopieren“ und fügt mit Return, Shift-Return und ⌘1–9 in die vorherige App ein."
+            "value": "Sendet Command-C für „Privates Kopieren“ und fügt mit Return und Shift-Return in die vorherige App ein."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sends Command-C for Private Copy and lets Return, Shift-Return, and ⌘1–9 paste into the previously active app."
+            "value": "Lets Return and Shift-Return paste into the previously active app."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envía Command-C para Copia privada y permite pegar con Return, Shift-Return y ⌘1–9 en la app anterior."
+            "value": "Envía Command-C para Copia privada y permite pegar con Return y Shift-Return en la app anterior."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envoie Command-C pour Copie privée et permet de coller avec Return, Shift-Return et ⌘1–9 dans l’app précédente."
+            "value": "Envoie Command-C pour Copie privée et permet de coller avec Return et Shift-Return dans l’app précédente."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "プライベートコピーでCommand-Cを送信し、Return、Shift-Return、⌘1〜9で直前のアプリにペーストするために使用します。"
+            "value": "プライベートコピーでCommand-Cを送信し、ReturnとShift-Returnで直前のアプリにペーストするために使用します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "비공개 복사에 Command-C를 보내고 Return, Shift-Return 및 ⌘1–9로 이전 앱에 붙여넣는 데 사용됩니다."
+            "value": "비공개 복사에 Command-C를 보내고 Return 및 Shift-Return으로 이전 앱에 붙여넣는 데 사용됩니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envia Command-C para Cópia privada e permite colar com Return, Shift-Return e ⌘1–9 no app anterior."
+            "value": "Envia Command-C para Cópia privada e permite colar com Return e Shift-Return no app anterior."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отправляет Command-C для приватного копирования и позволяет вставлять по Return, Shift-Return и ⌘1–9 в предыдущее приложение."
+            "value": "Отправляет Command-C для приватного копирования и позволяет вставлять по Return и Shift-Return в предыдущее приложение."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gizli Kopyalama için Command-C tuşlarını gönderir; Return, Shift-Return ve ⌘1–9 tuşlarının, bir önceki etkin uygulamaya yapıştırma yapmasını sağlar."
+            "value": "Gizli Kopyalama için Command-C tuşlarını gönderir; Return ve Shift-Return tuşlarının, bir önceki etkin uygulamaya yapıştırma yapmasını sağlar."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用于“私密复制”发送 Command-C，也用于 Return、Shift-Return 和 ⌘1–9 将记录粘贴到之前的应用。"
+            "value": "用于 Return 和 Shift-Return 将记录粘贴到之前的应用。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "用於「私密複製」傳送 Command-C，也用於 Return、Shift-Return 和 ⌘1–9 將記錄貼到之前的 App。"
+            "value": "用於 Return 和 Shift-Return 將記錄貼到之前的 App。"
           }
         }
       }
@@ -24101,73 +24259,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لا يحتاج الجمع والبحث والنسخ إلى هذا الإذن؛ يحتاجه النسخ الخاص واللصق عبر Return وShift-Return و⌘1–9."
+            "value": "لا يحتاج الجمع والبحث والنسخ إلى هذا الإذن؛ يحتاجه اللصق عبر Return وShift-Return."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sammeln, Suchen und Kopieren benötigen sie nicht; nur Privates Kopieren und Einfügen mit Return, Shift-Return und ⌘1–9."
+            "value": "Sammeln, Suchen und Kopieren benötigen sie nicht; Einfügen mit Return und Shift-Return schon."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Collection, search, and copying don’t need it; Private Copy and pasting with Return, Shift-Return, or ⌘1–9 do."
+            "value": "Collection, search, and copying don’t need it. Pasting with Return or Shift-Return does."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recopilar, buscar y copiar no lo necesitan; Copia privada y pegar con Return, Shift-Return o ⌘1–9 sí."
+            "value": "Recopilar, buscar y copiar no lo necesitan; pegar con Return o Shift-Return sí."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La collecte, la recherche et la copie n’en ont pas besoin ; Copie privée et le collage avec Return, Shift-Return ou ⌘1–9 l’utilisent."
+            "value": "La collecte, la recherche et la copie n’en ont pas besoin ; le collage avec Return ou Shift-Return l’utilise."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "収集、検索、コピーには不要です。プライベートコピーとReturn、Shift-Return、⌘1〜9でのペーストに使用します。"
+            "value": "収集、検索、コピーには不要です。ReturnとShift-Returnでのペーストに使用します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "수집, 검색, 복사에는 필요하지 않으며 비공개 복사와 Return, Shift-Return, ⌘1–9 붙여넣기에 필요합니다."
+            "value": "수집, 검색, 복사에는 필요하지 않으며 Return, Shift-Return 붙여넣기에 필요합니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coletar, pesquisar e copiar não precisam; Cópia privada e colar com Return, Shift-Return ou ⌘1–9 precisam."
+            "value": "Coletar, pesquisar e copiar não precisam; colar com Return ou Shift-Return precisa."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сбор, поиск и копирование не требуют его; приватное копирование и вставка по Return, Shift-Return или ⌘1–9 требуют."
+            "value": "Сбор, поиск и копирование не требуют его; вставка по Return или Shift-Return требует."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toplama, arama ve kopyalama için gerekmez; Gizli Kopyalama ve Return, Shift-Return ya da ⌘1–9 ile yapıştırma için gereklidir."
+            "value": "Toplama, arama ve kopyalama için gerekmez; Return veya Shift-Return ile yapıştırma için gereklidir."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "普通收集、搜索和复制不需要此权限；私密复制以及 Return、Shift-Return 和 ⌘1–9 粘贴需要。"
+            "value": "普通收集、搜索和复制不需要此权限；Return 和 Shift-Return 粘贴需要。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "一般收集、搜尋和複製不需要此權限；私密複製以及 Return、Shift-Return 和 ⌘1–9 貼上需要。"
+            "value": "一般收集、搜尋和複製不需要此權限；Return 和 Shift-Return 貼上需要。"
           }
         }
       }
@@ -28352,6 +28510,83 @@
         }
       }
     },
+    "setup.shortcuts.openSettings": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح إعدادات اختصارات لوحة المفاتيح"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastaturkurzbefehle öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Shortcut Settings"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ajustes de atajos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir les réglages des raccourcis"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ショートカット設定を開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "단축키 설정 열기"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ajustes de atalhos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть настройки сочетаний клавиш"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kısayol Ayarlarını Aç"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开快捷键设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟快速鍵設定"
+          }
+        }
+      }
+    },
     "setup.optional": {
       "localizations": {
         "ar": {
@@ -32081,73 +32316,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "بدء قائمة انتظار جديدة"
+            "value": "لصق بالترتيب"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neue Warteschlange starten"
+            "value": "Der Reihe nach einsetzen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start New Queue"
+            "value": "Paste in Order"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar una cola nueva"
+            "value": "Pegar en orden"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Démarrer une nouvelle file"
+            "value": "Coller dans l’ordre"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "新しいキューを開始"
+            "value": "順番にペースト"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "새 대기열 시작"
+            "value": "순서대로 붙여넣기"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar nova fila"
+            "value": "Colar em ordem"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Начать новую очередь"
+            "value": "Вставить по порядку"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yeni Kuyruk Başlat"
+            "value": "Sırayla Yapıştır"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开始新队列"
+            "value": "按顺序粘贴"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開始新佇列"
+            "value": "按順序貼上"
           }
         }
       }
@@ -32625,7 +32860,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Switch between All, History, and Snippets; add Shift to go backward. Control-1 through Control-3 selects a scope directly."
+            "value": "Switch between All, Text, Images, Files, and Saved. Add Shift to go backward. Control-1 through Control-5 selects a category directly."
           }
         },
         "es": {
@@ -32673,7 +32908,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "切换全部、历史和片段；加按 Shift 可反向切换。Control-1 至 Control-3 可直接选择范围。"
+            "value": "在全部、文本、图像、文件和收藏之间切换；按住 Shift 反向切换。⌃1 到 ⌃5 直接选择分类。"
           }
         },
         "zh-Hant": {
@@ -34297,7 +34532,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save or Unsave Clip"
+            "value": "Save or Unsave"
           }
         },
         "es": {
@@ -34345,7 +34580,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "保存或取消保存片段"
+            "value": "收藏或取消收藏"
           }
         },
         "zh-Hant": {
@@ -34373,7 +34608,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toggle whether the focused captured item is kept in Saved."
+            "value": "Toggle whether the focused item is saved. Saved items stay after Clear All History."
           }
         },
         "es": {
@@ -34421,7 +34656,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "切换当前已捕获项目是否保存在“已存”中。"
+            "value": "切换当前记录是否收藏。收藏的记录不会随清空全部历史删除。"
           }
         },
         "zh-Hant": {
@@ -36321,7 +36556,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "取消保存片段"
+            "value": "取消收藏"
           }
         },
         "zh-Hant": {
@@ -36397,7 +36632,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "保存片段"
+            "value": "收藏"
           }
         },
         "zh-Hant": {
@@ -38173,7 +38408,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open history, paste plain text, or paste recent entries one at a time."
+            "value": "Paste queued items one at a time."
           }
         },
         "es": {
@@ -38221,7 +38456,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开历史、粘贴纯文本，或逐项粘贴最近记录。"
+            "value": "逐条粘贴队列中的项目。"
           }
         },
         "zh-Hant": {

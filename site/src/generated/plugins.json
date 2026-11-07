@@ -4,7 +4,7 @@
     {
       "capabilities": {
         "panelItems": [],
-        "settings": "workspace"
+        "settings": "form"
       },
       "category": "system",
       "displayName": "操作网格",
@@ -2087,9 +2087,7 @@
               "音訊混音器"
             ]
           },
-          "relatedPluginIDs": [
-            "system-mute"
-          ],
+          "relatedPluginIDs": [],
           "useCases": [
             {
               "id": "balance-app-audio",
@@ -2171,9 +2169,7 @@
         },
         "relationships": {
           "includedPackIDs": [],
-          "relatedPluginIDs": [
-            "system-mute"
-          ],
+          "relatedPluginIDs": [],
           "suggestedRecipeIDs": [],
           "supersedesPluginIDs": []
         },
@@ -2693,7 +2689,7 @@
     {
       "capabilities": {
         "panelItems": [],
-        "settings": "workspace"
+        "settings": "form"
       },
       "category": "productivity",
       "displayName": "Apple 快捷指令",
@@ -5418,7 +5414,7 @@
                   "title": {
                     "ar": "فتح سجل الحافظة",
                     "de": "Zwischenablageverlauf öffnen",
-                    "en": "Open Clipboard History",
+                    "en": "Clipboard",
                     "es": "Abrir historial del portapapeles",
                     "fr": "Ouvrir l’historique du presse-papiers",
                     "ja": "クリップボード履歴を開く",
@@ -5426,8 +5422,8 @@
                     "pt": "Abrir histórico da área de transferência",
                     "ru": "Открыть историю буфера обмена",
                     "tr": "Pano Geçmişini Aç",
-                    "zh-Hans": "打开剪贴板历史",
-                    "zh-Hant": "開啟剪貼簿記錄"
+                    "zh-Hans": "剪贴板",
+                    "zh-Hant": "剪貼簿"
                   }
                 },
                 {
@@ -6122,18 +6118,18 @@
           "steps": [
             {
               "description": {
-                "ar": "يُحفظ السجل والعناصر المحفوظة في قاعدة بيانات محلية مشفّرة ويمكن مسحهما بشكل منفصل. تحفظ سلسلة المفاتيح المفتاح المحلي فقط؛ ولا تُطلب سلسلة مفاتيح iCloud.",
-                "de": "Verlauf und gespeicherte Elemente liegen in einer lokalen verschlüsselten Datenbank und können getrennt gelöscht werden. Der Schlüsselbund enthält nur den lokalen Schlüssel; iCloud-Schlüsselbund ist nicht erforderlich.",
-                "en": "History and Saved items are stored in a local encrypted database and can be cleared separately. Keychain holds only this Mac’s encryption key; iCloud Keychain is not required.",
-                "es": "El historial y los elementos guardados se almacenan en una base de datos local cifrada y pueden borrarse por separado. El Llavero solo guarda la clave de este Mac; no se requiere el Llavero de iCloud.",
-                "fr": "L’historique et les éléments enregistrés sont stockés dans une base locale chiffrée et peuvent être effacés séparément. Le trousseau ne contient que la clé de ce Mac ; le trousseau iCloud n’est pas requis.",
-                "ja": "履歴と保存済み項目はローカルの暗号化データベースに保存され、個別に消去できます。キーチェーンにはこのMacの暗号化キーのみ保持され、iCloudキーチェーンは不要です。",
-                "ko": "기록과 저장된 항목은 로컬 암호화 데이터베이스에 저장되며 별도로 지울 수 있습니다. 키체인에는 이 Mac의 암호화 키만 보관되며 iCloud 키체인은 필요하지 않습니다.",
-                "pt": "O histórico e os itens salvos ficam em um banco de dados local criptografado e podem ser apagados separadamente. As Chaves guardam apenas a chave deste Mac; as Chaves do iCloud não são necessárias.",
-                "ru": "История и сохранённые элементы находятся в локальной зашифрованной базе и могут очищаться отдельно. В Связке ключей хранится только ключ этого Mac; Связка ключей iCloud не требуется.",
-                "tr": "Geçmiş ve kayıtlı öğeler yerel bir şifreli veritabanında saklanır ve ayrı ayrı temizlenebilir. Keychain yalnızca bu Mac'in şifreleme anahtarını tutar; iCloud Keychain gerekmez.",
-                "zh-Hans": "历史和已保存项目存放在本机加密数据库中；两者可分别清除。钥匙串只保存这台 Mac 的加密密钥，不需要 iCloud 钥匙串。",
-                "zh-Hant": "記錄和已儲存項目存放在本機加密資料庫中；兩者可分別清除。鑰匙圈只儲存這部 Mac 的加密金鑰，不需要 iCloud 鑰匙圈。"
+                "ar": "يُحفظ السجل والعناصر المحفوظة في قاعدة بيانات محلية مشفرة. يُخزَّن المفتاح في مجلد بيانات الحافظة.",
+                "de": "Verlauf und gespeicherte Einträge liegen in einer verschlüsselten lokalen Datenbank. Der Schlüssel liegt im Datenordner der Zwischenablage.",
+                "en": "History and Saved items are stored in a local encrypted database. The key is stored in Clipboard’s data folder.",
+                "es": "El historial y los elementos guardados se almacenan en una base de datos local cifrada. La clave se guarda en la carpeta de datos del portapapeles.",
+                "fr": "L’historique et les éléments enregistrés sont stockés dans une base locale chiffrée. La clé se trouve dans le dossier de données du presse-papiers.",
+                "ja": "履歴と保存済み項目はローカルの暗号化データベースに保存されます。鍵はクリップボードのデータフォルダに保存されます。",
+                "ko": "기록과 저장 항목은 암호화된 로컬 데이터베이스에 저장됩니다. 키는 클립보드 데이터 폴더에 저장됩니다.",
+                "pt": "O histórico e os itens salvos ficam em um banco de dados local criptografado. A chave fica na pasta de dados da área de transferência.",
+                "ru": "История и сохранённые элементы хранятся в локальной зашифрованной базе. Ключ хранится в папке данных буфера обмена.",
+                "tr": "Geçmiş ve kaydedilen öğeler yerel şifreli veritabanında saklanır. Anahtar pano veri klasöründedir.",
+                "zh-Hans": "历史和收藏存放在本机加密数据库中。密钥保存在剪贴板数据文件夹中。",
+                "zh-Hant": "記錄與收藏存放在本機加密資料庫中。金鑰儲存在剪貼簿資料夾中。"
               },
               "id": "secure-storage",
               "title": {
@@ -6201,7 +6197,7 @@
           "row",
           "widget"
         ],
-        "settings": "workspace"
+        "settings": "form"
       },
       "category": "productivity",
       "displayName": "Cloudflare R2 上传",
@@ -6544,7 +6540,665 @@
     {
       "capabilities": {
         "panelItems": [],
-        "settings": "workspace"
+        "settings": "form"
+      },
+      "category": "productivity",
+      "displayName": "编程工具",
+      "id": "com.mactools.plugin.programming",
+      "localizedMetadata": {
+        "ar": {
+          "displayName": "البرمجة",
+          "summary": "نسّق JSON وحوّل الوقت وفسّر Cron وأنشئ UUID وفك ترميز JWT أو وقّعها محليًا."
+        },
+        "de": {
+          "displayName": "Programmierung",
+          "summary": "JSON lokal bearbeiten, Zeiten umrechnen, Cron lesen, UUIDs erzeugen und JWTs dekodieren oder signieren."
+        },
+        "en": {
+          "displayName": "Programming",
+          "summary": "Format JSON, convert times, parse Cron, generate UUIDs, and decode or sign JWTs locally."
+        },
+        "es": {
+          "displayName": "Programación",
+          "summary": "Formatea JSON, convierte horas, interpreta Cron, genera UUID y decodifica o firma JWT en local."
+        },
+        "fr": {
+          "displayName": "Programmation",
+          "summary": "Formatez du JSON, convertissez des heures, analysez Cron, générez des UUID et décodez ou signez des JWT en local."
+        },
+        "ja": {
+          "displayName": "プログラミング",
+          "summary": "JSON の整形、時刻の変換、Cron の解釈、UUID の生成、JWT のデコードと署名をローカルで行います。"
+        },
+        "ko": {
+          "displayName": "프로그래밍",
+          "summary": "로컬에서 JSON을 다루고, 시간을 변환하고, Cron을 해석하고, UUID를 만들며, JWT를 디코딩하거나 서명합니다."
+        },
+        "pt": {
+          "displayName": "Programação",
+          "summary": "Formate JSON, converta horários, interprete Cron, gere UUIDs e decodifique ou assine JWTs localmente."
+        },
+        "ru": {
+          "displayName": "Программирование",
+          "summary": "Форматируйте JSON, преобразуйте время, разбирайте Cron, создавайте UUID и локально декодируйте или подписывайте JWT."
+        },
+        "tr": {
+          "displayName": "Programlama",
+          "summary": "JSON’u yerelde düzenleyin, zamanı dönüştürün, Cron’u çözümleyin, UUID oluşturun, JWT’leri çözün veya imzalayın."
+        },
+        "zh-Hans": {
+          "displayName": "编程工具",
+          "summary": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID，或编解码 JWT。"
+        },
+        "zh-Hant": {
+          "displayName": "程式工具",
+          "summary": "在本機處理 JSON、轉換時間、解析 Cron、產生 UUID，或編解碼 JWT。"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/com.mactools.plugin.programming",
+      "product": {
+        "actions": {
+          "providers": [
+            {
+              "dynamicTemplates": [],
+              "id": "com.mactools.plugin.programming",
+              "kind": "static",
+              "staticActions": [
+                {
+                  "automaticEligible": false,
+                  "description": {
+                    "ar": "تحقق من JSON ونسّقه وتصفحه محليًا.",
+                    "de": "JSON lokal prüfen, formatieren und durchsuchen.",
+                    "en": "Validate, format, and browse JSON locally.",
+                    "es": "Valida, formatea y explora JSON localmente.",
+                    "fr": "Validez, formatez et parcourez du JSON en local.",
+                    "ja": "JSON をローカルで検証、整形、閲覧できます。",
+                    "ko": "로컬에서 JSON을 검사하고 서식을 지정하고 탐색합니다.",
+                    "pt": "Valide, formate e explore JSON localmente.",
+                    "ru": "Проверяйте, форматируйте и просматривайте JSON локально.",
+                    "tr": "JSON verisini yerel olarak doğrulayın, biçimlendirin ve inceleyin.",
+                    "zh-Hans": "在本地校验、格式化和浏览 JSON。",
+                    "zh-Hant": "在本機驗證、格式化與瀏覽 JSON。"
+                  },
+                  "externalInvocation": "unavailable",
+                  "id": "json",
+                  "keywords": [
+                    "json",
+                    "format",
+                    "minify",
+                    "validate",
+                    "yaml",
+                    "xml"
+                  ],
+                  "parameters": [],
+                  "permissionIDs": [],
+                  "risk": "safe",
+                  "surfaces": [
+                    "unified-search",
+                    "global-shortcut",
+                    "action-grid",
+                    "manual"
+                  ],
+                  "systemImage": "curlybraces",
+                  "title": {
+                    "ar": "محرر JSON",
+                    "de": "JSON-Editor",
+                    "en": "JSON Editor",
+                    "es": "Editor JSON",
+                    "fr": "Éditeur JSON",
+                    "ja": "JSON エディタ",
+                    "ko": "JSON 편집기",
+                    "pt": "Editor JSON",
+                    "ru": "Редактор JSON",
+                    "tr": "JSON Düzenleyici",
+                    "zh-Hans": "JSON 编辑器",
+                    "zh-Hant": "JSON 編輯器"
+                  }
+                },
+                {
+                  "automaticEligible": false,
+                  "description": {
+                    "ar": "فك ترميز JWT ووقّع رموزًا جديدة باستخدام HMAC محليًا.",
+                    "de": "JWTs lokal dekodieren und neue Token mit HMAC signieren.",
+                    "en": "Decode JWTs and sign new tokens with HMAC locally.",
+                    "es": "Decodifica JWT y firma nuevos tokens con HMAC en local.",
+                    "fr": "Décodez des JWT et signez de nouveaux jetons avec HMAC en local.",
+                    "ja": "JWT のデコードと HMAC 署名によるトークン生成をローカルで行います。",
+                    "ko": "로컬에서 JWT를 디코딩하고 HMAC 서명 토큰을 생성합니다.",
+                    "pt": "Decodifique JWTs e assine novos tokens com HMAC localmente.",
+                    "ru": "Декодируйте JWT и подписывайте новые токены с помощью HMAC локально.",
+                    "tr": "JWT’leri yerel olarak çözün ve yeni belirteçleri HMAC ile imzalayın.",
+                    "zh-Hans": "在本地解码 JWT，或用 HMAC 签名生成令牌。",
+                    "zh-Hant": "在本機解碼 JWT，或用 HMAC 簽署產生權杖。"
+                  },
+                  "externalInvocation": "unavailable",
+                  "id": "jwt",
+                  "keywords": [
+                    "jwt",
+                    "jws",
+                    "decode",
+                    "encode",
+                    "hmac",
+                    "hs256"
+                  ],
+                  "parameters": [],
+                  "permissionIDs": [],
+                  "risk": "safe",
+                  "surfaces": [
+                    "unified-search",
+                    "global-shortcut",
+                    "action-grid",
+                    "manual"
+                  ],
+                  "systemImage": "key.horizontal",
+                  "title": {
+                    "ar": "ترميز وفك ترميز JWT",
+                    "de": "JWT-Codec",
+                    "en": "JWT Codec",
+                    "es": "Codificador y decodificador JWT",
+                    "fr": "Encodeur et décodeur JWT",
+                    "ja": "JWT エンコード・デコード",
+                    "ko": "JWT 인코딩·디코딩",
+                    "pt": "Codificador e decodificador JWT",
+                    "ru": "Кодек JWT",
+                    "tr": "JWT Kodlayıcı ve Çözücü",
+                    "zh-Hans": "JWT 编解码",
+                    "zh-Hant": "JWT 編解碼"
+                  }
+                },
+                {
+                  "automaticEligible": false,
+                  "description": {
+                    "ar": "حوّل طابعًا زمنيًا أو تاريخًا إلى التوقيت المحلي وUTC ووقت Unix.",
+                    "de": "Zeitstempel oder Datum in Lokalzeit, UTC und Unix-Zeit umrechnen.",
+                    "en": "Convert a timestamp or date into local time, UTC, and Unix time.",
+                    "es": "Convierte una marca de tiempo o fecha en hora local, UTC y tiempo Unix.",
+                    "fr": "Convertissez un horodatage ou une date en heure locale, UTC et temps Unix.",
+                    "ja": "タイムスタンプや日付を現地時間、UTC、Unix 時間に変換します。",
+                    "ko": "타임스탬프나 날짜를 현지 시간, UTC, Unix 시간으로 바꿉니다.",
+                    "pt": "Converta um carimbo de data/hora ou data em hora local, UTC e tempo Unix.",
+                    "ru": "Преобразуйте метку времени или дату в местное время, UTC и время Unix.",
+                    "tr": "Zaman damgasını veya tarihi yerel saate, UTC’ye ve Unix zamanına dönüştürün.",
+                    "zh-Hans": "把时间戳或日期换成本地时间、UTC 和 Unix 时间。",
+                    "zh-Hant": "把時間戳或日期換成本地時間、UTC 和 Unix 時間。"
+                  },
+                  "externalInvocation": "unavailable",
+                  "id": "time",
+                  "keywords": [
+                    "time",
+                    "timestamp",
+                    "unix",
+                    "iso8601",
+                    "utc",
+                    "date"
+                  ],
+                  "parameters": [],
+                  "permissionIDs": [],
+                  "risk": "safe",
+                  "surfaces": [
+                    "unified-search",
+                    "global-shortcut",
+                    "action-grid",
+                    "manual"
+                  ],
+                  "systemImage": "clock",
+                  "title": {
+                    "ar": "محوّل الوقت",
+                    "de": "Zeitumrechner",
+                    "en": "Time Converter",
+                    "es": "Conversor de tiempo",
+                    "fr": "Convertisseur de temps",
+                    "ja": "時間変換",
+                    "ko": "시간 변환",
+                    "pt": "Conversor de tempo",
+                    "ru": "Конвертер времени",
+                    "tr": "Zaman Dönüştürücü",
+                    "zh-Hans": "时间转换",
+                    "zh-Hant": "時間轉換"
+                  }
+                },
+                {
+                  "automaticEligible": false,
+                  "description": {
+                    "ar": "ترجم تعبير Cron إلى وصف مفهوم واعرض أوقات التشغيل التالية.",
+                    "de": "Cron-Ausdruck in Klartext übersetzen und die nächsten Ausführungszeiten anzeigen.",
+                    "en": "Translate a Cron expression into plain language and upcoming run times.",
+                    "es": "Traduce una expresión Cron a lenguaje claro y muestra las próximas ejecuciones.",
+                    "fr": "Traduisez une expression Cron en langage clair et affichez les prochaines exécutions.",
+                    "ja": "Cron 式をわかりやすい説明と今後の実行時刻に変換します。",
+                    "ko": "Cron 식을 쉬운 설명과 다음 실행 시각으로 바꿉니다.",
+                    "pt": "Traduza uma expressão Cron para linguagem simples e mostre as próximas execuções.",
+                    "ru": "Переведите выражение Cron на понятный язык и покажите ближайшие запуски.",
+                    "tr": "Cron ifadesini sade dile çevirin ve sonraki çalışma zamanlarını gösterin.",
+                    "zh-Hans": "把 Cron 表达式译成可读说明，并列出接下来的执行时间。",
+                    "zh-Hant": "把 Cron 運算式譯成可讀說明，並列出接下來的執行時間。"
+                  },
+                  "externalInvocation": "unavailable",
+                  "id": "cron",
+                  "keywords": [
+                    "cron",
+                    "crontab",
+                    "schedule",
+                    "expression",
+                    "quartz"
+                  ],
+                  "parameters": [],
+                  "permissionIDs": [],
+                  "risk": "safe",
+                  "surfaces": [
+                    "unified-search",
+                    "global-shortcut",
+                    "action-grid",
+                    "manual"
+                  ],
+                  "systemImage": "calendar.badge.clock",
+                  "title": {
+                    "ar": "محلل Cron",
+                    "de": "Cron-Parser",
+                    "en": "Cron Parser",
+                    "es": "Analizador Cron",
+                    "fr": "Analyseur Cron",
+                    "ja": "Cron 解析",
+                    "ko": "Cron 파서",
+                    "pt": "Analisador Cron",
+                    "ru": "Разбор Cron",
+                    "tr": "Cron Ayrıştırıcı",
+                    "zh-Hans": "Cron 解析",
+                    "zh-Hant": "Cron 解析"
+                  }
+                },
+                {
+                  "automaticEligible": false,
+                  "description": {
+                    "ar": "احسب MD5 وSHA وRIPEMD-160 محليًا، ثم انسخ النتيجة أو تحقق منها.",
+                    "de": "MD5, SHA und RIPEMD-160 lokal berechnen, kopieren oder prüfen.",
+                    "en": "Hash text locally and copy or check MD5, SHA, and RIPEMD-160.",
+                    "es": "Calcula MD5, SHA y RIPEMD-160 en local, y copia o comprueba el resultado.",
+                    "fr": "Calculez MD5, SHA et RIPEMD-160 en local, puis copiez ou vérifiez le résultat.",
+                    "ja": "テキストの MD5、SHA、RIPEMD-160 をローカルで計算し、コピーまたは照合します。",
+                    "ko": "텍스트의 MD5, SHA, RIPEMD-160을 로컬에서 계산하고 복사하거나 대조합니다.",
+                    "pt": "Calcule MD5, SHA e RIPEMD-160 localmente e copie ou confira o resultado.",
+                    "ru": "Локально вычислите MD5, SHA и RIPEMD-160, затем скопируйте или проверьте результат.",
+                    "tr": "MD5, SHA ve RIPEMD-160 karmasını yerelde hesaplayın, kopyalayın veya doğrulayın.",
+                    "zh-Hans": "在本地计算文本的 MD5、SHA 和 RIPEMD-160，并复制或校验结果。",
+                    "zh-Hant": "在本機計算文字的 MD5、SHA 和 RIPEMD-160，並複製或核對結果。"
+                  },
+                  "externalInvocation": "unavailable",
+                  "id": "hash",
+                  "keywords": [
+                    "hash",
+                    "md5",
+                    "sha1",
+                    "sha256",
+                    "sha512",
+                    "sha3",
+                    "ripemd",
+                    "checksum",
+                    "digest"
+                  ],
+                  "parameters": [],
+                  "permissionIDs": [],
+                  "risk": "safe",
+                  "surfaces": [
+                    "unified-search",
+                    "global-shortcut",
+                    "action-grid",
+                    "manual"
+                  ],
+                  "systemImage": "number",
+                  "title": {
+                    "ar": "تجزئة النص",
+                    "de": "Text-Hash",
+                    "en": "Text Hash",
+                    "es": "Hash de texto",
+                    "fr": "Hachage de texte",
+                    "ja": "テキストハッシュ",
+                    "ko": "텍스트 해시",
+                    "pt": "Hash de texto",
+                    "ru": "Хеш текста",
+                    "tr": "Metin karması",
+                    "zh-Hans": "文本哈希",
+                    "zh-Hant": "文字雜湊"
+                  }
+                },
+                {
+                  "automaticEligible": false,
+                  "description": {
+                    "ar": "أنشئ UUID وافحص قيمة ملصوقة محليًا.",
+                    "de": "UUIDs lokal erzeugen und einen eingefügten Wert prüfen.",
+                    "en": "Generate UUIDs and inspect a pasted value locally.",
+                    "es": "Genera UUID e inspecciona un valor pegado en local.",
+                    "fr": "Générez des UUID et inspectez une valeur collée en local.",
+                    "ja": "UUID をローカルで生成し、貼り付けた値を確認します。",
+                    "ko": "로컬에서 UUID를 만들고 붙여 넣은 값을 확인합니다.",
+                    "pt": "Gere UUIDs e inspecione um valor colado localmente.",
+                    "ru": "Создавайте UUID и проверяйте вставленное значение локально.",
+                    "tr": "UUID oluşturun ve yapıştırılan değeri yerel olarak inceleyin.",
+                    "zh-Hans": "在本地生成 UUID，或检查粘贴的值。",
+                    "zh-Hant": "在本機產生 UUID，或檢查貼上的值。"
+                  },
+                  "externalInvocation": "unavailable",
+                  "id": "uuid",
+                  "keywords": [
+                    "uuid",
+                    "guid",
+                    "identifier",
+                    "rfc4122",
+                    "rfc9562",
+                    "v4",
+                    "v7"
+                  ],
+                  "parameters": [],
+                  "permissionIDs": [],
+                  "risk": "safe",
+                  "surfaces": [
+                    "unified-search",
+                    "global-shortcut",
+                    "action-grid",
+                    "manual"
+                  ],
+                  "systemImage": "number.square",
+                  "title": {
+                    "ar": "مولّد UUID",
+                    "de": "UUID-Generator",
+                    "en": "UUID Generator",
+                    "es": "Generador de UUID",
+                    "fr": "Générateur UUID",
+                    "ja": "UUID 生成と検証",
+                    "ko": "UUID 생성 및 검증",
+                    "pt": "Gerador de UUID",
+                    "ru": "Генератор UUID",
+                    "tr": "UUID Oluşturucu",
+                    "zh-Hans": "UUID 生成与验证",
+                    "zh-Hant": "UUID 產生與驗證"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "discovery": {
+          "alternativePluginIDs": [],
+          "goalCategories": [
+            "productivity"
+          ],
+          "keywords": [
+            "json",
+            "jwt",
+            "format",
+            "minify",
+            "validate",
+            "tree",
+            "jws",
+            "decode",
+            "encode",
+            "hmac",
+            "hs256",
+            "hs384",
+            "hs512",
+            "time",
+            "timestamp",
+            "unix",
+            "iso8601",
+            "utc",
+            "date",
+            "cron",
+            "crontab",
+            "schedule",
+            "expression",
+            "hash",
+            "md5",
+            "sha256",
+            "checksum",
+            "ripemd",
+            "uuid",
+            "guid"
+          ],
+          "localizedSynonyms": {
+            "ar": [
+              "محرر JSON",
+              "ترميز وفك ترميز JWT",
+              "محوّل الوقت",
+              "طابع زمني",
+              "محلل Cron",
+              "تعبير Cron",
+              "تجزئة النص",
+              "MD5",
+              "مولّد UUID"
+            ],
+            "de": [
+              "JSON-Editor",
+              "JWT-Codec",
+              "Zeitumrechner",
+              "Unix-Zeitstempel",
+              "Cron-Parser",
+              "Cron-Ausdruck",
+              "Text-Hash",
+              "Prüfsumme",
+              "UUID-Generator"
+            ],
+            "en": [
+              "JSON Editor",
+              "JWT Codec",
+              "Time Converter",
+              "Unix Timestamp",
+              "Cron Parser",
+              "Cron Expression",
+              "Text Hash",
+              "Checksum",
+              "UUID Generator"
+            ],
+            "es": [
+              "Editor JSON",
+              "Codificador y decodificador JWT",
+              "Conversor de tiempo",
+              "Marca de tiempo Unix",
+              "Analizador Cron",
+              "Expresión Cron",
+              "Hash de texto",
+              "Suma de comprobación",
+              "Generador de UUID"
+            ],
+            "fr": [
+              "Éditeur JSON",
+              "Encodeur et décodeur JWT",
+              "Convertisseur de temps",
+              "Horodatage Unix",
+              "Analyseur Cron",
+              "Expression Cron",
+              "Hachage de texte",
+              "Somme de contrôle",
+              "Générateur UUID"
+            ],
+            "ja": [
+              "JSON エディタ",
+              "JWT エンコード・デコード",
+              "時間変換",
+              "タイムスタンプ",
+              "Cron 解析",
+              "Cron 式",
+              "テキストハッシュ",
+              "チェックサム",
+              "UUID 生成"
+            ],
+            "ko": [
+              "JSON 편집기",
+              "JWT 인코딩·디코딩",
+              "시간 변환",
+              "타임스탬프",
+              "Cron 파서",
+              "Cron 식",
+              "텍스트 해시",
+              "체크섬",
+              "UUID 생성"
+            ],
+            "pt": [
+              "Editor JSON",
+              "Codificador e decodificador JWT",
+              "Conversor de tempo",
+              "Carimbo Unix",
+              "Analisador Cron",
+              "Expressão Cron",
+              "Hash de texto",
+              "Soma de verificação",
+              "Gerador de UUID"
+            ],
+            "ru": [
+              "Редактор JSON",
+              "Кодек JWT",
+              "Конвертер времени",
+              "Метка времени Unix",
+              "Разбор Cron",
+              "Выражение Cron",
+              "Хеш текста",
+              "Контрольная сумма",
+              "Генератор UUID"
+            ],
+            "tr": [
+              "JSON Düzenleyici",
+              "JWT Kodlayıcı ve Çözücü",
+              "Zaman Dönüştürücü",
+              "Unix zaman damgası",
+              "Cron Ayrıştırıcı",
+              "Cron İfadesi",
+              "Metin karması",
+              "Sağlama toplamı",
+              "UUID Oluşturucu"
+            ],
+            "zh-Hans": [
+              "JSON 编辑器",
+              "JWT 编解码",
+              "时间转换",
+              "时间戳",
+              "Cron 解析",
+              "Cron 表达式",
+              "文本哈希",
+              "校验和",
+              "UUID 生成与验证"
+            ],
+            "zh-Hant": [
+              "JSON 編輯器",
+              "JWT 編解碼",
+              "時間轉換",
+              "時間戳",
+              "Cron 解析",
+              "Cron 運算式",
+              "文字雜湊",
+              "校驗和",
+              "UUID 產生與驗證"
+            ]
+          },
+          "relatedPluginIDs": [],
+          "useCases": [
+            {
+              "id": "primary-use",
+              "title": {
+                "ar": "البرمجة",
+                "de": "Programmierung",
+                "en": "Programming",
+                "es": "Programación",
+                "fr": "Programmation",
+                "ja": "プログラミング",
+                "ko": "프로그래밍",
+                "pt": "Programação",
+                "ru": "Программирование",
+                "tr": "Programlama",
+                "zh-Hans": "编程工具",
+                "zh-Hant": "程式工具"
+              }
+            }
+          ]
+        },
+        "presentation": {
+          "documentationURL": "https://github.com/mactools-app/MacTools/blob/main/docs/plugins/programming.md",
+          "examples": [
+            {
+              "id": "primary-use",
+              "text": {
+                "ar": "نسّق JSON وحوّل الوقت وفسّر Cron وأنشئ UUID وفك ترميز JWT أو وقّعها محليًا.",
+                "de": "JSON lokal bearbeiten, Zeiten umrechnen, Cron lesen, UUIDs erzeugen und JWTs dekodieren oder signieren.",
+                "en": "Format JSON, convert times, parse Cron, generate UUIDs, and decode or sign JWTs locally.",
+                "es": "Formatea JSON, convierte horas, interpreta Cron, genera UUID y decodifica o firma JWT en local.",
+                "fr": "Formatez du JSON, convertissez des heures, analysez Cron, générez des UUID et décodez ou signez des JWT en local.",
+                "ja": "JSON の整形、時刻の変換、Cron の解釈、UUID の生成、JWT のデコードと署名をローカルで行います。",
+                "ko": "로컬에서 JSON을 다루고, 시간을 변환하고, Cron을 해석하고, UUID를 만들며, JWT를 디코딩하거나 서명합니다.",
+                "pt": "Formate JSON, converta horários, interprete Cron, gere UUIDs e decodifique ou assine JWTs localmente.",
+                "ru": "Форматируйте JSON, преобразуйте время, разбирайте Cron, создавайте UUID и локально декодируйте или подписывайте JWT.",
+                "tr": "JSON’u yerelde düzenleyin, zamanı dönüştürün, Cron’u çözümleyin, UUID oluşturun, JWT’leri çözün veya imzalayın.",
+                "zh-Hans": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID，或编解码 JWT。",
+                "zh-Hant": "在本機處理 JSON、轉換時間、解析 Cron、產生 UUID，或編解碼 JWT。"
+              }
+            }
+          ],
+          "license": "GPL-3.0-only",
+          "longDescription": {
+            "ar": "نسّق JSON وحوّل الوقت وفسّر Cron وأنشئ UUID وفك ترميز JWT أو وقّعها محليًا.",
+            "de": "JSON lokal bearbeiten, Zeiten umrechnen, Cron lesen, UUIDs erzeugen und JWTs dekodieren oder signieren.",
+            "en": "Format JSON, convert times, parse Cron, generate UUIDs, and decode or sign JWTs locally.",
+            "es": "Formatea JSON, convierte horas, interpreta Cron, genera UUID y decodifica o firma JWT en local.",
+            "fr": "Formatez du JSON, convertissez des heures, analysez Cron, générez des UUID et décodez ou signez des JWT en local.",
+            "ja": "JSON の整形、時刻の変換、Cron の解釈、UUID の生成、JWT のデコードと署名をローカルで行います。",
+            "ko": "로컬에서 JSON을 다루고, 시간을 변환하고, Cron을 해석하고, UUID를 만들며, JWT를 디코딩하거나 서명합니다.",
+            "pt": "Formate JSON, converta horários, interprete Cron, gere UUIDs e decodifique ou assine JWTs localmente.",
+            "ru": "Форматируйте JSON, преобразуйте время, разбирайте Cron, создавайте UUID и локально декодируйте или подписывайте JWT.",
+            "tr": "JSON’u yerelde düzenleyin, zamanı dönüştürün, Cron’u çözümleyin, UUID oluşturun, JWT’leri çözün veya imzalayın.",
+            "zh-Hans": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID，或编解码 JWT。",
+            "zh-Hant": "在本機處理 JSON、轉換時間、解析 Cron、產生 UUID，或編解碼 JWT。"
+          },
+          "publisher": "MacTools",
+          "screenshots": [],
+          "supportURL": "https://github.com/mactools-app/MacTools/issues"
+        },
+        "privacy": {
+          "allowsUserConfiguredDomains": false,
+          "dataObserved": [
+            "user-provided-text",
+            "user-selected-files"
+          ],
+          "dataPersisted": [],
+          "diagnosticExportsContainUserData": false,
+          "networkDomains": [],
+          "networkUse": "none",
+          "processesSensitiveUserContent": true,
+          "retention": {
+            "policy": "none"
+          },
+          "telemetry": "none"
+        },
+        "relationships": {
+          "includedPackIDs": [],
+          "relatedPluginIDs": [],
+          "suggestedRecipeIDs": [],
+          "supersedesPluginIDs": []
+        },
+        "requirements": {
+          "applications": [],
+          "architectures": [
+            "arm64",
+            "x86_64"
+          ],
+          "executables": [],
+          "hardware": [],
+          "minimumMacOSVersion": "14.0",
+          "permissionIDs": [],
+          "requiresRelaunch": false,
+          "setupComplexity": "none"
+        },
+        "setup": {
+          "optionalSurfaces": [],
+          "steps": []
+        }
+      },
+      "releaseChannel": null,
+      "releaseNotesURL": null,
+      "route": "/plugins/com.mactools.plugin.programming/",
+      "summary": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID，或编解码 JWT。",
+      "version": "1.0.0"
+    },
+    {
+      "capabilities": {
+        "panelItems": [],
+        "settings": "form"
       },
       "category": "storage",
       "displayName": "存储空间分析",
@@ -8620,302 +9274,6 @@
         "settings": "none"
       },
       "category": "display",
-      "displayName": "显示器休眠",
-      "id": "display-sleep",
-      "localizedMetadata": {
-        "ar": {
-          "displayName": "إسبات الشاشات",
-          "summary": "ضع جميع شاشات العرض في وضع السكون على الفور."
-        },
-        "de": {
-          "displayName": "Display-Ruhezustand",
-          "summary": "Versetzen Sie alle Displays sofort in den Ruhezustand."
-        },
-        "en": {
-          "displayName": "Display Sleep",
-          "summary": "Put all displays to sleep immediately."
-        },
-        "es": {
-          "displayName": "Reposo de pantallas",
-          "summary": "Ponga todas las pantallas a dormir inmediatamente."
-        },
-        "fr": {
-          "displayName": "Mise en veille des écrans",
-          "summary": "Mettez immédiatement tous les écrans en veille."
-        },
-        "ja": {
-          "displayName": "ディスプレイをスリープ",
-          "summary": "すべてのディスプレイをすぐにスリープ状態にします。"
-        },
-        "ko": {
-          "displayName": "디스플레이 잠자기",
-          "summary": "모든 디스플레이를 즉시 절전 모드로 전환하세요."
-        },
-        "pt": {
-          "displayName": "Repouso das telas",
-          "summary": "Coloque todos os monitores em hibernação imediatamente."
-        },
-        "ru": {
-          "displayName": "Сон дисплеев",
-          "summary": "Немедленно переведите все дисплеи в спящий режим."
-        },
-        "tr": {
-          "displayName": "Ekran Uykusu",
-          "summary": "Tüm ekranları anında uyku moduna geçirin."
-        },
-        "zh-Hans": {
-          "displayName": "显示器休眠",
-          "summary": "一键让所有显示器立即进入休眠"
-        },
-        "zh-Hant": {
-          "displayName": "顯示器睡眠",
-          "summary": "一鍵讓所有顯示器立即進入休眠"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/display-sleep",
-      "product": {
-        "actions": {
-          "providers": [
-            {
-              "dynamicTemplates": [],
-              "id": "display-sleep",
-              "kind": "static",
-              "staticActions": [
-                {
-                  "automaticEligible": true,
-                  "description": {
-                    "ar": "ضع جميع شاشات العرض في وضع السكون على الفور.",
-                    "de": "Versetzen Sie alle Displays sofort in den Ruhezustand.",
-                    "en": "Put all displays to sleep immediately.",
-                    "es": "Ponga todas las pantallas a dormir inmediatamente.",
-                    "fr": "Mettez immédiatement tous les écrans en veille.",
-                    "ja": "すべてのディスプレイをすぐにスリープ状態にします。",
-                    "ko": "모든 디스플레이를 즉시 절전 모드로 전환하세요.",
-                    "pt": "Coloque todos os monitores em hibernação imediatamente.",
-                    "ru": "Немедленно переведите все дисплеи в спящий режим.",
-                    "tr": "Tüm ekranları anında uyku moduna geçirin.",
-                    "zh-Hans": "一键让所有显示器立即进入休眠",
-                    "zh-Hant": "一鍵讓所有顯示器立即進入休眠"
-                  },
-                  "externalInvocation": "confirmAlways",
-                  "id": "execute",
-                  "keywords": [
-                    "显示器休眠",
-                    "立即让显示器休眠",
-                    "display",
-                    "sleep",
-                    "execute"
-                  ],
-                  "parameters": [],
-                  "permissionIDs": [],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "run-link",
-                    "workflow",
-                    "automatic-rule",
-                    "action-grid",
-                    "trackpad-gesture",
-                    "app-intent",
-                    "manual"
-                  ],
-                  "systemImage": "display",
-                  "title": {
-                    "ar": "إسبات الشاشات",
-                    "de": "Display-Ruhezustand",
-                    "en": "Display Sleep",
-                    "es": "Reposo de pantallas",
-                    "fr": "Mise en veille des écrans",
-                    "ja": "ディスプレイをスリープ",
-                    "ko": "디스플레이 잠자기",
-                    "pt": "Repouso das telas",
-                    "ru": "Сон дисплеев",
-                    "tr": "Ekran Uykusu",
-                    "zh-Hans": "显示器休眠",
-                    "zh-Hant": "顯示器睡眠"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        "discovery": {
-          "alternativePluginIDs": [],
-          "goalCategories": [
-            "display"
-          ],
-          "keywords": [
-            "display",
-            "sleep",
-            "turn off displays"
-          ],
-          "localizedSynonyms": {
-            "ar": [
-              "إسبات الشاشات",
-              "إطفاء الشاشات"
-            ],
-            "de": [
-              "Display-Ruhezustand",
-              "Bildschirme ausschalten"
-            ],
-            "en": [
-              "Display Sleep",
-              "Turn Off Displays"
-            ],
-            "es": [
-              "Reposo de pantallas",
-              "Apagar pantallas"
-            ],
-            "fr": [
-              "Mise en veille des écrans",
-              "Éteindre les écrans"
-            ],
-            "ja": [
-              "ディスプレイをスリープ",
-              "ディスプレイをオフにする"
-            ],
-            "ko": [
-              "디스플레이 잠자기",
-              "디스플레이 끄기"
-            ],
-            "pt": [
-              "Repouso das telas",
-              "Desligar monitores"
-            ],
-            "ru": [
-              "Сон дисплеев",
-              "Выключить дисплеи"
-            ],
-            "tr": [
-              "Ekran Uykusu",
-              "Ekranları kapat"
-            ],
-            "zh-Hans": [
-              "显示器休眠",
-              "关闭显示器",
-              "息屏"
-            ],
-            "zh-Hant": [
-              "顯示器睡眠",
-              "關閉顯示器"
-            ]
-          },
-          "relatedPluginIDs": [],
-          "useCases": [
-            {
-              "id": "primary-use",
-              "title": {
-                "ar": "إسبات الشاشات",
-                "de": "Display-Ruhezustand",
-                "en": "Display Sleep",
-                "es": "Reposo de pantallas",
-                "fr": "Mise en veille des écrans",
-                "ja": "ディスプレイをスリープ",
-                "ko": "디스플레이 잠자기",
-                "pt": "Repouso das telas",
-                "ru": "Сон дисплеев",
-                "tr": "Ekran Uykusu",
-                "zh-Hans": "显示器休眠",
-                "zh-Hant": "顯示器睡眠"
-              }
-            }
-          ]
-        },
-        "presentation": {
-          "documentationURL": "https://github.com/ggbond268/MacTools#plugins-and-settings",
-          "examples": [
-            {
-              "id": "primary-use",
-              "text": {
-                "ar": "ضع جميع شاشات العرض في وضع السكون على الفور.",
-                "de": "Versetzen Sie alle Displays sofort in den Ruhezustand.",
-                "en": "Put all displays to sleep immediately.",
-                "es": "Ponga todas las pantallas a dormir inmediatamente.",
-                "fr": "Mettez immédiatement tous les écrans en veille.",
-                "ja": "すべてのディスプレイをすぐにスリープ状態にします。",
-                "ko": "모든 디스플레이를 즉시 절전 모드로 전환하세요.",
-                "pt": "Coloque todos os monitores em hibernação imediatamente.",
-                "ru": "Немедленно переведите все дисплеи в спящий режим.",
-                "tr": "Tüm ekranları anında uyku moduna geçirin.",
-                "zh-Hans": "一键让所有显示器立即进入休眠",
-                "zh-Hant": "一鍵讓所有顯示器立即進入休眠"
-              }
-            }
-          ],
-          "license": "GPL-3.0-only",
-          "longDescription": {
-            "ar": "ضع جميع شاشات العرض في وضع السكون على الفور.",
-            "de": "Versetzen Sie alle Displays sofort in den Ruhezustand.",
-            "en": "Put all displays to sleep immediately.",
-            "es": "Ponga todas las pantallas a dormir inmediatamente.",
-            "fr": "Mettez immédiatement tous les écrans en veille.",
-            "ja": "すべてのディスプレイをすぐにスリープ状態にします。",
-            "ko": "모든 디스플레이를 즉시 절전 모드로 전환하세요.",
-            "pt": "Coloque todos os monitores em hibernação imediatamente.",
-            "ru": "Немедленно переведите все дисплеи в спящий режим.",
-            "tr": "Tüm ekranları anında uyku moduna geçirin.",
-            "zh-Hans": "一键让所有显示器立即进入休眠",
-            "zh-Hant": "一鍵讓所有顯示器立即進入休眠"
-          },
-          "publisher": "MacTools",
-          "screenshots": [],
-          "supportURL": "https://github.com/ggbond268/MacTools/issues"
-        },
-        "privacy": {
-          "allowsUserConfiguredDomains": false,
-          "dataObserved": [
-            "display-state"
-          ],
-          "dataPersisted": [],
-          "diagnosticExportsContainUserData": false,
-          "networkDomains": [],
-          "networkUse": "none",
-          "processesSensitiveUserContent": false,
-          "retention": {
-            "policy": "none"
-          },
-          "telemetry": "none"
-        },
-        "relationships": {
-          "includedPackIDs": [],
-          "relatedPluginIDs": [],
-          "suggestedRecipeIDs": [],
-          "supersedesPluginIDs": []
-        },
-        "requirements": {
-          "applications": [],
-          "architectures": [
-            "arm64",
-            "x86_64"
-          ],
-          "executables": [],
-          "hardware": [],
-          "minimumMacOSVersion": "14.0",
-          "permissionIDs": [],
-          "requiresRelaunch": false,
-          "setupComplexity": "none"
-        },
-        "setup": {
-          "optionalSurfaces": [],
-          "steps": []
-        }
-      },
-      "releaseChannel": null,
-      "releaseNotesURL": null,
-      "route": "/plugins/display-sleep/",
-      "summary": "一键让所有显示器立即进入休眠",
-      "version": "2.2.0"
-    },
-    {
-      "capabilities": {
-        "panelItems": [
-          "row",
-          "widget"
-        ],
-        "settings": "none"
-      },
-      "category": "display",
       "displayName": "原彩显示",
       "id": "display-true-color",
       "localizedMetadata": {
@@ -10906,291 +11264,6 @@
     {
       "capabilities": {
         "panelItems": [
-          "row",
-          "widget"
-        ],
-        "settings": "none"
-      },
-      "category": "storage",
-      "displayName": "清空废纸篓",
-      "id": "empty-trash",
-      "localizedMetadata": {
-        "ar": {
-          "displayName": "إفراغ سلة المهملات",
-          "summary": "إفراغ كافة العناصر الموجودة في سلة المهملات."
-        },
-        "de": {
-          "displayName": "Papierkorb leeren",
-          "summary": "Leeren Sie alle Elemente im Papierkorb."
-        },
-        "en": {
-          "displayName": "Empty Trash",
-          "summary": "Empty all items in the Trash."
-        },
-        "es": {
-          "displayName": "Vaciar papelera",
-          "summary": "Vaciar todos los elementos de la Papelera."
-        },
-        "fr": {
-          "displayName": "Vider la corbeille",
-          "summary": "Videz tous les éléments de la corbeille."
-        },
-        "ja": {
-          "displayName": "ゴミ箱を空にする",
-          "summary": "ゴミ箱内のすべてのアイテムを空にします。"
-        },
-        "ko": {
-          "displayName": "휴지통 비우기",
-          "summary": "휴지통의 모든 항목을 비웁니다."
-        },
-        "pt": {
-          "displayName": "Esvaziar Lixo",
-          "summary": "Esvazie todos os itens da Lixeira."
-        },
-        "ru": {
-          "displayName": "Очистить корзину",
-          "summary": "Очистить все элементы в корзине."
-        },
-        "tr": {
-          "displayName": "Çöpü Boşalt",
-          "summary": "Çöpteki tüm öğeleri silin."
-        },
-        "zh-Hans": {
-          "displayName": "清空废纸篓",
-          "summary": "清空废纸篓中的所有项目"
-        },
-        "zh-Hant": {
-          "displayName": "清空垃圾桶",
-          "summary": "清空垃圾桶中的所有項目"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/empty-trash",
-      "product": {
-        "actions": {
-          "providers": [
-            {
-              "dynamicTemplates": [],
-              "id": "empty-trash",
-              "kind": "static",
-              "staticActions": [
-                {
-                  "automaticEligible": true,
-                  "description": {
-                    "ar": "إفراغ كافة العناصر الموجودة في سلة المهملات.",
-                    "de": "Leeren Sie alle Elemente im Papierkorb.",
-                    "en": "Empty all items in the Trash.",
-                    "es": "Vaciar todos los elementos de la Papelera.",
-                    "fr": "Videz tous les éléments de la corbeille.",
-                    "ja": "ゴミ箱内のすべてのアイテムを空にします。",
-                    "ko": "휴지통의 모든 항목을 비웁니다.",
-                    "pt": "Esvazie todos os itens da Lixeira.",
-                    "ru": "Очистить все элементы в корзине.",
-                    "tr": "Çöpteki tüm öğeleri silin.",
-                    "zh-Hans": "清空废纸篓中的所有项目",
-                    "zh-Hant": "清空垃圾桶中的所有項目"
-                  },
-                  "externalInvocation": "confirmAlways",
-                  "id": "empty",
-                  "keywords": [
-                    "清空废纸篓",
-                    "清空废纸篓中的所有项目",
-                    "trash",
-                    "delete",
-                    "empty"
-                  ],
-                  "parameters": [],
-                  "permissionIDs": [
-                    "automation"
-                  ],
-                  "risk": "confirmationRequired",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "run-link",
-                    "workflow",
-                    "action-grid",
-                    "trackpad-gesture",
-                    "manual"
-                  ],
-                  "systemImage": "trash",
-                  "title": {
-                    "ar": "إفراغ سلة المهملات",
-                    "de": "Papierkorb leeren",
-                    "en": "Empty Trash",
-                    "es": "Vaciar papelera",
-                    "fr": "Vider la corbeille",
-                    "ja": "ゴミ箱を空にする",
-                    "ko": "휴지통 비우기",
-                    "pt": "Esvaziar Lixo",
-                    "ru": "Очистить корзину",
-                    "tr": "Çöpü Boşalt",
-                    "zh-Hans": "清空废纸篓",
-                    "zh-Hant": "清空垃圾桶"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        "discovery": {
-          "alternativePluginIDs": [],
-          "goalCategories": [
-            "storage"
-          ],
-          "keywords": [
-            "empty",
-            "trash",
-            "storage"
-          ],
-          "localizedSynonyms": {
-            "ar": [
-              "إفراغ سلة المهملات"
-            ],
-            "de": [
-              "Papierkorb leeren"
-            ],
-            "en": [
-              "Empty Trash"
-            ],
-            "es": [
-              "Vaciar papelera"
-            ],
-            "fr": [
-              "Vider la corbeille"
-            ],
-            "ja": [
-              "ゴミ箱を空にする"
-            ],
-            "ko": [
-              "휴지통 비우기"
-            ],
-            "pt": [
-              "Esvaziar Lixo"
-            ],
-            "ru": [
-              "Очистить корзину"
-            ],
-            "tr": [
-              "Çöpü Boşalt"
-            ],
-            "zh-Hans": [
-              "清空废纸篓"
-            ],
-            "zh-Hant": [
-              "清空垃圾桶"
-            ]
-          },
-          "relatedPluginIDs": [],
-          "useCases": [
-            {
-              "id": "primary-use",
-              "title": {
-                "ar": "إفراغ سلة المهملات",
-                "de": "Papierkorb leeren",
-                "en": "Empty Trash",
-                "es": "Vaciar papelera",
-                "fr": "Vider la corbeille",
-                "ja": "ゴミ箱を空にする",
-                "ko": "휴지통 비우기",
-                "pt": "Esvaziar Lixo",
-                "ru": "Очистить корзину",
-                "tr": "Çöpü Boşalt",
-                "zh-Hans": "清空废纸篓",
-                "zh-Hant": "清空垃圾桶"
-              }
-            }
-          ]
-        },
-        "presentation": {
-          "documentationURL": "https://github.com/ggbond268/MacTools#plugins-and-settings",
-          "examples": [
-            {
-              "id": "primary-use",
-              "text": {
-                "ar": "إفراغ كافة العناصر الموجودة في سلة المهملات.",
-                "de": "Leeren Sie alle Elemente im Papierkorb.",
-                "en": "Empty all items in the Trash.",
-                "es": "Vaciar todos los elementos de la Papelera.",
-                "fr": "Videz tous les éléments de la corbeille.",
-                "ja": "ゴミ箱内のすべてのアイテムを空にします。",
-                "ko": "휴지통의 모든 항목을 비웁니다.",
-                "pt": "Esvazie todos os itens da Lixeira.",
-                "ru": "Очистить все элементы в корзине.",
-                "tr": "Çöpteki tüm öğeleri silin.",
-                "zh-Hans": "清空废纸篓中的所有项目",
-                "zh-Hant": "清空垃圾桶中的所有項目"
-              }
-            }
-          ],
-          "license": "GPL-3.0-only",
-          "longDescription": {
-            "ar": "إفراغ كافة العناصر الموجودة في سلة المهملات.",
-            "de": "Leeren Sie alle Elemente im Papierkorb.",
-            "en": "Empty all items in the Trash.",
-            "es": "Vaciar todos los elementos de la Papelera.",
-            "fr": "Videz tous les éléments de la corbeille.",
-            "ja": "ゴミ箱内のすべてのアイテムを空にします。",
-            "ko": "휴지통의 모든 항목을 비웁니다.",
-            "pt": "Esvazie todos os itens da Lixeira.",
-            "ru": "Очистить все элементы в корзине.",
-            "tr": "Çöpteki tüm öğeleri silin.",
-            "zh-Hans": "清空废纸篓中的所有项目",
-            "zh-Hant": "清空垃圾桶中的所有項目"
-          },
-          "publisher": "MacTools",
-          "screenshots": [],
-          "supportURL": "https://github.com/ggbond268/MacTools/issues"
-        },
-        "privacy": {
-          "allowsUserConfiguredDomains": false,
-          "dataObserved": [
-            "storage-state"
-          ],
-          "dataPersisted": [],
-          "diagnosticExportsContainUserData": false,
-          "networkDomains": [],
-          "networkUse": "none",
-          "processesSensitiveUserContent": false,
-          "retention": {
-            "policy": "none"
-          },
-          "telemetry": "none"
-        },
-        "relationships": {
-          "includedPackIDs": [],
-          "relatedPluginIDs": [],
-          "suggestedRecipeIDs": [],
-          "supersedesPluginIDs": []
-        },
-        "requirements": {
-          "applications": [],
-          "architectures": [
-            "arm64",
-            "x86_64"
-          ],
-          "executables": [],
-          "hardware": [],
-          "minimumMacOSVersion": "14.0",
-          "permissionIDs": [
-            "automation"
-          ],
-          "requiresRelaunch": false,
-          "setupComplexity": "none"
-        },
-        "setup": {
-          "optionalSurfaces": [],
-          "steps": []
-        }
-      },
-      "releaseChannel": null,
-      "releaseNotesURL": null,
-      "route": "/plugins/empty-trash/",
-      "summary": "清空废纸篓中的所有项目",
-      "version": "2.2.0"
-    },
-    {
-      "capabilities": {
-        "panelItems": [
           "row"
         ],
         "settings": "form"
@@ -12257,7 +12330,7 @@
           "row",
           "widget"
         ],
-        "settings": "workspace"
+        "settings": "form"
       },
       "category": "system",
       "displayName": "Homebrew 管理",
@@ -12780,7 +12853,7 @@
           "row",
           "widget"
         ],
-        "settings": "workspace"
+        "settings": "form"
       },
       "category": "productivity",
       "displayName": "自定义快捷操作：键盘、触控板、鼠标",
@@ -13227,7 +13300,7 @@
         "panelItems": [
           "row"
         ],
-        "settings": "workspace"
+        "settings": "form"
       },
       "category": "monitoring",
       "displayName": "IP 检测",
@@ -14161,7 +14234,7 @@
           "row",
           "widget"
         ],
-        "settings": "workspace"
+        "settings": "form"
       },
       "category": "monitoring",
       "displayName": "按键统计",
@@ -14403,7 +14476,7 @@
         "panelItems": [
           "row"
         ],
-        "settings": "workspace"
+        "settings": "form"
       },
       "category": "productivity",
       "displayName": "启动项",
@@ -15230,293 +15303,9 @@
     {
       "capabilities": {
         "panelItems": [
-          "row",
-          "widget"
-        ],
-        "settings": "none"
-      },
-      "category": "system",
-      "displayName": "锁定屏幕",
-      "id": "lock-screen",
-      "localizedMetadata": {
-        "ar": {
-          "displayName": "قفل الشاشة",
-          "summary": "قفل الشاشة على الفور ويتطلب فتح كلمة المرور."
-        },
-        "de": {
-          "displayName": "Bildschirm sperren",
-          "summary": "Sperren Sie den Bildschirm sofort und verlangen Sie eine Passwort-Entsperrung."
-        },
-        "en": {
-          "displayName": "Lock Screen",
-          "summary": "Lock the screen immediately and require password unlock."
-        },
-        "es": {
-          "displayName": "Bloquear pantalla",
-          "summary": "Bloquee la pantalla inmediatamente y solicite el desbloqueo con contraseña."
-        },
-        "fr": {
-          "displayName": "Verrouiller l’écran",
-          "summary": "Verrouillez l'écran immédiatement et exigez le déverrouillage par mot de passe."
-        },
-        "ja": {
-          "displayName": "画面をロック",
-          "summary": "すぐに画面をロックし、パスワードのロック解除を要求します。"
-        },
-        "ko": {
-          "displayName": "화면 잠그기",
-          "summary": "즉시 화면을 잠그고 비밀번호 잠금 해제를 요구합니다."
-        },
-        "pt": {
-          "displayName": "Bloquear tela",
-          "summary": "Bloqueie a tela imediatamente e exija o desbloqueio por senha."
-        },
-        "ru": {
-          "displayName": "Заблокировать экран",
-          "summary": "Немедленно заблокируйте экран и запросите разблокировку пароля."
-        },
-        "tr": {
-          "displayName": "Ekran Kilidi",
-          "summary": "Ekranı anında kilitler ve açılması için parola gerektirir."
-        },
-        "zh-Hans": {
-          "displayName": "锁定屏幕",
-          "summary": "一键立即锁定屏幕，进入密码解锁界面"
-        },
-        "zh-Hant": {
-          "displayName": "鎖定螢幕",
-          "summary": "一鍵立即鎖定螢幕，進入密碼解鎖界面"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/lock-screen",
-      "product": {
-        "actions": {
-          "providers": [
-            {
-              "dynamicTemplates": [],
-              "id": "lock-screen",
-              "kind": "static",
-              "staticActions": [
-                {
-                  "automaticEligible": true,
-                  "description": {
-                    "ar": "قفل الشاشة على الفور ويتطلب فتح كلمة المرور.",
-                    "de": "Sperren Sie den Bildschirm sofort und verlangen Sie eine Passwort-Entsperrung.",
-                    "en": "Lock the screen immediately and require password unlock.",
-                    "es": "Bloquee la pantalla inmediatamente y solicite el desbloqueo con contraseña.",
-                    "fr": "Verrouillez l'écran immédiatement et exigez le déverrouillage par mot de passe.",
-                    "ja": "すぐに画面をロックし、パスワードのロック解除を要求します。",
-                    "ko": "즉시 화면을 잠그고 비밀번호 잠금 해제를 요구합니다.",
-                    "pt": "Bloqueie a tela imediatamente e exija o desbloqueio por senha.",
-                    "ru": "Немедленно заблокируйте экран и запросите разблокировку пароля.",
-                    "tr": "Ekranı anında kilitler ve açılması için parola gerektirir.",
-                    "zh-Hans": "一键立即锁定屏幕，进入密码解锁界面",
-                    "zh-Hant": "一鍵立即鎖定螢幕，進入密碼解鎖界面"
-                  },
-                  "externalInvocation": "confirmAlways",
-                  "id": "execute",
-                  "keywords": [
-                    "锁定屏幕",
-                    "立即锁定屏幕",
-                    "lock",
-                    "screen",
-                    "execute"
-                  ],
-                  "parameters": [],
-                  "permissionIDs": [],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "run-link",
-                    "workflow",
-                    "automatic-rule",
-                    "action-grid",
-                    "trackpad-gesture",
-                    "app-intent",
-                    "manual"
-                  ],
-                  "systemImage": "lock",
-                  "title": {
-                    "ar": "قفل الشاشة",
-                    "de": "Bildschirm sperren",
-                    "en": "Lock Screen",
-                    "es": "Bloquear pantalla",
-                    "fr": "Verrouiller l’écran",
-                    "ja": "画面をロック",
-                    "ko": "화면 잠그기",
-                    "pt": "Bloquear tela",
-                    "ru": "Заблокировать экран",
-                    "tr": "Ekran Kilidi",
-                    "zh-Hans": "锁定屏幕",
-                    "zh-Hant": "鎖定螢幕"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        "discovery": {
-          "alternativePluginIDs": [],
-          "goalCategories": [
-            "system"
-          ],
-          "keywords": [
-            "lock",
-            "screen",
-            "system"
-          ],
-          "localizedSynonyms": {
-            "ar": [
-              "قفل الشاشة"
-            ],
-            "de": [
-              "Bildschirm sperren"
-            ],
-            "en": [
-              "Lock Screen"
-            ],
-            "es": [
-              "Bloquear pantalla"
-            ],
-            "fr": [
-              "Verrouiller l’écran"
-            ],
-            "ja": [
-              "画面をロック"
-            ],
-            "ko": [
-              "화면 잠그기"
-            ],
-            "pt": [
-              "Bloquear tela"
-            ],
-            "ru": [
-              "Заблокировать экран"
-            ],
-            "tr": [
-              "Ekran Kilidi"
-            ],
-            "zh-Hans": [
-              "锁定屏幕",
-              "锁屏"
-            ],
-            "zh-Hant": [
-              "鎖定螢幕"
-            ]
-          },
-          "relatedPluginIDs": [],
-          "useCases": [
-            {
-              "id": "primary-use",
-              "title": {
-                "ar": "قفل الشاشة",
-                "de": "Bildschirm sperren",
-                "en": "Lock Screen",
-                "es": "Bloquear pantalla",
-                "fr": "Verrouiller l’écran",
-                "ja": "画面をロック",
-                "ko": "화면 잠그기",
-                "pt": "Bloquear tela",
-                "ru": "Заблокировать экран",
-                "tr": "Ekran Kilidi",
-                "zh-Hans": "锁定屏幕",
-                "zh-Hant": "鎖定螢幕"
-              }
-            }
-          ]
-        },
-        "presentation": {
-          "documentationURL": "https://github.com/ggbond268/MacTools#plugins-and-settings",
-          "examples": [
-            {
-              "id": "primary-use",
-              "text": {
-                "ar": "قفل الشاشة على الفور ويتطلب فتح كلمة المرور.",
-                "de": "Sperren Sie den Bildschirm sofort und verlangen Sie eine Passwort-Entsperrung.",
-                "en": "Lock the screen immediately and require password unlock.",
-                "es": "Bloquee la pantalla inmediatamente y solicite el desbloqueo con contraseña.",
-                "fr": "Verrouillez l'écran immédiatement et exigez le déverrouillage par mot de passe.",
-                "ja": "すぐに画面をロックし、パスワードのロック解除を要求します。",
-                "ko": "즉시 화면을 잠그고 비밀번호 잠금 해제를 요구합니다.",
-                "pt": "Bloqueie a tela imediatamente e exija o desbloqueio por senha.",
-                "ru": "Немедленно заблокируйте экран и запросите разблокировку пароля.",
-                "tr": "Ekranı anında kilitler ve açılması için parola gerektirir.",
-                "zh-Hans": "一键立即锁定屏幕，进入密码解锁界面",
-                "zh-Hant": "一鍵立即鎖定螢幕，進入密碼解鎖界面"
-              }
-            }
-          ],
-          "license": "GPL-3.0-only",
-          "longDescription": {
-            "ar": "قفل الشاشة على الفور ويتطلب فتح كلمة المرور.",
-            "de": "Sperren Sie den Bildschirm sofort und verlangen Sie eine Passwort-Entsperrung.",
-            "en": "Lock the screen immediately and require password unlock.",
-            "es": "Bloquee la pantalla inmediatamente y solicite el desbloqueo con contraseña.",
-            "fr": "Verrouillez l'écran immédiatement et exigez le déverrouillage par mot de passe.",
-            "ja": "すぐに画面をロックし、パスワードのロック解除を要求します。",
-            "ko": "즉시 화면을 잠그고 비밀번호 잠금 해제를 요구합니다.",
-            "pt": "Bloqueie a tela imediatamente e exija o desbloqueio por senha.",
-            "ru": "Немедленно заблокируйте экран и запросите разблокировку пароля.",
-            "tr": "Ekranı anında kilitler ve açılması için parola gerektirir.",
-            "zh-Hans": "一键立即锁定屏幕，进入密码解锁界面",
-            "zh-Hant": "一鍵立即鎖定螢幕，進入密碼解鎖界面"
-          },
-          "publisher": "MacTools",
-          "screenshots": [],
-          "supportURL": "https://github.com/ggbond268/MacTools/issues"
-        },
-        "privacy": {
-          "allowsUserConfiguredDomains": false,
-          "dataObserved": [
-            "system-state"
-          ],
-          "dataPersisted": [],
-          "diagnosticExportsContainUserData": false,
-          "networkDomains": [],
-          "networkUse": "none",
-          "processesSensitiveUserContent": false,
-          "retention": {
-            "policy": "none"
-          },
-          "telemetry": "none"
-        },
-        "relationships": {
-          "includedPackIDs": [],
-          "relatedPluginIDs": [],
-          "suggestedRecipeIDs": [],
-          "supersedesPluginIDs": []
-        },
-        "requirements": {
-          "applications": [],
-          "architectures": [
-            "arm64",
-            "x86_64"
-          ],
-          "executables": [],
-          "hardware": [],
-          "minimumMacOSVersion": "14.0",
-          "permissionIDs": [],
-          "requiresRelaunch": false,
-          "setupComplexity": "none"
-        },
-        "setup": {
-          "optionalSurfaces": [],
-          "steps": []
-        }
-      },
-      "releaseChannel": null,
-      "releaseNotesURL": null,
-      "route": "/plugins/lock-screen/",
-      "summary": "一键立即锁定屏幕，进入密码解锁界面",
-      "version": "2.2.0"
-    },
-    {
-      "capabilities": {
-        "panelItems": [
           "row"
         ],
-        "settings": "workspace"
+        "settings": "form"
       },
       "category": "system",
       "displayName": "Mac 设置",
@@ -16737,379 +16526,6 @@
       "releaseNotesURL": null,
       "route": "/plugins/menu-bar-hidden/",
       "summary": "菜单栏图标隐藏功能的设置与弹窗界面",
-      "version": "2.2.0"
-    },
-    {
-      "capabilities": {
-        "panelItems": [
-          "row",
-          "widget"
-        ],
-        "settings": "none"
-      },
-      "category": "audio",
-      "displayName": "麦克风静音",
-      "id": "microphone-mute",
-      "localizedMetadata": {
-        "ar": {
-          "displayName": "كتم الميكروفون",
-          "summary": "كتم صوت إدخال الميكروفون الافتراضي أو استعادته بسرعة."
-        },
-        "de": {
-          "displayName": "Mikrofon stummschalten",
-          "summary": "Schnell stummschalten oder den Standard-Mikrofoneingang wiederherstellen."
-        },
-        "en": {
-          "displayName": "Microphone Mute",
-          "summary": "Quickly mute or restore the default microphone input."
-        },
-        "es": {
-          "displayName": "Silenciar micrófono",
-          "summary": "Silencia o restablece rápidamente la entrada de micrófono predeterminada."
-        },
-        "fr": {
-          "displayName": "Couper le micro",
-          "summary": "Mettez rapidement en sourdine ou restaurez l'entrée microphone par défaut."
-        },
-        "ja": {
-          "displayName": "マイクをミュート",
-          "summary": "デフォルトのマイク入力を素早くミュートまたは復元します。"
-        },
-        "ko": {
-          "displayName": "마이크 음소거",
-          "summary": "기본 마이크 입력을 빠르게 음소거하거나 복원합니다."
-        },
-        "pt": {
-          "displayName": "Silenciar microfone",
-          "summary": "Silencie rapidamente ou restaure a entrada de microfone padrão."
-        },
-        "ru": {
-          "displayName": "Отключить микрофон",
-          "summary": "Быстро отключите звук или восстановите вход микрофона по умолчанию."
-        },
-        "tr": {
-          "displayName": "Mikrofon Sessize Alma",
-          "summary": "Varsayılan mikrofon girişini hızla sessize alın veya geri açın."
-        },
-        "zh-Hans": {
-          "displayName": "麦克风静音",
-          "summary": "快速静音或恢复默认麦克风输入"
-        },
-        "zh-Hant": {
-          "displayName": "麥克風靜音",
-          "summary": "快速靜音或恢復預設麥克風輸入"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/microphone-mute",
-      "product": {
-        "actions": {
-          "providers": [
-            {
-              "dynamicTemplates": [],
-              "id": "microphone-mute",
-              "kind": "static",
-              "staticActions": [
-                {
-                  "automaticEligible": true,
-                  "description": {
-                    "ar": "بدّل حالة «كتم الميكروفون» بين التشغيل والإيقاف.",
-                    "de": "Schaltet „Mikrofon stummschalten“ ein oder aus.",
-                    "en": "Switch Microphone Mute between on and off.",
-                    "es": "Activa o desactiva Silenciar micrófono.",
-                    "fr": "Active ou désactive Couper le micro.",
-                    "ja": "マイクをミュートのオン／オフを切り替えます。",
-                    "ko": "마이크 음소거을(를) 켜거나 끕니다.",
-                    "pt": "Ativa ou desativa Silenciar microfone.",
-                    "ru": "Включает или выключает функцию «Отключить микрофон».",
-                    "tr": "Mikrofon Sessize Alma özelliğini açar veya kapatır.",
-                    "zh-Hans": "在开启和关闭之间切换麦克风静音。",
-                    "zh-Hant": "在開啟和關閉之間切換麥克風靜音。"
-                  },
-                  "externalInvocation": "confirmAlways",
-                  "id": "toggle",
-                  "keywords": [
-                    "麦克风静音",
-                    "快速静音或恢复默认麦克风输入",
-                    "microphone",
-                    "mute",
-                    "toggle"
-                  ],
-                  "parameters": [],
-                  "permissionIDs": [],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "run-link",
-                    "workflow",
-                    "automatic-rule",
-                    "action-grid",
-                    "trackpad-gesture",
-                    "app-intent",
-                    "manual"
-                  ],
-                  "systemImage": "mic.slash",
-                  "title": {
-                    "ar": "تبديل حالة كتم الميكروفون",
-                    "de": "Mikrofon stummschalten umschalten",
-                    "en": "Toggle Microphone Mute",
-                    "es": "Alternar Silenciar micrófono",
-                    "fr": "Activer ou désactiver Couper le micro",
-                    "ja": "マイクをミュートを切り替える",
-                    "ko": "마이크 음소거 전환",
-                    "pt": "Alternar Silenciar microfone",
-                    "ru": "Переключить «Отключить микрофон»",
-                    "tr": "Mikrofon Sessize Alma Durumunu Değiştir",
-                    "zh-Hans": "切换麦克风静音",
-                    "zh-Hant": "切換麥克風靜音"
-                  }
-                },
-                {
-                  "automaticEligible": true,
-                  "description": {
-                    "ar": "عيّن ما إذا كان «كتم الميكروفون» مفعّلًا.",
-                    "de": "Legt fest, ob „Mikrofon stummschalten“ aktiviert ist.",
-                    "en": "Set whether Microphone Mute is enabled.",
-                    "es": "Define si Silenciar micrófono está activado.",
-                    "fr": "Définit si Couper le micro est activé.",
-                    "ja": "マイクをミュートを有効にするかどうかを設定します。",
-                    "ko": "마이크 음소거의 활성화 여부를 설정합니다.",
-                    "pt": "Define se Silenciar microfone está ativado.",
-                    "ru": "Определяет, включена ли функция «Отключить микрофон».",
-                    "tr": "Mikrofon Sessize Alma özelliğinin etkin olup olmadığını ayarlar.",
-                    "zh-Hans": "设置是否启用麦克风静音。",
-                    "zh-Hant": "設定是否啟用麥克風靜音。"
-                  },
-                  "externalInvocation": "confirmAlways",
-                  "id": "set-enabled",
-                  "keywords": [
-                    "麦克风静音",
-                    "快速静音或恢复默认麦克风输入",
-                    "microphone",
-                    "mute",
-                    "set",
-                    "enabled"
-                  ],
-                  "parameterSummary": {
-                    "ar": "عيّن ما إذا كان «كتم الميكروفون» مفعّلًا.",
-                    "de": "Legt fest, ob „Mikrofon stummschalten“ aktiviert ist.",
-                    "en": "Set whether Microphone Mute is enabled.",
-                    "es": "Define si Silenciar micrófono está activado.",
-                    "fr": "Définit si Couper le micro est activé.",
-                    "ja": "マイクをミュートを有効にするかどうかを設定します。",
-                    "ko": "마이크 음소거의 활성화 여부를 설정합니다.",
-                    "pt": "Define se Silenciar microfone está ativado.",
-                    "ru": "Определяет, включена ли функция «Отключить микрофон».",
-                    "tr": "Mikrofon Sessize Alma özelliğinin etkin olup olmadığını ayarlar.",
-                    "zh-Hans": "设置是否启用麦克风静音。",
-                    "zh-Hant": "設定是否啟用麥克風靜音。"
-                  },
-                  "parameters": [
-                    {
-                      "id": "enabled",
-                      "isRequired": true,
-                      "kind": "boolean",
-                      "portability": "portable"
-                    }
-                  ],
-                  "permissionIDs": [],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "run-link",
-                    "workflow",
-                    "automatic-rule",
-                    "action-grid",
-                    "trackpad-gesture",
-                    "app-intent",
-                    "manual"
-                  ],
-                  "systemImage": "mic.slash",
-                  "title": {
-                    "ar": "تعيين حالة كتم الميكروفون",
-                    "de": "Mikrofon stummschalten-Status festlegen",
-                    "en": "Set Microphone Mute State",
-                    "es": "Definir estado de Silenciar micrófono",
-                    "fr": "Définir l’état de Couper le micro",
-                    "ja": "マイクをミュートの状態を設定",
-                    "ko": "마이크 음소거 상태 설정",
-                    "pt": "Definir estado de Silenciar microfone",
-                    "ru": "Задать состояние «Отключить микрофон»",
-                    "tr": "Mikrofon Sessize Alma Durumunu Ayarla",
-                    "zh-Hans": "设置麦克风静音状态",
-                    "zh-Hant": "設定麥克風靜音狀態"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        "discovery": {
-          "alternativePluginIDs": [],
-          "goalCategories": [
-            "audio"
-          ],
-          "keywords": [
-            "microphone",
-            "mute",
-            "audio",
-            "unmute microphone"
-          ],
-          "localizedSynonyms": {
-            "ar": [
-              "كتم الميكروفون",
-              "إلغاء كتم الميكروفون"
-            ],
-            "de": [
-              "Mikrofon stummschalten",
-              "Mikrofonstummschaltung aufheben"
-            ],
-            "en": [
-              "Microphone Mute",
-              "Unmute Microphone"
-            ],
-            "es": [
-              "Silenciar micrófono",
-              "Activar micrófono"
-            ],
-            "fr": [
-              "Couper le micro",
-              "Réactiver le microphone"
-            ],
-            "ja": [
-              "マイクをミュート",
-              "マイクのミュートを解除"
-            ],
-            "ko": [
-              "마이크 음소거",
-              "마이크 음소거 해제"
-            ],
-            "pt": [
-              "Silenciar microfone",
-              "Ativar som do microfone"
-            ],
-            "ru": [
-              "Отключить микрофон",
-              "Включить микрофон"
-            ],
-            "tr": [
-              "Mikrofon Sessize Alma",
-              "Mikrofonun Sesini Aç"
-            ],
-            "zh-Hans": [
-              "麦克风静音",
-              "恢复麦克风"
-            ],
-            "zh-Hant": [
-              "麥克風靜音",
-              "取消麥克風靜音"
-            ]
-          },
-          "relatedPluginIDs": [],
-          "useCases": [
-            {
-              "id": "primary-use",
-              "title": {
-                "ar": "كتم الميكروفون",
-                "de": "Mikrofon stummschalten",
-                "en": "Microphone Mute",
-                "es": "Silenciar micrófono",
-                "fr": "Couper le micro",
-                "ja": "マイクをミュート",
-                "ko": "마이크 음소거",
-                "pt": "Silenciar microfone",
-                "ru": "Отключить микрофон",
-                "tr": "Mikrofon Sessize Alma",
-                "zh-Hans": "麦克风静音",
-                "zh-Hant": "麥克風靜音"
-              }
-            }
-          ]
-        },
-        "presentation": {
-          "documentationURL": "https://github.com/ggbond268/MacTools#plugins-and-settings",
-          "examples": [
-            {
-              "id": "primary-use",
-              "text": {
-                "ar": "كتم صوت إدخال الميكروفون الافتراضي أو استعادته بسرعة.",
-                "de": "Schnell stummschalten oder den Standard-Mikrofoneingang wiederherstellen.",
-                "en": "Quickly mute or restore the default microphone input.",
-                "es": "Silencia o restablece rápidamente la entrada de micrófono predeterminada.",
-                "fr": "Mettez rapidement en sourdine ou restaurez l'entrée microphone par défaut.",
-                "ja": "デフォルトのマイク入力を素早くミュートまたは復元します。",
-                "ko": "기본 마이크 입력을 빠르게 음소거하거나 복원합니다.",
-                "pt": "Silencie rapidamente ou restaure a entrada de microfone padrão.",
-                "ru": "Быстро отключите звук или восстановите вход микрофона по умолчанию.",
-                "tr": "Varsayılan mikrofon girişini hızla sessize alın veya geri açın.",
-                "zh-Hans": "快速静音或恢复默认麦克风输入",
-                "zh-Hant": "快速靜音或恢復預設麥克風輸入"
-              }
-            }
-          ],
-          "license": "GPL-3.0-only",
-          "longDescription": {
-            "ar": "كتم صوت إدخال الميكروفون الافتراضي أو استعادته بسرعة.",
-            "de": "Schnell stummschalten oder den Standard-Mikrofoneingang wiederherstellen.",
-            "en": "Quickly mute or restore the default microphone input.",
-            "es": "Silencia o restablece rápidamente la entrada de micrófono predeterminada.",
-            "fr": "Mettez rapidement en sourdine ou restaurez l'entrée microphone par défaut.",
-            "ja": "デフォルトのマイク入力を素早くミュートまたは復元します。",
-            "ko": "기본 마이크 입력을 빠르게 음소거하거나 복원합니다.",
-            "pt": "Silencie rapidamente ou restaure a entrada de microfone padrão.",
-            "ru": "Быстро отключите звук или восстановите вход микрофона по умолчанию.",
-            "tr": "Varsayılan mikrofon girişini hızla sessize alın veya geri açın.",
-            "zh-Hans": "快速静音或恢复默认麦克风输入",
-            "zh-Hant": "快速靜音或恢復預設麥克風輸入"
-          },
-          "publisher": "MacTools",
-          "screenshots": [],
-          "supportURL": "https://github.com/ggbond268/MacTools/issues"
-        },
-        "privacy": {
-          "allowsUserConfiguredDomains": false,
-          "dataObserved": [
-            "audio-state"
-          ],
-          "dataPersisted": [],
-          "diagnosticExportsContainUserData": false,
-          "networkDomains": [],
-          "networkUse": "none",
-          "processesSensitiveUserContent": false,
-          "retention": {
-            "policy": "none"
-          },
-          "telemetry": "none"
-        },
-        "relationships": {
-          "includedPackIDs": [],
-          "relatedPluginIDs": [],
-          "suggestedRecipeIDs": [],
-          "supersedesPluginIDs": []
-        },
-        "requirements": {
-          "applications": [],
-          "architectures": [
-            "arm64",
-            "x86_64"
-          ],
-          "executables": [],
-          "hardware": [],
-          "minimumMacOSVersion": "14.0",
-          "permissionIDs": [],
-          "requiresRelaunch": false,
-          "setupComplexity": "none"
-        },
-        "setup": {
-          "optionalSurfaces": [],
-          "steps": []
-        }
-      },
-      "releaseChannel": null,
-      "releaseNotesURL": null,
-      "route": "/plugins/microphone-mute/",
-      "summary": "快速静音或恢复默认麦克风输入",
       "version": "2.2.0"
     },
     {
@@ -19203,7 +18619,7 @@
     {
       "capabilities": {
         "panelItems": [],
-        "settings": "workspace"
+        "settings": "form"
       },
       "category": "productivity",
       "displayName": "右键工具",
@@ -19551,7 +18967,7 @@
         "panelItems": [
           "row"
         ],
-        "settings": "workspace"
+        "settings": "form"
       },
       "category": "productivity",
       "displayName": "已存脚本",
@@ -21680,7 +21096,7 @@
           "row",
           "widget"
         ],
-        "settings": "workspace"
+        "settings": "form"
       },
       "category": "storage",
       "displayName": "系统数据",
@@ -21997,818 +21413,6 @@
       "route": "/plugins/system-data/",
       "summary": "分类汇总 macOS 系统数据的真实占用，在 Finder 中快速定位",
       "version": "1.2.0"
-    },
-    {
-      "capabilities": {
-        "panelItems": [
-          "row",
-          "widget"
-        ],
-        "settings": "none"
-      },
-      "category": "audio",
-      "displayName": "系统静音",
-      "id": "system-mute",
-      "localizedMetadata": {
-        "ar": {
-          "displayName": "كتم صوت النظام",
-          "summary": "كتم صوت إخراج صوت النظام أو استعادته بسرعة."
-        },
-        "de": {
-          "displayName": "System stummschalten",
-          "summary": "System-Audioausgabe schnell stummschalten oder wiederherstellen."
-        },
-        "en": {
-          "displayName": "System Mute",
-          "summary": "Quickly mute or restore system audio output."
-        },
-        "es": {
-          "displayName": "Silenciar sistema",
-          "summary": "Silencia o restaura rápidamente la salida de audio del sistema."
-        },
-        "fr": {
-          "displayName": "Couper le son du système",
-          "summary": "Mettre ou restaurer rapidement la sortie audio du système."
-        },
-        "ja": {
-          "displayName": "システムをミュート",
-          "summary": "システムオーディオ出力を素早くミュートまたは復元します。"
-        },
-        "ko": {
-          "displayName": "시스템 음소거",
-          "summary": "시스템 오디오 출력을 빠르게 음소거하거나 복원합니다."
-        },
-        "pt": {
-          "displayName": "Silenciar sistema",
-          "summary": "Silencie ou restaure rapidamente a saída de áudio do sistema."
-        },
-        "ru": {
-          "displayName": "Отключить звук системы",
-          "summary": "Быстро отключить или восстановить звук системы."
-        },
-        "tr": {
-          "displayName": "Sistem Sessize Alma",
-          "summary": "Sistem ses çıkışını hızla sessize alın veya geri açın."
-        },
-        "zh-Hans": {
-          "displayName": "系统静音",
-          "summary": "快速静音或恢复系统音频输出"
-        },
-        "zh-Hant": {
-          "displayName": "系統靜音",
-          "summary": "快速靜音或恢復系統音頻輸出"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/system-mute",
-      "product": {
-        "actions": {
-          "providers": [
-            {
-              "dynamicTemplates": [],
-              "id": "system-mute",
-              "kind": "static",
-              "staticActions": [
-                {
-                  "automaticEligible": true,
-                  "description": {
-                    "ar": "بدّل حالة «كتم صوت النظام» بين التشغيل والإيقاف.",
-                    "de": "Schaltet „System stummschalten“ ein oder aus.",
-                    "en": "Switch System Mute between on and off.",
-                    "es": "Activa o desactiva Silenciar sistema.",
-                    "fr": "Active ou désactive Couper le son du système.",
-                    "ja": "システムをミュートのオン／オフを切り替えます。",
-                    "ko": "시스템 음소거을(를) 켜거나 끕니다.",
-                    "pt": "Ativa ou desativa Silenciar sistema.",
-                    "ru": "Включает или выключает функцию «Отключить звук системы».",
-                    "tr": "Sistem Sessize Alma özelliğini açar veya kapatır.",
-                    "zh-Hans": "在开启和关闭之间切换系统静音。",
-                    "zh-Hant": "在開啟和關閉之間切換系統靜音。"
-                  },
-                  "externalInvocation": "allowed",
-                  "id": "toggle",
-                  "keywords": [
-                    "系统静音",
-                    "快速静音或恢复系统音频输出",
-                    "system",
-                    "mute",
-                    "toggle"
-                  ],
-                  "parameters": [],
-                  "permissionIDs": [],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "run-link",
-                    "workflow",
-                    "automatic-rule",
-                    "action-grid",
-                    "trackpad-gesture",
-                    "app-intent",
-                    "manual"
-                  ],
-                  "systemImage": "speaker.slash",
-                  "title": {
-                    "ar": "تبديل حالة كتم صوت النظام",
-                    "de": "System stummschalten umschalten",
-                    "en": "Toggle System Mute",
-                    "es": "Alternar Silenciar sistema",
-                    "fr": "Activer ou désactiver Couper le son du système",
-                    "ja": "システムをミュートを切り替える",
-                    "ko": "시스템 음소거 전환",
-                    "pt": "Alternar Silenciar sistema",
-                    "ru": "Переключить «Отключить звук системы»",
-                    "tr": "Sistem Sessize Alma Durumunu Değiştir",
-                    "zh-Hans": "切换系统静音",
-                    "zh-Hant": "切換系統靜音"
-                  }
-                },
-                {
-                  "automaticEligible": true,
-                  "description": {
-                    "ar": "عيّن ما إذا كان «كتم صوت النظام» مفعّلًا.",
-                    "de": "Legt fest, ob „System stummschalten“ aktiviert ist.",
-                    "en": "Set whether System Mute is enabled.",
-                    "es": "Define si Silenciar sistema está activado.",
-                    "fr": "Définit si Couper le son du système est activé.",
-                    "ja": "システムをミュートを有効にするかどうかを設定します。",
-                    "ko": "시스템 음소거의 활성화 여부를 설정합니다.",
-                    "pt": "Define se Silenciar sistema está ativado.",
-                    "ru": "Определяет, включена ли функция «Отключить звук системы».",
-                    "tr": "Sistem Sessize Alma özelliğinin etkin olup olmadığını ayarlar.",
-                    "zh-Hans": "设置是否启用系统静音。",
-                    "zh-Hant": "設定是否啟用系統靜音。"
-                  },
-                  "externalInvocation": "allowed",
-                  "id": "set-enabled",
-                  "keywords": [
-                    "系统静音",
-                    "快速静音或恢复系统音频输出",
-                    "system",
-                    "mute",
-                    "set",
-                    "enabled"
-                  ],
-                  "parameterSummary": {
-                    "ar": "عيّن ما إذا كان «كتم صوت النظام» مفعّلًا.",
-                    "de": "Legt fest, ob „System stummschalten“ aktiviert ist.",
-                    "en": "Set whether System Mute is enabled.",
-                    "es": "Define si Silenciar sistema está activado.",
-                    "fr": "Définit si Couper le son du système est activé.",
-                    "ja": "システムをミュートを有効にするかどうかを設定します。",
-                    "ko": "시스템 음소거의 활성화 여부를 설정합니다.",
-                    "pt": "Define se Silenciar sistema está ativado.",
-                    "ru": "Определяет, включена ли функция «Отключить звук системы».",
-                    "tr": "Sistem Sessize Alma özelliğinin etkin olup olmadığını ayarlar.",
-                    "zh-Hans": "设置是否启用系统静音。",
-                    "zh-Hant": "設定是否啟用系統靜音。"
-                  },
-                  "parameters": [
-                    {
-                      "id": "enabled",
-                      "isRequired": true,
-                      "kind": "boolean",
-                      "portability": "portable"
-                    }
-                  ],
-                  "permissionIDs": [],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "run-link",
-                    "workflow",
-                    "automatic-rule",
-                    "action-grid",
-                    "trackpad-gesture",
-                    "app-intent",
-                    "manual"
-                  ],
-                  "systemImage": "speaker.slash",
-                  "title": {
-                    "ar": "تعيين حالة كتم صوت النظام",
-                    "de": "System stummschalten-Status festlegen",
-                    "en": "Set System Mute State",
-                    "es": "Definir estado de Silenciar sistema",
-                    "fr": "Définir l’état de Couper le son du système",
-                    "ja": "システムをミュートの状態を設定",
-                    "ko": "시스템 음소거 상태 설정",
-                    "pt": "Definir estado de Silenciar sistema",
-                    "ru": "Задать состояние «Отключить звук системы»",
-                    "tr": "Sistem Sessize Alma Durumunu Ayarla",
-                    "zh-Hans": "设置系统静音状态",
-                    "zh-Hant": "設定系統靜音狀態"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        "discovery": {
-          "alternativePluginIDs": [],
-          "goalCategories": [
-            "audio"
-          ],
-          "keywords": [
-            "system",
-            "mute",
-            "audio"
-          ],
-          "localizedSynonyms": {
-            "ar": [
-              "كتم صوت النظام"
-            ],
-            "de": [
-              "System stummschalten"
-            ],
-            "en": [
-              "System Mute"
-            ],
-            "es": [
-              "Silenciar sistema"
-            ],
-            "fr": [
-              "Couper le son du système"
-            ],
-            "ja": [
-              "システムをミュート"
-            ],
-            "ko": [
-              "시스템 음소거"
-            ],
-            "pt": [
-              "Silenciar sistema"
-            ],
-            "ru": [
-              "Отключить звук системы"
-            ],
-            "tr": [
-              "Sistem Sessize Alma"
-            ],
-            "zh-Hans": [
-              "系统静音"
-            ],
-            "zh-Hant": [
-              "系統靜音"
-            ]
-          },
-          "relatedPluginIDs": [],
-          "useCases": [
-            {
-              "id": "primary-use",
-              "title": {
-                "ar": "كتم صوت النظام",
-                "de": "System stummschalten",
-                "en": "System Mute",
-                "es": "Silenciar sistema",
-                "fr": "Couper le son du système",
-                "ja": "システムをミュート",
-                "ko": "시스템 음소거",
-                "pt": "Silenciar sistema",
-                "ru": "Отключить звук системы",
-                "tr": "Sistem Sessize Alma",
-                "zh-Hans": "系统静音",
-                "zh-Hant": "系統靜音"
-              }
-            }
-          ]
-        },
-        "presentation": {
-          "documentationURL": "https://github.com/ggbond268/MacTools#plugins-and-settings",
-          "examples": [
-            {
-              "id": "primary-use",
-              "text": {
-                "ar": "كتم صوت إخراج صوت النظام أو استعادته بسرعة.",
-                "de": "System-Audioausgabe schnell stummschalten oder wiederherstellen.",
-                "en": "Quickly mute or restore system audio output.",
-                "es": "Silencia o restaura rápidamente la salida de audio del sistema.",
-                "fr": "Mettre ou restaurer rapidement la sortie audio du système.",
-                "ja": "システムオーディオ出力を素早くミュートまたは復元します。",
-                "ko": "시스템 오디오 출력을 빠르게 음소거하거나 복원합니다.",
-                "pt": "Silencie ou restaure rapidamente a saída de áudio do sistema.",
-                "ru": "Быстро отключить или восстановить звук системы.",
-                "tr": "Sistem ses çıkışını hızla sessize alın veya geri açın.",
-                "zh-Hans": "快速静音或恢复系统音频输出",
-                "zh-Hant": "快速靜音或恢復系統音頻輸出"
-              }
-            }
-          ],
-          "license": "GPL-3.0-only",
-          "longDescription": {
-            "ar": "كتم صوت إخراج صوت النظام أو استعادته بسرعة.",
-            "de": "System-Audioausgabe schnell stummschalten oder wiederherstellen.",
-            "en": "Quickly mute or restore system audio output.",
-            "es": "Silencia o restaura rápidamente la salida de audio del sistema.",
-            "fr": "Mettre ou restaurer rapidement la sortie audio du système.",
-            "ja": "システムオーディオ出力を素早くミュートまたは復元します。",
-            "ko": "시스템 오디오 출력을 빠르게 음소거하거나 복원합니다.",
-            "pt": "Silencie ou restaure rapidamente a saída de áudio do sistema.",
-            "ru": "Быстро отключить или восстановить звук системы.",
-            "tr": "Sistem ses çıkışını hızla sessize alın veya geri açın.",
-            "zh-Hans": "快速静音或恢复系统音频输出",
-            "zh-Hant": "快速靜音或恢復系統音頻輸出"
-          },
-          "publisher": "MacTools",
-          "screenshots": [],
-          "supportURL": "https://github.com/ggbond268/MacTools/issues"
-        },
-        "privacy": {
-          "allowsUserConfiguredDomains": false,
-          "dataObserved": [
-            "audio-state",
-            "requested-plugin-state"
-          ],
-          "dataPersisted": [],
-          "diagnosticExportsContainUserData": false,
-          "networkDomains": [],
-          "networkUse": "none",
-          "processesSensitiveUserContent": false,
-          "retention": {
-            "policy": "none"
-          },
-          "telemetry": "none"
-        },
-        "relationships": {
-          "includedPackIDs": [],
-          "relatedPluginIDs": [],
-          "suggestedRecipeIDs": [],
-          "supersedesPluginIDs": []
-        },
-        "requirements": {
-          "applications": [],
-          "architectures": [
-            "arm64",
-            "x86_64"
-          ],
-          "executables": [],
-          "hardware": [],
-          "minimumMacOSVersion": "14.0",
-          "permissionIDs": [],
-          "requiresRelaunch": false,
-          "setupComplexity": "none"
-        },
-        "setup": {
-          "optionalSurfaces": [],
-          "steps": []
-        }
-      },
-      "releaseChannel": null,
-      "releaseNotesURL": null,
-      "route": "/plugins/system-mute/",
-      "summary": "快速静音或恢复系统音频输出",
-      "version": "2.2.0"
-    },
-    {
-      "capabilities": {
-        "panelItems": [
-          "row"
-        ],
-        "settings": "none"
-      },
-      "category": "system",
-      "displayName": "电源操作",
-      "id": "system-power",
-      "localizedMetadata": {
-        "ar": {
-          "displayName": "إجراءات الطاقة",
-          "summary": "ضع Mac في وضع السكون أو سجّل الخروج أو أعد التشغيل أو أوقف التشغيل."
-        },
-        "de": {
-          "displayName": "Energieaktionen",
-          "summary": "Mac in den Ruhezustand versetzen, abmelden, neu starten oder ausschalten."
-        },
-        "en": {
-          "displayName": "Power Actions",
-          "summary": "Sleep, log out, restart, or shut down your Mac."
-        },
-        "es": {
-          "displayName": "Acciones de energía",
-          "summary": "Pon el Mac en reposo, cierra sesión, reinícialo o apágalo."
-        },
-        "fr": {
-          "displayName": "Actions d’alimentation",
-          "summary": "Mettez le Mac en veille, déconnectez-vous, redémarrez-le ou éteignez-le."
-        },
-        "ja": {
-          "displayName": "電源操作",
-          "summary": "Macをスリープ、ログアウト、再起動、またはシステム終了します。"
-        },
-        "ko": {
-          "displayName": "전원 동작",
-          "summary": "Mac을 잠자기 상태로 전환하거나 로그아웃, 재시동 또는 종료합니다."
-        },
-        "pt": {
-          "displayName": "Ações de energia",
-          "summary": "Coloque o Mac em repouso, termine a sessão, reinicie-o ou desligue-o."
-        },
-        "ru": {
-          "displayName": "Действия питания",
-          "summary": "Переведите Mac в режим сна, выйдите из системы, перезагрузите или выключите его."
-        },
-        "tr": {
-          "displayName": "Güç Eylemleri",
-          "summary": "Mac'inizi uyutun, oturumu kapatın, yeniden başlatın veya kapatın."
-        },
-        "zh-Hans": {
-          "displayName": "电源操作",
-          "summary": "让 Mac 睡眠、退出登录、重新启动或关机"
-        },
-        "zh-Hant": {
-          "displayName": "電源操作",
-          "summary": "讓 Mac 睡眠、登出、重新啟動或關機"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/system-power",
-      "product": {
-        "actions": {
-          "providers": [
-            {
-              "dynamicTemplates": [],
-              "id": "system-power",
-              "kind": "static",
-              "staticActions": [
-                {
-                  "automaticEligible": false,
-                  "description": {
-                    "ar": "ضع Mac في وضع السكون فورًا",
-                    "de": "Mac sofort in den Ruhezustand versetzen",
-                    "en": "Put your Mac to sleep immediately",
-                    "es": "Pon el Mac en reposo inmediatamente",
-                    "fr": "Mettre immédiatement le Mac en veille",
-                    "ja": "Macをすぐにスリープ状態にします",
-                    "ko": "Mac을 즉시 잠자기 상태로 전환합니다",
-                    "pt": "Coloque o Mac em repouso imediatamente",
-                    "ru": "Немедленно перевести Mac в режим сна",
-                    "tr": "Mac'inizi hemen uyutur",
-                    "zh-Hans": "立即让 Mac 进入睡眠",
-                    "zh-Hant": "立即讓 Mac 進入睡眠"
-                  },
-                  "externalInvocation": "unavailable",
-                  "id": "sleep",
-                  "keywords": [
-                    "sleep",
-                    "power",
-                    "system"
-                  ],
-                  "parameters": [],
-                  "permissionIDs": [],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "workflow",
-                    "action-grid",
-                    "trackpad-gesture",
-                    "manual"
-                  ],
-                  "systemImage": "moon.zzz",
-                  "title": {
-                    "ar": "إسبات Mac",
-                    "de": "Mac in Ruhezustand",
-                    "en": "Sleep Mac",
-                    "es": "Poner el Mac en reposo",
-                    "fr": "Mettre le Mac en veille",
-                    "ja": "Macをスリープ",
-                    "ko": "Mac 잠자기",
-                    "pt": "Colocar o Mac em repouso",
-                    "ru": "Перевести Mac в режим сна",
-                    "tr": "Mac'i Uyut",
-                    "zh-Hans": "Mac 睡眠",
-                    "zh-Hant": "Mac 睡眠"
-                  }
-                },
-                {
-                  "automaticEligible": false,
-                  "description": {
-                    "ar": "إظهار تأكيد تسجيل الخروج في macOS",
-                    "de": "macOS-Abmeldebestätigung anzeigen",
-                    "en": "Show the macOS log out confirmation",
-                    "es": "Muestra la confirmación de cierre de sesión de macOS",
-                    "fr": "Afficher la confirmation de fermeture de session de macOS",
-                    "ja": "macOSのログアウト確認を表示します",
-                    "ko": "macOS 로그아웃 확인을 표시합니다",
-                    "pt": "Mostrar a confirmação de fim de sessão do macOS",
-                    "ru": "Показать подтверждение выхода из macOS",
-                    "tr": "macOS oturum kapatma onayını gösterir",
-                    "zh-Hans": "显示 macOS 退出登录确认",
-                    "zh-Hant": "顯示 macOS 登出確認"
-                  },
-                  "externalInvocation": "unavailable",
-                  "id": "log-out",
-                  "keywords": [
-                    "log out",
-                    "logout",
-                    "power",
-                    "system"
-                  ],
-                  "parameters": [],
-                  "permissionIDs": [
-                    "automation"
-                  ],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "workflow",
-                    "action-grid",
-                    "trackpad-gesture",
-                    "manual"
-                  ],
-                  "systemImage": "rectangle.portrait.and.arrow.right",
-                  "title": {
-                    "ar": "تسجيل الخروج…",
-                    "de": "Abmelden…",
-                    "en": "Log Out…",
-                    "es": "Cerrar sesión…",
-                    "fr": "Fermer la session…",
-                    "ja": "ログアウト…",
-                    "ko": "로그아웃…",
-                    "pt": "Terminar sessão…",
-                    "ru": "Выйти из системы…",
-                    "tr": "Oturumu Kapat…",
-                    "zh-Hans": "退出登录…",
-                    "zh-Hant": "登出…"
-                  }
-                },
-                {
-                  "automaticEligible": false,
-                  "description": {
-                    "ar": "إظهار تأكيد إعادة التشغيل في macOS",
-                    "de": "macOS-Neustartbestätigung anzeigen",
-                    "en": "Show the macOS restart confirmation",
-                    "es": "Muestra la confirmación de reinicio de macOS",
-                    "fr": "Afficher la confirmation de redémarrage de macOS",
-                    "ja": "macOSの再起動確認を表示します",
-                    "ko": "macOS 재시동 확인을 표시합니다",
-                    "pt": "Mostrar a confirmação de reinício do macOS",
-                    "ru": "Показать подтверждение перезагрузки macOS",
-                    "tr": "macOS yeniden başlatma onayını gösterir",
-                    "zh-Hans": "显示 macOS 重新启动确认",
-                    "zh-Hant": "顯示 macOS 重新啟動確認"
-                  },
-                  "externalInvocation": "unavailable",
-                  "id": "restart",
-                  "keywords": [
-                    "restart",
-                    "reboot",
-                    "power",
-                    "system"
-                  ],
-                  "parameters": [],
-                  "permissionIDs": [
-                    "automation"
-                  ],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "workflow",
-                    "action-grid",
-                    "trackpad-gesture",
-                    "manual"
-                  ],
-                  "systemImage": "arrow.clockwise",
-                  "title": {
-                    "ar": "إعادة تشغيل Mac…",
-                    "de": "Mac neu starten…",
-                    "en": "Restart Mac…",
-                    "es": "Reiniciar el Mac…",
-                    "fr": "Redémarrer le Mac…",
-                    "ja": "Macを再起動…",
-                    "ko": "Mac 재시동…",
-                    "pt": "Reiniciar o Mac…",
-                    "ru": "Перезагрузить Mac…",
-                    "tr": "Mac'i Yeniden Başlat…",
-                    "zh-Hans": "重新启动 Mac…",
-                    "zh-Hant": "重新啟動 Mac…"
-                  }
-                },
-                {
-                  "automaticEligible": false,
-                  "description": {
-                    "ar": "إظهار تأكيد إيقاف التشغيل في macOS",
-                    "de": "macOS-Ausschaltbestätigung anzeigen",
-                    "en": "Show the macOS shut down confirmation",
-                    "es": "Muestra la confirmación de apagado de macOS",
-                    "fr": "Afficher la confirmation d’extinction de macOS",
-                    "ja": "macOSのシステム終了確認を表示します",
-                    "ko": "macOS 종료 확인을 표시합니다",
-                    "pt": "Mostrar a confirmação de encerramento do macOS",
-                    "ru": "Показать подтверждение выключения macOS",
-                    "tr": "macOS kapatma onayını gösterir",
-                    "zh-Hans": "显示 macOS 关机确认",
-                    "zh-Hant": "顯示 macOS 關機確認"
-                  },
-                  "externalInvocation": "unavailable",
-                  "id": "shut-down",
-                  "keywords": [
-                    "shut down",
-                    "shutdown",
-                    "power off",
-                    "system"
-                  ],
-                  "parameters": [],
-                  "permissionIDs": [
-                    "automation"
-                  ],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "workflow",
-                    "action-grid",
-                    "trackpad-gesture",
-                    "manual"
-                  ],
-                  "systemImage": "power",
-                  "title": {
-                    "ar": "إيقاف تشغيل Mac…",
-                    "de": "Mac ausschalten…",
-                    "en": "Shut Down Mac…",
-                    "es": "Apagar el Mac…",
-                    "fr": "Éteindre le Mac…",
-                    "ja": "Macをシステム終了…",
-                    "ko": "Mac 종료…",
-                    "pt": "Desligar o Mac…",
-                    "ru": "Выключить Mac…",
-                    "tr": "Mac'i Kapat…",
-                    "zh-Hans": "将 Mac 关机…",
-                    "zh-Hant": "將 Mac 關機…"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        "discovery": {
-          "alternativePluginIDs": [],
-          "goalCategories": [
-            "system"
-          ],
-          "keywords": [
-            "power",
-            "sleep",
-            "log out",
-            "restart",
-            "shut down",
-            "system"
-          ],
-          "localizedSynonyms": {
-            "ar": [
-              "إجراءات الطاقة"
-            ],
-            "de": [
-              "Energieaktionen"
-            ],
-            "en": [
-              "Power Actions"
-            ],
-            "es": [
-              "Acciones de energía"
-            ],
-            "fr": [
-              "Actions d’alimentation"
-            ],
-            "ja": [
-              "電源操作"
-            ],
-            "ko": [
-              "전원 동작"
-            ],
-            "pt": [
-              "Ações de energia"
-            ],
-            "ru": [
-              "Действия питания"
-            ],
-            "tr": [
-              "Güç Eylemleri"
-            ],
-            "zh-Hans": [
-              "电源操作"
-            ],
-            "zh-Hant": [
-              "電源操作"
-            ]
-          },
-          "relatedPluginIDs": [
-            "display-sleep",
-            "keep-awake",
-            "lock-screen",
-            "system-soft-restart"
-          ],
-          "useCases": [
-            {
-              "id": "primary-use",
-              "title": {
-                "ar": "إجراءات الطاقة",
-                "de": "Energieaktionen",
-                "en": "Power Actions",
-                "es": "Acciones de energía",
-                "fr": "Actions d’alimentation",
-                "ja": "電源操作",
-                "ko": "전원 동작",
-                "pt": "Ações de energia",
-                "ru": "Действия питания",
-                "tr": "Güç Eylemleri",
-                "zh-Hans": "电源操作",
-                "zh-Hant": "電源操作"
-              }
-            }
-          ]
-        },
-        "presentation": {
-          "documentationURL": "https://github.com/ggbond268/MacTools#plugins-and-settings",
-          "examples": [
-            {
-              "id": "primary-use",
-              "text": {
-                "ar": "ضع Mac في وضع السكون أو سجّل الخروج أو أعد التشغيل أو أوقف التشغيل.",
-                "de": "Mac in den Ruhezustand versetzen, abmelden, neu starten oder ausschalten.",
-                "en": "Sleep, log out, restart, or shut down your Mac.",
-                "es": "Pon el Mac en reposo, cierra sesión, reinícialo o apágalo.",
-                "fr": "Mettez le Mac en veille, déconnectez-vous, redémarrez-le ou éteignez-le.",
-                "ja": "Macをスリープ、ログアウト、再起動、またはシステム終了します。",
-                "ko": "Mac을 잠자기 상태로 전환하거나 로그아웃, 재시동 또는 종료합니다.",
-                "pt": "Coloque o Mac em repouso, termine a sessão, reinicie-o ou desligue-o.",
-                "ru": "Переведите Mac в режим сна, выйдите из системы, перезагрузите или выключите его.",
-                "tr": "Mac'inizi uyutun, oturumu kapatın, yeniden başlatın veya kapatın.",
-                "zh-Hans": "让 Mac 睡眠、退出登录、重新启动或关机",
-                "zh-Hant": "讓 Mac 睡眠、登出、重新啟動或關機"
-              }
-            }
-          ],
-          "license": "GPL-3.0-only",
-          "longDescription": {
-            "ar": "ضع Mac في وضع السكون أو سجّل الخروج أو أعد التشغيل أو أوقف التشغيل.",
-            "de": "Mac in den Ruhezustand versetzen, abmelden, neu starten oder ausschalten.",
-            "en": "Sleep, log out, restart, or shut down your Mac.",
-            "es": "Pon el Mac en reposo, cierra sesión, reinícialo o apágalo.",
-            "fr": "Mettez le Mac en veille, déconnectez-vous, redémarrez-le ou éteignez-le.",
-            "ja": "Macをスリープ、ログアウト、再起動、またはシステム終了します。",
-            "ko": "Mac을 잠자기 상태로 전환하거나 로그아웃, 재시동 또는 종료합니다.",
-            "pt": "Coloque o Mac em repouso, termine a sessão, reinicie-o ou desligue-o.",
-            "ru": "Переведите Mac в режим сна, выйдите из системы, перезагрузите или выключите его.",
-            "tr": "Mac'inizi uyutun, oturumu kapatın, yeniden başlatın veya kapatın.",
-            "zh-Hans": "让 Mac 睡眠、退出登录、重新启动或关机",
-            "zh-Hant": "讓 Mac 睡眠、登出、重新啟動或關機"
-          },
-          "publisher": "MacTools",
-          "screenshots": [],
-          "supportURL": "https://github.com/ggbond268/MacTools/issues"
-        },
-        "privacy": {
-          "allowsUserConfiguredDomains": false,
-          "dataObserved": [
-            "system-state"
-          ],
-          "dataPersisted": [],
-          "diagnosticExportsContainUserData": false,
-          "networkDomains": [],
-          "networkUse": "none",
-          "processesSensitiveUserContent": false,
-          "retention": {
-            "policy": "none"
-          },
-          "telemetry": "none"
-        },
-        "relationships": {
-          "includedPackIDs": [],
-          "relatedPluginIDs": [
-            "display-sleep",
-            "keep-awake",
-            "lock-screen",
-            "system-soft-restart"
-          ],
-          "suggestedRecipeIDs": [],
-          "supersedesPluginIDs": []
-        },
-        "requirements": {
-          "applications": [],
-          "architectures": [
-            "arm64",
-            "x86_64"
-          ],
-          "executables": [],
-          "hardware": [],
-          "minimumMacOSVersion": "14.0",
-          "permissionIDs": [
-            "automation"
-          ],
-          "requiresRelaunch": false,
-          "setupComplexity": "none"
-        },
-        "setup": {
-          "optionalSurfaces": [],
-          "steps": []
-        }
-      },
-      "releaseChannel": null,
-      "releaseNotesURL": null,
-      "route": "/plugins/system-power/",
-      "summary": "让 Mac 睡眠、退出登录、重新启动或关机",
-      "version": "2.2.0"
     },
     {
       "capabilities": {
@@ -24923,7 +23527,7 @@
           "row",
           "widget"
         ],
-        "settings": "workspace"
+        "settings": "form"
       },
       "category": "display",
       "displayName": "壁纸",
@@ -28628,7 +27232,7 @@
         "panelItems": [
           "row"
         ],
-        "settings": "workspace"
+        "settings": "form"
       },
       "category": "storage",
       "displayName": "Xcode 清理",
@@ -28942,7 +27546,7 @@
           "row",
           "widget"
         ],
-        "settings": "workspace"
+        "settings": "form"
       },
       "category": "productivity",
       "displayName": "zsh 配置",

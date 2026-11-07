@@ -20,6 +20,7 @@ struct LauncherResult: Identifiable {
         case application(ApplicationCatalogItem)
         case systemSetting(LauncherSystemSetting)
         case workspace(String)
+        case pluginPreferences(String)
     }
     let id: String
     let title: String
@@ -41,13 +42,14 @@ struct LauncherResult: Identifiable {
 @MainActor
 final class LauncherModel: ObservableObject {
     @Published private(set) var focusRequestID: UInt = 0
-    @Published var query = "" { didSet { if query != oldValue { rebuild(resetSelection: true) } } }
+    @Published var query = "" { didSet { if query != oldValue, !isComposing { rank(resetSelection: true) } } }
     @Published private(set) var results: [LauncherResult] = []
     @Published var selectedID: String?
     @Published var feedback: String?
     @Published var canRecoverSettings = false
     @Published var isBusy = false
     @Published var actionsVisible = false
+    @Published private(set) var aliasEntry: LauncherResult?
     private(set) var actionsGeneration: UInt = 0
     private var actionsTargetID: String?
     @Published var isSuspended = false
@@ -56,6 +58,12 @@ final class LauncherModel: ObservableObject {
     private var openingTask: Task<Void, Never>?
     private var lifetime = UUID()
     private var isPresented = false
+    private var isComposing = false
+    private var catalogDirty = true
+    private var catalogCache: [LauncherResult]?
+    private var rankGeneration: UInt = 0
+    private var rankTask: Task<Void, Never>?
+    private var pendingResetSelection = false
     private var profiles: [String: (String, LauncherSearchProfile)] = [:]
     private var subscriptions: Set<AnyCancellable> = []
     private let settings: () -> [LauncherSystemSetting]
@@ -72,19 +80,25 @@ final class LauncherModel: ObservableObject {
         preferences = LauncherPreferences(defaults: defaults)
         preferences.onPersistentChange = { [weak host] in host?.preferencesBackupChangeReporter.didPersist(.application) }
         host.objectWillChange.sink { [weak self] in
-            Task { @MainActor [weak self] in self?.rebuild(resetSelection: false) }
+            Task { @MainActor [weak self] in self?.noteCatalogDirty() }
         }.store(in: &subscriptions)
-        host.applicationCatalog.objectWillChange.sink { [weak self] _ in
-            Task { @MainActor [weak self] in self?.rebuild(resetSelection: false) }
+        host.applicationCatalog.$items.dropFirst().sink { [weak self] _ in
+            Task { @MainActor [weak self] in self?.noteCatalogDirty() }
         }.store(in: &subscriptions)
-        host.systemSettingsCatalog.objectWillChange.sink { [weak self] _ in
-            Task { @MainActor [weak self] in self?.rebuild(resetSelection: false) }
+        host.systemSettingsCatalog.$items.dropFirst().sink { [weak self] _ in
+            Task { @MainActor [weak self] in self?.noteCatalogDirty() }
         }.store(in: &subscriptions)
+        let workspace = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            workspace.publisher(for: name).sink { [weak self] _ in
+                Task { @MainActor [weak self] in self?.noteCatalogDirty() }
+            }.store(in: &subscriptions)
+        }
         NotificationCenter.default.publisher(for: .launcherPreferencesChanged).sink { [weak self] _ in
-            Task { @MainActor [weak self] in self?.rebuild(resetSelection: false) }
+            Task { @MainActor [weak self] in self?.scheduleRank() }
         }.store(in: &subscriptions)
         PluginRuntimeLocalization.source.$revision.dropFirst().sink { [weak self] _ in
-            Task { @MainActor [weak self] in self?.rebuild(resetSelection: false) }
+            Task { @MainActor [weak self] in self?.noteCatalogDirty() }
         }.store(in: &subscriptions)
     }
     var selected: LauncherResult? { results.first { $0.id == selectedID } }
@@ -94,30 +108,56 @@ final class LauncherModel: ObservableObject {
         return [.init(id: 0, title: LauncherText.favorite, results: results.filter { favoriteIDs.contains($0.id) }),
                 .init(id: 1, title: LauncherText.recent, results: results.filter { !favoriteIDs.contains($0.id) })].filter { !$0.results.isEmpty }
     }
-    func present() {
+    /// A clean snapshot ranks before the panel appears. A stale snapshot is shown immediately and
+    /// replaced on the next turn. The first snapshot waits until the panel has been drawn.
+    func present(deferColdRanking: Bool = false) {
         AppLog.launcher.debug("Presenting launcher")
+        let hadSnapshot = catalogCache != nil
+        let needsRebuild = catalogDirty || !hadSnapshot
         reset()
         isPresented = true
         focusRequestID &+= 1
         host.captureCurrentFocusedWindowTarget()
         host.launcherSystemActions.captureTarget()
-        if !preferences.personalization.disabledSources.contains(LauncherCategory.applications.rawValue) { host.applicationCatalog.refresh() }
-        if !preferences.personalization.disabledSources.contains(LauncherCategory.systemSettings.rawValue) { host.systemSettingsCatalog.refresh() }
-        host.refreshActionPresentations(providerIDs: ["apple-shortcuts"])
-        rebuild(resetSelection: true)
+        let disabled = preferences.personalization.disabledSources
+        if !disabled.contains(LauncherCategory.applications.rawValue) { host.applicationCatalog.loadIfNeeded() }
+        if !disabled.contains(LauncherCategory.systemSettings.rawValue) { host.systemSettingsCatalog.refresh() }
+        host.refreshLauncherProviderIfNeeded("apple-shortcuts")
+        if !deferColdRanking || !needsRebuild {
+            rank(resetSelection: true)
+        } else if hadSnapshot {
+            catalogDirty = false
+            rank(resetSelection: true)
+            catalogDirty = true
+            scheduleRank()
+        } else {
+            scheduleRank(resetSelection: true)
+        }
+    }
+    func setSearchComposing(_ composing: Bool) {
+        let ended = isComposing && !composing
+        isComposing = composing
+        guard ended, isPresented else { return }
+        rank(resetSelection: true)
     }
     func reset() {
         isPresented = false
+        isComposing = false
+        rankGeneration &+= 1
+        rankTask?.cancel()
+        rankTask = nil
+        pendingResetSelection = false
         lifetime = UUID()
         actionsGeneration &+= 1
         actionsTargetID = nil
         openingTask?.cancel(); openingTask = nil
         query = ""; results = []; selectedID = nil; feedback = nil
+        aliasEntry = nil
         isBusy = false; actionsVisible = false; isSuspended = false; canRecoverSettings = false
     }
     @discardableResult
     func openActions(for id: String? = nil) -> Bool {
-        guard !isBusy, isPresented else { return false }
+        guard !isBusy, isPresented, aliasEntry == nil else { return false }
         if let id { guard results.contains(where: { $0.id == id }) else { return false }; selectedID = id }
         guard selected != nil else { return false }
         if !actionsVisible || actionsTargetID != selectedID { actionsGeneration &+= 1 }
@@ -130,37 +170,93 @@ final class LauncherModel: ObservableObject {
         actionsVisible = false
         isSuspended = false
         if action == "settings" { showSettings(); return }
-        if let action, results.contains(where: { $0.id == targetID }) {
+        if let action, let entry = results.first(where: { $0.id == targetID }) {
             selectedID = targetID
-            if action == "favorite" { favorite() } else { activate(actionID: action) }
+            switch action {
+            case "favorite":
+                favorite()
+            case "edit-alias":
+                aliasEntry = entry
+            case "hide-result":
+                preferences.setHidden(true, for: entry.id, title: entry.title)
+                rebuild()
+            default:
+                activate(actionID: action)
+            }
         }
         guard isPresented, !isBusy else { return }
         onActionsClosed?(restoringFocus || action == "favorite")
         focusSearch()
     }
+
+    func saveAlias(_ alias: String) -> Bool {
+        guard let entry = aliasEntry,
+              preferences.setAlias(alias, for: entry.id, title: entry.title) else { return false }
+        closeAliasEditor()
+        return true
+    }
+
+    func closeAliasEditor() {
+        aliasEntry = nil
+        focusSearch()
+    }
+
     func focusSearch() {
-        guard isPresented, !isBusy else { return }
+        guard isPresented, !isBusy, aliasEntry == nil else { return }
         focusRequestID &+= 1
     }
     func back() {
-        if actionsVisible { actionsVisible = false } else { dismiss() }
+        if aliasEntry != nil { closeAliasEditor() }
+        else if actionsVisible { actionsVisible = false }
+        else { dismiss() }
     }
+
     func moveSelection(_ offset: Int) {
         guard !results.isEmpty else { return }
         let index = results.firstIndex { $0.id == selectedID } ?? 0
         selectedID = results[min(max(index + offset, 0), results.count - 1)].id
     }
     func quickSelect(_ number: Int) {
-        guard results.indices.contains(number - 1) else { return }
+        guard aliasEntry == nil, results.indices.contains(number - 1) else { return }
         selectedID = results[number - 1].id
         activate()
     }
     /// Includes hidden categories/items so Settings can restore them. Business configuration never enters this inventory.
     func catalogResults() -> [LauncherResult] {
-        LauncherCatalogSnapshot.make(host: host, settings: settings)
+        if !catalogDirty, let catalogCache { return catalogCache }
+        let built = LauncherCatalogSnapshot.make(host: host, settings: settings)
+        catalogCache = built
+        catalogDirty = false
+        return built
     }
 
     func rebuild(resetSelection: Bool = false) {
+        catalogDirty = true
+        rank(resetSelection: resetSelection)
+    }
+
+    private func noteCatalogDirty() {
+        catalogDirty = true
+        scheduleRank()
+    }
+
+    private func scheduleRank(resetSelection: Bool = false) {
+        pendingResetSelection = pendingResetSelection || resetSelection
+        guard isPresented else { return }
+        rankGeneration &+= 1
+        let generation = rankGeneration
+        rankTask?.cancel()
+        rankTask = Task { @MainActor [weak self] in
+            guard let self, !Task.isCancelled, generation == rankGeneration else { return }
+            rankTask = nil
+            guard isPresented else { return }
+            let resetSelection = pendingResetSelection
+            pendingResetSelection = false
+            rank(resetSelection: resetSelection)
+        }
+    }
+
+    private func rank(resetSelection: Bool = false) {
         guard isPresented else { return }
         let personalization = preferences.personalization
         let candidates = catalogResults().filter {
@@ -198,7 +294,7 @@ final class LauncherModel: ObservableObject {
         if resetSelection || !results.contains(where: { $0.id == selectedID }) { selectedID = results.first?.id }
     }
     func activate(actionID: String? = nil) {
-        guard !isBusy, let selected,
+        guard !isBusy, aliasEntry == nil, let selected,
               catalogResults().contains(where: { $0.id == selected.id }),
               !preferences.personalization.hidden.contains(selected.id),
               !preferences.personalization.disabledSources.contains(selected.category.rawValue) else { rebuild(); return }
@@ -244,8 +340,17 @@ final class LauncherModel: ObservableObject {
                 }
             case let .workspace(pluginID):
                 prepared = host.launcherOperations.prepare { [weak host = self.host] in
-                    guard let host, host.canOpenLauncherWorkspace(pluginID) else { return .failed(message: LauncherText.unavailable) }
-                    host.presentPluginSettings(pluginID: pluginID)
+                    guard let host, host.canOpenLauncherWorkspace(pluginID),
+                          host.presentPluginWorkspaceWindow(pluginID: pluginID) else {
+                        return .failed(message: LauncherText.unavailable)
+                    }
+                    return .succeeded()
+                }
+            case let .pluginPreferences(pluginID):
+                prepared = host.launcherOperations.prepare { [weak host = self.host] in
+                    guard host?.presentLauncherPluginPreferences(pluginID: pluginID) == true else {
+                        return .failed(message: LauncherText.unavailable)
+                    }
                     return .succeeded()
                 }
             case .input: return
@@ -285,10 +390,8 @@ final class LauncherModel: ObservableObject {
     }
     func favorite() {
         guard let selected else { return }
-        preferences.update { $0.labels[selected.id] = selected.title }
-        preferences.toggleFavorite(selected.id)
+        preferences.toggleFavorite(selected.id, title: selected.title)
     }
-    func hideSelected() { guard let selected else { return }; preferences.update { $0.hidden.insert(selected.id) } }
     func recoverSystemSettings() { _ = NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/System Settings.app")) }
 }
 

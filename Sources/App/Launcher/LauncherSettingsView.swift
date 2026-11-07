@@ -231,13 +231,37 @@ private struct LauncherSettingsContent: View {
             } else {
                 ForEach(recent) { entry in resultLabel(entry).settingsGroupedFormRowWidth(width) }
             }
-            HStack {
-                Button(LauncherText.clearHistory) { preferences.clearUsage() }.disabled(preferences.usage.isEmpty)
-                Spacer()
+            Button(LauncherText.clearHistory) { preferences.clearUsage() }
+                .disabled(preferences.usage.isEmpty)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .settingsGroupedFormRowWidth(width)
+        }
+        let hiddenEntries = preferences.personalization.hidden.compactMap { id -> (id: String, title: String)? in
+            guard let title = byID[id]?.title ?? preferences.personalization.labels[id] else { return nil }
+            return (id, title)
+        }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        if !preferences.personalization.hidden.isEmpty {
+            Section(LauncherText.hiddenItems) {
+                ForEach(hiddenEntries, id: \.id) { entry in
+                    HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
+                        if let result = byID[entry.id] {
+                            resultLabel(result)
+                        } else {
+                            Label(entry.title, systemImage: "eye.slash")
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        Button(FeatureL10n.string("显示")) {
+                            preferences.update { $0.hidden.remove(entry.id) }
+                        }
+                        .accessibilityLabel(FeatureL10n.string("显示") + " · " + entry.title)
+                    }
+                    .settingsGroupedFormRowWidth(width)
+                }
                 Button(LauncherText.restoreHidden) { preferences.update { $0.hidden = [] } }
-                    .disabled(preferences.personalization.hidden.isEmpty)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .settingsGroupedFormRowWidth(width)
             }
-            .settingsGroupedFormRowWidth(width)
         }
     }
 
@@ -250,7 +274,12 @@ private struct LauncherSettingsContent: View {
                 get: { !preferences.personalization.hidden.contains(entry.id) },
                 set: { enabled in
                     preferences.update {
-                        if enabled { $0.hidden.remove(entry.id) } else { $0.hidden.insert(entry.id) }
+                        if enabled {
+                            $0.hidden.remove(entry.id)
+                        } else {
+                            $0.labels[entry.id] = entry.title
+                            $0.hidden.insert(entry.id)
+                        }
                     }
                 }))
                 .toggleStyle(.checkbox).labelsHidden()

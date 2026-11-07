@@ -29,8 +29,7 @@ final class AppleShortcutsPlugin:
     PluginActionReferenceBackupProviding,
     PluginActionSafetyStateChangeProviding,
     PluginActionExposureProviding,
-    PluginSettingsSearchFocusing
-{
+    PluginWorkspaceWindowPresenting {
     private enum PermissionID {
         static let automation = "automation"
     }
@@ -50,7 +49,6 @@ final class AppleShortcutsPlugin:
     }
     let store: AppleShortcutsStore
     let controller: AppleShortcutsController
-    let settingsSearchFocusController = AppleShortcutsSettingsSearchFocusController()
 
     var onStateChange: (() -> Void)?
     var onActionSafetyStateChange: (() -> Void)?
@@ -94,23 +92,37 @@ final class AppleShortcutsPlugin:
         }
     }
 
-    var settingsPage: PluginSettingsPage? {
-        .workspace(
-            description: localization.string(
-                "metadata.description",
-                defaultValue: "发现并运行现有的 Apple 快捷指令"
-            ),
-            scrolling: .selfManaged
-        ) { [weak self] _ in
-            if let self {
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        onPresent: { [weak self] in self?.controller.setSettingsVisible(true) },
+        onClose: { [weak self] in self?.controller.setSettingsVisible(false) },
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
                 AppleShortcutsSettingsView(plugin: self)
-            } else {
-                EmptyView()
-            }
+                .background(.background)
+            )
         }
-        .onVisibilityChange { [weak self] visible in
-            self?.controller.setSettingsVisible(visible)
-        }
+    )
+
+    var settingsPage: PluginSettingsPage? {
+        PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: localization.string("metadata.description", defaultValue: "发现并运行现有的 Apple 快捷指令")
+        )
+    }
+
+    func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        workspacePresenter.present()
+    }
+
+    func presentPluginWorkspaceWindow() {
+        workspacePresenter.present()
+    }
+
+    func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     var permissionRequirements: [PluginPermissionRequirement] {
@@ -147,10 +159,6 @@ final class AppleShortcutsPlugin:
     func handlePermissionAction(id: String) {
         guard id == PermissionID.automation else { return }
         requestPermissionGuidance?(PermissionID.automation)
-    }
-
-    func focusSettingsSearch() {
-        settingsSearchFocusController.requestFocus()
     }
 
     var actionDefinitions: [ActionDefinition] {

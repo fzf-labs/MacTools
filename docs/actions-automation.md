@@ -7,7 +7,7 @@ MacTools uses one action system for Unified Search, global shortcuts, workflows,
 | Task | Surface |
 | --- | --- |
 | Find and run an action | Unified Search |
-| Assign a global key binding | Settings → Actions & Shortcuts |
+| Assign a global key binding | Settings → plugin page → Functions |
 | Run several actions in order | Settings → Automation |
 | Run a workflow when an event occurs | Automation rules |
 | Open an action from another app or script | [Run Links](url-scheme.md#run-links) |

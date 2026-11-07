@@ -74,7 +74,7 @@
     "discovery.path-directory": "@localizable.snippet.path.title"
   },
   "version": "2.2.0",
-  "minHostVersion": "2.0.1",
+  "minHostVersion": "2.2.1",
   "pluginKitVersion": 7,
   "bundleRelativePath": "ZshConfig.bundle",
   "factoryClass": "ZshConfigPlugin.ZshConfigPluginFactory",
@@ -87,7 +87,7 @@
       "row",
       "widget"
     ],
-    "settings": "workspace"
+    "settings": "form"
   },
   "permissions": [
     "automation"

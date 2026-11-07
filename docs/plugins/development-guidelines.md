@@ -10,11 +10,13 @@ The current API is **PluginKit 7**, with a minimum host of **MacTools 1.3.1** fo
 | --- | --- |
 | Plugin identity | One plugin instance per package; `plugin.json.id` equals `PluginMetadata.id`. Keep plugin, item, action, permission, and shortcut IDs stable. |
 | Panel content | Implement `MacToolsPlugin.panelItems` with declared `row`/`widget` renderers. `initialPlacement` is a one-time suggestion, not permission to rearrange user layouts. |
-| Settings | Use `nil` for no settings, otherwise return one `PluginSettingsPage`. Match manifest `capabilities.settings`: `none`, `form`, or `workspace`. |
+| Settings | `nil` means no plugin-authored form. A plugin with functions, permissions, or options still gets a host-rendered page; with none of the three, there is no page. Match manifest `capabilities.settings`: `none` or `form`. Task UI belongs in a work window. Plugin preferences use the [plugin settings page](plugin-settings.md#plugin-settings-page). |
 | Commands | Publish canonical `PluginActionProviding` actions. Workflows, Run Links, Action Grid, and composed providers use the host registry/executor; preserve availability, permission, confirmation, and exposure policies. |
 | Shortcuts and permissions | Declare `shortcutDefinitions` and `permissionRequirements`; let the host own registration and guidance. |
 | Lifecycle | Acquire plugin-owned services in `activate(context:)`; release them in `deactivate(reason:)`. UI mounting is not activation. |
 | Metadata | Keep capabilities, requirements, privacy/setup guidance, localized product copy, and action descriptors consistent with runtime behavior. Follow the [manifest schema](plugin-manifest.schema.json). |
+
+The workspace migration is complete. All 16 former `workspace` plugins now use `PluginWorkspaceWindowPresenter` with a `form` declaration, and Launcher entries call `PluginWorkspaceWindowPresenting` directly. The host hides the legacy Open Window row. When a plugin has preferences, its form also declares the preference sections for the settings page. New source manifests may declare only `none` or `form`: the schema and `plugin_source_manifest.py` reject `workspace`. Runtime decoding still accepts `workspace` as a frozen legacy value so installed old packages keep working. `settings: none` means no plugin-authored form, not no page. See the [plugin settings refactor plan](../superpowers/plans/2026-11-04-plugin-settings-refactor.md).
 
 Record newly introduced public APIs and their first compatible host in `scripts/tests/test_plugin_minimum_host_compatibility.py`, including optional protocols. When consuming an already listed API, align `plugin.json.minHostVersion`; no duplicate inventory entry is needed. Run `make ci` for shared API/ABI changes; it includes script tests and the frozen v7 binary-client checks. A plugin newly consuming a public API runs `make script-tests`. Preserve historical signed catalogs. Release tooling owns ordinary package-version bumps.
 
@@ -71,7 +73,7 @@ Before implementing a UI change, identify the surface below and inspect a compar
 | --- | --- |
 | Menu-bar panels | Host panel renderers and `MenuBarPanelThemeStyle`; plugin content uses the declarative panel API and public PluginKit themes. |
 | Widget cards and charts | `@Environment(\.pluginComponentTheme)` for surfaces, text, status, and categorical data colors. Keep meaningful brand colors and feature thresholds distinct from neutral theme styling. |
-| Settings | `PluginSettingsPage.form` with declarative rows by default; a custom section for a complex region, or `.workspace` for a full manager/editor. |
+| Settings | `PluginSettingsPage.form` with declarative rows by default; a custom section for one complex region. Keep the task UI in a plugin window. |
 | Custom settings content | `PluginSettingsTheme.Typography` and `.Spacing`, `PluginSettingsItem`, and `.pluginSettingsCardBackground(.standard/.recessed)`. |
 | Floating palettes | `PluginPaletteSurface`, the [shared palette appearance](palette-appearance.md), and the [global presentation contract](global-panel-presentation.md). Keep app activation separate from keyboard focus. |
 

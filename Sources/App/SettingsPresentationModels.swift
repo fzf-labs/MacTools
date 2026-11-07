@@ -7,14 +7,12 @@ struct SettingsPluginNavigationItem: Identifiable, Equatable {
     let title: String
     let iconName: String
     let iconTint: Color
-    let installedAt: Date?
 
     init(_ item: PluginSettingsPageItem) {
         id = item.id
         title = item.title
         iconName = item.iconName
         iconTint = item.iconTint
-        installedAt = item.installedAt
     }
 }
 

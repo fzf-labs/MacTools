@@ -1,6 +1,10 @@
 # Encrypted clipboard backup
 
-Create and restore clipboard archives from **Clipboard History → Local Data**. Clipboard Backup is separate from Preferences Backup and readable item Export.
+Clipboard keeps its current database and encryption key in its local data folder. This protects the database when copied by itself. An account that can read both files can decrypt the contents.
+
+The upgrade keeps the earlier encrypted database in place. To move earlier History, Saved clips, or snippets, use the earlier version that can open that database to export a password-protected clipboard backup. Then open the current version and restore the backup from Clipboard Settings. The current version starts with a separate database.
+
+Create and restore clipboard archives from **Clipboard History Settings → Local Data**. Clipboard Backup is separate from Preferences Backup and readable item Export.
 
 ## Create and restore
 
@@ -50,7 +54,7 @@ The encrypted manifest is last, allowing counts to be discovered without a secon
 
 ## Verification
 
-Use temporary synthetic databases and fake Keychain stores. Never seed, replace, or clear a user's installed clipboard library for development checks.
+Use temporary synthetic databases and test key stores. Never seed, replace, or clear a user's installed clipboard library for development checks.
 
 After `make generate`, run the affected cases or the focused service suite:
 

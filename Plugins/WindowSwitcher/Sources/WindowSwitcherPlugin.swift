@@ -5,7 +5,6 @@ import MacToolsPluginKit
 
 enum WindowSwitcherDiagnostic: Equatable {
     case actionRequested, actionUnavailable, actionFailed
-    case assignedConflict, assignedUnavailable
     case accessibilityRevoked, accessibilityRequired, discoveryTimeout, shortcutTapUnavailable
 
     init?(actionResult: WindowSwitcherActionResult) {
@@ -25,10 +24,6 @@ enum WindowSwitcherDiagnostic: Equatable {
             localization.string("action.unavailable", defaultValue: "窗口已关闭或暂时无法访问，请重新选择。")
         case .actionFailed:
             localization.string("action.failed", defaultValue: "未能确认目标窗口，请重试或检查辅助功能权限。")
-        case .assignedConflict:
-            localization.string("chooser.assignedConflict", defaultValue: "快捷键已占用，请重新输入")
-        case .assignedUnavailable:
-            localization.string("chooser.assignedUnavailable", defaultValue: "无法修改此窗口的快捷键")
         case .accessibilityRevoked:
             localization.string("error.accessibilityRevoked", defaultValue: "辅助功能权限已关闭，窗口切换已暂停。")
         case .accessibilityRequired:
@@ -163,10 +158,6 @@ final class WindowSwitcherPlugin: MacToolsPlugin, AccessibilityPermissionRefresh
         }
         self.overlayController.onClose = { [weak self] entry in
             self?.close(entry)
-        }
-        self.overlayController.onShortcutChange = { [weak self] entry, token in
-            guard let self, let session = self.session, session.usesDirectKeys else { return .unavailable }
-            return self.store.setManualShortcut(token, for: entry.id, in: session.entries)
         }
         self.overlayController.onSessionChange = { [weak self] session in
             self?.session = session
@@ -663,9 +654,7 @@ final class WindowSwitcherPlugin: MacToolsPlugin, AccessibilityPermissionRefresh
         // shortcut invocation retains Cycle mode's release-to-switch behavior.
         session.isPersistent = true
         session.usesDirectKeys = mode == .keyWindow
-        session.reconcile(mode == .keyWindow
-            ? store.assignShortcuts(to: appCatalog.entries(sortMode: store.configuration.sortMode))
-            : appCatalog.entries(sortMode: store.configuration.sortMode))
+        session.reconcile(appCatalog.entries(sortMode: store.configuration.sortMode))
         self.session = session
         shortcutTap.setEditing(mode == .keyWindow)
         overlayController.applyMode(mode, session: session)
@@ -737,11 +726,9 @@ final class WindowSwitcherPlugin: MacToolsPlugin, AccessibilityPermissionRefresh
         let scope: WindowSwitcherSession.Scope = currentApp
             ? invocationPID.map(WindowSwitcherSession.Scope.currentApplication) ?? .all : .all
         let directKeys = store.configuration.mode == .keyWindow
-        let assignedEntries = directKeys ? store.assignShortcuts(to: entries) : entries
-        var value = WindowSwitcherSession(entries: assignedEntries, selectedID: appCatalog.focusedWindowID,
+        var value = WindowSwitcherSession(entries: entries, selectedID: appCatalog.focusedWindowID,
             scope: scope, isPersistent: persistent, originalWindowID: appCatalog.focusedWindowID)
         value.usesDirectKeys = directKeys
-        value.protectedCommandKeys = store.protectedCommandKeys
         if store.configuration.protectsLegacyCommands { value.protectedCommandKeys.formUnion(["w", "q"]) }
         if currentApp, value.results.count <= 1 {
             cancelSession()
@@ -779,8 +766,7 @@ final class WindowSwitcherPlugin: MacToolsPlugin, AccessibilityPermissionRefresh
             pendingSteps = 0
             if pendingRelease { pendingRelease = false; handleShortcutReleased() }
         } else if var session {
-            session.reconcile(session.usesDirectKeys ? store.assignShortcuts(to: entries) : entries)
-            session.protectedCommandKeys.formUnion(store.protectedCommandKeys)
+            session.reconcile(entries)
             self.session = session
             if overlayController.isVisible { overlayController.update(session) }
         }

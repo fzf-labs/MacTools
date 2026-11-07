@@ -29,7 +29,7 @@ final class SystemDataPluginTests: XCTestCase {
             try XCTUnwrap(capabilities["panelItems"] as? [String]).sorted(),
             ["row", "widget"]
         )
-        XCTAssertEqual(capabilities["settings"] as? String, "workspace")
+        XCTAssertEqual(capabilities["settings"] as? String, "form")
         XCTAssertEqual(try XCTUnwrap(manifest["permissions"] as? [String]), ["full-disk-access"])
 
         // Manifest action surface: this plugin exposes no canonical actions.
@@ -89,7 +89,7 @@ final class SystemDataPluginTests: XCTestCase {
             }
         )
         let controls = expanded.state.detail?.primaryControls ?? []
-        XCTAssertEqual(controls.map(\.id), ["system-data-rescan", "system-data-open-details"])
+        XCTAssertEqual(controls.map(\.id), ["system-data-rescan", "system-data-open-details", "system-data-open-settings"])
         XCTAssertTrue(controls[0].isEnabled, "rescan must be enabled while idle")
         XCTAssertFalse(presentedSettings)
 
@@ -97,7 +97,7 @@ final class SystemDataPluginTests: XCTestCase {
         expanded.action(.invokeAction(controlID: "system-data-rescan"))
         try await waitUntil { scanner.ids.count == 1 }
 
-        expanded.action(.invokeAction(controlID: "system-data-open-details"))
+        expanded.action(.invokeAction(controlID: "system-data-open-settings"))
         XCTAssertTrue(presentedSettings)
 
         // Settle the scan started by the rescan control so it does not leak.

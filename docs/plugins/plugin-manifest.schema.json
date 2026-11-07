@@ -247,7 +247,7 @@
       "required": ["panelItems", "settings"],
       "properties": {
         "panelItems": {"type": "array", "uniqueItems": true, "items": {"enum": ["row", "widget"]}},
-        "settings": {"enum": ["none", "form", "workspace"]}
+        "settings": {"enum": ["none", "form"]}
       },
       "additionalProperties": false
     },

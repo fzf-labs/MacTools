@@ -17,10 +17,10 @@ separate system actions because macOS delivers them as system-defined events.
 ## Manifest
 
 - ID: `input-remapping`.
-- Settings layout: `workspace`.
+- Settings layout: `form`. The plugin-owned window opens directly to the rule editor.
 - Permissions: Accessibility, Input Monitoring.
 - `pluginKitVersion`: `7`.
-- Minimum host: MacTools `1.3.1`.
+- Minimum host: MacTools `2.2.1` (requires the plugin window scaffold).
 
 ## Shared trackpad gestures
 

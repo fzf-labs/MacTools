@@ -551,7 +551,7 @@ final class ClipboardHistoryControllerTests: XCTestCase {
         await assertPreparationFailureStopsPayloadReads(persistence: store)
     }
 
-    func testKeychainPreparationFailureStopsCollectionBeforePayloadRead() async throws {
+    func testLocalKeyPreparationFailureStopsCollectionBeforePayloadRead() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("ClipboardHistoryPreparationTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -1023,11 +1023,11 @@ private final class ControllerTestClipboardHistoryKeyStore: ClipboardHistoryKeyS
 
 private struct FailingPreparationClipboardHistoryKeyStore: ClipboardHistoryKeyStoring {
     func loadKey() throws -> Data? {
-        throw ClipboardHistoryStoreError.keychain(-50)
+        throw ClipboardHistoryStoreError.unavailableStorage
     }
 
     func saveKey(_ data: Data) throws {
-        throw ClipboardHistoryStoreError.keychain(-50)
+        throw ClipboardHistoryStoreError.unavailableStorage
     }
 
     func deleteKey() throws {}

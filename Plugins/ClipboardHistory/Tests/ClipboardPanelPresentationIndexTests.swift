@@ -26,9 +26,9 @@ final class ClipboardPanelPresentationIndexTests: XCTestCase {
         let snippet = ClipboardSavedItem(title: "Snippet", savedKind: .snippet,
             createdAt: Date(timeIntervalSince1970: 400), payload: .plainText("Body"))
         index.updateSnippet(snippet, id: snippet.id)
-        XCTAssertEqual(index.count(in: .all), 3)
+        XCTAssertEqual(index.count(in: .all), 2)
         XCTAssertEqual(index.page(in: .snippets, limit: 1).map { $0.item.id }, [snippet.id])
-        XCTAssertEqual(index.page(in: .all, limit: 1).map { $0.item.id }, [snippet.id])
+        XCTAssertEqual(index.page(in: .all, limit: 1).map { $0.item.id }, [older.id])
 
         index.updateSnippet(nil, id: snippet.id)
         index.update(nil, id: newer.id)

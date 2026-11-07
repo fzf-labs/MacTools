@@ -24,7 +24,7 @@ private struct HomebrewPluginProvider: PluginProvider {
 }
 
 @MainActor
-public final class HomebrewPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginSettingsSearchFocusing, PluginSettingsSearchFocusMetadataProviding, PluginActionProviding {
+public final class HomebrewPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting {
     public var panelItems: [PluginPanelItem] {
         let state = rowState
         let descriptor = rowDescriptor
@@ -74,7 +74,6 @@ public final class HomebrewPlugin: MacToolsPlugin, PluginSettingsPresenting, Plu
 
     private let controller: HomebrewController
     private let localization: PluginLocalization
-    private let settingsSearchFocusController = HomebrewSettingsSearchFocusController()
 
     public init(
         controller: HomebrewController,
@@ -212,27 +211,53 @@ public final class HomebrewPlugin: MacToolsPlugin, PluginSettingsPresenting, Plu
         )
     }
 
-    public var settingsPage: PluginSettingsPage? {
-        let controller = self.controller
-        let localization = self.localization
-        return .workspace(description: metadata.defaultDescription, scrolling: .selfManaged) { _ in
-            HomebrewDetailView(
-                controller: controller,
-                localization: localization,
-                showsHeader: false,
-                contentPadding: 0,
-                minimumContentHeight: 480,
-                searchFocusController: self.settingsSearchFocusController
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
+                HomebrewDetailView(
+                    controller: self.controller,
+                    localization: self.localization,
+                    showsHeader: false,
+                    contentPadding: PluginSettingsTheme.Spacing.rowHorizontal,
+                    minimumContentHeight: 480,
+                    openSettings: { [weak self] in self?.requestSettingsPresentation?() }
+                )
+                .background(.background)
             )
         }
+    )
+
+    public var settingsPage: PluginSettingsPage? {
+        let workspace = PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: metadata.defaultDescription
+        )
+        guard case let .form(sections) = workspace.body else { return workspace }
+        return .form(description: workspace.description, sections: sections + [
+            PluginSettingsSection(
+                id: "brew-path",
+                title: localization.string("detail.diagnostics.pathTitle", defaultValue: "brew 路径"),
+                systemImage: "terminal"
+            ) { [weak self] _ in
+                if let self {
+                    HomebrewPathPreference(controller: self.controller, localization: self.localization)
+                }
+            },
+        ])
     }
 
-    public func focusSettingsSearch() {
-        settingsSearchFocusController.requestFocus()
+    public func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
+        workspacePresenter.openPluginPreferencesNavigation()
     }
 
-    public var isSettingsSearchAvailable: Bool {
-        controller.isBrewAvailable
+    public func presentPluginWorkspaceWindow() {
+        workspacePresenter.present()
+    }
+
+    public func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     public func handleAction(_ action: PluginPanelAction) {
@@ -249,7 +274,10 @@ public final class HomebrewPlugin: MacToolsPlugin, PluginSettingsPresenting, Plu
     }
 
     public func handlePermissionAction(id: String) {}
-    public func handleSettingsAction(_ action: PluginSettingsAction) {}
+    public func handleSettingsAction(_ action: PluginSettingsAction) {
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        workspacePresenter.present()
+    }
     public func handleShortcutAction(id: String) {}
 
     // MARK: - Private
@@ -267,7 +295,7 @@ public final class HomebrewPlugin: MacToolsPlugin, PluginSettingsPresenting, Plu
     private func handleInvoke(controlID: String) {
         switch controlID {
         case ControlID.manage:
-            requestSettingsPresentation?()
+            presentPluginWorkspaceWindow()
         default:
             break
         }

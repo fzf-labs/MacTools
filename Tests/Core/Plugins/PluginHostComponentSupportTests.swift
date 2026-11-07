@@ -105,6 +105,15 @@ final class PluginHostComponentSupportTests: XCTestCase {
                     scope: .whilePluginActive,
                     defaultBinding: nil,
                     isRequired: false
+                ),
+                PluginShortcutDefinition(
+                    id: "global-shortcut",
+                    title: "全局快捷键",
+                    description: "触发组件全局动作。",
+                    actionID: "global-shortcut",
+                    scope: .global,
+                    defaultBinding: nil,
+                    isRequired: false
                 )
             ]
         )
@@ -113,11 +122,16 @@ final class PluginHostComponentSupportTests: XCTestCase {
         XCTAssertEqual(host.permissionCards.map(\.pluginID), ["component"])
         XCTAssertEqual(host.permissionCards.map(\.iconSystemImage), ["accessibility"])
         XCTAssertEqual(host.permissionCards.map(\.iconVisualScale), [1.0])
-        XCTAssertEqual(host.shortcutItems.map(\.pluginID), ["component"])
+        XCTAssertEqual(Set(host.shortcutItems.map(\.id)), ["component.shortcut.shortcut", "component.shortcut.global-shortcut"])
         XCTAssertEqual(host.pluginSettingsItems.map(\.id), ["component"])
         XCTAssertEqual(host.pluginSettingsItems.first?.sections.map(\.id), ["settings"])
         XCTAssertEqual(host.pluginSettingsItems.first?.permissionCards.map(\.permissionID), ["accessibility"])
-        XCTAssertEqual(host.pluginSettingsItems.first?.shortcutItems.map(\.pluginID), ["component"])
+        // Shortcut-only commands stay editable in Shortcuts instead of creating function rows.
+        XCTAssertTrue(host.pluginSettingsItems.first?.functionRows.isEmpty == true)
+        XCTAssertEqual(
+            Set(host.pluginSettingsItems.first?.remainingShortcutItems.map(\.id) ?? []),
+            ["component.shortcut.shortcut", "component.shortcut.global-shortcut"]
+        )
     }
 
     func testPermissionRefreshClearsSettingsGuidanceAfterGrant() throws {
@@ -270,7 +284,9 @@ final class PluginHostComponentSupportTests: XCTestCase {
         )
         let host = makeHost(plugins: [plugin])
         let refreshCallCount = plugin.refreshCallCount
-        XCTAssertTrue(host.pluginSettingsItems.isEmpty)
+        let grantedSettings = try XCTUnwrap(host.pluginSettingsItems.first)
+        XCTAssertEqual(grantedSettings.permissionCards.map(\.permissionID), ["input-monitoring"])
+        XCTAssertTrue(grantedSettings.missingPermissionCards.isEmpty)
 
         plugin.isPermissionGranted = false
         host.permissionCoordinator.refresh()
