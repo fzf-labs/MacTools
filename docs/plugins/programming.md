@@ -1,6 +1,6 @@
 # Programming
 
-Install and enable Programming, then search for **JSON**, **JWT**, **URL**, **Time**, **Cron**, **Hash**, **UUID**, or **QR** in the MacTools Launcher. Each tool opens its own window, and further programming tools are added the same way.
+Install and enable Programming, then search for **JSON**, **JWT**, **URL**, **Base64**, **Time**, **Cron**, **Hash**, **UUID**, **Number Base**, **Identifier Case**, **Text Diff**, **Regular Expression**, **Random String**, or **QR** in the MacTools Launcher. Each tool opens its own window, and further programming tools are added the same way.
 
 ## JSON
 
@@ -32,6 +32,12 @@ Decoding accepts uppercase or lowercase hex and leaves characters that are alrea
 
 An incomplete percent sequence or invalid UTF-8 shows an error instead of a partial result. Text longer than 1 MB is not converted. Encoding and decoding stay on the device and are discarded when the window closes.
 
+## Base64
+
+Search for Base64 in the Launcher. Choose **Standard** or **URL**. Standard encoding keeps the trailing `=` characters. URL encoding uses `-` and `_` and omits the padding. Decoding accepts a missing pad and ignores spaces, tabs, and line breaks. Characters outside the selected alphabet, or a result that is not UTF-8 text, produce an error instead of a partial value.
+
+Pasting Base64 into an empty field switches to Decode and drops one trailing newline. **Decode Again** unwraps one more layer when one remains. **Swap** exchanges the two sides and flips direction. Command-Return copies the result, and Command-Shift-Return swaps. Text longer than 1 MB is not converted. Encoding and decoding stay on the device and are discarded when the window closes.
+
 ## Time
 
 Search for Time in the Launcher. Paste a Unix timestamp in seconds, milliseconds, microseconds, or nanoseconds, an ISO 8601 date, or a local date such as `2026-11-07 12:03:45`. A decimal number is read as seconds. Dates without a time zone use the Mac's current time zone, including its daylight-saving offset.
@@ -46,7 +52,29 @@ Search for Cron in the Launcher. Paste a standard 5-field expression such as `0 
 
 Search for Hash or 文本哈希 in the Launcher. Type or paste text to see MD5, SHA-1, SHA-224, SHA-256, SHA-384, SHA-512, SHA3-256, SHA3-512, and RIPEMD-160. Results use the text's UTF-8 bytes and update as you type. Switch between hexadecimal and Base64, or uppercase hexadecimal. Command-1 through Command-9 copy one result, and Command-Return copies every result.
 
-Paste an existing digest into the compare field. A matching algorithm is highlighted. Spaces, colons, and a leading `0x` are ignored. A trailing newline changes the digest; remove it when a pasted value does not match. Text longer than 1 MB is not hashed. Input stays on the device and is discarded when the window closes. MD5 and SHA-1 are for checksums, not password storage.
+Paste an existing digest into the compare field. A matching algorithm is highlighted. Spaces, colons, and a leading `0x` are ignored. A trailing newline changes the digest; remove it when a pasted value does not match. Text longer than 1 MB is not hashed.
+
+Drop a file onto the window, or choose one, to hash that file instead of the text. The file is read in pieces and is not placed in the text field. The window shows the file name, its size, and the same digests. Clearing the file returns to text. Input and file paths stay on the device and are discarded when the window closes. MD5 and SHA-1 are for checksums, not password storage.
+
+## Number Base
+
+Search for Number Base or 进制转换 in the Launcher. Enter one non-negative integer. A value without a prefix is decimal, unless it contains the digits `a`–`f`, in which case it is hexadecimal, or `g`–`z`, in which case it is base 36. Prefixes `0x`, `0b`, and `0o` select hexadecimal, binary, and octal. Underscores are ignored. The window shows bases 2, 3, 4, 8, 10, 12, 16, 32, and 36 together. Binary, octal, and hexadecimal keep their prefixes. Command-1 through Command-9 copy those rows from top to bottom. Values above `18446744073709551615` are rejected. Conversion stays on the device and is discarded when the window closes.
+
+## Identifier Case
+
+Search for Identifier Case or 命名风格 in the Launcher. Put one identifier on each line. Words are split on spaces, underscores, hyphens, and camel-case boundaries, so `URLCodec` becomes `url_codec`. The window shows camelCase, PascalCase, snake_case, kebab-case, and CONSTANT_CASE. Command-1 through Command-5 copy those results. Blank lines stay blank. Text longer than 1 MB is not converted. Conversion stays on the device and is discarded when the window closes.
+
+## Text Diff
+
+Search for Text Diff or 文本对比 in the Launcher. Paste one text on each side. The window marks added and removed lines and keeps a little unchanged context around them. One trailing newline is not a difference. Each side is limited to 1 MB. A very large change is shown as one replacement, and only the first part of a huge result is listed. Comparison stays on the device and is discarded when the window closes.
+
+## Regular Expression
+
+Search for Regular Expression or 正则测试 in the Launcher. Enter a pattern and a sample. The window lists each match and its capture groups. An empty replacement field leaves the sample unchanged; a replacement such as `$1` previews the substituted text. Ignore Case and Dot Matches Newlines are optional. The sample is limited to 64 KB. After 100 matches, further matches are omitted and the replacement is not previewed. Matching stays on the device and is discarded when the window closes.
+
+## Random String
+
+Search for Random String or 随机串 in the Launcher. Choose hexadecimal, Base64, URL-safe Base64, or letters and numbers. Length is the number of characters in each result, from 1 to 128, and the window can show up to 20 values. Click a result to copy it, or copy the list. Command-R generates a new batch. The values are created on this Mac and discarded when the window closes.
 
 ## UUID
 

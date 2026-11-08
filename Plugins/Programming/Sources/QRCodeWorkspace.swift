@@ -450,23 +450,11 @@ struct QRCodeWorkspace: View {
     }
 
     private var previewColumn: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.controlCluster) {
-            Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
+            correctionSection
             previewCard
                 .frame(maxWidth: .infinity)
             previewCaption
-            correctionPicker
-            Text(correctionDetail)
-                .font(PluginTypography.detail.font)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if draft.contentIsLong {
-                warning(localization.string(
-                    "qr.long",
-                    defaultValue: "内容较长，打印后可能不好扫。可以降低纠错，或缩短内容。"
-                ))
-            }
             Spacer(minLength: 0)
             previewActions
         }
@@ -521,6 +509,7 @@ struct QRCodeWorkspace: View {
             Text(localization.string("qr.drag", defaultValue: "拖到桌面或其他 App"))
                 .font(PluginTypography.caption.font)
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
         } else if draft.preview == .tooLong {
             warning(localization.string("qr.too-long", defaultValue: "放不下这段内容"), detail: localization.string(
@@ -533,6 +522,7 @@ struct QRCodeWorkspace: View {
             Text(localization.string("qr.wifi.empty", defaultValue: "填写网络名称后生成"))
                 .font(PluginTypography.caption.font)
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
         }
     }
@@ -552,56 +542,89 @@ struct QRCodeWorkspace: View {
         .help(correctionDetail)
     }
 
+    private var correctionSection: some View {
+        VStack(alignment: .center, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
+            correctionPicker
+                .fixedSize(horizontal: true, vertical: false)
+            Text(correctionDetail)
+                .font(PluginTypography.caption.font)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            if draft.contentIsLong {
+                warning(localization.string(
+                    "qr.long",
+                    defaultValue: "内容较长，打印后可能不好扫。可以降低纠错，或缩短内容。"
+                ))
+                .padding(.top, PluginSettingsTheme.Spacing.rowTitleDescription)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     private var previewActions: some View {
-        VStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
+        VStack(alignment: .center, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
             HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
-                Button(action: copyImage) {
-                    Label(
-                        copiedID == "image"
-                            ? localization.string("copied", defaultValue: "已复制")
-                            : localization.string("qr.copy.image", defaultValue: "复制图片"),
-                        systemImage: copiedID == "image" ? "checkmark" : "doc.on.doc"
-                    )
-                }
+                previewButton(
+                    title: copiedID == "image"
+                        ? localization.string("copied", defaultValue: "已复制")
+                        : localization.string("qr.copy.image", defaultValue: "复制图片"),
+                    systemImage: copiedID == "image" ? "checkmark" : "doc.on.doc",
+                    help: localization.string("qr.copy.image", defaultValue: "复制图片"),
+                    disabled: readyImage == nil,
+                    action: copyImage
+                )
                 .buttonStyle(.borderedProminent)
-                .disabled(readyImage == nil)
                 .keyboardShortcut("c", modifiers: [.command, .shift])
-                .help(localization.string("qr.copy.image", defaultValue: "复制图片"))
-                Button(action: saveImage) {
-                    Label(
-                        draft.notice == .saved
-                            ? localization.string("qr.saved", defaultValue: "已存储")
-                            : localization.string("qr.save", defaultValue: "存储…"),
-                        systemImage: draft.notice == .saved ? "checkmark" : "square.and.arrow.down"
-                    )
-                }
+                previewButton(
+                    title: copiedID == "payload"
+                        ? localization.string("copied", defaultValue: "已复制")
+                        : localization.string("qr.copy.contents", defaultValue: "复制内容"),
+                    systemImage: copiedID == "payload" ? "checkmark" : "doc.on.clipboard",
+                    help: localization.string("qr.copy.contents", defaultValue: "复制内容"),
+                    disabled: draft.request.payload == nil,
+                    action: copyPayload
+                )
                 .buttonStyle(.bordered)
-                .disabled(readyImage == nil)
+                previewButton(
+                    title: draft.notice == .saved
+                        ? localization.string("qr.saved", defaultValue: "已存储")
+                        : localization.string("qr.save", defaultValue: "存储…"),
+                    systemImage: draft.notice == .saved ? "checkmark" : "square.and.arrow.down",
+                    help: localization.string("qr.save", defaultValue: "存储…"),
+                    disabled: readyImage == nil,
+                    action: saveImage
+                )
+                .buttonStyle(.bordered)
                 .keyboardShortcut("s", modifiers: .command)
-                .help(localization.string("qr.save", defaultValue: "存储…"))
             }
             .controlSize(.small)
             .labelStyle(.titleAndIcon)
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(maxWidth: .infinity, alignment: .center)
             if draft.notice == .saveFailed {
                 Text(localization.string("qr.save.failed", defaultValue: "无法存储"))
                     .font(PluginTypography.detail.font)
                     .foregroundStyle(.red)
-                    .frame(maxWidth: .infinity)
+                    .multilineTextAlignment(.center)
             }
-            Button(action: copyPayload) {
-                Label(
-                    copiedID == "payload"
-                        ? localization.string("copied", defaultValue: "已复制")
-                        : localization.string("qr.copy.contents", defaultValue: "复制内容"),
-                    systemImage: copiedID == "payload" ? "checkmark" : "text.alignleft"
-                )
-            }
-            .buttonStyle(.borderless)
-            .controlSize(.small)
-            .disabled(draft.request.payload == nil)
-            .help(localization.string("qr.copy.contents", defaultValue: "复制内容"))
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private func previewButton(
+        title: String,
+        systemImage: String,
+        help: String,
+        disabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .lineLimit(1)
+        }
+        .disabled(disabled)
+        .help(help)
     }
 
     @ViewBuilder

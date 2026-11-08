@@ -23,7 +23,10 @@ final class ProgrammingPluginTests: XCTestCase {
             }
             return reference.key.actionID
         }
-        XCTAssertEqual(actionIDs, ["json", "jwt", "url", "time", "cron", "hash", "uuid", "qr"])
+        XCTAssertEqual(actionIDs, [
+            "json", "jwt", "url", "time", "cron", "hash", "uuid", "qr",
+            "base64", "radix", "case", "diff", "regex", "random",
+        ])
         XCTAssertTrue(results.contains { $0.title.localizedCaseInsensitiveContains("json") })
         XCTAssertTrue(results.contains { $0.title.localizedCaseInsensitiveContains("jwt") })
         XCTAssertTrue(results.contains { $0.title.localizedCaseInsensitiveContains("时间") || $0.title.localizedCaseInsensitiveContains("time") })

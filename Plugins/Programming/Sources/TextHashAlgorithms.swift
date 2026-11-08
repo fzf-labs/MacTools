@@ -19,46 +19,19 @@ enum TextHashDigests {
 
     /// SHA-3 as specified by FIPS 202. The `0x06` domain byte keeps this distinct from raw Keccak.
     static func sha3(_ data: Data, outputBytes: Int) -> Data {
-        let rate = 200 - outputBytes * 2
-        var state = [UInt64](repeating: 0, count: 25)
-        var offset = 0
-        while offset + rate <= data.count {
-            xor(data.subdata(in: offset..<(offset + rate)), into: &state)
-            permute(&state)
-            offset += rate
-        }
-        var block = [UInt8](repeating: 0, count: rate)
-        let remaining = data.count - offset
-        if remaining > 0 {
-            for index in 0..<remaining {
-                block[index] = data[offset + index]
-            }
-        }
-        block[remaining] = 0x06
-        block[rate - 1] |= 0x80
-        xor(Data(block), into: &state)
-        permute(&state)
-        return squeeze(state, outputBytes: outputBytes)
+        var stream = SHA3Stream(outputBytes: outputBytes)
+        stream.update(data)
+        return stream.finalize()
     }
 
     static func ripemd160(_ data: Data) -> Data {
-        var hash: [UInt32] = [
-            0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0,
-        ]
-        let padded = ripemdPadding(data)
-        var offset = 0
-        while offset < padded.count {
-            compress(&hash, words(padded, offset: offset))
-            offset += 64
-        }
-        var output = Data(capacity: 20)
-        for value in hash {
-            output.append(UInt8(truncatingIfNeeded: value))
-            output.append(UInt8(truncatingIfNeeded: value >> 8))
-            output.append(UInt8(truncatingIfNeeded: value >> 16))
-            output.append(UInt8(truncatingIfNeeded: value >> 24))
-        }
-        return output
+        var stream = RIPEMD160Stream()
+        stream.update(data)
+        return stream.finalize()
+    }
+
+    static func makeFileHasher() -> TextHashFileHasher {
+        TextHashFileHasher()
     }
 
     private static func xor(_ block: Data, into state: inout [UInt64]) {
@@ -139,25 +112,14 @@ enum TextHashDigests {
         0x8000000080008081, 0x8000000000008080, 0x0000000080000001, 0x8000000080008008,
     ]
 
-    private static func ripemdPadding(_ data: Data) -> Data {
-        var padded = data
-        let bitLength = UInt64(data.count) * 8
-        padded.append(0x80)
-        while padded.count % 64 != 56 {
-            padded.append(0)
-        }
-        var length = bitLength.littleEndian
-        withUnsafeBytes(of: &length) { padded.append(contentsOf: $0) }
-        return padded
-    }
-
     private static func words(_ data: Data, offset: Int) -> [UInt32] {
-        (0..<16).map { index in
+        let bytes = [UInt8](data)
+        return (0..<16).map { index in
             let start = offset + index * 4
-            return UInt32(data[start])
-                | (UInt32(data[start + 1]) << 8)
-                | (UInt32(data[start + 2]) << 16)
-                | (UInt32(data[start + 3]) << 24)
+            return UInt32(bytes[start])
+                | (UInt32(bytes[start + 1]) << 8)
+                | (UInt32(bytes[start + 2]) << 16)
+                | (UInt32(bytes[start + 3]) << 24)
         }
     }
 
@@ -259,4 +221,151 @@ enum TextHashDigests {
         15, 5, 8, 11, 14, 14, 6, 14, 6, 9, 12, 9, 12, 5, 15, 8,
         8, 5, 12, 9, 12, 5, 14, 6, 8, 13, 6, 5, 15, 13, 11, 11,
     ]
+
+    fileprivate struct SHA3Stream {
+        let outputBytes: Int
+        let rate: Int
+        var state = [UInt64](repeating: 0, count: 25)
+        var buffer: [UInt8] = []
+
+        init(outputBytes: Int) {
+            self.outputBytes = outputBytes
+            rate = 200 - outputBytes * 2
+        }
+
+        mutating func update(_ data: Data) {
+            guard !data.isEmpty else { return }
+            var incoming = [UInt8](data)
+            if !buffer.isEmpty {
+                let needed = rate - buffer.count
+                if incoming.count < needed {
+                    buffer.append(contentsOf: incoming)
+                    return
+                }
+                buffer.append(contentsOf: incoming.prefix(needed))
+                absorb(Data(buffer))
+                buffer.removeAll(keepingCapacity: true)
+                incoming.removeFirst(needed)
+            }
+            var offset = 0
+            while offset + rate <= incoming.count {
+                absorb(Data(incoming[offset..<(offset + rate)]))
+                offset += rate
+            }
+            if offset < incoming.count {
+                buffer.append(contentsOf: incoming[offset...])
+            }
+        }
+
+        mutating func finalize() -> Data {
+            var block = [UInt8](repeating: 0, count: rate)
+            for (index, byte) in buffer.enumerated() where index < rate {
+                block[index] = byte
+            }
+            block[buffer.count] = 0x06
+            block[rate - 1] |= 0x80
+            absorb(Data(block))
+            return squeeze(state, outputBytes: outputBytes)
+        }
+
+        private mutating func absorb(_ block: Data) {
+            xor(block, into: &state)
+            permute(&state)
+        }
+    }
+
+    fileprivate struct RIPEMD160Stream {
+        var hash: [UInt32] = [
+            0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0,
+        ]
+        var buffer = Data()
+        var total: UInt64 = 0
+
+        mutating func update(_ data: Data) {
+            guard !data.isEmpty else { return }
+            total += UInt64(data.count)
+            buffer.append(data)
+            var offset = 0
+            while offset + 64 <= buffer.count {
+                compress(&hash, words(buffer, offset: offset))
+                offset += 64
+            }
+            if offset > 0 {
+                buffer = Data(buffer.dropFirst(offset))
+            }
+        }
+
+        mutating func finalize() -> Data {
+            var padded = buffer
+            padded.append(0x80)
+            while padded.count % 64 != 56 {
+                padded.append(0)
+            }
+            var length = (total * 8).littleEndian
+            withUnsafeBytes(of: &length) { padded.append(contentsOf: $0) }
+            var offset = 0
+            while offset < padded.count {
+                compress(&hash, words(padded, offset: offset))
+                offset += 64
+            }
+            var output = Data(capacity: 20)
+            for value in hash {
+                output.append(UInt8(truncatingIfNeeded: value))
+                output.append(UInt8(truncatingIfNeeded: value >> 8))
+                output.append(UInt8(truncatingIfNeeded: value >> 16))
+                output.append(UInt8(truncatingIfNeeded: value >> 24))
+            }
+            return output
+        }
+    }
+}
+
+/// One streaming pass over every text-hash algorithm.
+final class TextHashFileHasher {
+    private var md5 = Insecure.MD5()
+    private var sha1 = Insecure.SHA1()
+    private var sha224 = CC_SHA256_CTX()
+    private var sha256 = SHA256()
+    private var sha384 = SHA384()
+    private var sha512 = SHA512()
+    private var sha3_256 = TextHashDigests.SHA3Stream(outputBytes: 32)
+    private var sha3_512 = TextHashDigests.SHA3Stream(outputBytes: 64)
+    private var ripemd = TextHashDigests.RIPEMD160Stream()
+    private(set) var byteCount: UInt64 = 0
+
+    init() {
+        CC_SHA224_Init(&sha224)
+    }
+
+    func update(_ data: Data) {
+        guard !data.isEmpty else { return }
+        byteCount += UInt64(data.count)
+        md5.update(data: data)
+        sha1.update(data: data)
+        data.withUnsafeBytes { buffer in
+            _ = CC_SHA224_Update(&sha224, buffer.baseAddress, CC_LONG(data.count))
+        }
+        sha256.update(data: data)
+        sha384.update(data: data)
+        sha512.update(data: data)
+        sha3_256.update(data)
+        sha3_512.update(data)
+        ripemd.update(data)
+    }
+
+    func finalize() -> TextHashResult {
+        var digest = [UInt8](repeating: 0, count: Int(CC_SHA224_DIGEST_LENGTH))
+        CC_SHA224_Final(&digest, &sha224)
+        return TextHashResult(digests: [
+            TextHashDigest(algorithm: .md5, bytes: Data(md5.finalize())),
+            TextHashDigest(algorithm: .sha1, bytes: Data(sha1.finalize())),
+            TextHashDigest(algorithm: .sha224, bytes: Data(digest)),
+            TextHashDigest(algorithm: .sha256, bytes: Data(sha256.finalize())),
+            TextHashDigest(algorithm: .sha384, bytes: Data(sha384.finalize())),
+            TextHashDigest(algorithm: .sha512, bytes: Data(sha512.finalize())),
+            TextHashDigest(algorithm: .sha3_256, bytes: sha3_256.finalize()),
+            TextHashDigest(algorithm: .sha3_512, bytes: sha3_512.finalize()),
+            TextHashDigest(algorithm: .ripemd160, bytes: ripemd.finalize()),
+        ])
+    }
 }

@@ -28,6 +28,12 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
     private let uuidDraft: UUIDGeneratorDraft
     private let urlDraft: URLCodecDraft
     private let qrDraft: QRCodeDraft
+    private let base64Draft: Base64CodecDraft
+    private let radixDraft: NumberBaseDraft
+    private let caseDraft: IdentifierCaseDraft
+    private let diffDraft: TextDiffDraft
+    private let regexDraft: RegexTesterDraft
+    private let randomDraft: RandomTokenDraft
     private let tools: [ProgrammingToolWindow]
 
     var onStateChange: (() -> Void)?
@@ -44,6 +50,12 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
         let uuidDraft = UUIDGeneratorDraft()
         let urlDraft = URLCodecDraft()
         let qrDraft = QRCodeDraft()
+        let base64Draft = Base64CodecDraft()
+        let radixDraft = NumberBaseDraft()
+        let caseDraft = IdentifierCaseDraft()
+        let diffDraft = TextDiffDraft()
+        let regexDraft = RegexTesterDraft()
+        let randomDraft = RandomTokenDraft()
         self.session = session
         self.jwtDraft = jwtDraft
         self.timeDraft = timeDraft
@@ -52,6 +64,12 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
         self.uuidDraft = uuidDraft
         self.urlDraft = urlDraft
         self.qrDraft = qrDraft
+        self.base64Draft = base64Draft
+        self.radixDraft = radixDraft
+        self.caseDraft = caseDraft
+        self.diffDraft = diffDraft
+        self.regexDraft = regexDraft
+        self.randomDraft = randomDraft
         tools = [
             ProgrammingToolWindow(
                 id: "json",
@@ -137,7 +155,7 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
                 titleKey: "tool.hash.title",
                 titleDefault: "文本哈希",
                 summaryKey: "tool.hash.summary",
-                summaryDefault: "在本地计算文本的 MD5、SHA 和 RIPEMD-160，并复制或校验结果。",
+                summaryDefault: "在本地计算文本或文件的 MD5、SHA 和 RIPEMD-160，并复制或校验结果。",
                 systemImage: "number",
                 keywords: [
                     "hash", "md5", "sha1", "sha256", "sha512", "sha3", "ripemd", "checksum", "digest",
@@ -183,6 +201,109 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
                 onClose: { qrDraft.discard() },
                 content: { AnyView(QRCodeWorkspace(draft: qrDraft, localization: localization)) }
             ),
+            ProgrammingToolWindow(
+                id: "base64",
+                localization: localization,
+                titleKey: "tool.base64.title",
+                titleDefault: "Base64 编解码",
+                summaryKey: "tool.base64.summary",
+                summaryDefault: "在本地按标准或 URL 安全的 Base64 编码和解码文本。",
+                systemImage: "textformat",
+                keywords: [
+                    "base64", "encode", "decode", "urlsafe",
+                    "Base64", "Base64 编解码", "编码", "解码",
+                ],
+                contentSize: CGSize(width: 880, height: 700),
+                minimumSize: CGSize(width: 760, height: 560),
+                onClose: { base64Draft.discard() },
+                content: { AnyView(Base64CodecWorkspace(draft: base64Draft, localization: localization)) }
+            ),
+            ProgrammingToolWindow(
+                id: "radix",
+                localization: localization,
+                titleKey: "tool.radix.title",
+                titleDefault: "进制转换",
+                summaryKey: "tool.radix.summary",
+                summaryDefault: "在二进制、八进制、十进制和十六进制之间转换 64 位无符号整数。",
+                systemImage: "number.circle",
+                keywords: [
+                    "radix", "hex", "binary", "octal", "decimal", "0x",
+                    "进制", "进制转换", "十六进制", "二进制",
+                ],
+                contentSize: CGSize(width: 720, height: 520),
+                minimumSize: CGSize(width: 640, height: 420),
+                onClose: { radixDraft.discard() },
+                content: { AnyView(NumberBaseWorkspace(draft: radixDraft, localization: localization)) }
+            ),
+            ProgrammingToolWindow(
+                id: "case",
+                localization: localization,
+                titleKey: "tool.case.title",
+                titleDefault: "命名风格",
+                summaryKey: "tool.case.summary",
+                summaryDefault: "把标识符转成驼峰、下划线、连字符或常量写法。",
+                systemImage: "textformat.abc",
+                keywords: [
+                    "case", "camel", "snake", "kebab", "pascal", "identifier",
+                    "命名", "命名风格", "驼峰", "下划线",
+                ],
+                contentSize: CGSize(width: 860, height: 640),
+                minimumSize: CGSize(width: 720, height: 520),
+                onClose: { caseDraft.discard() },
+                content: { AnyView(IdentifierCaseWorkspace(draft: caseDraft, localization: localization)) }
+            ),
+            ProgrammingToolWindow(
+                id: "diff",
+                localization: localization,
+                titleKey: "tool.diff.title",
+                titleDefault: "文本对比",
+                summaryKey: "tool.diff.summary",
+                summaryDefault: "按行对比两段文本，标出增加和删除的内容。",
+                systemImage: "plus.forwardslash.minus",
+                keywords: [
+                    "diff", "compare", "patch",
+                    "对比", "文本对比", "差异",
+                ],
+                contentSize: CGSize(width: 960, height: 720),
+                minimumSize: CGSize(width: 760, height: 560),
+                onClose: { diffDraft.discard() },
+                content: { AnyView(TextDiffWorkspace(draft: diffDraft, localization: localization)) }
+            ),
+            ProgrammingToolWindow(
+                id: "regex",
+                localization: localization,
+                titleKey: "tool.regex.title",
+                titleDefault: "正则测试",
+                summaryKey: "tool.regex.summary",
+                summaryDefault: "用正则标出匹配和捕获组，并预览替换结果。",
+                systemImage: "text.magnifyingglass",
+                keywords: [
+                    "regex", "regexp", "regular", "expression", "match", "replace",
+                    "正则", "正则测试", "正则表达式",
+                ],
+                contentSize: CGSize(width: 900, height: 720),
+                minimumSize: CGSize(width: 720, height: 560),
+                onClose: { regexDraft.discard() },
+                content: { AnyView(RegexTesterWorkspace(draft: regexDraft, localization: localization)) }
+            ),
+            ProgrammingToolWindow(
+                id: "random",
+                localization: localization,
+                titleKey: "tool.random.title",
+                titleDefault: "随机串",
+                summaryKey: "tool.random.summary",
+                summaryDefault: "在本地生成十六进制、Base64 或字母数字随机串。",
+                systemImage: "dice",
+                keywords: [
+                    "random", "token", "secret", "password", "hex",
+                    "随机", "随机串", "令牌",
+                ],
+                contentSize: CGSize(width: 760, height: 560),
+                minimumSize: CGSize(width: 640, height: 460),
+                onPrepare: { randomDraft.prepare() },
+                onClose: { randomDraft.discard() },
+                content: { AnyView(RandomTokenWorkspace(draft: randomDraft, localization: localization)) }
+            ),
         ]
     }
 
@@ -194,7 +315,7 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
             iconTint: .blue,
             order: 56,
             defaultDescription: localization.string(
-                "metadata.description", defaultValue: "在本地处理 JSON、转换时间、解析 Cron、生成 UUID、编解码 URL、计算文本哈希、编解码 JWT，或生成和识别二维码。"
+                "metadata.description", defaultValue: "在本地处理 JSON、转换时间、解析 Cron、生成 UUID 和随机串、编解码 URL 和 Base64、换算进制、转换命名、对比文本、测试正则、计算文本或文件哈希、编解码 JWT，或生成和识别二维码。"
             )
         )
     }
@@ -227,6 +348,12 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
         uuidDraft.discard()
         urlDraft.discard()
         qrDraft.discard()
+        base64Draft.discard()
+        radixDraft.discard()
+        caseDraft.discard()
+        diffDraft.discard()
+        regexDraft.discard()
+        randomDraft.discard()
     }
 
     func refreshLocalization() {

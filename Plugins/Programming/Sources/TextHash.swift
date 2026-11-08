@@ -90,6 +90,10 @@ struct TextHashResult: Equatable, Sendable {
     }
 }
 
+enum TextHashFileFailure: Error, Equatable, Sendable {
+    case unreadable
+}
+
 enum TextHashOutcome: Equatable, Sendable {
     case empty
     case tooLarge
@@ -114,6 +118,35 @@ enum TextHash {
         return .value(TextHashResult(digests: TextHashAlgorithm.allCases.map {
             TextHashDigest(algorithm: $0, bytes: $0.digest(data))
         }))
+    }
+
+    /// Hashes file bytes without loading the whole file. An empty file still has a digest.
+    static func hashFile(at url: URL) -> Result<(TextHashResult, UInt64), TextHashFileFailure> {
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return .failure(.unreadable) }
+        defer { try? handle.close() }
+        let hasher = TextHashDigests.makeFileHasher()
+        do {
+            while let chunk = try handle.read(upToCount: 1_048_576), !chunk.isEmpty {
+                hasher.update(chunk)
+            }
+        } catch {
+            return .failure(.unreadable)
+        }
+        return .success((hasher.finalize(), hasher.byteCount))
+    }
+
+    static func hashChunks(_ data: Data, chunkSize: Int) -> TextHashResult {
+        let hasher = TextHashDigests.makeFileHasher()
+        let size = max(chunkSize, 1)
+        var offset = 0
+        while offset < data.count {
+            let end = min(offset + size, data.count)
+            hasher.update(data.subdata(in: offset..<end))
+            offset = end
+        }
+        return hasher.finalize()
     }
 
     /// Compare a pasted digest with the current text. Spaces, colons, and a leading `0x` are ignored.

@@ -1,6 +1,13 @@
 import AppKit
 import MacToolsPluginKit
 import SwiftUI
+import UniformTypeIdentifiers
+
+enum TextHashFilePhase: Equatable {
+    case hashing(name: String)
+    case failed(name: String)
+    case ready(name: String, byteCount: UInt64, result: TextHashResult)
+}
 
 @MainActor
 final class TextHashDraft: ObservableObject {
@@ -8,6 +15,9 @@ final class TextHashDraft: ObservableObject {
     @Published var format = TextHashFormat.hexadecimal
     @Published var uppercase = false
     @Published var expected = ""
+    @Published private(set) var filePhase: TextHashFilePhase?
+    @Published private(set) var fileGeneration = 0
+    private(set) var fileURL: URL?
 
     var endsWithNewline: Bool {
         input.hasSuffix("\n") || input.hasSuffix("\r")
@@ -24,6 +34,27 @@ final class TextHashDraft: ObservableObject {
         format = .hexadecimal
         uppercase = false
         expected = ""
+        clearFile()
+    }
+
+    func clearFile() {
+        fileURL = nil
+        filePhase = nil
+        fileGeneration &+= 1
+    }
+
+    func useFile(_ url: URL) {
+        if !input.isEmpty {
+            input = ""
+        }
+        fileGeneration &+= 1
+        fileURL = url
+        filePhase = .hashing(name: url.lastPathComponent)
+    }
+
+    func finishFile(generation: Int, phase: TextHashFilePhase) {
+        guard fileGeneration == generation else { return }
+        filePhase = phase
     }
 }
 
@@ -34,6 +65,8 @@ struct TextHashWorkspace: View {
     @State private var hoveredID: String?
     @State private var largeOutcome: TextHashOutcome?
     @State private var hashTask: Task<Void, Never>?
+    @State private var fileTask: Task<Void, Never>?
+    @State private var dropTargeted = false
     let localization: PluginLocalization
 
     private var display: Display {
@@ -52,33 +85,57 @@ struct TextHashWorkspace: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            editor
-            switch display {
-            case .empty:
-                emptyState
-            case .tooLarge:
-                status(
-                    symbol: "exclamationmark.triangle",
-                    tint: AnyShapeStyle(.red),
-                    title: localization.string("hash.limit", defaultValue: "文本超过 1 MB"),
-                    description: localization.string("hash.limit.description", defaultValue: "缩短文本后即可计算。")
-                )
-            case .computing:
-                ProgressView(localization.string("hash.computing", defaultValue: "正在计算…"))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .value(let result):
-                resultList(result)
+            if let phase = draft.filePhase {
+                fileHeader(phase)
+                fileBody(phase)
+            } else {
+                editor
+                switch display {
+                case .empty:
+                    emptyState
+                case .tooLarge:
+                    status(
+                        symbol: "exclamationmark.triangle",
+                        tint: AnyShapeStyle(.red),
+                        title: localization.string("hash.limit", defaultValue: "文本超过 1 MB"),
+                        description: localization.string("hash.limit.description", defaultValue: "缩短文本后即可计算。")
+                    )
+                case .computing:
+                    ProgressView(localization.string("hash.computing", defaultValue: "正在计算…"))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                case .value(let result):
+                    resultList(result)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color(nsColor: .windowBackgroundColor))
-        .onChange(of: draft.input) { _, _ in
+        .overlay {
+            RoundedRectangle(cornerRadius: PluginSettingsTheme.Radius.hostCard, style: .continuous)
+                .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
+                .padding(8)
+                .opacity(dropTargeted ? 1 : 0)
+                .allowsHitTesting(false)
+        }
+        .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { providers in
+            acceptFileDrop(providers)
+        }
+        .onChange(of: draft.input) { _, newValue in
             copiedID = nil
+            if !newValue.isEmpty, draft.fileURL != nil {
+                draft.clearFile()
+            }
             scheduleLargeHash()
+        }
+        .onChange(of: draft.fileGeneration) { _, _ in
+            scheduleFileHash()
         }
         .onChange(of: draft.format) { _, _ in copiedID = nil }
         .onChange(of: draft.uppercase) { _, _ in copiedID = nil }
-        .onDisappear { hashTask?.cancel() }
+        .onDisappear {
+            hashTask?.cancel()
+            fileTask?.cancel()
+        }
         .task(id: copiedID) {
             guard copiedID != nil else { return }
             try? await Task.sleep(for: .seconds(1.2))
@@ -156,8 +213,11 @@ struct TextHashWorkspace: View {
                 .font(PluginTypography.sectionTitle.font)
             Text(localization.string(
                 "hash.empty.description",
-                defaultValue: "输入后即时显示 MD5、SHA、SHA-3 和 RIPEMD-160。计算只在这台 Mac 上进行。"
+                defaultValue: "输入后即时显示 MD5、SHA、SHA-3 和 RIPEMD-160。也可以拖入或选择一个文件。计算只在这台 Mac 上进行。"
             ))
+            Button(localization.string("hash.file.choose", defaultValue: "选择文件"), action: chooseFile)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             .font(PluginTypography.detail.font)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
@@ -313,7 +373,11 @@ struct TextHashWorkspace: View {
         case .invalid:
             localization.string("hash.verify.invalid", defaultValue: "这不像哈希值")
         case .mismatch:
-            localization.string("hash.verify.mismatch", defaultValue: "和当前文本不一致")
+            if draft.filePhase != nil {
+                localization.string("hash.file.mismatch", defaultValue: "和这个文件不一致")
+            } else {
+                localization.string("hash.verify.mismatch", defaultValue: "和当前文本不一致")
+            }
         case .match(let algorithm):
             localization.format("hash.verify.match", defaultValue: "匹配 %@", algorithm.title)
         }
@@ -407,6 +471,121 @@ struct TextHashWorkspace: View {
     private func copy(_ value: String, id: String) {
         JWTClipboard.copy(value)
         copiedID = id
+    }
+
+    private func fileHeader(_ phase: TextHashFilePhase) -> some View {
+        HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
+            Image(systemName: "doc")
+                .pluginSettingsRowIconStyle()
+            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
+                Text(fileName(phase))
+                    .font(PluginTypography.body.font)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                if case .ready(_, let byteCount, _) = phase {
+                    Text(localization.format("hash.file.stats", defaultValue: "%lld 字节", Int64(byteCount)))
+                        .font(PluginTypography.caption.font)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+            }
+            Spacer(minLength: PluginSettingsTheme.Spacing.rowContentControl)
+            Button(localization.string("hash.file.clear", defaultValue: "不用文件"), action: draft.clearFile)
+                .buttonStyle(.borderless)
+                .controlSize(.small)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
+        .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
+    }
+
+    @ViewBuilder
+    private func fileBody(_ phase: TextHashFilePhase) -> some View {
+        switch phase {
+        case .hashing:
+            ProgressView(localization.string("hash.file.reading", defaultValue: "正在计算文件…"))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .failed:
+            status(
+                symbol: "exclamationmark.triangle",
+                tint: AnyShapeStyle(.red),
+                title: localization.string("hash.file.error", defaultValue: "无法读取这个文件"),
+                description: localization.string("hash.file.error.description", defaultValue: "换一个文件后再计算。")
+            )
+        case .ready(_, _, let result):
+            resultList(result)
+        }
+    }
+
+    private func fileName(_ phase: TextHashFilePhase) -> String {
+        switch phase {
+        case .hashing(let name), .failed(let name), .ready(let name, _, _):
+            name
+        }
+    }
+
+    private func chooseFile() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        PluginPresentationSafety.prepareForWindowOrdering(panel)
+        let finish: @MainActor (NSApplication.ModalResponse) -> Void = { response in
+            guard response == .OK, let url = panel.url else { return }
+            draft.useFile(url)
+        }
+        if let host = NSApp.keyWindow {
+            panel.beginSheetModal(for: host) { response in
+                Task { @MainActor in finish(response) }
+            }
+        } else {
+            finish(panel.runModal())
+        }
+    }
+
+    private func acceptFileDrop(_ providers: [NSItemProvider]) -> Bool {
+        guard let provider = providers.first(where: {
+            $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
+        }) else { return false }
+        provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+            let url: URL?
+            if let data = item as? Data {
+                url = URL(dataRepresentation: data, relativeTo: nil)
+            } else if let item = item as? URL {
+                url = item
+            } else if let item = item as? NSURL {
+                url = item as URL
+            } else {
+                url = nil
+            }
+            guard let url else { return }
+            Task { @MainActor in
+                draft.useFile(url)
+            }
+        }
+        return true
+    }
+
+    private func scheduleFileHash() {
+        fileTask?.cancel()
+        guard let url = draft.fileURL else { return }
+        let generation = draft.fileGeneration
+        let name = url.lastPathComponent
+        fileTask = Task {
+            let outcome = await Task.detached(priority: .userInitiated) {
+                TextHash.hashFile(at: url)
+            }.value
+            guard !Task.isCancelled else { return }
+            switch outcome {
+            case .success(let value):
+                draft.finishFile(
+                    generation: generation,
+                    phase: .ready(name: name, byteCount: value.1, result: value.0)
+                )
+            case .failure:
+                draft.finishFile(generation: generation, phase: .failed(name: name))
+            }
+        }
     }
 
     private func scheduleLargeHash() {

@@ -41,6 +41,50 @@ final class TextHashTests: XCTestCase {
         )
     }
 
+    func testChunkedFileHasherMatchesTheOneShotDigests() throws {
+        let hello = Data("hello world".utf8)
+        let chunked = TextHash.hashChunks(hello, chunkSize: 3)
+        let direct = try value(TextHash.compute("hello world"))
+        for algorithm in TextHashAlgorithm.allCases {
+            XCTAssertEqual(
+                chunked.digests.first { $0.algorithm == algorithm }?.bytes,
+                direct.digests.first { $0.algorithm == algorithm }?.bytes,
+                algorithm.title
+            )
+        }
+        let repeated = Data(repeating: 0x61, count: 500)
+        let split = TextHash.hashChunks(repeated, chunkSize: 64)
+        let whole = try value(TextHash.compute(String(repeating: "a", count: 500)))
+        XCTAssertEqual(
+            split.digests.first { $0.algorithm == .sha3_512 }?.bytes,
+            whole.digests.first { $0.algorithm == .sha3_512 }?.bytes
+        )
+        XCTAssertEqual(
+            split.digests.first { $0.algorithm == .ripemd160 }?.bytes,
+            whole.digests.first { $0.algorithm == .ripemd160 }?.bytes
+        )
+
+        let empty = TextHash.hashChunks(Data(), chunkSize: 16)
+        XCTAssertEqual(empty.digests.first { $0.algorithm == .sha256 }?.text(format: .hexadecimal, uppercase: false),
+                       "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        guard case .failure(.unreadable) = TextHash.hashFile(at: directory) else {
+            return XCTFail("Expected an unreadable directory")
+        }
+
+        let file = directory.appendingPathComponent("hello.txt")
+        try hello.write(to: file)
+        let hashed = try TextHash.hashFile(at: file).get()
+        XCTAssertEqual(hashed.1, UInt64(hello.count))
+        XCTAssertEqual(
+            hashed.0.digests.first { $0.algorithm == .sha256 }?.bytes,
+            direct.digests.first { $0.algorithm == .sha256 }?.bytes
+        )
+    }
+
     func testBlankInputAndTheSizeLimit() {
         XCTAssertEqual(TextHash.compute(""), .empty)
         let oversized = String(repeating: "a", count: TextHash.maximumBytes + 1)

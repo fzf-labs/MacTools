@@ -52,7 +52,17 @@
       "urlencode",
       "qr",
       "qrcode",
-      "wifi"
+      "wifi",
+      "base64",
+      "radix",
+      "hex",
+      "binary",
+      "camel",
+      "snake",
+      "diff",
+      "regex",
+      "random",
+      "token"
     ],
     "localizedSynonymRefs": [],
     "localizedSynonyms": {
@@ -68,7 +78,13 @@
         "مولّد UUID",
         "ترميز URL",
         "ترميز النسبة المئوية",
-        "رمز QR"
+        "رمز QR",
+        "Base64",
+        "أساس رقمي",
+        "نمط المعرف",
+        "مقارنة النص",
+        "تعبير نمطي",
+        "سلسلة عشوائية"
       ],
       "de": [
         "JSON-Editor",
@@ -82,7 +98,13 @@
         "UUID-Generator",
         "URL-Kodierung",
         "Prozentkodierung",
-        "QR-Code"
+        "QR-Code",
+        "Base64",
+        "Zahlensystem",
+        "Bezeichnerstil",
+        "Textvergleich",
+        "Regulärer Ausdruck",
+        "Zufallszeichenfolge"
       ],
       "en": [
         "JSON Editor",
@@ -96,7 +118,13 @@
         "UUID Generator",
         "URL Codec",
         "Percent-encoding",
-        "QR Code"
+        "QR Code",
+        "Base64",
+        "Number Base",
+        "Identifier Case",
+        "Text Diff",
+        "Regular Expression",
+        "Random String"
       ],
       "es": [
         "Editor JSON",
@@ -110,7 +138,13 @@
         "Generador de UUID",
         "Codificador de URL",
         "Codificación porcentual",
-        "Código QR"
+        "Código QR",
+        "Base64",
+        "Base numérica",
+        "Estilo de identificador",
+        "Comparación de texto",
+        "Expresión regular",
+        "Cadena aleatoria"
       ],
       "fr": [
         "Éditeur JSON",
@@ -124,7 +158,13 @@
         "Générateur UUID",
         "Codage d’URL",
         "Encodage en pourcentage",
-        "Code QR"
+        "Code QR",
+        "Base64",
+        "Base numérique",
+        "Casse d’identifiant",
+        "Comparaison de texte",
+        "Expression régulière",
+        "Chaîne aléatoire"
       ],
       "ja": [
         "JSON エディタ",
@@ -138,7 +178,13 @@
         "UUID 生成",
         "URL エンコード",
         "パーセントエンコーディング",
-        "QR コード"
+        "QR コード",
+        "Base64",
+        "進数変換",
+        "命名スタイル",
+        "テキスト差分",
+        "正規表現",
+        "ランダム文字列"
       ],
       "ko": [
         "JSON 편집기",
@@ -152,7 +198,13 @@
         "UUID 생성",
         "URL 인코딩",
         "퍼센트 인코딩",
-        "QR 코드"
+        "QR 코드",
+        "Base64",
+        "진법 변환",
+        "이름 스타일",
+        "텍스트 비교",
+        "정규식",
+        "무작위 문자열"
       ],
       "pt": [
         "Editor JSON",
@@ -166,7 +218,13 @@
         "Gerador de UUID",
         "Codificador de URL",
         "Codificação percentual",
-        "Código QR"
+        "Código QR",
+        "Base64",
+        "Base numérica",
+        "Estilo de identificador",
+        "Comparação de texto",
+        "Expressão regular",
+        "Cadeia aleatória"
       ],
       "ru": [
         "Редактор JSON",
@@ -180,7 +238,13 @@
         "Генератор UUID",
         "Кодирование URL",
         "Процентное кодирование",
-        "QR-код"
+        "QR-код",
+        "Base64",
+        "Система счисления",
+        "Стиль идентификатора",
+        "Сравнение текста",
+        "Регулярное выражение",
+        "Случайная строка"
       ],
       "tr": [
         "JSON Düzenleyici",
@@ -194,7 +258,13 @@
         "UUID Oluşturucu",
         "URL Kodlayıcı",
         "Yüzde kodlama",
-        "QR Kodu"
+        "QR Kodu",
+        "Base64",
+        "Sayı tabanı",
+        "Tanımlayıcı biçimi",
+        "Metin karşılaştırması",
+        "Düzenli ifade",
+        "Rastgele dize"
       ],
       "zh-Hans": [
         "JSON 编辑器",
@@ -208,7 +278,13 @@
         "UUID 生成与验证",
         "URL 编解码",
         "百分号编码",
-        "二维码"
+        "二维码",
+        "Base64 编解码",
+        "进制转换",
+        "命名风格",
+        "文本对比",
+        "正则测试",
+        "随机串"
       ],
       "zh-Hant": [
         "JSON 編輯器",
@@ -222,7 +298,13 @@
         "UUID 產生與驗證",
         "URL 編解碼",
         "百分號編碼",
-        "QR Code"
+        "QR Code",
+        "Base64 編解碼",
+        "進制轉換",
+        "命名風格",
+        "文字比較",
+        "正則測試",
+        "隨機字串"
       ]
     },
     "relatedPluginIDs": [],
@@ -239,51 +321,51 @@
   "localizedMetadata": {
     "ar": {
       "displayName": "البرمجة",
-      "summary": "نسّق JSON وحوّل الوقت وفسّر Cron وأنشئ UUID ورمّز عناوين URL واحسب تجزئة النص وفك ترميز JWT أو وقّعها، وأنشئ رموز QR أو اقرأها محليًا."
+      "summary": "نسّق JSON وحوّل الوقت وفسّر Cron وأنشئ UUID وسلاسل عشوائية ورمّز عناوين URL وBase64 وحوّل أنظمة الأعداد وأنماط المعرّفات وقارن النص واختبر التعابير النمطية واحسب تجزئة النص أو الملف وفك ترميز JWT أو وقّعها، وأنشئ رموز QR أو اقرأها محليًا."
     },
     "de": {
       "displayName": "Programmierung",
-      "summary": "JSON lokal bearbeiten, Zeiten umrechnen, Cron lesen, UUIDs erzeugen, URLs kodieren, Text hashen, JWTs dekodieren oder signieren und QR-Codes erstellen oder lesen."
+      "summary": "JSON lokal bearbeiten, Zeiten umrechnen, Cron lesen, UUIDs und Zufallszeichen erzeugen, URLs und Base64 kodieren, Zahlensysteme und Bezeichner umwandeln, Text vergleichen, reguläre Ausdrücke prüfen, Text oder Dateien hashen, JWTs dekodieren oder signieren und QR-Codes erstellen oder lesen."
     },
     "en": {
       "displayName": "Programming",
-      "summary": "Format JSON, convert times, parse Cron, generate UUIDs, encode URLs, hash text, decode or sign JWTs, and make or read QR codes locally."
+      "summary": "Format JSON, convert times, parse Cron, generate UUIDs and random strings, encode URLs and Base64, convert number bases and identifier case, diff text, test regular expressions, hash text or files, decode or sign JWTs, and make or read QR codes locally."
     },
     "es": {
       "displayName": "Programación",
-      "summary": "Formatea JSON, convierte horas, interpreta Cron, genera UUID, codifica URL, calcula hashes, decodifica o firma JWT y crea o lee códigos QR en local."
+      "summary": "Formatea JSON, convierte horas, interpreta Cron, genera UUID y cadenas aleatorias, codifica URL y Base64, convierte bases numéricas y el estilo de identificadores, compara texto, prueba expresiones regulares, calcula hashes de texto o archivos, decodifica o firma JWT y crea o lee códigos QR en local."
     },
     "fr": {
       "displayName": "Programmation",
-      "summary": "Formatez du JSON, convertissez des heures, analysez Cron, générez des UUID, encodez des URL, hachez du texte, décodez ou signez des JWT et créez ou lisez des codes QR en local."
+      "summary": "Formatez du JSON, convertissez des heures, analysez Cron, générez des UUID et des chaînes aléatoires, encodez des URL et du Base64, convertissez des bases et la casse des identifiants, comparez du texte, testez des expressions régulières, hachez du texte ou des fichiers, décodez ou signez des JWT et créez ou lisez des codes QR en local."
     },
     "ja": {
       "displayName": "プログラミング",
-      "summary": "JSON の整形、時刻の変換、Cron の解釈、UUID の生成、URL のエンコード、テキストハッシュ、JWT のデコードと署名、QR コードの作成と読み取りをローカルで行います。"
+      "summary": "JSON の整形、時刻の変換、Cron の解釈、UUID とランダム文字列の生成、URL と Base64 のエンコード、進数と命名スタイルの変換、テキスト差分、正規表現の確認、テキストやファイルのハッシュ、JWT のデコードと署名、QR コードの作成と読み取りをローカルで行います。"
     },
     "ko": {
       "displayName": "프로그래밍",
-      "summary": "로컬에서 JSON을 다루고, 시간을 변환하고, Cron을 해석하고, UUID를 만들며, URL을 인코딩하고, 텍스트 해시를 계산하고, JWT를 디코딩하거나 서명하고, QR 코드를 만들거나 읽습니다."
+      "summary": "로컬에서 JSON을 다루고, 시간을 변환하고, Cron을 해석하고, UUID와 무작위 문자열을 만들며, URL과 Base64를 인코딩하고, 진법과 이름 스타일을 변환하고, 텍스트를 비교하고, 정규식을 시험하고, 텍스트나 파일 해시를 계산하고, JWT를 디코딩하거나 서명하고, QR 코드를 만들거나 읽습니다."
     },
     "pt": {
       "displayName": "Programação",
-      "summary": "Formate JSON, converta horários, interprete Cron, gere UUIDs, codifique URLs, calcule hashes, decodifique ou assine JWTs e crie ou leia códigos QR localmente."
+      "summary": "Formate JSON, converta horários, interprete Cron, gere UUIDs e cadeias aleatórias, codifique URLs e Base64, converta bases numéricas e o estilo de identificadores, compare texto, teste expressões regulares, calcule hashes de texto ou arquivos, decodifique ou assine JWTs e crie ou leia códigos QR localmente."
     },
     "ru": {
       "displayName": "Программирование",
-      "summary": "Форматируйте JSON, преобразуйте время, разбирайте Cron, создавайте UUID, кодируйте URL, считайте хеш текста, локально декодируйте или подписывайте JWT и создавайте или читайте QR-коды."
+      "summary": "Форматируйте JSON, преобразуйте время, разбирайте Cron, создавайте UUID и случайные строки, кодируйте URL и Base64, переводите системы счисления и стиль идентификаторов, сравнивайте текст, проверяйте регулярные выражения, считайте хеш текста или файла, локально декодируйте или подписывайте JWT и создавайте или читайте QR-коды."
     },
     "tr": {
       "displayName": "Programlama",
-      "summary": "JSON’u yerelde düzenleyin, zamanı dönüştürün, Cron’u çözümleyin, UUID oluşturun, URL kodlayın, metin karması hesaplayın, JWT’leri çözün veya imzalayın ve QR kodu oluşturun ya da okuyun."
+      "summary": "JSON’u yerelde düzenleyin, zamanı dönüştürün, Cron’u çözümleyin, UUID ve rastgele dize oluşturun, URL ve Base64 kodlayın, sayı tabanını ve tanımlayıcı biçimini dönüştürün, metin karşılaştırın, düzenli ifade deneyin, metin veya dosya karması hesaplayın, JWT’leri çözün veya imzalayın ve QR kodu oluşturun ya da okuyun."
     },
     "zh-Hans": {
       "displayName": "编程工具",
-      "summary": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID、编解码 URL、计算文本哈希、编解码 JWT，或生成和识别二维码。"
+      "summary": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID 和随机串、编解码 URL 和 Base64、换算进制、转换命名、对比文本、测试正则、计算文本或文件哈希、编解码 JWT，或生成和识别二维码。"
     },
     "zh-Hant": {
       "displayName": "程式工具",
-      "summary": "在本機處理 JSON、轉換時間、解析 Cron、產生 UUID、編解碼 URL、計算文字雜湊、編解碼 JWT，或產生和辨識 QR Code。"
+      "summary": "在本機處理 JSON、轉換時間、解析 Cron、產生 UUID 和隨機字串、編解碼 URL 和 Base64、換算進制、轉換命名、比較文字、測試正則、計算文字或檔案雜湊、編解碼 JWT，或產生和辨識 QR Code。"
     }
   },
   "minHostVersion": "2.2.1",
@@ -341,7 +423,19 @@
     "url-summary": "@localizable.tool.url.summary",
     "url-title": "@localizable.tool.url.title",
     "qr-summary": "@localizable.tool.qr.summary",
-    "qr-title": "@localizable.tool.qr.title"
+    "qr-title": "@localizable.tool.qr.title",
+    "base64-summary": "@localizable.tool.base64.summary",
+    "base64-title": "@localizable.tool.base64.title",
+    "radix-summary": "@localizable.tool.radix.summary",
+    "radix-title": "@localizable.tool.radix.title",
+    "case-summary": "@localizable.tool.case.summary",
+    "case-title": "@localizable.tool.case.title",
+    "diff-summary": "@localizable.tool.diff.summary",
+    "diff-title": "@localizable.tool.diff.title",
+    "regex-summary": "@localizable.tool.regex.summary",
+    "regex-title": "@localizable.tool.regex.title",
+    "random-summary": "@localizable.tool.random.summary",
+    "random-title": "@localizable.tool.random.title"
   },
   "actions": {
     "providers": [
@@ -551,6 +645,84 @@
             ],
             "automaticEligible": false,
             "externalInvocation": "unavailable"
+          },
+          {
+            "id": "base64",
+            "title": "@productStrings.base64-title",
+            "description": "@productStrings.base64-summary",
+            "keywords": ["base64", "encode", "decode", "urlsafe"],
+            "systemImage": "textformat",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": ["unified-search", "global-shortcut", "action-grid", "manual"],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          },
+          {
+            "id": "radix",
+            "title": "@productStrings.radix-title",
+            "description": "@productStrings.radix-summary",
+            "keywords": ["radix", "hex", "binary", "octal", "decimal"],
+            "systemImage": "number.circle",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": ["unified-search", "global-shortcut", "action-grid", "manual"],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          },
+          {
+            "id": "case",
+            "title": "@productStrings.case-title",
+            "description": "@productStrings.case-summary",
+            "keywords": ["case", "camel", "snake", "kebab", "pascal", "identifier"],
+            "systemImage": "textformat.abc",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": ["unified-search", "global-shortcut", "action-grid", "manual"],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          },
+          {
+            "id": "diff",
+            "title": "@productStrings.diff-title",
+            "description": "@productStrings.diff-summary",
+            "keywords": ["diff", "compare", "patch"],
+            "systemImage": "plus.forwardslash.minus",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": ["unified-search", "global-shortcut", "action-grid", "manual"],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          },
+          {
+            "id": "regex",
+            "title": "@productStrings.regex-title",
+            "description": "@productStrings.regex-summary",
+            "keywords": ["regex", "regexp", "regular", "expression", "match", "replace"],
+            "systemImage": "text.magnifyingglass",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": ["unified-search", "global-shortcut", "action-grid", "manual"],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          },
+          {
+            "id": "random",
+            "title": "@productStrings.random-title",
+            "description": "@productStrings.random-summary",
+            "keywords": ["random", "token", "secret", "password", "hex"],
+            "systemImage": "dice",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": ["unified-search", "global-shortcut", "action-grid", "manual"],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
           }
         ],
         "dynamicTemplates": []
@@ -580,6 +752,6 @@
     "optionalSurfaces": [],
     "steps": []
   },
-  "summary": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID、编解码 URL、计算文本哈希、编解码 JWT，或生成和识别二维码。",
+  "summary": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID 和随机串、编解码 URL 和 Base64、换算进制、转换命名、对比文本、测试正则、计算文本或文件哈希、编解码 JWT，或生成和识别二维码。",
   "version": "1.0.0"
 }
