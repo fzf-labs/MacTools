@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct JSONEditorWorkspace: View {
     @ObservedObject var session: JSONEditorSession
     let localization: PluginLocalization
+    @State private var showsQuery = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -30,6 +31,17 @@ struct JSONEditorWorkspace: View {
         }
         .alert(item: $session.notice, content: alert)
         .sheet(item: $session.output, content: outputSheet)
+        .sheet(isPresented: $showsQuery) {
+            VStack(spacing: 0) {
+                JSONPathWorkspace(session: session, localization: localization)
+                HStack {
+                    Spacer()
+                    Button(localization.string("output.close", defaultValue: "关闭")) { showsQuery = false }
+                        .keyboardShortcut(.cancelAction)
+                }.padding()
+            }
+            .frame(width: 740, height: 480)
+        }
     }
 
     private var bottomBar: some View {
@@ -65,6 +77,10 @@ struct JSONEditorWorkspace: View {
             }
             tool(localization.string("convert.ts", defaultValue: "转换为 TypeScript"), "doc.plaintext") {
                 session.convert(to: .typeScript)
+            }
+
+            tool(localization.string("path.title", defaultValue: "提取字段"), "line.3.horizontal.decrease.circle") {
+                showsQuery = true
             }
 
             let moreTitle = localization.string("toolbar.more", defaultValue: "更多操作")

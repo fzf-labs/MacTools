@@ -4,6 +4,7 @@ import SwiftUI
 
 @MainActor
 final class URLCodecDraft: ObservableObject {
+    let parameters = URLParameterDraft()
     @Published var input = ""
     @Published var direction: URLCodecDirection = .encode
     @Published var mode: URLCodecMode = .component
@@ -37,6 +38,7 @@ final class URLCodecDraft: ObservableObject {
     }
 
     func discard() {
+        parameters.discard()
         input = ""
         direction = .encode
         mode = .component
@@ -94,18 +96,28 @@ final class URLCodecDraft: ObservableObject {
 struct URLCodecWorkspace: View {
     @ObservedObject var draft: URLCodecDraft
     @State private var copied = false
+    @State private var showsParameters = false
     let localization: PluginLocalization
 
     var body: some View {
-        let outcome = draft.outcome
         VStack(spacing: 0) {
-            toolbar
-            Divider()
-            VSplitView {
-                inputPane
-                    .frame(minHeight: 160)
-                outputPane(outcome)
-                    .frame(minHeight: 160)
+            Picker(localization.string("mode.title", defaultValue: "模式"), selection: $showsParameters) {
+                Text(localization.string("params.codec", defaultValue: "编解码")).tag(false)
+                Text(localization.string("params.edit", defaultValue: "参数编辑")).tag(true)
+            }
+            .pickerStyle(.segmented).labelsHidden().frame(width: 240)
+            .padding(.top, 10).padding(.bottom, 6)
+            if showsParameters {
+                URLParameterWorkspace(draft: draft, localization: localization, parameters: draft.parameters)
+            } else {
+                toolbar
+                Divider()
+                VSplitView {
+                    inputPane
+                        .frame(minHeight: 160)
+                    outputPane(draft.outcome)
+                        .frame(minHeight: 160)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

@@ -34,6 +34,9 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
     private let diffDraft: TextDiffDraft
     private let regexDraft: RegexTesterDraft
     private let randomDraft: RandomTokenDraft
+    private let batchDraft: TextBatchDraft
+    private let stringDraft: StringCodecDraft
+    private let sqlDraft: SQLFormatterDraft
     private let tools: [ProgrammingToolWindow]
 
     var onStateChange: (() -> Void)?
@@ -56,6 +59,12 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
         let diffDraft = TextDiffDraft()
         let regexDraft = RegexTesterDraft()
         let randomDraft = RandomTokenDraft()
+        let batchDraft = TextBatchDraft()
+        let stringDraft = StringCodecDraft()
+        let sqlDraft = SQLFormatterDraft()
+        self.batchDraft = batchDraft
+        self.stringDraft = stringDraft
+        self.sqlDraft = sqlDraft
         self.session = session
         self.jwtDraft = jwtDraft
         self.timeDraft = timeDraft
@@ -77,9 +86,9 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
                 titleKey: "tool.json.title",
                 titleDefault: "JSON 编辑器",
                 summaryKey: "tool.json.summary",
-                summaryDefault: "在本地校验、格式化和浏览 JSON。",
+                summaryDefault: "在本地校验、格式化、浏览 JSON，或提取字段。",
                 systemImage: "curlybraces",
-                keywords: ["json", "format", "minify", "validate", "yaml", "xml", "JSON 编辑器"],
+                keywords: ["json", "format", "minify", "validate", "yaml", "xml", "JSON 编辑器", "jsonpath", "字段提取"],
                 contentSize: CGSize(width: 960, height: 680),
                 minimumSize: CGSize(width: 760, height: 520),
                 onPresent: { session.focusEditor?() },
@@ -106,11 +115,11 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
                 titleKey: "tool.url.title",
                 titleDefault: "URL 编解码",
                 summaryKey: "tool.url.summary",
-                summaryDefault: "在本地编码或解码 URL 文本。",
+                summaryDefault: "在本地编解码 URL 文本，或编辑查询参数。",
                 systemImage: "percent",
                 keywords: [
                     "url", "uri", "percent", "encode", "decode", "query", "urlencode", "form",
-                    "URL", "URL 编解码", "百分号", "编码", "解码",
+                    "URL", "URL 编解码", "百分号", "编码", "解码", "参数编辑",
                 ],
                 contentSize: CGSize(width: 880, height: 700),
                 minimumSize: CGSize(width: 760, height: 560),
@@ -258,11 +267,11 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
                 titleKey: "tool.diff.title",
                 titleDefault: "文本对比",
                 summaryKey: "tool.diff.summary",
-                summaryDefault: "按行对比两段文本，标出增加和删除的内容。",
+                summaryDefault: "对比文本行或 JSON 结构，标出新增、删除和修改。",
                 systemImage: "plus.forwardslash.minus",
                 keywords: [
                     "diff", "compare", "patch",
-                    "对比", "文本对比", "差异",
+                    "对比", "文本对比", "差异", "json diff", "JSON 对比",
                 ],
                 contentSize: CGSize(width: 960, height: 720),
                 minimumSize: CGSize(width: 760, height: 560),
@@ -304,6 +313,48 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
                 onClose: { randomDraft.discard() },
                 content: { AnyView(RandomTokenWorkspace(draft: randomDraft, localization: localization)) }
             ),
+            ProgrammingToolWindow(
+                id: "text",
+                localization: localization,
+                titleKey: "tool.text.title",
+                titleDefault: "文本处理",
+                summaryKey: "tool.text.summary",
+                summaryDefault: "批量去重、排序、整理文本列表，或生成 SQL IN 内容。",
+                systemImage: "text.alignleft",
+                keywords: ["text", "list", "unique", "sort", "sql in", "文本处理", "去重", "排序"],
+                contentSize: CGSize(width: 960, height: 680),
+                minimumSize: CGSize(width: 800, height: 520),
+                onClose: { batchDraft.discard() },
+                content: { AnyView(TextBatchWorkspace(draft: batchDraft, localization: localization)) }
+            ),
+            ProgrammingToolWindow(
+                id: "string",
+                localization: localization,
+                titleKey: "tool.string.title",
+                titleDefault: "字符串编解码",
+                summaryKey: "tool.string.summary",
+                summaryDefault: "转义字符串，或转换 Unicode 和 HTML 实体。",
+                systemImage: "character.cursor.ibeam",
+                keywords: ["string", "escape", "unescape", "unicode", "html", "字符串", "转义"],
+                contentSize: CGSize(width: 960, height: 680),
+                minimumSize: CGSize(width: 800, height: 520),
+                onClose: { stringDraft.discard() },
+                content: { AnyView(StringCodecWorkspace(draft: stringDraft, localization: localization)) }
+            ),
+            ProgrammingToolWindow(
+                id: "sql",
+                localization: localization,
+                titleKey: "tool.sql.title",
+                titleDefault: "SQL 格式化",
+                summaryKey: "tool.sql.summary",
+                summaryDefault: "在本地整理 MySQL 和 PostgreSQL 语句。",
+                systemImage: "tablecells",
+                keywords: ["sql", "mysql", "postgresql", "format", "SQL 格式化"],
+                contentSize: CGSize(width: 960, height: 680),
+                minimumSize: CGSize(width: 800, height: 520),
+                onClose: { sqlDraft.discard() },
+                content: { AnyView(SQLFormatterWorkspace(draft: sqlDraft, localization: localization)) }
+            ),
         ]
     }
 
@@ -315,7 +366,7 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
             iconTint: .blue,
             order: 56,
             defaultDescription: localization.string(
-                "metadata.description", defaultValue: "在本地处理 JSON、转换时间、解析 Cron、生成 UUID 和随机串、编解码 URL 和 Base64、换算进制、转换命名、对比文本、测试正则、计算文本或文件哈希、编解码 JWT，或生成和识别二维码。"
+                "metadata.description", defaultValue: "在本地处理 JSON、SQL 和文本列表，编解码字符串与 URL，转换时间、进制和命名，解析 Cron、计算哈希、生成 UUID 和随机串、测试正则，或制作和识别二维码。"
             )
         )
     }
@@ -354,6 +405,9 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
         diffDraft.discard()
         regexDraft.discard()
         randomDraft.discard()
+        batchDraft.discard()
+        stringDraft.discard()
+        sqlDraft.discard()
     }
 
     func refreshLocalization() {

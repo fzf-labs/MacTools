@@ -6548,51 +6548,51 @@
       "localizedMetadata": {
         "ar": {
           "displayName": "البرمجة",
-          "summary": "نسّق JSON وحوّل الوقت وفسّر Cron وأنشئ UUID وسلاسل عشوائية ورمّز عناوين URL وBase64 وحوّل أنظمة الأعداد وأنماط المعرّفات وقارن النص واختبر التعابير النمطية واحسب تجزئة النص أو الملف وفك ترميز JWT أو وقّعها، وأنشئ رموز QR أو اقرأها محليًا."
+          "summary": "أدوات محلية لـ JSON وSQL وقوائم النص وترميز النصوص وURL والوقت وCron والتجزئة وUUID والنصوص العشوائية وأنظمة الأعداد والأسماء والتعابير النمطية ورموز QR."
         },
         "de": {
           "displayName": "Programmierung",
-          "summary": "JSON lokal bearbeiten, Zeiten umrechnen, Cron lesen, UUIDs und Zufallszeichen erzeugen, URLs und Base64 kodieren, Zahlensysteme und Bezeichner umwandeln, Text vergleichen, reguläre Ausdrücke prüfen, Text oder Dateien hashen, JWTs dekodieren oder signieren und QR-Codes erstellen oder lesen."
+          "summary": "Lokale Werkzeuge für JSON, SQL, Textlisten, Zeichenfolgen- und URL-Kodierung, Zeit, Cron, Hashes, UUIDs, Zufallszeichenfolgen, Zahlensysteme, Bezeichner, reguläre Ausdrücke und QR-Codes."
         },
         "en": {
           "displayName": "Programming",
-          "summary": "Format JSON, convert times, parse Cron, generate UUIDs and random strings, encode URLs and Base64, convert number bases and identifier case, diff text, test regular expressions, hash text or files, decode or sign JWTs, and make or read QR codes locally."
+          "summary": "Local tools for JSON, SQL, text lists, string and URL encoding, time, Cron, hashes, UUIDs, random strings, number bases, identifier case, regular expressions, and QR codes."
         },
         "es": {
           "displayName": "Programación",
-          "summary": "Formatea JSON, convierte horas, interpreta Cron, genera UUID y cadenas aleatorias, codifica URL y Base64, convierte bases numéricas y el estilo de identificadores, compara texto, prueba expresiones regulares, calcula hashes de texto o archivos, decodifica o firma JWT y crea o lee códigos QR en local."
+          "summary": "Herramientas locales para JSON, SQL, listas de texto, codificación de cadenas y URL, tiempo, Cron, hashes, UUID, cadenas aleatorias, bases numéricas, nombres, expresiones regulares y códigos QR."
         },
         "fr": {
           "displayName": "Programmation",
-          "summary": "Formatez du JSON, convertissez des heures, analysez Cron, générez des UUID et des chaînes aléatoires, encodez des URL et du Base64, convertissez des bases et la casse des identifiants, comparez du texte, testez des expressions régulières, hachez du texte ou des fichiers, décodez ou signez des JWT et créez ou lisez des codes QR en local."
+          "summary": "Outils locaux pour JSON, SQL, listes de texte, encodage de chaînes et d’URL, dates, Cron, hachages, UUID, chaînes aléatoires, bases numériques, identifiants, expressions régulières et codes QR."
         },
         "ja": {
           "displayName": "プログラミング",
-          "summary": "JSON の整形、時刻の変換、Cron の解釈、UUID とランダム文字列の生成、URL と Base64 のエンコード、進数と命名スタイルの変換、テキスト差分、正規表現の確認、テキストやファイルのハッシュ、JWT のデコードと署名、QR コードの作成と読み取りをローカルで行います。"
+          "summary": "JSON、SQL、テキストリスト、文字列と URL の符号化、時刻、Cron、ハッシュ、UUID、ランダム文字列、進数、命名形式、正規表現、QR コードをローカルで扱うツールです。"
         },
         "ko": {
           "displayName": "프로그래밍",
-          "summary": "로컬에서 JSON을 다루고, 시간을 변환하고, Cron을 해석하고, UUID와 무작위 문자열을 만들며, URL과 Base64를 인코딩하고, 진법과 이름 스타일을 변환하고, 텍스트를 비교하고, 정규식을 시험하고, 텍스트나 파일 해시를 계산하고, JWT를 디코딩하거나 서명하고, QR 코드를 만들거나 읽습니다."
+          "summary": "JSON, SQL, 텍스트 목록, 문자열과 URL 인코딩, 시간, Cron, 해시, UUID, 무작위 문자열, 진법, 명명 형식, 정규식 및 QR 코드를 로컬에서 처리합니다."
         },
         "pt": {
           "displayName": "Programação",
-          "summary": "Formate JSON, converta horários, interprete Cron, gere UUIDs e cadeias aleatórias, codifique URLs e Base64, converta bases numéricas e o estilo de identificadores, compare texto, teste expressões regulares, calcule hashes de texto ou arquivos, decodifique ou assine JWTs e crie ou leia códigos QR localmente."
+          "summary": "Ferramentas locais para JSON, SQL, listas de texto, codificação de textos e URLs, tempo, Cron, hashes, UUIDs, textos aleatórios, bases numéricas, nomes, expressões regulares e códigos QR."
         },
         "ru": {
           "displayName": "Программирование",
-          "summary": "Форматируйте JSON, преобразуйте время, разбирайте Cron, создавайте UUID и случайные строки, кодируйте URL и Base64, переводите системы счисления и стиль идентификаторов, сравнивайте текст, проверяйте регулярные выражения, считайте хеш текста или файла, локально декодируйте или подписывайте JWT и создавайте или читайте QR-коды."
+          "summary": "Локальные инструменты для JSON, SQL, списков, кодирования строк и URL, времени, Cron, хешей, UUID, случайных строк, систем счисления, имён, регулярных выражений и QR-кодов."
         },
         "tr": {
           "displayName": "Programlama",
-          "summary": "JSON’u yerelde düzenleyin, zamanı dönüştürün, Cron’u çözümleyin, UUID ve rastgele dize oluşturun, URL ve Base64 kodlayın, sayı tabanını ve tanımlayıcı biçimini dönüştürün, metin karşılaştırın, düzenli ifade deneyin, metin veya dosya karması hesaplayın, JWT’leri çözün veya imzalayın ve QR kodu oluşturun ya da okuyun."
+          "summary": "JSON, SQL, metin listeleri, dize ve URL kodlama, zaman, Cron, özetler, UUID, rastgele dizeler, sayı tabanları, adlandırma, düzenli ifadeler ve QR kodları için yerel araçlar."
         },
         "zh-Hans": {
           "displayName": "编程工具",
-          "summary": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID 和随机串、编解码 URL 和 Base64、换算进制、转换命名、对比文本、测试正则、计算文本或文件哈希、编解码 JWT，或生成和识别二维码。"
+          "summary": "在本地处理 JSON、SQL 和文本列表，编解码字符串与 URL，转换时间、进制和命名，解析 Cron、计算哈希、生成 UUID 和随机串、测试正则，或制作和识别二维码。"
         },
         "zh-Hant": {
           "displayName": "程式工具",
-          "summary": "在本機處理 JSON、轉換時間、解析 Cron、產生 UUID 和隨機字串、編解碼 URL 和 Base64、換算進制、轉換命名、比較文字、測試正則、計算文字或檔案雜湊、編解碼 JWT，或產生和辨識 QR Code。"
+          "summary": "在本機處理 JSON、SQL 與文字清單，編解碼字串與 URL，轉換時間、進制與命名，解析 Cron、計算雜湊、產生 UUID 與隨機字串、測試正則，或製作與辨識 QR Code。"
         }
       },
       "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/com.mactools.plugin.programming",
@@ -6607,18 +6607,18 @@
                 {
                   "automaticEligible": false,
                   "description": {
-                    "ar": "تحقق من JSON ونسّقه وتصفحه محليًا.",
-                    "de": "JSON lokal prüfen, formatieren und durchsuchen.",
-                    "en": "Validate, format, and browse JSON locally.",
-                    "es": "Valida, formatea y explora JSON localmente.",
-                    "fr": "Validez, formatez et parcourez du JSON en local.",
-                    "ja": "JSON をローカルで検証、整形、閲覧できます。",
-                    "ko": "로컬에서 JSON을 검사하고 서식을 지정하고 탐색합니다.",
-                    "pt": "Valide, formate e explore JSON localmente.",
-                    "ru": "Проверяйте, форматируйте и просматривайте JSON локально.",
-                    "tr": "JSON verisini yerel olarak doğrulayın, biçimlendirin ve inceleyin.",
-                    "zh-Hans": "在本地校验、格式化和浏览 JSON。",
-                    "zh-Hant": "在本機驗證、格式化與瀏覽 JSON。"
+                    "ar": "تحقّق من JSON ونسّقه وتصفّحه واستعلم عنه محليًا.",
+                    "de": "JSON lokal prüfen, formatieren, durchsuchen und abfragen.",
+                    "en": "Validate, format, browse, and query JSON locally.",
+                    "es": "Valida, formatea, explora y consulta JSON localmente.",
+                    "fr": "Validez, formatez, explorez et interrogez JSON en local.",
+                    "ja": "JSON の検証、整形、閲覧、フィールド抽出をローカルで行います。",
+                    "ko": "JSON을 로컬에서 검사, 정리, 탐색하고 필드를 추출합니다.",
+                    "pt": "Valide, formate, explore e consulte JSON localmente.",
+                    "ru": "Проверяйте, форматируйте и просматривайте JSON, извлекайте поля локально.",
+                    "tr": "JSON verilerini yerelde doğrulayın, biçimlendirin, inceleyin ve sorgulayın.",
+                    "zh-Hans": "在本地校验、格式化、浏览 JSON，或提取字段。",
+                    "zh-Hant": "在本機驗證、格式化、瀏覽 JSON，或擷取欄位。"
                   },
                   "externalInvocation": "unavailable",
                   "id": "json",
@@ -6628,7 +6628,9 @@
                     "minify",
                     "validate",
                     "yaml",
-                    "xml"
+                    "xml",
+                    "jsonpath",
+                    "字段提取"
                   ],
                   "parameters": [],
                   "permissionIDs": [],
@@ -6709,18 +6711,18 @@
                 {
                   "automaticEligible": false,
                   "description": {
-                    "ar": "رمّز نص URL أو فك ترميزه محليًا.",
-                    "de": "URL-Text lokal kodieren oder dekodieren.",
-                    "en": "Encode or decode URL text locally.",
-                    "es": "Codifica o decodifica texto de URL en local.",
-                    "fr": "Encodez ou décodez du texte d’URL en local.",
-                    "ja": "URL のテキストをローカルでエンコードまたはデコードします。",
-                    "ko": "URL 텍스트를 로컬에서 인코딩하거나 디코딩합니다.",
-                    "pt": "Codifique ou decodifique texto de URL localmente.",
-                    "ru": "Локально кодируйте или декодируйте текст URL.",
-                    "tr": "URL metnini yerel olarak kodlayın veya çözün.",
-                    "zh-Hans": "在本地编码或解码 URL 文本。",
-                    "zh-Hant": "在本機編碼或解碼 URL 文字。"
+                    "ar": "ترميز URL وفكّه وتحرير معلمات الاستعلام محليًا.",
+                    "de": "URLs lokal kodieren, dekodieren und Abfrageparameter bearbeiten.",
+                    "en": "Encode or decode URL text and edit query parameters locally.",
+                    "es": "Codifica o decodifica URL y edita parámetros localmente.",
+                    "fr": "Encodez ou décodez des URL et modifiez leurs paramètres en local.",
+                    "ja": "URL の符号化やクエリパラメータの編集をローカルで行います。",
+                    "ko": "URL을 로컬에서 인코딩, 디코딩하고 쿼리 매개변수를 편집합니다.",
+                    "pt": "Codifique URLs e edite parâmetros localmente.",
+                    "ru": "Кодируйте URL и редактируйте параметры локально.",
+                    "tr": "URL metnini yerelde kodlayın, çözün ve sorgu parametrelerini düzenleyin.",
+                    "zh-Hans": "在本地编解码 URL 文本，或编辑查询参数。",
+                    "zh-Hant": "在本機編解碼 URL 文字，或編輯查詢參數。"
                   },
                   "externalInvocation": "unavailable",
                   "id": "url",
@@ -6732,7 +6734,8 @@
                     "decode",
                     "query",
                     "urlencode",
-                    "form"
+                    "form",
+                    "参数编辑"
                   ],
                   "parameters": [],
                   "permissionIDs": [],
@@ -7168,25 +7171,27 @@
                 {
                   "automaticEligible": false,
                   "description": {
-                    "ar": "قارن نصين سطرًا بسطر وأشر إلى الإضافات والحذف.",
-                    "de": "Zwei Texte zeilenweise vergleichen und Ergänzungen und Streichungen markieren.",
-                    "en": "Compare two pieces of text line by line and mark additions and removals.",
-                    "es": "Compara dos textos línea por línea y marca lo añadido y lo eliminado.",
-                    "fr": "Comparez deux textes ligne par ligne et marquez les ajouts et les suppressions.",
-                    "ja": "2 つのテキストを行単位で比較し、追加と削除を示します。",
-                    "ko": "두 텍스트를 줄 단위로 비교하고 추가와 삭제를 표시합니다.",
-                    "pt": "Compare dois textos linha por linha e marque adições e remoções.",
-                    "ru": "Сравните два текста построчно и отметьте добавления и удаления.",
-                    "tr": "İki metni satır satır karşılaştırın ve eklenenlerle silinenleri işaretleyin.",
-                    "zh-Hans": "按行对比两段文本，标出增加和删除的内容。",
-                    "zh-Hant": "按行比較兩段文字，標出增加和刪除的內容。"
+                    "ar": "مقارنة أسطر النص أو بنية JSON وإظهار التغييرات.",
+                    "de": "Textzeilen oder JSON-Strukturen vergleichen und Änderungen anzeigen.",
+                    "en": "Compare text lines or JSON structure, showing additions, removals, and changes.",
+                    "es": "Compara líneas o estructuras JSON y muestra cambios.",
+                    "fr": "Comparez des lignes ou la structure JSON et affichez les changements.",
+                    "ja": "テキスト行や JSON 構造を比較し、追加、削除、変更を表示します。",
+                    "ko": "텍스트 줄 또는 JSON 구조를 비교하고 변경 내용을 표시합니다.",
+                    "pt": "Compare linhas ou estruturas JSON e veja as alterações.",
+                    "ru": "Сравнивайте строки или структуру JSON с указанием изменений.",
+                    "tr": "Metin satırlarını veya JSON yapısını karşılaştırın ve değişiklikleri görün.",
+                    "zh-Hans": "对比文本行或 JSON 结构，标出新增、删除和修改。",
+                    "zh-Hant": "比較文字行或 JSON 結構，標示新增、刪除與修改。"
                   },
                   "externalInvocation": "unavailable",
                   "id": "diff",
                   "keywords": [
                     "diff",
                     "compare",
-                    "patch"
+                    "patch",
+                    "json diff",
+                    "JSON 对比"
                   ],
                   "parameters": [],
                   "permissionIDs": [],
@@ -7313,6 +7318,161 @@
                     "zh-Hans": "随机串",
                     "zh-Hant": "隨機字串"
                   }
+                },
+                {
+                  "automaticEligible": false,
+                  "description": {
+                    "ar": "إزالة التكرارات وترتيب القوائم وتنظيفها أو إنشاء قيم SQL IN.",
+                    "de": "Listen bereinigen, sortieren, deduplizieren oder SQL-IN-Werte erzeugen.",
+                    "en": "Deduplicate, sort, and clean lists, or generate SQL IN values.",
+                    "es": "Elimina duplicados, ordena y limpia listas o genera valores SQL IN.",
+                    "fr": "Dédupliquez, triez et nettoyez des listes, ou générez des valeurs SQL IN.",
+                    "ja": "リストの重複削除、並べ替え、整形や SQL IN の値を生成します。",
+                    "ko": "목록 중복 제거, 정렬, 정리 또는 SQL IN 값을 생성합니다.",
+                    "pt": "Remova duplicados, ordene e limpe listas ou gere valores SQL IN.",
+                    "ru": "Удаляйте дубликаты, сортируйте списки и создавайте значения SQL IN.",
+                    "tr": "Listeleri temizleyin, sıralayın, tekilleştirin veya SQL IN değerleri oluşturun.",
+                    "zh-Hans": "批量去重、排序、整理文本列表，或生成 SQL IN 内容。",
+                    "zh-Hant": "批次去重、排序、整理文字清單，或產生 SQL IN 內容。"
+                  },
+                  "externalInvocation": "unavailable",
+                  "id": "text",
+                  "keywords": [
+                    "text",
+                    "list",
+                    "unique",
+                    "sort",
+                    "sql in",
+                    "文本处理",
+                    "去重",
+                    "排序"
+                  ],
+                  "parameters": [],
+                  "permissionIDs": [],
+                  "risk": "safe",
+                  "surfaces": [
+                    "unified-search",
+                    "global-shortcut",
+                    "action-grid",
+                    "manual"
+                  ],
+                  "systemImage": "text.alignleft",
+                  "title": {
+                    "ar": "أدوات النص",
+                    "de": "Textwerkzeuge",
+                    "en": "Text Utilities",
+                    "es": "Utilidades de texto",
+                    "fr": "Outils texte",
+                    "ja": "テキスト処理",
+                    "ko": "텍스트 처리",
+                    "pt": "Ferramentas de texto",
+                    "ru": "Обработка текста",
+                    "tr": "Metin Araçları",
+                    "zh-Hans": "文本处理",
+                    "zh-Hant": "文字處理"
+                  }
+                },
+                {
+                  "automaticEligible": false,
+                  "description": {
+                    "ar": "تهريب النصوص أو تحويل Unicode ومراجع HTML.",
+                    "de": "Zeichenfolgen maskieren oder Unicode- und HTML-Referenzen umwandeln.",
+                    "en": "Escape strings or convert Unicode and HTML references.",
+                    "es": "Escapa cadenas o convierte Unicode y referencias HTML.",
+                    "fr": "Échappez des chaînes ou convertissez Unicode et les références HTML.",
+                    "ja": "文字列のエスケープ、Unicode と HTML 参照を変換します。",
+                    "ko": "문자열을 이스케이프하거나 Unicode 및 HTML 참조를 변환합니다.",
+                    "pt": "Escape textos ou converta Unicode e referências HTML.",
+                    "ru": "Экранируйте строки или преобразуйте Unicode и ссылки HTML.",
+                    "tr": "Dizeleri kaçırın veya Unicode ve HTML başvurularını dönüştürün.",
+                    "zh-Hans": "转义字符串，或转换 Unicode 和 HTML 实体。",
+                    "zh-Hant": "跳脫字串，或轉換 Unicode 與 HTML 實體。"
+                  },
+                  "externalInvocation": "unavailable",
+                  "id": "string",
+                  "keywords": [
+                    "string",
+                    "escape",
+                    "unescape",
+                    "unicode",
+                    "html",
+                    "字符串",
+                    "转义"
+                  ],
+                  "parameters": [],
+                  "permissionIDs": [],
+                  "risk": "safe",
+                  "surfaces": [
+                    "unified-search",
+                    "global-shortcut",
+                    "action-grid",
+                    "manual"
+                  ],
+                  "systemImage": "character.cursor.ibeam",
+                  "title": {
+                    "ar": "ترميز النص",
+                    "de": "Zeichenfolgen-Codec",
+                    "en": "String Codec",
+                    "es": "Codificador de cadenas",
+                    "fr": "Encodage de chaînes",
+                    "ja": "文字列変換",
+                    "ko": "문자열 인코딩",
+                    "pt": "Codificador de texto",
+                    "ru": "Кодирование строк",
+                    "tr": "Dize Kodlayıcı",
+                    "zh-Hans": "字符串编解码",
+                    "zh-Hant": "字串編解碼"
+                  }
+                },
+                {
+                  "automaticEligible": false,
+                  "description": {
+                    "ar": "تنسيق عبارات MySQL وPostgreSQL محليًا.",
+                    "de": "MySQL- und PostgreSQL-Anweisungen lokal formatieren.",
+                    "en": "Format MySQL and PostgreSQL statements locally.",
+                    "es": "Formatea sentencias MySQL y PostgreSQL localmente.",
+                    "fr": "Formatez des requêtes MySQL et PostgreSQL en local.",
+                    "ja": "MySQL と PostgreSQL の文をローカルで整形します。",
+                    "ko": "MySQL 및 PostgreSQL 문을 로컬에서 정리합니다.",
+                    "pt": "Formate instruções MySQL e PostgreSQL localmente.",
+                    "ru": "Форматируйте запросы MySQL и PostgreSQL локально.",
+                    "tr": "MySQL ve PostgreSQL ifadelerini yerel olarak biçimlendirin.",
+                    "zh-Hans": "在本地整理 MySQL 和 PostgreSQL 语句。",
+                    "zh-Hant": "在本機整理 MySQL 與 PostgreSQL 語句。"
+                  },
+                  "externalInvocation": "unavailable",
+                  "id": "sql",
+                  "keywords": [
+                    "sql",
+                    "mysql",
+                    "postgresql",
+                    "format",
+                    "SQL 格式化"
+                  ],
+                  "parameters": [],
+                  "permissionIDs": [],
+                  "risk": "safe",
+                  "surfaces": [
+                    "unified-search",
+                    "global-shortcut",
+                    "action-grid",
+                    "manual"
+                  ],
+                  "systemImage": "tablecells",
+                  "title": {
+                    "ar": "تنسيق SQL",
+                    "de": "SQL-Formatierung",
+                    "en": "SQL Formatter",
+                    "es": "Formateador SQL",
+                    "fr": "Formatage SQL",
+                    "ja": "SQL 整形",
+                    "ko": "SQL 포맷터",
+                    "pt": "Formatador SQL",
+                    "ru": "Форматирование SQL",
+                    "tr": "SQL Biçimlendirici",
+                    "zh-Hans": "SQL 格式化",
+                    "zh-Hant": "SQL 格式化"
+                  }
                 }
               ]
             }
@@ -7371,7 +7531,29 @@
             "diff",
             "regex",
             "random",
-            "token"
+            "token",
+            "text",
+            "list",
+            "unique",
+            "sort",
+            "sql in",
+            "文本处理",
+            "去重",
+            "排序",
+            "string",
+            "escape",
+            "unescape",
+            "unicode",
+            "html",
+            "字符串",
+            "转义",
+            "sql",
+            "mysql",
+            "postgresql",
+            "SQL 格式化",
+            "jsonpath",
+            "json diff",
+            "query parameters"
           ],
           "localizedSynonyms": {
             "ar": [
@@ -7392,7 +7574,10 @@
               "نمط المعرف",
               "مقارنة النص",
               "تعبير نمطي",
-              "سلسلة عشوائية"
+              "سلسلة عشوائية",
+              "أدوات النص",
+              "ترميز النص",
+              "تنسيق SQL"
             ],
             "de": [
               "JSON-Editor",
@@ -7412,7 +7597,10 @@
               "Bezeichnerstil",
               "Textvergleich",
               "Regulärer Ausdruck",
-              "Zufallszeichenfolge"
+              "Zufallszeichenfolge",
+              "Textwerkzeuge",
+              "Zeichenfolgen-Codec",
+              "SQL-Formatierung"
             ],
             "en": [
               "JSON Editor",
@@ -7432,7 +7620,10 @@
               "Identifier Case",
               "Text Diff",
               "Regular Expression",
-              "Random String"
+              "Random String",
+              "Text Utilities",
+              "String Codec",
+              "SQL Formatter"
             ],
             "es": [
               "Editor JSON",
@@ -7452,7 +7643,10 @@
               "Estilo de identificador",
               "Comparación de texto",
               "Expresión regular",
-              "Cadena aleatoria"
+              "Cadena aleatoria",
+              "Utilidades de texto",
+              "Codificador de cadenas",
+              "Formateador SQL"
             ],
             "fr": [
               "Éditeur JSON",
@@ -7472,7 +7666,10 @@
               "Casse d’identifiant",
               "Comparaison de texte",
               "Expression régulière",
-              "Chaîne aléatoire"
+              "Chaîne aléatoire",
+              "Outils texte",
+              "Encodage de chaînes",
+              "Formatage SQL"
             ],
             "ja": [
               "JSON エディタ",
@@ -7492,7 +7689,10 @@
               "命名スタイル",
               "テキスト差分",
               "正規表現",
-              "ランダム文字列"
+              "ランダム文字列",
+              "テキスト処理",
+              "文字列変換",
+              "SQL 整形"
             ],
             "ko": [
               "JSON 편집기",
@@ -7512,7 +7712,10 @@
               "이름 스타일",
               "텍스트 비교",
               "정규식",
-              "무작위 문자열"
+              "무작위 문자열",
+              "텍스트 처리",
+              "문자열 인코딩",
+              "SQL 포맷터"
             ],
             "pt": [
               "Editor JSON",
@@ -7532,7 +7735,10 @@
               "Estilo de identificador",
               "Comparação de texto",
               "Expressão regular",
-              "Cadeia aleatória"
+              "Cadeia aleatória",
+              "Ferramentas de texto",
+              "Codificador de texto",
+              "Formatador SQL"
             ],
             "ru": [
               "Редактор JSON",
@@ -7552,7 +7758,10 @@
               "Стиль идентификатора",
               "Сравнение текста",
               "Регулярное выражение",
-              "Случайная строка"
+              "Случайная строка",
+              "Обработка текста",
+              "Кодирование строк",
+              "Форматирование SQL"
             ],
             "tr": [
               "JSON Düzenleyici",
@@ -7572,7 +7781,10 @@
               "Tanımlayıcı biçimi",
               "Metin karşılaştırması",
               "Düzenli ifade",
-              "Rastgele dize"
+              "Rastgele dize",
+              "Metin Araçları",
+              "Dize Kodlayıcı",
+              "SQL Biçimlendirici"
             ],
             "zh-Hans": [
               "JSON 编辑器",
@@ -7592,7 +7804,10 @@
               "命名风格",
               "文本对比",
               "正则测试",
-              "随机串"
+              "随机串",
+              "文本处理",
+              "字符串编解码",
+              "SQL 格式化"
             ],
             "zh-Hant": [
               "JSON 編輯器",
@@ -7612,7 +7827,10 @@
               "命名風格",
               "文字比較",
               "正則測試",
-              "隨機字串"
+              "隨機字串",
+              "文字處理",
+              "字串編解碼",
+              "SQL 格式化"
             ]
           },
           "relatedPluginIDs": [],
@@ -7642,35 +7860,35 @@
             {
               "id": "primary-use",
               "text": {
-                "ar": "نسّق JSON وحوّل الوقت وفسّر Cron وأنشئ UUID وسلاسل عشوائية ورمّز عناوين URL وBase64 وحوّل أنظمة الأعداد وأنماط المعرّفات وقارن النص واختبر التعابير النمطية واحسب تجزئة النص أو الملف وفك ترميز JWT أو وقّعها، وأنشئ رموز QR أو اقرأها محليًا.",
-                "de": "JSON lokal bearbeiten, Zeiten umrechnen, Cron lesen, UUIDs und Zufallszeichen erzeugen, URLs und Base64 kodieren, Zahlensysteme und Bezeichner umwandeln, Text vergleichen, reguläre Ausdrücke prüfen, Text oder Dateien hashen, JWTs dekodieren oder signieren und QR-Codes erstellen oder lesen.",
-                "en": "Format JSON, convert times, parse Cron, generate UUIDs and random strings, encode URLs and Base64, convert number bases and identifier case, diff text, test regular expressions, hash text or files, decode or sign JWTs, and make or read QR codes locally.",
-                "es": "Formatea JSON, convierte horas, interpreta Cron, genera UUID y cadenas aleatorias, codifica URL y Base64, convierte bases numéricas y el estilo de identificadores, compara texto, prueba expresiones regulares, calcula hashes de texto o archivos, decodifica o firma JWT y crea o lee códigos QR en local.",
-                "fr": "Formatez du JSON, convertissez des heures, analysez Cron, générez des UUID et des chaînes aléatoires, encodez des URL et du Base64, convertissez des bases et la casse des identifiants, comparez du texte, testez des expressions régulières, hachez du texte ou des fichiers, décodez ou signez des JWT et créez ou lisez des codes QR en local.",
-                "ja": "JSON の整形、時刻の変換、Cron の解釈、UUID とランダム文字列の生成、URL と Base64 のエンコード、進数と命名スタイルの変換、テキスト差分、正規表現の確認、テキストやファイルのハッシュ、JWT のデコードと署名、QR コードの作成と読み取りをローカルで行います。",
-                "ko": "로컬에서 JSON을 다루고, 시간을 변환하고, Cron을 해석하고, UUID와 무작위 문자열을 만들며, URL과 Base64를 인코딩하고, 진법과 이름 스타일을 변환하고, 텍스트를 비교하고, 정규식을 시험하고, 텍스트나 파일 해시를 계산하고, JWT를 디코딩하거나 서명하고, QR 코드를 만들거나 읽습니다.",
-                "pt": "Formate JSON, converta horários, interprete Cron, gere UUIDs e cadeias aleatórias, codifique URLs e Base64, converta bases numéricas e o estilo de identificadores, compare texto, teste expressões regulares, calcule hashes de texto ou arquivos, decodifique ou assine JWTs e crie ou leia códigos QR localmente.",
-                "ru": "Форматируйте JSON, преобразуйте время, разбирайте Cron, создавайте UUID и случайные строки, кодируйте URL и Base64, переводите системы счисления и стиль идентификаторов, сравнивайте текст, проверяйте регулярные выражения, считайте хеш текста или файла, локально декодируйте или подписывайте JWT и создавайте или читайте QR-коды.",
-                "tr": "JSON’u yerelde düzenleyin, zamanı dönüştürün, Cron’u çözümleyin, UUID ve rastgele dize oluşturun, URL ve Base64 kodlayın, sayı tabanını ve tanımlayıcı biçimini dönüştürün, metin karşılaştırın, düzenli ifade deneyin, metin veya dosya karması hesaplayın, JWT’leri çözün veya imzalayın ve QR kodu oluşturun ya da okuyun.",
-                "zh-Hans": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID 和随机串、编解码 URL 和 Base64、换算进制、转换命名、对比文本、测试正则、计算文本或文件哈希、编解码 JWT，或生成和识别二维码。",
-                "zh-Hant": "在本機處理 JSON、轉換時間、解析 Cron、產生 UUID 和隨機字串、編解碼 URL 和 Base64、換算進制、轉換命名、比較文字、測試正則、計算文字或檔案雜湊、編解碼 JWT，或產生和辨識 QR Code。"
+                "ar": "أدوات محلية لـ JSON وSQL وقوائم النص وترميز النصوص وURL والوقت وCron والتجزئة وUUID والنصوص العشوائية وأنظمة الأعداد والأسماء والتعابير النمطية ورموز QR.",
+                "de": "Lokale Werkzeuge für JSON, SQL, Textlisten, Zeichenfolgen- und URL-Kodierung, Zeit, Cron, Hashes, UUIDs, Zufallszeichenfolgen, Zahlensysteme, Bezeichner, reguläre Ausdrücke und QR-Codes.",
+                "en": "Local tools for JSON, SQL, text lists, string and URL encoding, time, Cron, hashes, UUIDs, random strings, number bases, identifier case, regular expressions, and QR codes.",
+                "es": "Herramientas locales para JSON, SQL, listas de texto, codificación de cadenas y URL, tiempo, Cron, hashes, UUID, cadenas aleatorias, bases numéricas, nombres, expresiones regulares y códigos QR.",
+                "fr": "Outils locaux pour JSON, SQL, listes de texte, encodage de chaînes et d’URL, dates, Cron, hachages, UUID, chaînes aléatoires, bases numériques, identifiants, expressions régulières et codes QR.",
+                "ja": "JSON、SQL、テキストリスト、文字列と URL の符号化、時刻、Cron、ハッシュ、UUID、ランダム文字列、進数、命名形式、正規表現、QR コードをローカルで扱うツールです。",
+                "ko": "JSON, SQL, 텍스트 목록, 문자열과 URL 인코딩, 시간, Cron, 해시, UUID, 무작위 문자열, 진법, 명명 형식, 정규식 및 QR 코드를 로컬에서 처리합니다.",
+                "pt": "Ferramentas locais para JSON, SQL, listas de texto, codificação de textos e URLs, tempo, Cron, hashes, UUIDs, textos aleatórios, bases numéricas, nomes, expressões regulares e códigos QR.",
+                "ru": "Локальные инструменты для JSON, SQL, списков, кодирования строк и URL, времени, Cron, хешей, UUID, случайных строк, систем счисления, имён, регулярных выражений и QR-кодов.",
+                "tr": "JSON, SQL, metin listeleri, dize ve URL kodlama, zaman, Cron, özetler, UUID, rastgele dizeler, sayı tabanları, adlandırma, düzenli ifadeler ve QR kodları için yerel araçlar.",
+                "zh-Hans": "在本地处理 JSON、SQL 和文本列表，编解码字符串与 URL，转换时间、进制和命名，解析 Cron、计算哈希、生成 UUID 和随机串、测试正则，或制作和识别二维码。",
+                "zh-Hant": "在本機處理 JSON、SQL 與文字清單，編解碼字串與 URL，轉換時間、進制與命名，解析 Cron、計算雜湊、產生 UUID 與隨機字串、測試正則，或製作與辨識 QR Code。"
               }
             }
           ],
           "license": "GPL-3.0-only",
           "longDescription": {
-            "ar": "نسّق JSON وحوّل الوقت وفسّر Cron وأنشئ UUID وسلاسل عشوائية ورمّز عناوين URL وBase64 وحوّل أنظمة الأعداد وأنماط المعرّفات وقارن النص واختبر التعابير النمطية واحسب تجزئة النص أو الملف وفك ترميز JWT أو وقّعها، وأنشئ رموز QR أو اقرأها محليًا.",
-            "de": "JSON lokal bearbeiten, Zeiten umrechnen, Cron lesen, UUIDs und Zufallszeichen erzeugen, URLs und Base64 kodieren, Zahlensysteme und Bezeichner umwandeln, Text vergleichen, reguläre Ausdrücke prüfen, Text oder Dateien hashen, JWTs dekodieren oder signieren und QR-Codes erstellen oder lesen.",
-            "en": "Format JSON, convert times, parse Cron, generate UUIDs and random strings, encode URLs and Base64, convert number bases and identifier case, diff text, test regular expressions, hash text or files, decode or sign JWTs, and make or read QR codes locally.",
-            "es": "Formatea JSON, convierte horas, interpreta Cron, genera UUID y cadenas aleatorias, codifica URL y Base64, convierte bases numéricas y el estilo de identificadores, compara texto, prueba expresiones regulares, calcula hashes de texto o archivos, decodifica o firma JWT y crea o lee códigos QR en local.",
-            "fr": "Formatez du JSON, convertissez des heures, analysez Cron, générez des UUID et des chaînes aléatoires, encodez des URL et du Base64, convertissez des bases et la casse des identifiants, comparez du texte, testez des expressions régulières, hachez du texte ou des fichiers, décodez ou signez des JWT et créez ou lisez des codes QR en local.",
-            "ja": "JSON の整形、時刻の変換、Cron の解釈、UUID とランダム文字列の生成、URL と Base64 のエンコード、進数と命名スタイルの変換、テキスト差分、正規表現の確認、テキストやファイルのハッシュ、JWT のデコードと署名、QR コードの作成と読み取りをローカルで行います。",
-            "ko": "로컬에서 JSON을 다루고, 시간을 변환하고, Cron을 해석하고, UUID와 무작위 문자열을 만들며, URL과 Base64를 인코딩하고, 진법과 이름 스타일을 변환하고, 텍스트를 비교하고, 정규식을 시험하고, 텍스트나 파일 해시를 계산하고, JWT를 디코딩하거나 서명하고, QR 코드를 만들거나 읽습니다.",
-            "pt": "Formate JSON, converta horários, interprete Cron, gere UUIDs e cadeias aleatórias, codifique URLs e Base64, converta bases numéricas e o estilo de identificadores, compare texto, teste expressões regulares, calcule hashes de texto ou arquivos, decodifique ou assine JWTs e crie ou leia códigos QR localmente.",
-            "ru": "Форматируйте JSON, преобразуйте время, разбирайте Cron, создавайте UUID и случайные строки, кодируйте URL и Base64, переводите системы счисления и стиль идентификаторов, сравнивайте текст, проверяйте регулярные выражения, считайте хеш текста или файла, локально декодируйте или подписывайте JWT и создавайте или читайте QR-коды.",
-            "tr": "JSON’u yerelde düzenleyin, zamanı dönüştürün, Cron’u çözümleyin, UUID ve rastgele dize oluşturun, URL ve Base64 kodlayın, sayı tabanını ve tanımlayıcı biçimini dönüştürün, metin karşılaştırın, düzenli ifade deneyin, metin veya dosya karması hesaplayın, JWT’leri çözün veya imzalayın ve QR kodu oluşturun ya da okuyun.",
-            "zh-Hans": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID 和随机串、编解码 URL 和 Base64、换算进制、转换命名、对比文本、测试正则、计算文本或文件哈希、编解码 JWT，或生成和识别二维码。",
-            "zh-Hant": "在本機處理 JSON、轉換時間、解析 Cron、產生 UUID 和隨機字串、編解碼 URL 和 Base64、換算進制、轉換命名、比較文字、測試正則、計算文字或檔案雜湊、編解碼 JWT，或產生和辨識 QR Code。"
+            "ar": "أدوات محلية لـ JSON وSQL وقوائم النص وترميز النصوص وURL والوقت وCron والتجزئة وUUID والنصوص العشوائية وأنظمة الأعداد والأسماء والتعابير النمطية ورموز QR.",
+            "de": "Lokale Werkzeuge für JSON, SQL, Textlisten, Zeichenfolgen- und URL-Kodierung, Zeit, Cron, Hashes, UUIDs, Zufallszeichenfolgen, Zahlensysteme, Bezeichner, reguläre Ausdrücke und QR-Codes.",
+            "en": "Local tools for JSON, SQL, text lists, string and URL encoding, time, Cron, hashes, UUIDs, random strings, number bases, identifier case, regular expressions, and QR codes.",
+            "es": "Herramientas locales para JSON, SQL, listas de texto, codificación de cadenas y URL, tiempo, Cron, hashes, UUID, cadenas aleatorias, bases numéricas, nombres, expresiones regulares y códigos QR.",
+            "fr": "Outils locaux pour JSON, SQL, listes de texte, encodage de chaînes et d’URL, dates, Cron, hachages, UUID, chaînes aléatoires, bases numériques, identifiants, expressions régulières et codes QR.",
+            "ja": "JSON、SQL、テキストリスト、文字列と URL の符号化、時刻、Cron、ハッシュ、UUID、ランダム文字列、進数、命名形式、正規表現、QR コードをローカルで扱うツールです。",
+            "ko": "JSON, SQL, 텍스트 목록, 문자열과 URL 인코딩, 시간, Cron, 해시, UUID, 무작위 문자열, 진법, 명명 형식, 정규식 및 QR 코드를 로컬에서 처리합니다.",
+            "pt": "Ferramentas locais para JSON, SQL, listas de texto, codificação de textos e URLs, tempo, Cron, hashes, UUIDs, textos aleatórios, bases numéricas, nomes, expressões regulares e códigos QR.",
+            "ru": "Локальные инструменты для JSON, SQL, списков, кодирования строк и URL, времени, Cron, хешей, UUID, случайных строк, систем счисления, имён, регулярных выражений и QR-кодов.",
+            "tr": "JSON, SQL, metin listeleri, dize ve URL kodlama, zaman, Cron, özetler, UUID, rastgele dizeler, sayı tabanları, adlandırma, düzenli ifadeler ve QR kodları için yerel araçlar.",
+            "zh-Hans": "在本地处理 JSON、SQL 和文本列表，编解码字符串与 URL，转换时间、进制和命名，解析 Cron、计算哈希、生成 UUID 和随机串、测试正则，或制作和识别二维码。",
+            "zh-Hant": "在本機處理 JSON、SQL 與文字清單，編解碼字串與 URL，轉換時間、進制與命名，解析 Cron、計算雜湊、產生 UUID 與隨機字串、測試正則，或製作與辨識 QR Code。"
           },
           "publisher": "MacTools",
           "screenshots": [],
@@ -7719,7 +7937,7 @@
       "releaseChannel": null,
       "releaseNotesURL": null,
       "route": "/plugins/com.mactools.plugin.programming/",
-      "summary": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID 和随机串、编解码 URL 和 Base64、换算进制、转换命名、对比文本、测试正则、计算文本或文件哈希、编解码 JWT，或生成和识别二维码。",
+      "summary": "在本地处理 JSON、SQL 和文本列表，编解码字符串与 URL，转换时间、进制和命名，解析 Cron、计算哈希、生成 UUID 和随机串、测试正则，或制作和识别二维码。",
       "version": "1.0.0"
     },
     {

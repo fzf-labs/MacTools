@@ -2184,25 +2184,27 @@
       "action": {
         "automaticEligible": false,
         "description": {
-          "ar": "قارن نصين سطرًا بسطر وأشر إلى الإضافات والحذف.",
-          "de": "Zwei Texte zeilenweise vergleichen und Ergänzungen und Streichungen markieren.",
-          "en": "Compare two pieces of text line by line and mark additions and removals.",
-          "es": "Compara dos textos línea por línea y marca lo añadido y lo eliminado.",
-          "fr": "Comparez deux textes ligne par ligne et marquez les ajouts et les suppressions.",
-          "ja": "2 つのテキストを行単位で比較し、追加と削除を示します。",
-          "ko": "두 텍스트를 줄 단위로 비교하고 추가와 삭제를 표시합니다.",
-          "pt": "Compare dois textos linha por linha e marque adições e remoções.",
-          "ru": "Сравните два текста построчно и отметьте добавления и удаления.",
-          "tr": "İki metni satır satır karşılaştırın ve eklenenlerle silinenleri işaretleyin.",
-          "zh-Hans": "按行对比两段文本，标出增加和删除的内容。",
-          "zh-Hant": "按行比較兩段文字，標出增加和刪除的內容。"
+          "ar": "مقارنة أسطر النص أو بنية JSON وإظهار التغييرات.",
+          "de": "Textzeilen oder JSON-Strukturen vergleichen und Änderungen anzeigen.",
+          "en": "Compare text lines or JSON structure, showing additions, removals, and changes.",
+          "es": "Compara líneas o estructuras JSON y muestra cambios.",
+          "fr": "Comparez des lignes ou la structure JSON et affichez les changements.",
+          "ja": "テキスト行や JSON 構造を比較し、追加、削除、変更を表示します。",
+          "ko": "텍스트 줄 또는 JSON 구조를 비교하고 변경 내용을 표시합니다.",
+          "pt": "Compare linhas ou estruturas JSON e veja as alterações.",
+          "ru": "Сравнивайте строки или структуру JSON с указанием изменений.",
+          "tr": "Metin satırlarını veya JSON yapısını karşılaştırın ve değişiklikleri görün.",
+          "zh-Hans": "对比文本行或 JSON 结构，标出新增、删除和修改。",
+          "zh-Hant": "比較文字行或 JSON 結構，標示新增、刪除與修改。"
         },
         "externalInvocation": "unavailable",
         "id": "diff",
         "keywords": [
           "diff",
           "compare",
-          "patch"
+          "patch",
+          "json diff",
+          "JSON 对比"
         ],
         "parameters": [],
         "permissionIDs": [],
@@ -2298,18 +2300,18 @@
       "action": {
         "automaticEligible": false,
         "description": {
-          "ar": "تحقق من JSON ونسّقه وتصفحه محليًا.",
-          "de": "JSON lokal prüfen, formatieren und durchsuchen.",
-          "en": "Validate, format, and browse JSON locally.",
-          "es": "Valida, formatea y explora JSON localmente.",
-          "fr": "Validez, formatez et parcourez du JSON en local.",
-          "ja": "JSON をローカルで検証、整形、閲覧できます。",
-          "ko": "로컬에서 JSON을 검사하고 서식을 지정하고 탐색합니다.",
-          "pt": "Valide, formate e explore JSON localmente.",
-          "ru": "Проверяйте, форматируйте и просматривайте JSON локально.",
-          "tr": "JSON verisini yerel olarak doğrulayın, biçimlendirin ve inceleyin.",
-          "zh-Hans": "在本地校验、格式化和浏览 JSON。",
-          "zh-Hant": "在本機驗證、格式化與瀏覽 JSON。"
+          "ar": "تحقّق من JSON ونسّقه وتصفّحه واستعلم عنه محليًا.",
+          "de": "JSON lokal prüfen, formatieren, durchsuchen und abfragen.",
+          "en": "Validate, format, browse, and query JSON locally.",
+          "es": "Valida, formatea, explora y consulta JSON localmente.",
+          "fr": "Validez, formatez, explorez et interrogez JSON en local.",
+          "ja": "JSON の検証、整形、閲覧、フィールド抽出をローカルで行います。",
+          "ko": "JSON을 로컬에서 검사, 정리, 탐색하고 필드를 추출합니다.",
+          "pt": "Valide, formate, explore e consulte JSON localmente.",
+          "ru": "Проверяйте, форматируйте и просматривайте JSON, извлекайте поля локально.",
+          "tr": "JSON verilerini yerelde doğrulayın, biçimlendirin, inceleyin ve sorgulayın.",
+          "zh-Hans": "在本地校验、格式化、浏览 JSON，或提取字段。",
+          "zh-Hant": "在本機驗證、格式化、瀏覽 JSON，或擷取欄位。"
         },
         "externalInvocation": "unavailable",
         "id": "json",
@@ -2319,7 +2321,9 @@
           "minify",
           "validate",
           "yaml",
-          "xml"
+          "xml",
+          "jsonpath",
+          "字段提取"
         ],
         "parameters": [],
         "permissionIDs": [],
@@ -2636,6 +2640,179 @@
       "action": {
         "automaticEligible": false,
         "description": {
+          "ar": "تنسيق عبارات MySQL وPostgreSQL محليًا.",
+          "de": "MySQL- und PostgreSQL-Anweisungen lokal formatieren.",
+          "en": "Format MySQL and PostgreSQL statements locally.",
+          "es": "Formatea sentencias MySQL y PostgreSQL localmente.",
+          "fr": "Formatez des requêtes MySQL et PostgreSQL en local.",
+          "ja": "MySQL と PostgreSQL の文をローカルで整形します。",
+          "ko": "MySQL 및 PostgreSQL 문을 로컬에서 정리합니다.",
+          "pt": "Formate instruções MySQL e PostgreSQL localmente.",
+          "ru": "Форматируйте запросы MySQL и PostgreSQL локально.",
+          "tr": "MySQL ve PostgreSQL ifadelerini yerel olarak biçimlendirin.",
+          "zh-Hans": "在本地整理 MySQL 和 PostgreSQL 语句。",
+          "zh-Hant": "在本機整理 MySQL 與 PostgreSQL 語句。"
+        },
+        "externalInvocation": "unavailable",
+        "id": "sql",
+        "keywords": [
+          "sql",
+          "mysql",
+          "postgresql",
+          "format",
+          "SQL 格式化"
+        ],
+        "parameters": [],
+        "permissionIDs": [],
+        "risk": "safe",
+        "surfaces": [
+          "unified-search",
+          "global-shortcut",
+          "action-grid",
+          "manual"
+        ],
+        "systemImage": "tablecells",
+        "title": {
+          "ar": "تنسيق SQL",
+          "de": "SQL-Formatierung",
+          "en": "SQL Formatter",
+          "es": "Formateador SQL",
+          "fr": "Formatage SQL",
+          "ja": "SQL 整形",
+          "ko": "SQL 포맷터",
+          "pt": "Formatador SQL",
+          "ru": "Форматирование SQL",
+          "tr": "SQL Biçimlendirici",
+          "zh-Hans": "SQL 格式化",
+          "zh-Hant": "SQL 格式化"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/com.mactools.plugin.programming?provider=com.mactools.plugin.programming&action=sql",
+      "pluginID": "com.mactools.plugin.programming",
+      "providerID": "com.mactools.plugin.programming",
+      "route": "/plugins/com.mactools.plugin.programming/actions/com.mactools.plugin.programming/sql/"
+    },
+    {
+      "action": {
+        "automaticEligible": false,
+        "description": {
+          "ar": "تهريب النصوص أو تحويل Unicode ومراجع HTML.",
+          "de": "Zeichenfolgen maskieren oder Unicode- und HTML-Referenzen umwandeln.",
+          "en": "Escape strings or convert Unicode and HTML references.",
+          "es": "Escapa cadenas o convierte Unicode y referencias HTML.",
+          "fr": "Échappez des chaînes ou convertissez Unicode et les références HTML.",
+          "ja": "文字列のエスケープ、Unicode と HTML 参照を変換します。",
+          "ko": "문자열을 이스케이프하거나 Unicode 및 HTML 참조를 변환합니다.",
+          "pt": "Escape textos ou converta Unicode e referências HTML.",
+          "ru": "Экранируйте строки или преобразуйте Unicode и ссылки HTML.",
+          "tr": "Dizeleri kaçırın veya Unicode ve HTML başvurularını dönüştürün.",
+          "zh-Hans": "转义字符串，或转换 Unicode 和 HTML 实体。",
+          "zh-Hant": "跳脫字串，或轉換 Unicode 與 HTML 實體。"
+        },
+        "externalInvocation": "unavailable",
+        "id": "string",
+        "keywords": [
+          "string",
+          "escape",
+          "unescape",
+          "unicode",
+          "html",
+          "字符串",
+          "转义"
+        ],
+        "parameters": [],
+        "permissionIDs": [],
+        "risk": "safe",
+        "surfaces": [
+          "unified-search",
+          "global-shortcut",
+          "action-grid",
+          "manual"
+        ],
+        "systemImage": "character.cursor.ibeam",
+        "title": {
+          "ar": "ترميز النص",
+          "de": "Zeichenfolgen-Codec",
+          "en": "String Codec",
+          "es": "Codificador de cadenas",
+          "fr": "Encodage de chaînes",
+          "ja": "文字列変換",
+          "ko": "문자열 인코딩",
+          "pt": "Codificador de texto",
+          "ru": "Кодирование строк",
+          "tr": "Dize Kodlayıcı",
+          "zh-Hans": "字符串编解码",
+          "zh-Hant": "字串編解碼"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/com.mactools.plugin.programming?provider=com.mactools.plugin.programming&action=string",
+      "pluginID": "com.mactools.plugin.programming",
+      "providerID": "com.mactools.plugin.programming",
+      "route": "/plugins/com.mactools.plugin.programming/actions/com.mactools.plugin.programming/string/"
+    },
+    {
+      "action": {
+        "automaticEligible": false,
+        "description": {
+          "ar": "إزالة التكرارات وترتيب القوائم وتنظيفها أو إنشاء قيم SQL IN.",
+          "de": "Listen bereinigen, sortieren, deduplizieren oder SQL-IN-Werte erzeugen.",
+          "en": "Deduplicate, sort, and clean lists, or generate SQL IN values.",
+          "es": "Elimina duplicados, ordena y limpia listas o genera valores SQL IN.",
+          "fr": "Dédupliquez, triez et nettoyez des listes, ou générez des valeurs SQL IN.",
+          "ja": "リストの重複削除、並べ替え、整形や SQL IN の値を生成します。",
+          "ko": "목록 중복 제거, 정렬, 정리 또는 SQL IN 값을 생성합니다.",
+          "pt": "Remova duplicados, ordene e limpe listas ou gere valores SQL IN.",
+          "ru": "Удаляйте дубликаты, сортируйте списки и создавайте значения SQL IN.",
+          "tr": "Listeleri temizleyin, sıralayın, tekilleştirin veya SQL IN değerleri oluşturun.",
+          "zh-Hans": "批量去重、排序、整理文本列表，或生成 SQL IN 内容。",
+          "zh-Hant": "批次去重、排序、整理文字清單，或產生 SQL IN 內容。"
+        },
+        "externalInvocation": "unavailable",
+        "id": "text",
+        "keywords": [
+          "text",
+          "list",
+          "unique",
+          "sort",
+          "sql in",
+          "文本处理",
+          "去重",
+          "排序"
+        ],
+        "parameters": [],
+        "permissionIDs": [],
+        "risk": "safe",
+        "surfaces": [
+          "unified-search",
+          "global-shortcut",
+          "action-grid",
+          "manual"
+        ],
+        "systemImage": "text.alignleft",
+        "title": {
+          "ar": "أدوات النص",
+          "de": "Textwerkzeuge",
+          "en": "Text Utilities",
+          "es": "Utilidades de texto",
+          "fr": "Outils texte",
+          "ja": "テキスト処理",
+          "ko": "텍스트 처리",
+          "pt": "Ferramentas de texto",
+          "ru": "Обработка текста",
+          "tr": "Metin Araçları",
+          "zh-Hans": "文本处理",
+          "zh-Hant": "文字處理"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/com.mactools.plugin.programming?provider=com.mactools.plugin.programming&action=text",
+      "pluginID": "com.mactools.plugin.programming",
+      "providerID": "com.mactools.plugin.programming",
+      "route": "/plugins/com.mactools.plugin.programming/actions/com.mactools.plugin.programming/text/"
+    },
+    {
+      "action": {
+        "automaticEligible": false,
+        "description": {
           "ar": "حوّل طابعًا زمنيًا أو تاريخًا إلى التوقيت المحلي وUTC ووقت Unix.",
           "de": "Zeitstempel oder Datum in Lokalzeit, UTC und Unix-Zeit umrechnen.",
           "en": "Convert a timestamp or date into local time, UTC, and Unix time.",
@@ -2693,18 +2870,18 @@
       "action": {
         "automaticEligible": false,
         "description": {
-          "ar": "رمّز نص URL أو فك ترميزه محليًا.",
-          "de": "URL-Text lokal kodieren oder dekodieren.",
-          "en": "Encode or decode URL text locally.",
-          "es": "Codifica o decodifica texto de URL en local.",
-          "fr": "Encodez ou décodez du texte d’URL en local.",
-          "ja": "URL のテキストをローカルでエンコードまたはデコードします。",
-          "ko": "URL 텍스트를 로컬에서 인코딩하거나 디코딩합니다.",
-          "pt": "Codifique ou decodifique texto de URL localmente.",
-          "ru": "Локально кодируйте или декодируйте текст URL.",
-          "tr": "URL metnini yerel olarak kodlayın veya çözün.",
-          "zh-Hans": "在本地编码或解码 URL 文本。",
-          "zh-Hant": "在本機編碼或解碼 URL 文字。"
+          "ar": "ترميز URL وفكّه وتحرير معلمات الاستعلام محليًا.",
+          "de": "URLs lokal kodieren, dekodieren und Abfrageparameter bearbeiten.",
+          "en": "Encode or decode URL text and edit query parameters locally.",
+          "es": "Codifica o decodifica URL y edita parámetros localmente.",
+          "fr": "Encodez ou décodez des URL et modifiez leurs paramètres en local.",
+          "ja": "URL の符号化やクエリパラメータの編集をローカルで行います。",
+          "ko": "URL을 로컬에서 인코딩, 디코딩하고 쿼리 매개변수를 편집합니다.",
+          "pt": "Codifique URLs e edite parâmetros localmente.",
+          "ru": "Кодируйте URL и редактируйте параметры локально.",
+          "tr": "URL metnini yerelde kodlayın, çözün ve sorgu parametrelerini düzenleyin.",
+          "zh-Hans": "在本地编解码 URL 文本，或编辑查询参数。",
+          "zh-Hant": "在本機編解碼 URL 文字，或編輯查詢參數。"
         },
         "externalInvocation": "unavailable",
         "id": "url",
@@ -2716,7 +2893,8 @@
           "decode",
           "query",
           "urlencode",
-          "form"
+          "form",
+          "参数编辑"
         ],
         "parameters": [],
         "permissionIDs": [],

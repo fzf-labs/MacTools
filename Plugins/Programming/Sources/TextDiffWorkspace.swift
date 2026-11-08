@@ -5,10 +5,12 @@ import SwiftUI
 final class TextDiffDraft: ObservableObject {
     @Published var left = ""
     @Published var right = ""
+    @Published var jsonMode = false
 
     func discard() {
         left = ""
         right = ""
+        jsonMode = false
     }
 }
 
@@ -18,8 +20,12 @@ struct TextDiffWorkspace: View {
     let localization: PluginLocalization
 
     var body: some View {
-        let outcome = TextDiff.compare(draft.left, draft.right)
         VStack(spacing: 0) {
+            Picker(localization.string("mode.title", defaultValue: "模式"), selection: $draft.jsonMode) {
+                Text(localization.string("diff.text.mode", defaultValue: "文本")).tag(false)
+                Text(localization.string("diff.json.mode", defaultValue: "JSON 结构")).tag(true)
+            }
+            .pickerStyle(.segmented).labelsHidden().frame(width: 240).padding(10)
             HSplitView {
                 pane(
                     title: localization.string("diff.left", defaultValue: "原文"),
@@ -34,7 +40,11 @@ struct TextDiffWorkspace: View {
             }
             .frame(minHeight: 180)
             Divider()
-            result(outcome)
+            if draft.jsonMode {
+                JSONDiffResultView(left: draft.left, right: draft.right, localization: localization)
+            } else {
+                result(TextDiff.compare(draft.left, draft.right))
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color(nsColor: .windowBackgroundColor))

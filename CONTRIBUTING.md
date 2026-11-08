@@ -74,7 +74,7 @@ Stable plugin publication reuses one aggregate `Release` build for package signi
 
 Ordinary plugins do not need root `project.yml` edits. Put necessary build overrides in the plugin's own `project.yml`; app extensions such as Finder Sync must be embedded by the host.
 
-[Programming](docs/plugins/programming.md) exposes each programming tool, currently JSON editing, JWT encoding, time conversion, and Cron parsing, as its own Launcher window. Build its Debug package with `make build-plugin PLUGIN=Programming`.
+[Programming](docs/plugins/programming.md) provides JSON editing and field extraction, JWT encoding, text processing, string codecs, SQL formatting, time conversion, and Cron parsing. Each top-level tool opens its own Launcher window; JSON queries, JSON comparison, and URL parameter editing extend the existing tools. Build its Debug package with `make build-plugin PLUGIN=Programming`.
 
 Clipboard owns both history management and the `clear-current-clipboard` action. Do not restore a separate `ClipboardClear` target. A full Debug plugin sync quarantines its old package; a filtered Clipboard sync leaves it installed, so remove the old package through plugin management after updating Clipboard.
 

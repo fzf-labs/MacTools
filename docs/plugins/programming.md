@@ -1,6 +1,6 @@
 # Programming
 
-Install and enable Programming, then search for **JSON**, **JWT**, **URL**, **Base64**, **Time**, **Cron**, **Hash**, **UUID**, **Number Base**, **Identifier Case**, **Text Diff**, **Regular Expression**, **Random String**, or **QR** in the MacTools Launcher. Each tool opens its own window, and further programming tools are added the same way.
+Install and enable Programming, then search for **JSON**, **JWT**, **URL**, **Base64**, **Time**, **Cron**, **Hash**, **UUID**, **Number Base**, **Identifier Case**, **Text Diff**, **Regular Expression**, **Random String**, **Text Utilities**, **String Codec**, **SQL Formatter**, or **QR** in the MacTools Launcher. Each tool opens its own window, and further programming tools are added the same way.
 
 ## JSON
 
@@ -9,6 +9,8 @@ Paste into the editor. The gutter shows line numbers and folds multiline objects
 The editor checks JSON as you type. The first syntax error is underlined when it has a visible character and marked in the gutter. Click the message below the source to jump to the reported position.
 
 Pasting into an empty editor or over the entire source formats valid JSON. A whole-document paste can also import YAML mappings and sequences, XML, URL query strings, and full URLs with query parameters. Paste into a smaller selection to insert text as written. A whole-document paste starting with an object or array is checked as JSON. To import a standalone flow-style YAML object or array, prefix it with a YAML document marker (`---`). Undo a paste conversion to restore the original text.
+
+Choose **Extract Fields** in the toolbar to query the current source with JSONPath. Supported selectors are `$`, `.field`, `["field"]`, `['field']`, array indexes (including negative indexes), `[*]`, `.*`, `..field`, and `..*`. Filters, slices, and unions are rejected. Results are a JSON array; **One value per line** emits decoded strings or raw values for copying a list of IDs. Missing fields produce an empty result. Queries reject duplicate object keys and return at most 10,000 matches within the 5 MiB output limit.
 
 The toolbar formats and minifies JSON and converts it to XML, YAML, or TypeScript. YAML export requires unique object keys. Escape JSON wraps the source in a string. Unescape JSON decodes one layer of a top-level string and validates and formats the resulting JSON. You can copy conversion results from the result sheet or apply an escape or unescape result to the source. JSON input and generated results are limited to 5 MiB. Drafts remain in memory until MacTools quits or the plugin is disabled.
 
@@ -27,6 +29,8 @@ Inputs and generated tokens have a 256 KB limit. JWT handling stays local and di
 ## URL
 
 Search for URL in the Launcher. Type or paste text and the result updates immediately. **Parameter** matches `encodeURIComponent`: letters, digits, and `-_.!~*'()` stay, and spaces become `%20`. **Form** matches one browser form field: spaces become `+`. **Address** matches `encodeURI`, so a full link keeps `://`, `?`, `&`, `=`, and `#`.
+
+Choose **Edit Parameters** to view and edit a full URL or query string as ordered name/value rows. Add or remove rows, including repeated names and empty values. The equals checkbox distinguishes `flag` from `flag=`; entering a nonempty value always adds `=`. **Treat + as space** chooses form encoding; turn it off to preserve literal plus signs. Changing that option or the source reloads the table from the original input. Switching between the codec and parameter editor preserves table edits until the window closes. Regeneration preserves the address before `?` and the fragment, and normalizes percent-encoding in parameters. Malformed percent escapes and invalid UTF-8 produce an error. Input is limited to 1 MiB and 1,000 parameters.
 
 Decoding accepts uppercase or lowercase hex and leaves characters that are already decoded. Plus signs become spaces only in Form mode. Pasting percent-encoded text into an empty field switches to Decode. Pasting a full address or a query string uses Address unless a mode was already chosen; Parameter and Form then offer to switch. One trailing newline on that paste is removed, and any further trailing newlines can still be removed without trimming other spaces. **Decode Again** unwraps one more layer when one remains. **Swap** exchanges the two sides and flips direction. Command-Return copies the result, and Command-Shift-Return swaps.
 
@@ -66,7 +70,9 @@ Search for Identifier Case or 命名风格 in the Launcher. Put one identifier o
 
 ## Text Diff
 
-Search for Text Diff or 文本对比 in the Launcher. Paste one text on each side. The window marks added and removed lines and keeps a little unchanged context around them. One trailing newline is not a difference. Each side is limited to 1 MB. A very large change is shown as one replacement, and only the first part of a huge result is listed. Comparison stays on the device and is discarded when the window closes.
+Search for Text Diff or 文本对比 in the Launcher. Paste one text on each side. The window marks added and removed lines and keeps a little unchanged context around them. One trailing newline is not a difference. Each side is limited to 1 MB. A very large change is shown as one replacement, and only the first part of a huge result is listed. Choose **JSON Structure** to compare data while ignoring object key order, escaped string spelling, and equivalent decimal number notation. Arrays are compared by index; large numbers are compared without floating-point rounding. Each change shows its path and original/replacement values. Long values have a shortened preview and copy in full. Duplicate keys and invalid JSON produce errors. JSON mode accepts 5 MiB per side and up to 1,000 changes; exceeding a limit produces an error rather than a partial comparison.
+
+Comparison stays on the device and is discarded when the window closes.
 
 ## Regular Expression
 
@@ -87,3 +93,19 @@ Click a result to copy it. The format menu switches lowercase, uppercase, no hyp
 Search for QR or 二维码 in the Launcher. Type or paste text and the code updates immediately. Switch to Wi-Fi to encode a network name, password, and whether the network is hidden. WPA covers WPA2 and WPA3. Copy the image, save a PNG, or drag the code to the desktop or another app. Higher error correction survives damage and fits less text.
 
 Switch to Read, then drop, paste, or open a picture. The window lists each code it finds. A web link can be opened, and a Wi-Fi code shows the network name and password. Text, Wi-Fi details, and pictures stay on this Mac and are discarded when the window closes.
+
+## Text Utilities
+
+Split plain lists by line break, comma, or tab; trim surrounding whitespace, remove empty items, and deduplicate while preserving the first occurrence. Optional ascending/descending sorting uses literal UTF-8 text order, so numeric strings are not sorted as numbers. Add a prefix/suffix to each value, then join by line break or comma. **SQL IN** produces a parenthesized, single-quoted list with embedded quotes doubled. This prepares values for inspection and copying; application database calls should still use bound parameters. Comma splitting is a plain delimiter operation, not CSV parsing. Input is limited to 1 MiB and output to 5 MiB.
+
+## String Codec
+
+Escape or unescape JSON-style string contents without outer quotes. Decoding removes one layer, accepts the JSON escapes, and rejects malformed sequences or unpaired Unicode surrogates. **Encode Unicode** turns non-ASCII UTF-16 units into `\uXXXX`; **Decode Unicode** decodes those sequences while retaining other escape sequences. Supplementary characters round-trip as surrogate pairs.
+
+HTML encoding escapes ampersands, angle brackets, and quotes. HTML decoding accepts semicolon-terminated HTML5 named references and decimal/hexadecimal numeric references. Unknown names remain as written; invalid numeric Unicode values produce an error. It decodes once, so `&amp;lt;` becomes `&lt;`. Input is limited to 1 MiB and output to 6 MiB.
+
+## SQL Formatter
+
+Choose MySQL or PostgreSQL and paste SQL. Formatting adds clause line breaks and indentation while preserving case and token content. Quoted strings/identifiers and comments remain intact, including MySQL backslash escapes, PostgreSQL escape strings, dollar-quoted strings, and nested block comments. Adjacent PostgreSQL string literals retain significant newlines. The formatter checks unterminated tokens and unbalanced parentheses; it does not validate SQL grammar or execute queries. Stored-program delimiter directives and mode-dependent MySQL quoting are outside its scope. Input is limited to 1 MiB and output to 5 MiB.
+
+These new tools calculate in the background, discard superseded results, and support Command-Return to copy their text output. All source text and results remain local and are cleared when their window closes. The JSON editor retains its existing in-memory draft behavior.

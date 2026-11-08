@@ -278,6 +278,22 @@
         "Plugins/Programming/Sources/JSONConversions.swift"
       ],
       "licenseFile": "Sources/Resources/ThirdPartyNotices/Yams-LICENSE.txt"
+    },
+    {
+      "id": "python-html-entities",
+      "name": "Python HTML5 entity data",
+      "repository": "https://github.com/python/cpython",
+      "revision": "60403a5409ff2c3f3b07dd2ca91a7a3e096839c7",
+      "license": "Python-2.0",
+      "gpl3Compatibility": "compatible",
+      "relationship": "adapted",
+      "products": [
+        "plugin:com.mactools.plugin.programming"
+      ],
+      "paths": [
+        "Plugins/Programming/Sources/HTMLEntities.swift"
+      ],
+      "licenseFile": "Sources/Resources/ThirdPartyNotices/Python-HTML-Entities-LICENSE.txt"
     }
   ]
 }
