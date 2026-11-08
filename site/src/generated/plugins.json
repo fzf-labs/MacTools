@@ -6548,51 +6548,51 @@
       "localizedMetadata": {
         "ar": {
           "displayName": "البرمجة",
-          "summary": "نسّق JSON وحوّل الوقت وفسّر Cron وأنشئ UUID وفك ترميز JWT أو وقّعها محليًا."
+          "summary": "نسّق JSON وحوّل الوقت وفسّر Cron وأنشئ UUID ورمّز عناوين URL واحسب تجزئة النص وفك ترميز JWT أو وقّعها، وأنشئ رموز QR أو اقرأها محليًا."
         },
         "de": {
           "displayName": "Programmierung",
-          "summary": "JSON lokal bearbeiten, Zeiten umrechnen, Cron lesen, UUIDs erzeugen und JWTs dekodieren oder signieren."
+          "summary": "JSON lokal bearbeiten, Zeiten umrechnen, Cron lesen, UUIDs erzeugen, URLs kodieren, Text hashen, JWTs dekodieren oder signieren und QR-Codes erstellen oder lesen."
         },
         "en": {
           "displayName": "Programming",
-          "summary": "Format JSON, convert times, parse Cron, generate UUIDs, and decode or sign JWTs locally."
+          "summary": "Format JSON, convert times, parse Cron, generate UUIDs, encode URLs, hash text, decode or sign JWTs, and make or read QR codes locally."
         },
         "es": {
           "displayName": "Programación",
-          "summary": "Formatea JSON, convierte horas, interpreta Cron, genera UUID y decodifica o firma JWT en local."
+          "summary": "Formatea JSON, convierte horas, interpreta Cron, genera UUID, codifica URL, calcula hashes, decodifica o firma JWT y crea o lee códigos QR en local."
         },
         "fr": {
           "displayName": "Programmation",
-          "summary": "Formatez du JSON, convertissez des heures, analysez Cron, générez des UUID et décodez ou signez des JWT en local."
+          "summary": "Formatez du JSON, convertissez des heures, analysez Cron, générez des UUID, encodez des URL, hachez du texte, décodez ou signez des JWT et créez ou lisez des codes QR en local."
         },
         "ja": {
           "displayName": "プログラミング",
-          "summary": "JSON の整形、時刻の変換、Cron の解釈、UUID の生成、JWT のデコードと署名をローカルで行います。"
+          "summary": "JSON の整形、時刻の変換、Cron の解釈、UUID の生成、URL のエンコード、テキストハッシュ、JWT のデコードと署名、QR コードの作成と読み取りをローカルで行います。"
         },
         "ko": {
           "displayName": "프로그래밍",
-          "summary": "로컬에서 JSON을 다루고, 시간을 변환하고, Cron을 해석하고, UUID를 만들며, JWT를 디코딩하거나 서명합니다."
+          "summary": "로컬에서 JSON을 다루고, 시간을 변환하고, Cron을 해석하고, UUID를 만들며, URL을 인코딩하고, 텍스트 해시를 계산하고, JWT를 디코딩하거나 서명하고, QR 코드를 만들거나 읽습니다."
         },
         "pt": {
           "displayName": "Programação",
-          "summary": "Formate JSON, converta horários, interprete Cron, gere UUIDs e decodifique ou assine JWTs localmente."
+          "summary": "Formate JSON, converta horários, interprete Cron, gere UUIDs, codifique URLs, calcule hashes, decodifique ou assine JWTs e crie ou leia códigos QR localmente."
         },
         "ru": {
           "displayName": "Программирование",
-          "summary": "Форматируйте JSON, преобразуйте время, разбирайте Cron, создавайте UUID и локально декодируйте или подписывайте JWT."
+          "summary": "Форматируйте JSON, преобразуйте время, разбирайте Cron, создавайте UUID, кодируйте URL, считайте хеш текста, локально декодируйте или подписывайте JWT и создавайте или читайте QR-коды."
         },
         "tr": {
           "displayName": "Programlama",
-          "summary": "JSON’u yerelde düzenleyin, zamanı dönüştürün, Cron’u çözümleyin, UUID oluşturun, JWT’leri çözün veya imzalayın."
+          "summary": "JSON’u yerelde düzenleyin, zamanı dönüştürün, Cron’u çözümleyin, UUID oluşturun, URL kodlayın, metin karması hesaplayın, JWT’leri çözün veya imzalayın ve QR kodu oluşturun ya da okuyun."
         },
         "zh-Hans": {
           "displayName": "编程工具",
-          "summary": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID，或编解码 JWT。"
+          "summary": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID、编解码 URL、计算文本哈希、编解码 JWT，或生成和识别二维码。"
         },
         "zh-Hant": {
           "displayName": "程式工具",
-          "summary": "在本機處理 JSON、轉換時間、解析 Cron、產生 UUID，或編解碼 JWT。"
+          "summary": "在本機處理 JSON、轉換時間、解析 Cron、產生 UUID、編解碼 URL、計算文字雜湊、編解碼 JWT，或產生和辨識 QR Code。"
         }
       },
       "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/com.mactools.plugin.programming",
@@ -6704,6 +6704,59 @@
                     "tr": "JWT Kodlayıcı ve Çözücü",
                     "zh-Hans": "JWT 编解码",
                     "zh-Hant": "JWT 編解碼"
+                  }
+                },
+                {
+                  "automaticEligible": false,
+                  "description": {
+                    "ar": "رمّز نص URL أو فك ترميزه محليًا.",
+                    "de": "URL-Text lokal kodieren oder dekodieren.",
+                    "en": "Encode or decode URL text locally.",
+                    "es": "Codifica o decodifica texto de URL en local.",
+                    "fr": "Encodez ou décodez du texte d’URL en local.",
+                    "ja": "URL のテキストをローカルでエンコードまたはデコードします。",
+                    "ko": "URL 텍스트를 로컬에서 인코딩하거나 디코딩합니다.",
+                    "pt": "Codifique ou decodifique texto de URL localmente.",
+                    "ru": "Локально кодируйте или декодируйте текст URL.",
+                    "tr": "URL metnini yerel olarak kodlayın veya çözün.",
+                    "zh-Hans": "在本地编码或解码 URL 文本。",
+                    "zh-Hant": "在本機編碼或解碼 URL 文字。"
+                  },
+                  "externalInvocation": "unavailable",
+                  "id": "url",
+                  "keywords": [
+                    "url",
+                    "uri",
+                    "percent",
+                    "encode",
+                    "decode",
+                    "query",
+                    "urlencode",
+                    "form"
+                  ],
+                  "parameters": [],
+                  "permissionIDs": [],
+                  "risk": "safe",
+                  "surfaces": [
+                    "unified-search",
+                    "global-shortcut",
+                    "action-grid",
+                    "manual"
+                  ],
+                  "systemImage": "percent",
+                  "title": {
+                    "ar": "ترميز URL",
+                    "de": "URL-Kodierung",
+                    "en": "URL Codec",
+                    "es": "Codificador de URL",
+                    "fr": "Codage d’URL",
+                    "ja": "URL エンコード",
+                    "ko": "URL 인코딩",
+                    "pt": "Codificador de URL",
+                    "ru": "Кодирование URL",
+                    "tr": "URL Kodlayıcı",
+                    "zh-Hans": "URL 编解码",
+                    "zh-Hant": "URL 編解碼"
                   }
                 },
                 {
@@ -6912,6 +6965,55 @@
                     "zh-Hans": "UUID 生成与验证",
                     "zh-Hant": "UUID 產生與驗證"
                   }
+                },
+                {
+                  "automaticEligible": false,
+                  "description": {
+                    "ar": "أنشئ رمز QR من نص أو شبكة Wi-Fi، أو اقرأه من صورة.",
+                    "de": "Erstellen Sie einen QR-Code aus Text oder einem WLAN, oder lesen Sie einen aus einem Bild.",
+                    "en": "Make a QR code from text or Wi-Fi, or read one from a picture.",
+                    "es": "Cree un código QR a partir de texto o Wi-Fi, o léalo de una imagen.",
+                    "fr": "Créez un code QR à partir d’un texte ou d’un Wi-Fi, ou lisez-en un dans une image.",
+                    "ja": "テキストや Wi-Fi から QR コードを作り、画像から読み取ります。",
+                    "ko": "텍스트나 Wi-Fi로 QR 코드를 만들거나 그림에서 읽습니다.",
+                    "pt": "Crie um código QR a partir de texto ou Wi-Fi, ou leia um numa imagem.",
+                    "ru": "Создайте QR-код из текста или Wi-Fi либо прочитайте его с изображения.",
+                    "tr": "Metinden veya Wi-Fi’den QR kodu oluşturun ya da bir resimden okuyun.",
+                    "zh-Hans": "把文字或 Wi-Fi 做成二维码，或从图片里识别。",
+                    "zh-Hant": "把文字或 Wi-Fi 做成 QR Code，或從圖片辨識。"
+                  },
+                  "externalInvocation": "unavailable",
+                  "id": "qr",
+                  "keywords": [
+                    "qr",
+                    "qrcode",
+                    "barcode",
+                    "wifi"
+                  ],
+                  "parameters": [],
+                  "permissionIDs": [],
+                  "risk": "safe",
+                  "surfaces": [
+                    "unified-search",
+                    "global-shortcut",
+                    "action-grid",
+                    "manual"
+                  ],
+                  "systemImage": "qrcode",
+                  "title": {
+                    "ar": "رمز QR",
+                    "de": "QR-Code",
+                    "en": "QR Code",
+                    "es": "Código QR",
+                    "fr": "Code QR",
+                    "ja": "QR コード",
+                    "ko": "QR 코드",
+                    "pt": "Código QR",
+                    "ru": "QR-код",
+                    "tr": "QR Kodu",
+                    "zh-Hans": "二维码",
+                    "zh-Hant": "QR Code"
+                  }
                 }
               ]
             }
@@ -6952,7 +7054,15 @@
             "checksum",
             "ripemd",
             "uuid",
-            "guid"
+            "guid",
+            "url",
+            "uri",
+            "percent",
+            "query",
+            "urlencode",
+            "qr",
+            "qrcode",
+            "wifi"
           ],
           "localizedSynonyms": {
             "ar": [
@@ -6964,7 +7074,10 @@
               "تعبير Cron",
               "تجزئة النص",
               "MD5",
-              "مولّد UUID"
+              "مولّد UUID",
+              "ترميز URL",
+              "ترميز النسبة المئوية",
+              "رمز QR"
             ],
             "de": [
               "JSON-Editor",
@@ -6975,7 +7088,10 @@
               "Cron-Ausdruck",
               "Text-Hash",
               "Prüfsumme",
-              "UUID-Generator"
+              "UUID-Generator",
+              "URL-Kodierung",
+              "Prozentkodierung",
+              "QR-Code"
             ],
             "en": [
               "JSON Editor",
@@ -6986,7 +7102,10 @@
               "Cron Expression",
               "Text Hash",
               "Checksum",
-              "UUID Generator"
+              "UUID Generator",
+              "URL Codec",
+              "Percent-encoding",
+              "QR Code"
             ],
             "es": [
               "Editor JSON",
@@ -6997,7 +7116,10 @@
               "Expresión Cron",
               "Hash de texto",
               "Suma de comprobación",
-              "Generador de UUID"
+              "Generador de UUID",
+              "Codificador de URL",
+              "Codificación porcentual",
+              "Código QR"
             ],
             "fr": [
               "Éditeur JSON",
@@ -7008,7 +7130,10 @@
               "Expression Cron",
               "Hachage de texte",
               "Somme de contrôle",
-              "Générateur UUID"
+              "Générateur UUID",
+              "Codage d’URL",
+              "Encodage en pourcentage",
+              "Code QR"
             ],
             "ja": [
               "JSON エディタ",
@@ -7019,7 +7144,10 @@
               "Cron 式",
               "テキストハッシュ",
               "チェックサム",
-              "UUID 生成"
+              "UUID 生成",
+              "URL エンコード",
+              "パーセントエンコーディング",
+              "QR コード"
             ],
             "ko": [
               "JSON 편집기",
@@ -7030,7 +7158,10 @@
               "Cron 식",
               "텍스트 해시",
               "체크섬",
-              "UUID 생성"
+              "UUID 생성",
+              "URL 인코딩",
+              "퍼센트 인코딩",
+              "QR 코드"
             ],
             "pt": [
               "Editor JSON",
@@ -7041,7 +7172,10 @@
               "Expressão Cron",
               "Hash de texto",
               "Soma de verificação",
-              "Gerador de UUID"
+              "Gerador de UUID",
+              "Codificador de URL",
+              "Codificação percentual",
+              "Código QR"
             ],
             "ru": [
               "Редактор JSON",
@@ -7052,7 +7186,10 @@
               "Выражение Cron",
               "Хеш текста",
               "Контрольная сумма",
-              "Генератор UUID"
+              "Генератор UUID",
+              "Кодирование URL",
+              "Процентное кодирование",
+              "QR-код"
             ],
             "tr": [
               "JSON Düzenleyici",
@@ -7063,7 +7200,10 @@
               "Cron İfadesi",
               "Metin karması",
               "Sağlama toplamı",
-              "UUID Oluşturucu"
+              "UUID Oluşturucu",
+              "URL Kodlayıcı",
+              "Yüzde kodlama",
+              "QR Kodu"
             ],
             "zh-Hans": [
               "JSON 编辑器",
@@ -7074,7 +7214,10 @@
               "Cron 表达式",
               "文本哈希",
               "校验和",
-              "UUID 生成与验证"
+              "UUID 生成与验证",
+              "URL 编解码",
+              "百分号编码",
+              "二维码"
             ],
             "zh-Hant": [
               "JSON 編輯器",
@@ -7085,7 +7228,10 @@
               "Cron 運算式",
               "文字雜湊",
               "校驗和",
-              "UUID 產生與驗證"
+              "UUID 產生與驗證",
+              "URL 編解碼",
+              "百分號編碼",
+              "QR Code"
             ]
           },
           "relatedPluginIDs": [],
@@ -7115,35 +7261,35 @@
             {
               "id": "primary-use",
               "text": {
-                "ar": "نسّق JSON وحوّل الوقت وفسّر Cron وأنشئ UUID وفك ترميز JWT أو وقّعها محليًا.",
-                "de": "JSON lokal bearbeiten, Zeiten umrechnen, Cron lesen, UUIDs erzeugen und JWTs dekodieren oder signieren.",
-                "en": "Format JSON, convert times, parse Cron, generate UUIDs, and decode or sign JWTs locally.",
-                "es": "Formatea JSON, convierte horas, interpreta Cron, genera UUID y decodifica o firma JWT en local.",
-                "fr": "Formatez du JSON, convertissez des heures, analysez Cron, générez des UUID et décodez ou signez des JWT en local.",
-                "ja": "JSON の整形、時刻の変換、Cron の解釈、UUID の生成、JWT のデコードと署名をローカルで行います。",
-                "ko": "로컬에서 JSON을 다루고, 시간을 변환하고, Cron을 해석하고, UUID를 만들며, JWT를 디코딩하거나 서명합니다.",
-                "pt": "Formate JSON, converta horários, interprete Cron, gere UUIDs e decodifique ou assine JWTs localmente.",
-                "ru": "Форматируйте JSON, преобразуйте время, разбирайте Cron, создавайте UUID и локально декодируйте или подписывайте JWT.",
-                "tr": "JSON’u yerelde düzenleyin, zamanı dönüştürün, Cron’u çözümleyin, UUID oluşturun, JWT’leri çözün veya imzalayın.",
-                "zh-Hans": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID，或编解码 JWT。",
-                "zh-Hant": "在本機處理 JSON、轉換時間、解析 Cron、產生 UUID，或編解碼 JWT。"
+                "ar": "نسّق JSON وحوّل الوقت وفسّر Cron وأنشئ UUID ورمّز عناوين URL واحسب تجزئة النص وفك ترميز JWT أو وقّعها، وأنشئ رموز QR أو اقرأها محليًا.",
+                "de": "JSON lokal bearbeiten, Zeiten umrechnen, Cron lesen, UUIDs erzeugen, URLs kodieren, Text hashen, JWTs dekodieren oder signieren und QR-Codes erstellen oder lesen.",
+                "en": "Format JSON, convert times, parse Cron, generate UUIDs, encode URLs, hash text, decode or sign JWTs, and make or read QR codes locally.",
+                "es": "Formatea JSON, convierte horas, interpreta Cron, genera UUID, codifica URL, calcula hashes, decodifica o firma JWT y crea o lee códigos QR en local.",
+                "fr": "Formatez du JSON, convertissez des heures, analysez Cron, générez des UUID, encodez des URL, hachez du texte, décodez ou signez des JWT et créez ou lisez des codes QR en local.",
+                "ja": "JSON の整形、時刻の変換、Cron の解釈、UUID の生成、URL のエンコード、テキストハッシュ、JWT のデコードと署名、QR コードの作成と読み取りをローカルで行います。",
+                "ko": "로컬에서 JSON을 다루고, 시간을 변환하고, Cron을 해석하고, UUID를 만들며, URL을 인코딩하고, 텍스트 해시를 계산하고, JWT를 디코딩하거나 서명하고, QR 코드를 만들거나 읽습니다.",
+                "pt": "Formate JSON, converta horários, interprete Cron, gere UUIDs, codifique URLs, calcule hashes, decodifique ou assine JWTs e crie ou leia códigos QR localmente.",
+                "ru": "Форматируйте JSON, преобразуйте время, разбирайте Cron, создавайте UUID, кодируйте URL, считайте хеш текста, локально декодируйте или подписывайте JWT и создавайте или читайте QR-коды.",
+                "tr": "JSON’u yerelde düzenleyin, zamanı dönüştürün, Cron’u çözümleyin, UUID oluşturun, URL kodlayın, metin karması hesaplayın, JWT’leri çözün veya imzalayın ve QR kodu oluşturun ya da okuyun.",
+                "zh-Hans": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID、编解码 URL、计算文本哈希、编解码 JWT，或生成和识别二维码。",
+                "zh-Hant": "在本機處理 JSON、轉換時間、解析 Cron、產生 UUID、編解碼 URL、計算文字雜湊、編解碼 JWT，或產生和辨識 QR Code。"
               }
             }
           ],
           "license": "GPL-3.0-only",
           "longDescription": {
-            "ar": "نسّق JSON وحوّل الوقت وفسّر Cron وأنشئ UUID وفك ترميز JWT أو وقّعها محليًا.",
-            "de": "JSON lokal bearbeiten, Zeiten umrechnen, Cron lesen, UUIDs erzeugen und JWTs dekodieren oder signieren.",
-            "en": "Format JSON, convert times, parse Cron, generate UUIDs, and decode or sign JWTs locally.",
-            "es": "Formatea JSON, convierte horas, interpreta Cron, genera UUID y decodifica o firma JWT en local.",
-            "fr": "Formatez du JSON, convertissez des heures, analysez Cron, générez des UUID et décodez ou signez des JWT en local.",
-            "ja": "JSON の整形、時刻の変換、Cron の解釈、UUID の生成、JWT のデコードと署名をローカルで行います。",
-            "ko": "로컬에서 JSON을 다루고, 시간을 변환하고, Cron을 해석하고, UUID를 만들며, JWT를 디코딩하거나 서명합니다.",
-            "pt": "Formate JSON, converta horários, interprete Cron, gere UUIDs e decodifique ou assine JWTs localmente.",
-            "ru": "Форматируйте JSON, преобразуйте время, разбирайте Cron, создавайте UUID и локально декодируйте или подписывайте JWT.",
-            "tr": "JSON’u yerelde düzenleyin, zamanı dönüştürün, Cron’u çözümleyin, UUID oluşturun, JWT’leri çözün veya imzalayın.",
-            "zh-Hans": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID，或编解码 JWT。",
-            "zh-Hant": "在本機處理 JSON、轉換時間、解析 Cron、產生 UUID，或編解碼 JWT。"
+            "ar": "نسّق JSON وحوّل الوقت وفسّر Cron وأنشئ UUID ورمّز عناوين URL واحسب تجزئة النص وفك ترميز JWT أو وقّعها، وأنشئ رموز QR أو اقرأها محليًا.",
+            "de": "JSON lokal bearbeiten, Zeiten umrechnen, Cron lesen, UUIDs erzeugen, URLs kodieren, Text hashen, JWTs dekodieren oder signieren und QR-Codes erstellen oder lesen.",
+            "en": "Format JSON, convert times, parse Cron, generate UUIDs, encode URLs, hash text, decode or sign JWTs, and make or read QR codes locally.",
+            "es": "Formatea JSON, convierte horas, interpreta Cron, genera UUID, codifica URL, calcula hashes, decodifica o firma JWT y crea o lee códigos QR en local.",
+            "fr": "Formatez du JSON, convertissez des heures, analysez Cron, générez des UUID, encodez des URL, hachez du texte, décodez ou signez des JWT et créez ou lisez des codes QR en local.",
+            "ja": "JSON の整形、時刻の変換、Cron の解釈、UUID の生成、URL のエンコード、テキストハッシュ、JWT のデコードと署名、QR コードの作成と読み取りをローカルで行います。",
+            "ko": "로컬에서 JSON을 다루고, 시간을 변환하고, Cron을 해석하고, UUID를 만들며, URL을 인코딩하고, 텍스트 해시를 계산하고, JWT를 디코딩하거나 서명하고, QR 코드를 만들거나 읽습니다.",
+            "pt": "Formate JSON, converta horários, interprete Cron, gere UUIDs, codifique URLs, calcule hashes, decodifique ou assine JWTs e crie ou leia códigos QR localmente.",
+            "ru": "Форматируйте JSON, преобразуйте время, разбирайте Cron, создавайте UUID, кодируйте URL, считайте хеш текста, локально декодируйте или подписывайте JWT и создавайте или читайте QR-коды.",
+            "tr": "JSON’u yerelde düzenleyin, zamanı dönüştürün, Cron’u çözümleyin, UUID oluşturun, URL kodlayın, metin karması hesaplayın, JWT’leri çözün veya imzalayın ve QR kodu oluşturun ya da okuyun.",
+            "zh-Hans": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID、编解码 URL、计算文本哈希、编解码 JWT，或生成和识别二维码。",
+            "zh-Hant": "在本機處理 JSON、轉換時間、解析 Cron、產生 UUID、編解碼 URL、計算文字雜湊、編解碼 JWT，或產生和辨識 QR Code。"
           },
           "publisher": "MacTools",
           "screenshots": [],
@@ -7192,7 +7338,7 @@
       "releaseChannel": null,
       "releaseNotesURL": null,
       "route": "/plugins/com.mactools.plugin.programming/",
-      "summary": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID，或编解码 JWT。",
+      "summary": "在本地处理 JSON、转换时间、解析 Cron、生成 UUID、编解码 URL、计算文本哈希、编解码 JWT，或生成和识别二维码。",
       "version": "1.0.0"
     },
     {

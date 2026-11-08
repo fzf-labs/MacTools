@@ -26,6 +26,8 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
     private let cronDraft: CronExpressionDraft
     private let hashDraft: TextHashDraft
     private let uuidDraft: UUIDGeneratorDraft
+    private let urlDraft: URLCodecDraft
+    private let qrDraft: QRCodeDraft
     private let tools: [ProgrammingToolWindow]
 
     var onStateChange: (() -> Void)?
@@ -40,12 +42,16 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
         let cronDraft = CronExpressionDraft()
         let hashDraft = TextHashDraft()
         let uuidDraft = UUIDGeneratorDraft()
+        let urlDraft = URLCodecDraft()
+        let qrDraft = QRCodeDraft()
         self.session = session
         self.jwtDraft = jwtDraft
         self.timeDraft = timeDraft
         self.cronDraft = cronDraft
         self.hashDraft = hashDraft
         self.uuidDraft = uuidDraft
+        self.urlDraft = urlDraft
+        self.qrDraft = qrDraft
         tools = [
             ProgrammingToolWindow(
                 id: "json",
@@ -75,6 +81,23 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
                 minimumSize: CGSize(width: 720, height: 560),
                 onClose: { jwtDraft.discard() },
                 content: { AnyView(JWTCodecWorkspace(draft: jwtDraft, localization: localization)) }
+            ),
+            ProgrammingToolWindow(
+                id: "url",
+                localization: localization,
+                titleKey: "tool.url.title",
+                titleDefault: "URL 编解码",
+                summaryKey: "tool.url.summary",
+                summaryDefault: "在本地编码或解码 URL 文本。",
+                systemImage: "percent",
+                keywords: [
+                    "url", "uri", "percent", "encode", "decode", "query", "urlencode", "form",
+                    "URL", "URL 编解码", "百分号", "编码", "解码",
+                ],
+                contentSize: CGSize(width: 880, height: 700),
+                minimumSize: CGSize(width: 760, height: 560),
+                onClose: { urlDraft.discard() },
+                content: { AnyView(URLCodecWorkspace(draft: urlDraft, localization: localization)) }
             ),
             ProgrammingToolWindow(
                 id: "time",
@@ -143,6 +166,23 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
                 onClose: { uuidDraft.discard() },
                 content: { AnyView(UUIDGeneratorWorkspace(draft: uuidDraft, localization: localization)) }
             ),
+            ProgrammingToolWindow(
+                id: "qr",
+                localization: localization,
+                titleKey: "tool.qr.title",
+                titleDefault: "二维码",
+                summaryKey: "tool.qr.summary",
+                summaryDefault: "把文字或 Wi-Fi 做成二维码，或从图片里识别。",
+                systemImage: "qrcode",
+                keywords: [
+                    "qr", "qrcode", "barcode", "wifi",
+                    "二维码", "扫码", "Wi-Fi",
+                ],
+                contentSize: CGSize(width: 920, height: 640),
+                minimumSize: CGSize(width: 820, height: 560),
+                onClose: { qrDraft.discard() },
+                content: { AnyView(QRCodeWorkspace(draft: qrDraft, localization: localization)) }
+            ),
         ]
     }
 
@@ -154,7 +194,7 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
             iconTint: .blue,
             order: 56,
             defaultDescription: localization.string(
-                "metadata.description", defaultValue: "在本地处理 JSON、转换时间、解析 Cron、生成 UUID、计算文本哈希，或编解码 JWT。"
+                "metadata.description", defaultValue: "在本地处理 JSON、转换时间、解析 Cron、生成 UUID、编解码 URL、计算文本哈希、编解码 JWT，或生成和识别二维码。"
             )
         )
     }
@@ -185,6 +225,8 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
         cronDraft.discard()
         hashDraft.discard()
         uuidDraft.discard()
+        urlDraft.discard()
+        qrDraft.discard()
     }
 
     func refreshLocalization() {

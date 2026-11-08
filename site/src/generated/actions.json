@@ -2246,6 +2246,61 @@
       "action": {
         "automaticEligible": false,
         "description": {
+          "ar": "أنشئ رمز QR من نص أو شبكة Wi-Fi، أو اقرأه من صورة.",
+          "de": "Erstellen Sie einen QR-Code aus Text oder einem WLAN, oder lesen Sie einen aus einem Bild.",
+          "en": "Make a QR code from text or Wi-Fi, or read one from a picture.",
+          "es": "Cree un código QR a partir de texto o Wi-Fi, o léalo de una imagen.",
+          "fr": "Créez un code QR à partir d’un texte ou d’un Wi-Fi, ou lisez-en un dans une image.",
+          "ja": "テキストや Wi-Fi から QR コードを作り、画像から読み取ります。",
+          "ko": "텍스트나 Wi-Fi로 QR 코드를 만들거나 그림에서 읽습니다.",
+          "pt": "Crie um código QR a partir de texto ou Wi-Fi, ou leia um numa imagem.",
+          "ru": "Создайте QR-код из текста или Wi-Fi либо прочитайте его с изображения.",
+          "tr": "Metinden veya Wi-Fi’den QR kodu oluşturun ya da bir resimden okuyun.",
+          "zh-Hans": "把文字或 Wi-Fi 做成二维码，或从图片里识别。",
+          "zh-Hant": "把文字或 Wi-Fi 做成 QR Code，或從圖片辨識。"
+        },
+        "externalInvocation": "unavailable",
+        "id": "qr",
+        "keywords": [
+          "qr",
+          "qrcode",
+          "barcode",
+          "wifi"
+        ],
+        "parameters": [],
+        "permissionIDs": [],
+        "risk": "safe",
+        "surfaces": [
+          "unified-search",
+          "global-shortcut",
+          "action-grid",
+          "manual"
+        ],
+        "systemImage": "qrcode",
+        "title": {
+          "ar": "رمز QR",
+          "de": "QR-Code",
+          "en": "QR Code",
+          "es": "Código QR",
+          "fr": "Code QR",
+          "ja": "QR コード",
+          "ko": "QR 코드",
+          "pt": "Código QR",
+          "ru": "QR-код",
+          "tr": "QR Kodu",
+          "zh-Hans": "二维码",
+          "zh-Hant": "QR Code"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/com.mactools.plugin.programming?provider=com.mactools.plugin.programming&action=qr",
+      "pluginID": "com.mactools.plugin.programming",
+      "providerID": "com.mactools.plugin.programming",
+      "route": "/plugins/com.mactools.plugin.programming/actions/com.mactools.plugin.programming/qr/"
+    },
+    {
+      "action": {
+        "automaticEligible": false,
+        "description": {
           "ar": "حوّل طابعًا زمنيًا أو تاريخًا إلى التوقيت المحلي وUTC ووقت Unix.",
           "de": "Zeitstempel oder Datum in Lokalzeit, UTC und Unix-Zeit umrechnen.",
           "en": "Convert a timestamp or date into local time, UTC, and Unix time.",
@@ -2298,6 +2353,65 @@
       "pluginID": "com.mactools.plugin.programming",
       "providerID": "com.mactools.plugin.programming",
       "route": "/plugins/com.mactools.plugin.programming/actions/com.mactools.plugin.programming/time/"
+    },
+    {
+      "action": {
+        "automaticEligible": false,
+        "description": {
+          "ar": "رمّز نص URL أو فك ترميزه محليًا.",
+          "de": "URL-Text lokal kodieren oder dekodieren.",
+          "en": "Encode or decode URL text locally.",
+          "es": "Codifica o decodifica texto de URL en local.",
+          "fr": "Encodez ou décodez du texte d’URL en local.",
+          "ja": "URL のテキストをローカルでエンコードまたはデコードします。",
+          "ko": "URL 텍스트를 로컬에서 인코딩하거나 디코딩합니다.",
+          "pt": "Codifique ou decodifique texto de URL localmente.",
+          "ru": "Локально кодируйте или декодируйте текст URL.",
+          "tr": "URL metnini yerel olarak kodlayın veya çözün.",
+          "zh-Hans": "在本地编码或解码 URL 文本。",
+          "zh-Hant": "在本機編碼或解碼 URL 文字。"
+        },
+        "externalInvocation": "unavailable",
+        "id": "url",
+        "keywords": [
+          "url",
+          "uri",
+          "percent",
+          "encode",
+          "decode",
+          "query",
+          "urlencode",
+          "form"
+        ],
+        "parameters": [],
+        "permissionIDs": [],
+        "risk": "safe",
+        "surfaces": [
+          "unified-search",
+          "global-shortcut",
+          "action-grid",
+          "manual"
+        ],
+        "systemImage": "percent",
+        "title": {
+          "ar": "ترميز URL",
+          "de": "URL-Kodierung",
+          "en": "URL Codec",
+          "es": "Codificador de URL",
+          "fr": "Codage d’URL",
+          "ja": "URL エンコード",
+          "ko": "URL 인코딩",
+          "pt": "Codificador de URL",
+          "ru": "Кодирование URL",
+          "tr": "URL Kodlayıcı",
+          "zh-Hans": "URL 编解码",
+          "zh-Hant": "URL 編解碼"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/com.mactools.plugin.programming?provider=com.mactools.plugin.programming&action=url",
+      "pluginID": "com.mactools.plugin.programming",
+      "providerID": "com.mactools.plugin.programming",
+      "route": "/plugins/com.mactools.plugin.programming/actions/com.mactools.plugin.programming/url/"
     },
     {
       "action": {

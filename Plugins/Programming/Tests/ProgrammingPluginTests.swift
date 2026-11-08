@@ -23,12 +23,14 @@ final class ProgrammingPluginTests: XCTestCase {
             }
             return reference.key.actionID
         }
-        XCTAssertEqual(actionIDs, ["json", "jwt", "time", "cron", "hash", "uuid"])
+        XCTAssertEqual(actionIDs, ["json", "jwt", "url", "time", "cron", "hash", "uuid", "qr"])
         XCTAssertTrue(results.contains { $0.title.localizedCaseInsensitiveContains("json") })
         XCTAssertTrue(results.contains { $0.title.localizedCaseInsensitiveContains("jwt") })
         XCTAssertTrue(results.contains { $0.title.localizedCaseInsensitiveContains("时间") || $0.title.localizedCaseInsensitiveContains("time") })
         XCTAssertTrue(results.contains { $0.title.localizedCaseInsensitiveContains("cron") })
         XCTAssertTrue(results.contains { $0.title.localizedCaseInsensitiveContains("uuid") })
+        XCTAssertTrue(results.contains { $0.title.localizedCaseInsensitiveContains("url") })
         XCTAssertTrue(results.contains { $0.title.localizedCaseInsensitiveContains("哈希") || $0.title.localizedCaseInsensitiveContains("hash") })
+        XCTAssertTrue(results.contains { $0.title.localizedCaseInsensitiveContains("二维码") || $0.title.localizedCaseInsensitiveContains("qr") })
     }
 }
