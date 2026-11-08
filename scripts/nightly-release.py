@@ -646,11 +646,15 @@ def verify_nightly_app(
         "MTRightClickConfigurationHomeRelativePath": (
             "Library/Application Support/MacTools Nightly/right-click-menu.json"
         ),
-        "SUFeedURL": "https://mactools.ggbond.app/nightly/appcast.xml",
     }
     for key, expected in expected_app_values.items():
         if app_info.get(key) != expected:
             fail(f"Nightly app {key} is {app_info.get(key)!r}; expected {expected!r}")
+    feed_url = app_info.get("SUFeedURL")
+    if feed_url:
+        fail(f"Nightly app must not set SUFeedURL; found {feed_url!r}")
+    if app_info.get("SUEnableAutomaticChecks") is True:
+        fail("Nightly app must not enable Sparkle automatic checks")
 
     schemes = [
         scheme

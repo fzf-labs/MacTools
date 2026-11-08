@@ -15,11 +15,13 @@ final class AboutUpdateViewModelTests: XCTestCase {
             viewModel.primaryButtonTitle,
             AppL10n.settings("about.update.check", defaultValue: "检查更新")
         )
+        XCTAssertEqual(updater.openReleasePageCallCount, 0)
     }
 
     func testProbeTransitionsToUpdateAvailableState() async {
         let updater = StubUpdater()
-        updater.probeResult = .updateAvailable(version: "0.3.0")
+        let pageURL = URL(string: "https://github.com/fzf-labs/MacTools/releases/tag/v0.3.0")!
+        updater.probeResult = .updateAvailable(version: "0.3.0", pageURL: pageURL)
 
         let viewModel = AboutUpdateViewModel(updater: updater)
         await viewModel.performPrimaryAction()
@@ -27,43 +29,43 @@ final class AboutUpdateViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.state, .updateAvailable(version: "0.3.0"))
         XCTAssertEqual(
             viewModel.primaryButtonTitle,
-            AppL10n.settings("about.update.installNow", defaultValue: "立即更新")
+            AppL10n.settings("about.update.openRelease", defaultValue: "前往下载")
         )
+        XCTAssertEqual(updater.openReleasePageCallCount, 0)
     }
 
-    func testBlockedInstallPreservesImmediateUpdateAction() async {
+    func testDownloadActionOpensTheReleasePageWithoutCheckingAgain() async {
         let updater = StubUpdater()
-        updater.probeResult = .updateAvailable(version: "0.3.0")
-        updater.eligibility = .blocked("请先将应用移到 Applications 再更新。")
+        let pageURL = URL(string: "https://github.com/fzf-labs/MacTools/releases/tag/v0.3.0")!
+        updater.probeResult = .updateAvailable(version: "0.3.0", pageURL: pageURL)
 
         let viewModel = AboutUpdateViewModel(updater: updater)
         await viewModel.performPrimaryAction()
         await viewModel.performPrimaryAction()
 
-        XCTAssertEqual(
-            viewModel.state,
-            .blocked(reason: "请先将应用移到 Applications 再更新。")
-        )
-        XCTAssertEqual(
-            viewModel.primaryButtonTitle,
-            AppL10n.settings("about.update.installNow", defaultValue: "立即更新")
-        )
-        XCTAssertEqual(updater.checkForUpdatesCallCount, 0)
+        XCTAssertEqual(updater.checkForUpdateInformationCallCount, 1)
+        XCTAssertEqual(updater.openReleasePageCallCount, 1)
     }
 
-    func testKnownAvailableUpdateStartsInteractiveFlowWithoutAnotherProbe() async {
+    func testKnownAvailableUpdateShowsDownloadWithoutOpeningOrProbing() async {
         let updater = StubUpdater()
+        updater.availableUpdateURL = URL(string: "https://github.com/fzf-labs/MacTools/releases/tag/v0.3.0")
         let viewModel = AboutUpdateViewModel(updater: updater)
 
         await viewModel.performRequestedUpdateAction(version: "0.3.0")
 
         XCTAssertEqual(viewModel.state, .updateAvailable(version: "0.3.0"))
         XCTAssertEqual(updater.checkForUpdateInformationCallCount, 0)
-        XCTAssertEqual(updater.checkForUpdatesCallCount, 1)
+        XCTAssertEqual(updater.openReleasePageCallCount, 0)
+        XCTAssertEqual(
+            viewModel.primaryButtonTitle,
+            AppL10n.settings("about.update.openRelease", defaultValue: "前往下载")
+        )
     }
 
-    func testRequestedCheckWithoutKnownVersionProbesInsteadOfReusingAnOldInstallAction() async {
+    func testRequestedCheckWithoutKnownVersionProbesInsteadOfReusingAnOldDownload() async {
         let updater = StubUpdater()
+        updater.availableUpdateURL = URL(string: "https://github.com/fzf-labs/MacTools/releases/tag/v0.3.0")
         let viewModel = AboutUpdateViewModel(updater: updater)
         await viewModel.performRequestedUpdateAction(version: "0.3.0")
         updater.probeResult = .upToDate
@@ -72,62 +74,48 @@ final class AboutUpdateViewModelTests: XCTestCase {
 
         XCTAssertEqual(viewModel.state, .upToDate)
         XCTAssertEqual(updater.checkForUpdateInformationCallCount, 1)
-        XCTAssertEqual(updater.checkForUpdatesCallCount, 1, "A manual check must not repeat the previous install action")
+        XCTAssertEqual(updater.openReleasePageCallCount, 0)
     }
 
-    func testManualCheckUsesKnownAvailabilityWithoutStartingAnotherProbe() async {
+    func testManualCheckAlwaysProbesEvenWhenAReleaseIsAlreadyKnown() async {
         let updater = StubUpdater()
         updater.availableUpdateVersion = "0.3.0"
+        updater.availableUpdateURL = URL(string: "https://github.com/fzf-labs/MacTools/releases/tag/v0.3.0")
+        updater.probeResult = .upToDate
         let viewModel = AboutUpdateViewModel(updater: updater)
 
         await viewModel.performPrimaryAction()
 
-        XCTAssertEqual(viewModel.state, .updateAvailable(version: "0.3.0"))
-        XCTAssertEqual(updater.checkForUpdateInformationCallCount, 0)
-        XCTAssertEqual(updater.checkForUpdatesCallCount, 0)
+        XCTAssertEqual(viewModel.state, .upToDate)
+        XCTAssertEqual(updater.checkForUpdateInformationCallCount, 1)
+        XCTAssertEqual(updater.openReleasePageCallCount, 0)
     }
 
-    func testCreatingAboutViewModelDoesNotAutomaticallyCheckOrInstall() {
+    func testCreatingAboutViewModelDoesNotAutomaticallyCheckOrOpenARelease() {
         let updater = StubUpdater()
 
         let viewModel = AboutUpdateViewModel(updater: updater)
 
         XCTAssertEqual(viewModel.state, .idle)
         XCTAssertEqual(updater.checkForUpdateInformationCallCount, 0)
-        XCTAssertEqual(updater.checkForUpdatesCallCount, 0)
+        XCTAssertEqual(updater.openReleasePageCallCount, 0)
     }
-
-    func testStandardUpdateSessionCompletionClearsPanelAvailability() {
-        let updater = AppUpdater(startingUpdater: false)
-        updater.setAvailableUpdateVersionForTests("0.3.0")
-
-        updater.standardUserDriverWillFinishUpdateSession()
-
-        XCTAssertNil(updater.availableUpdateVersion)
-        XCTAssertTrue(updater.supportsGentleScheduledUpdateReminders)
-    }
-
 }
 
 @MainActor
 private final class StubUpdater: AppUpdating {
-    var canCheckForUpdates = true
     var availableUpdateVersion: String?
-    var eligibility = UpdateInstallationEligibility.allowed
+    var availableUpdateURL: URL?
     var probeResult: AppUpdateProbeResult = .upToDate
     private(set) var checkForUpdateInformationCallCount = 0
-    private(set) var checkForUpdatesCallCount = 0
-
-    func installationEligibility() -> UpdateInstallationEligibility {
-        eligibility
-    }
+    private(set) var openReleasePageCallCount = 0
 
     func checkForUpdateInformation() async -> AppUpdateProbeResult {
         checkForUpdateInformationCallCount += 1
         return probeResult
     }
 
-    func checkForUpdates() {
-        checkForUpdatesCallCount += 1
+    func openReleasePage() {
+        openReleasePageCallCount += 1
     }
 }

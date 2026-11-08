@@ -41,7 +41,7 @@ Export the Developer ID certificate and private key from Keychain Access as a pa
 base64 -i DeveloperIDApplication.p12 | tr -d '\n' | pbcopy
 ```
 
-Keep certificates, private keys, passwords, and `LocalConfig.xcconfig` out of the repository. The Sparkle key must match `SPARKLE_PUBLIC_ED_KEY` in `project.yml`; the separate catalog key must match `PLUGIN_CATALOG_PUBLIC_KEY` embedded in the app. Do not replace an existing key as part of routine CI setup. Nightly and plugin release workflows check the catalog key pair before expensive build or signing work.
+Keep certificates, private keys, passwords, and `LocalConfig.xcconfig` out of the repository. The app checks the `fzf-labs/MacTools` GitHub Release and does not embed a Sparkle feed. The catalog key must match `PLUGIN_CATALOG_PUBLIC_KEY` embedded in the app. Do not replace an existing key as part of routine CI setup. Nightly and plugin release workflows check the catalog key pair before expensive build or signing work.
 
 Allow release workflows to write repository content in **Settings → Actions → General → Workflow permissions**. Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions** so the repository's deployment workflow owns publication.
 

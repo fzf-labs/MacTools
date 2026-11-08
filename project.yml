@@ -160,8 +160,6 @@ targets:
         APPLICATION_SUPPORT_DIRECTORY_NAME: MacTools
         MACTOOLS_RELEASE_CHANNEL: stable
         RIGHT_CLICK_CONFIGURATION_HOME_RELATIVE_PATH: Library/Application Support/MacTools/right-click-menu.json
-        SPARKLE_FEED_URL: https://mactools.ggbond.app/appcast.xml
-        SPARKLE_PUBLIC_ED_KEY: YS4ioWunyQC5rP/YQdDbG9panyqCKNyBd0iPTUqIFY0=
         SWIFT_OBJC_BRIDGING_HEADER: Sources/MacTools-Bridging-Header.h
         SWIFT_INCLUDE_PATHS: "$(SRCROOT)/Sources/Core/MultitouchSupport"
         OTHER_LDFLAGS: "-framework MultitouchSupport -framework IOKit -framework EventKit -framework Network -F
@@ -181,7 +179,6 @@ targets:
           APPLICATION_SUPPORT_DIRECTORY_NAME: "MacTools Nightly"
           MACTOOLS_RELEASE_CHANNEL: nightly
           RIGHT_CLICK_CONFIGURATION_HOME_RELATIVE_PATH: Library/Application Support/MacTools Nightly/right-click-menu.json
-          SPARKLE_FEED_URL: https://mactools.ggbond.app/nightly/appcast.xml
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) NIGHTLY"
           DEAD_CODE_STRIPPING: true
           DEPLOYMENT_POSTPROCESSING: true

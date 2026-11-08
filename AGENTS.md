@@ -21,7 +21,7 @@
 - `Sources/Core/Shortcuts/`: global shortcut models, storage, and management.
 - `Sources/Core/Permissions/`: system permission checks.
 - `Sources/Core/Diagnostics/`: shared logging entry points.
-- `Sources/Core/Updates/`: Sparkle update checks and About-page update state.
+- `Sources/Core/Updates/`: GitHub Release update checks for `fzf-labs/MacTools` and About-page update state.
 - `Sources/MacToolsPluginKit/`: plugin protocols, declarative UI models, shortcut models, and runtime context.
 - `Plugins/<PluginName>/`: plugin manifest, source, bundle entry point, resources, and adjacent tests.
 - `Tests/`: XCTest coverage for shared App/Core logic; plugin tests should prefer the corresponding plugin directory.

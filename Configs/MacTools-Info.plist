@@ -103,13 +103,7 @@
 	<key>SUAllowsAutomaticUpdates</key>
 	<false/>
 	<key>SUEnableAutomaticChecks</key>
-	<true/>
-	<key>SUFeedURL</key>
-	<string>$(SPARKLE_FEED_URL)</string>
-	<key>SUPublicEDKey</key>
-	<string>$(SPARKLE_PUBLIC_ED_KEY)</string>
-	<key>SUScheduledCheckInterval</key>
-	<integer>86400</integer>
+	<false/>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict>

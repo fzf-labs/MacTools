@@ -232,7 +232,7 @@ class NightlyReleaseTests(unittest.TestCase):
                 "MTReleaseChannel": "nightly",
                 "MTPluginCatalogURL": "https://mactools.ggbond.app/nightly/plugins/v6/catalog.json",
                 "MTRightClickConfigurationHomeRelativePath": "Library/Application Support/MacTools Nightly/right-click-menu.json",
-                "SUFeedURL": "https://mactools.ggbond.app/nightly/appcast.xml",
+                "SUEnableAutomaticChecks": False,
             }
             extension_info = {
                 "CFBundleDisplayName": "MacTools Nightly 右键工具",

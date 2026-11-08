@@ -124,6 +124,7 @@ final class MacToolsAppRuntime {
         if pluginHost.starterPacks.needsOnboarding {
             windowRouter.showOnboarding()
         }
+        appUpdater.refreshInBackground()
     }
 
     func showSettings() -> Bool {
