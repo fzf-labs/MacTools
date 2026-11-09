@@ -202,6 +202,25 @@ struct MacToolsSearchIndex {
             .map(\.item.result)
     }
 
+    /// Settings-window search only opens a page or a control. Commands stay in the command palette.
+    func settingsResults(matching query: String) -> [MacToolsSearchResult] {
+        guard !MacToolsSearchResult.normalize(query).isEmpty else {
+            return []
+        }
+
+        return results(matching: query).filter { result in
+            switch result.kind {
+            case .navigation, .setting:
+                if case .navigate = result.action {
+                    return true
+                }
+                return false
+            case .command:
+                return false
+            }
+        }
+    }
+
     private func matchTier(
         _ item: IndexedItem,
         query: String,

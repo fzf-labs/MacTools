@@ -272,53 +272,6 @@ final class UnifiedSearchPaletteModel: ObservableObject {
     }
 }
 
-struct UnifiedSearchPresentationView: View {
-    @Environment(\.accessibilityReduceTransparency) private var accessibilityReduceTransparency
-    let pluginHost: PluginHost
-    let launchAtLoginController: LaunchAtLoginController
-    let appearanceUserDefaults: UserDefaults
-    let recentStore: CommandPaletteRecentStore
-    @ObservedObject var navigationCoordinator: SettingsNavigationCoordinator
-
-    var body: some View {
-        GeometryReader { geometry in
-            ZStack {
-                Color.black.opacity(accessibilityReduceTransparency ? 0.30 : 0.24)
-                    .ignoresSafeArea()
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        navigationCoordinator.dismissUnifiedSearch()
-                    }
-                    .accessibilityHidden(true)
-
-                UnifiedSearchPaletteView(
-                    pluginHost: pluginHost,
-                    launchAtLoginController: launchAtLoginController,
-                    appearanceUserDefaults: appearanceUserDefaults,
-                    recentStore: recentStore,
-                    availableSize: geometry.size,
-                    presentationOrigin: navigationCoordinator.unifiedSearchPresentationOrigin,
-                    focusRequestID: navigationCoordinator.unifiedSearchFocusRequestID,
-                    resetRequestID: nil,
-                    quickSelectionRequest: navigationCoordinator.unifiedSearchQuickSelectionRequest,
-                    showsCustomShadow: true,
-                    actions: UnifiedSearchPaletteActions(
-                        dismiss: navigationCoordinator.dismissUnifiedSearch,
-                        dismissAfterSuccessfulExecution: navigationCoordinator.dismissUnifiedSearch,
-                        navigate: navigationCoordinator.navigateFromSearch,
-                        consumeQuickSelection: navigationCoordinator.consumeUnifiedSearchQuickSelectionRequest,
-                        setPendingExecutionCancellation: { _ in },
-                        resetCommandPalettePosition: {
-                            WindowPositionStore.shared.resetPosition(for: .commandPalette)
-                        }
-                    )
-                )
-                .padding(24)
-            }
-        }
-    }
-}
-
 struct UnifiedSearchPaletteActions {
     let dismiss: () -> Void
     let dismissAfterSuccessfulExecution: () -> Void

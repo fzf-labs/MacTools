@@ -1541,6 +1541,23 @@
         }
       }
     },
+    "search.settings.prompt": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "البحث في الإعدادات" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Einstellungen suchen" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Search Settings" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Buscar ajustes" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Rechercher dans les réglages" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "設定を検索" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "설정 검색" } },
+        "pt": { "stringUnit": { "state": "translated", "value": "Buscar ajustes" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Поиск настроек" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "Ayarlarda Ara" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "搜索设置" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "搜尋設定" } }
+      }
+    },
     "search.empty.title": {
       "extractionState": "manual",
       "localizations": {

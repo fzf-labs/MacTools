@@ -417,7 +417,6 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
                 showSettings: { [weak self] in self?.presentSettings(.feature(.launcher)) })
         }
         dismissCommandPalette(restoringFocus: false)
-        settingsNavigationCoordinator?.dismissUnifiedSearch()
         onProgrammaticSettingsPresentation()
         launcherController?.toggle()
     }
@@ -436,8 +435,7 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
         if let settingsWindow,
            Self.isEligibleFocusedWindowLayoutTarget(
                isKeyWindow: settingsWindow.isKeyWindow,
-               isVisible: settingsWindow.isVisible,
-               isUnifiedSearchPresented: settingsNavigationCoordinator?.isUnifiedSearchPresented == true
+               isVisible: settingsWindow.isVisible
            ) {
             return settingsWindow
         }
@@ -446,10 +444,9 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
 
     static func isEligibleFocusedWindowLayoutTarget(
         isKeyWindow: Bool,
-        isVisible: Bool,
-        isUnifiedSearchPresented: Bool
+        isVisible: Bool
     ) -> Bool {
-        isKeyWindow && isVisible && !isUnifiedSearchPresented
+        isKeyWindow && isVisible
     }
 
     init(
@@ -577,7 +574,7 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
         launchAtLoginController.refreshStatus()
         pluginHost.refreshActionPresentations(providerIDs: ["apple-shortcuts"])
         presentSettings(.settings)
-        settingsNavigationCoordinator?.presentUnifiedSearch(origin: .keyboard)
+        settingsNavigationCoordinator?.requestSidebarSearchFocus()
     }
 
     func windowForActionConfirmation() -> NSWindow? {
@@ -587,8 +584,6 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
     }
 
     func toggleCommandPalette() {
-        settingsNavigationCoordinator?.dismissUnifiedSearch()
-
         if commandPalettePanel?.isVisible == true {
             dismissCommandPalette()
             return
@@ -600,7 +595,6 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
     func showCommandPalette(input: ActionInputItem? = nil) {
         launcherController?.dismiss(restoringFocus: false)
         if let input, !pluginHost.actionInputRegistry.contains(input) { return }
-        settingsNavigationCoordinator?.dismissUnifiedSearch()
 
         pluginHost.captureCurrentFocusedWindowTarget()
         launchAtLoginController.refreshStatus()
@@ -751,8 +745,7 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
                 launchAtLoginController: launchAtLoginController,
                 menuBarPanelThemeStore: menuBarPanelThemeStore,
                 sidebarPreferences: settingsSidebarPreferences,
-                appearanceUserDefaults: appearanceUserDefaults,
-                commandPaletteRecentStore: commandPaletteRecentStore
+                appearanceUserDefaults: appearanceUserDefaults
             )
         )
         hostingView.sizingOptions = []
@@ -763,9 +756,6 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.onLocalKeyboardCommand = { [weak self] command in
             self?.handleLocalKeyboardCommand(command) ?? false
-        }
-        window.isSidebarInteractionEnabled = { [weak navigationCoordinator] in
-            navigationCoordinator?.isUnifiedSearchPresented == false
         }
         window.center()
         settingsNavigationCoordinator = navigationCoordinator
@@ -894,7 +884,6 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
         guard let item = pluginHost.pluginSettingsItems.first(where: { $0.pluginID == pluginID }),
               !item.preferenceSections.isEmpty else { return }
         dismissCommandPalette(restoringFocus: false)
-        settingsNavigationCoordinator?.dismissUnifiedSearch()
         onProgrammaticSettingsPresentation()
         if let navigation = pluginHost.openPluginPreferencesNavigation(pluginID: pluginID) {
             pluginPreferencesWindows[pluginID]?.close()
@@ -937,8 +926,6 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
         dismissCommandPalette(restoringFocus: false)
         let window = settingsWindow ?? makeSettingsWindow()
         let pendingAppUpdateVersion: String?
-
-        settingsNavigationCoordinator?.dismissUnifiedSearch()
 
         switch request {
         case .settings, .pluginPreferences:
@@ -1015,16 +1002,10 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
             guard let settingsNavigationCoordinator else {
                 return false
             }
-
-            if settingsNavigationCoordinator.requestUnifiedSearchQuickSelection(number: number) {
-                return true
-            }
-
             return settingsNavigationCoordinator.performSidebarNumberShortcut(number: number)
         case .goBack:
             guard
                 let settingsNavigationCoordinator,
-                !settingsNavigationCoordinator.isUnifiedSearchPresented,
                 settingsNavigationCoordinator.canGoBack
             else {
                 return false
@@ -1034,7 +1015,6 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
         case .goForward:
             guard
                 let settingsNavigationCoordinator,
-                !settingsNavigationCoordinator.isUnifiedSearchPresented,
                 settingsNavigationCoordinator.canGoForward
             else {
                 return false
@@ -1042,10 +1022,7 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
             settingsNavigationCoordinator.goForward()
             return true
         case let .moveSidebarSelection(direction):
-            guard
-                let settingsNavigationCoordinator,
-                !settingsNavigationCoordinator.isUnifiedSearchPresented
-            else {
+            guard let settingsNavigationCoordinator else {
                 return false
             }
             return settingsNavigationCoordinator.moveSidebarSelection(direction)

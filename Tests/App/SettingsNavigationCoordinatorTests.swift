@@ -89,18 +89,14 @@ final class SettingsNavigationCoordinatorTests: XCTestCase {
         host.starterPacks = controller
         let settings = SettingsNavigationCoordinator(pluginHost: host)
         settings.navigate(to: .plugins(.marketplace))
-        settings.presentUnifiedSearch(origin: .keyboard)
 
         XCTAssertTrue(settings.navigateFromSearch(to: .starterPacks(.choose), target: nil))
-        XCTAssertFalse(settings.isUnifiedSearchPresented)
         XCTAssertEqual(settings.destination, .starterPacks(.choose))
         settings.goBack()
         XCTAssertEqual(settings.destination, .plugins(.marketplace))
 
         XCTAssertTrue(controller.apply())
-        settings.presentUnifiedSearch(origin: .keyboard)
         XCTAssertTrue(settings.navigateFromSearch(to: .starterPacks(.choose), target: nil))
-        XCTAssertFalse(settings.isUnifiedSearchPresented)
         XCTAssertEqual(settings.destination, .starterPacks(.results))
         await controller.waitForInstallation()
     }
@@ -191,11 +187,10 @@ final class SettingsNavigationCoordinatorTests: XCTestCase {
         XCTAssertEqual(coordinator.destination, .plugins(.marketplace))
     }
 
-    func testSearchNavigationKeepsPaletteOpenForUnavailablePlugin() {
+    func testSearchNavigationRejectsUnavailablePlugin() {
         let coordinator = SettingsNavigationCoordinator(
             isPluginConfigurationAvailable: { _ in false }
         )
-        coordinator.presentUnifiedSearch(origin: .keyboard)
 
         coordinator.navigateFromSearch(
             to: .plugins(.configuration("removed-plugin")),
@@ -207,7 +202,6 @@ final class SettingsNavigationCoordinatorTests: XCTestCase {
             )
         )
 
-        XCTAssertTrue(coordinator.isUnifiedSearchPresented)
         XCTAssertEqual(coordinator.destination, .general)
         XCTAssertEqual(coordinator.history, [.general])
         XCTAssertNil(coordinator.searchRevealRequest)
@@ -215,7 +209,6 @@ final class SettingsNavigationCoordinatorTests: XCTestCase {
 
     func testSearchNavigationRejectsMismatchedTargetAndDestination() {
         let coordinator = SettingsNavigationCoordinator()
-        coordinator.presentUnifiedSearch(origin: .keyboard)
 
         XCTAssertFalse(
             coordinator.navigateFromSearch(
@@ -225,12 +218,11 @@ final class SettingsNavigationCoordinatorTests: XCTestCase {
                 )
             )
         )
-        XCTAssertTrue(coordinator.isUnifiedSearchPresented)
         XCTAssertEqual(coordinator.destination, .general)
         XCTAssertNil(coordinator.searchRevealRequest)
     }
 
-    func testSearchNavigationDismissesPaletteAndPublishesExactRevealTarget() throws {
+    func testSearchNavigationPublishesExactRevealTarget() throws {
         let coordinator = SettingsNavigationCoordinator(
             isPluginConfigurationAvailable: { $0 == "keep-awake" }
         )
@@ -238,14 +230,12 @@ final class SettingsNavigationCoordinatorTests: XCTestCase {
             pluginID: "keep-awake",
             entryID: "keep-display-on"
         )
-        coordinator.presentUnifiedSearch(origin: .keyboard)
 
         coordinator.navigateFromSearch(
             to: .plugins(.configuration("keep-awake")),
             target: .plugin(target)
         )
 
-        XCTAssertFalse(coordinator.isUnifiedSearchPresented)
         XCTAssertEqual(
             coordinator.destination,
             .plugins(.configuration("keep-awake"))
@@ -266,10 +256,8 @@ final class SettingsNavigationCoordinatorTests: XCTestCase {
         let coordinator = SettingsNavigationCoordinator(
             isMarketplaceDetailAvailable: { isAvailable && $0 == target }
         )
-        coordinator.presentUnifiedSearch(origin: .keyboard)
 
         XCTAssertTrue(coordinator.navigateFromSearch(to: destination, target: nil))
-        XCTAssertFalse(coordinator.isUnifiedSearchPresented)
         XCTAssertEqual(coordinator.destination, destination)
         XCTAssertEqual(coordinator.destination.sidebarDestination, .plugins(.marketplace))
         XCTAssertNil(coordinator.searchRevealRequest)
@@ -282,9 +270,7 @@ final class SettingsNavigationCoordinatorTests: XCTestCase {
         isAvailable = false
         coordinator.goForward()
         XCTAssertEqual(coordinator.destination, .general)
-        coordinator.presentUnifiedSearch(origin: .keyboard)
         XCTAssertFalse(coordinator.navigateFromSearch(to: destination, target: nil))
-        XCTAssertTrue(coordinator.isUnifiedSearchPresented)
         XCTAssertEqual(coordinator.destination, .general)
     }
 
@@ -302,6 +288,15 @@ final class SettingsNavigationCoordinatorTests: XCTestCase {
         XCTAssertEqual(coordinator.destination, .general)
         coordinator.navigate(to: detail)
         XCTAssertEqual(coordinator.destination, .general)
+    }
+
+    func testSidebarSearchFocusRequestPublishesANewIdentifier() {
+        let coordinator = SettingsNavigationCoordinator()
+        XCTAssertEqual(coordinator.sidebarSearchFocusRequestID, 0)
+        coordinator.requestSidebarSearchFocus()
+        XCTAssertEqual(coordinator.sidebarSearchFocusRequestID, 1)
+        coordinator.requestSidebarSearchFocus()
+        XCTAssertEqual(coordinator.sidebarSearchFocusRequestID, 2)
     }
 
 }

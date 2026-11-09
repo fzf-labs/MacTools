@@ -36,7 +36,7 @@ Read all pending fragments and [changes/README.md](../../../changes/README.md) b
 - Remove duplicate or superseded entries and internal-only noise without user-visible or durable maintenance value. Remove a source fragment only after preserving any unique relevant information elsewhere.
 - Use concise English, familiar feature names, valid frontmatter, terminal punctuation, at most 220 characters, and at most two sentences per entry. Preserve useful `area` metadata. Split a crowded entry rather than dropping a compatibility limit or meaningful behavior.
 - Check claims against the diff and released baseline. Do not invent capabilities, claim an unimplemented fix, or describe a proposed minimum-host correction as already applied. Report unresolved release claims with their recommended correction.
-- Keep changes confined to pending fragments. Do not compile release notes, edit `CHANGELOG.md` or `Sources/Resources/ReleaseHistory.json`, or consume fragments using the release command.
+- Keep changes confined to pending fragments. Do not compile release notes, edit `CHANGELOG.md`, or consume fragments using the release command.
 
 Run `make validate-changelog` and `git diff --check` after editing. Record before/after counts and a short account of what was merged or removed. Inspect any remotely introduced fragments too; an earlier cleanup does not establish that the current collection is clean.
 

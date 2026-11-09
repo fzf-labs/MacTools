@@ -72,6 +72,32 @@ final class MacToolsSearchTests: XCTestCase {
         })
     }
 
+    func testSettingsSearchFindsSettingsAndSkipsCommands() {
+        let plugin = SearchableTestPlugin()
+        let host = makePluginHostForTests(plugins: [plugin])
+        let index = MacToolsSearchIndexBuilder.build(pluginHost: host)
+
+        XCTAssertTrue(index.settingsResults(matching: " ").isEmpty)
+        XCTAssertTrue(index.settingsResults(matching: "自动切换").contains {
+            $0.kind == .setting && $0.title == "自动切换"
+        })
+        XCTAssertTrue(index.settingsResults(matching: "通用").contains {
+            $0.kind == .navigation && $0.id == "navigation.general"
+        })
+        let command = index.results(matching: "让显示器休眠").first {
+            $0.kind == .command && $0.title == "让显示器休眠"
+        }
+        XCTAssertNotNil(command)
+        let commandQuery = index.settingsResults(matching: "让显示器休眠")
+        XCTAssertFalse(commandQuery.contains { $0.id == command?.id || $0.kind == .command })
+        XCTAssertTrue(commandQuery.allSatisfy { result in
+            if case .navigate = result.action {
+                return result.kind == .navigation || result.kind == .setting
+            }
+            return false
+        })
+    }
+
     func testMarketplaceDiscoveryOpensDetailAndHighlightsOnlyStaticActions() throws {
         let item = marketplaceDiscoveryItem()
         let results = MacToolsSearchIndexBuilder.marketplaceDiscoveryResults(for: item)

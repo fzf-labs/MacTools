@@ -152,7 +152,7 @@ Finder right-click menu items now stay hidden when the plugin is disabled.
 
 Use `release: app` or `release: plugin`. Types are `added`, `changed`, `fixed`, `security`, `removed`, `deprecated`, `maintenance`, and `summary`. Keep each entry within 220 characters and two sentences. Describe the user or maintainer impact; omit implementation history, test-only changes, and repeated wording. If both channels need an entry, describe their distinct impacts separately.
 
-Run `make validate-changelog` whenever fragments change. Release preparation consumes only the selected channel's fragments into its `v*` or `plugins-*` section and regenerates `Sources/Resources/ReleaseHistory.json`. About shows the 10 most recent entries. After an intentional historical edit, regenerate with `python3 scripts/changelog.py export-history`.
+Run `make validate-changelog` whenever fragments change. Release preparation consumes only the selected channel's fragments into its `v*` or `plugins-*` section.
 
 GitHub Release bodies use the matching changelog section. Sparkle adds plugin entries released since the previous app version under Plugin Updates. Optional `.github/release-highlights/<app-tag>.md` content appears above the generated app notes and in Sparkle.
 

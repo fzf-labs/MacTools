@@ -20,7 +20,6 @@ enum AppLog {
     static let panelLayout = Logger(subsystem: subsystem, category: "PanelLayout")
     static let preferencesBackup = Logger(subsystem: subsystem, category: "PreferencesBackup")
     static let launchAtLogin = Logger(subsystem: subsystem, category: "LaunchAtLogin")
-    static let releaseHistory = Logger(subsystem: subsystem, category: "ReleaseHistory")
     static let appUpdates = Logger(subsystem: subsystem, category: "AppUpdates")
 
     static var isVerboseLoggingEnabled: Bool {

@@ -8,7 +8,7 @@ enum AppMetadata {
         case nightly
     }
 
-    static let repositoryDisplayName = "ggbond268/MacTools"
+    static let repositoryDisplayName = "fzf-labs/MacTools"
 
     static var appName: String {
         bundleString("CFBundleDisplayName")
@@ -37,7 +37,7 @@ enum AppMetadata {
     }
 
     static var repositoryURL: URL {
-        URL(string: "https://github.com/ggbond268/MacTools")!
+        URL(string: "https://github.com/fzf-labs/MacTools")!
     }
 
     static var aboutDescription: String {

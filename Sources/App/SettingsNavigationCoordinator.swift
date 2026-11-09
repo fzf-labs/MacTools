@@ -257,14 +257,11 @@ final class SettingsNavigationCoordinator: ObservableObject {
     @Published var preferencesImportRequestID: UUID?
     @Published private(set) var searchFocusRequest: SettingsSearchFocusRequest?
     @Published private(set) var aboutUpdateActionRequest: AboutUpdateActionRequest?
-    @Published private(set) var isUnifiedSearchPresented = false
-    @Published private(set) var unifiedSearchPresentationOrigin: UnifiedSearchPresentationOrigin?
-    @Published private(set) var unifiedSearchFocusRequestID: UInt = 0
     @Published private(set) var sidebarSelectionRevealRequestID: UInt = 0
     @Published private(set) var sidebarFocusRequestID: UInt = 0
+    @Published private(set) var sidebarSearchFocusRequestID: UInt = 0
     @Published private(set) var sidebarNumberShortcutRequest: SidebarNumberShortcutRequest?
     @Published private(set) var sidebarMoveShortcutRequest: SidebarMoveShortcutRequest?
-    @Published private(set) var unifiedSearchQuickSelectionRequest: UnifiedSearchQuickSelectionRequest?
     @Published private(set) var searchRevealRequest: SettingsSearchRevealRequest?
 
     private(set) var history: [SettingsNavigationDestination]
@@ -285,7 +282,6 @@ final class SettingsNavigationCoordinator: ObservableObject {
     private var nextSearchFocusRequestID: UInt = 0
     private var nextAboutUpdateActionRequestID: UInt = 0
     private var nextSearchRevealRequestID: UInt = 0
-    private var nextUnifiedSearchQuickSelectionRequestID: UInt = 0
     private var nextSidebarNumberShortcutRequestID: UInt = 0
     private var nextSidebarMoveShortcutRequestID: UInt = 0
 
@@ -478,42 +474,8 @@ final class SettingsNavigationCoordinator: ObservableObject {
         )
     }
 
-    func presentUnifiedSearch(origin: UnifiedSearchPresentationOrigin) {
-        unifiedSearchPresentationOrigin = origin
-        isUnifiedSearchPresented = true
-        unifiedSearchFocusRequestID &+= 1
-    }
-
-    func dismissUnifiedSearch() {
-        isUnifiedSearchPresented = false
-        unifiedSearchPresentationOrigin = nil
-        unifiedSearchQuickSelectionRequest = nil
-    }
-
-    @discardableResult
-    func requestUnifiedSearchQuickSelection(number: Int) -> Bool {
-        guard isUnifiedSearchPresented, (1...9).contains(number) else {
-            return false
-        }
-
-        nextUnifiedSearchQuickSelectionRequestID &+= 1
-        unifiedSearchQuickSelectionRequest = UnifiedSearchQuickSelectionRequest(
-            id: nextUnifiedSearchQuickSelectionRequestID,
-            number: number
-        )
-        return true
-    }
-
-    @discardableResult
-    func consumeUnifiedSearchQuickSelectionRequest(
-        _ request: UnifiedSearchQuickSelectionRequest
-    ) -> Bool {
-        guard unifiedSearchQuickSelectionRequest == request else {
-            return false
-        }
-
-        unifiedSearchQuickSelectionRequest = nil
-        return true
+    func requestSidebarSearchFocus() {
+        sidebarSearchFocusRequestID &+= 1
     }
 
     @discardableResult
@@ -525,7 +487,6 @@ final class SettingsNavigationCoordinator: ObservableObject {
             return false
         }
 
-        dismissUnifiedSearch()
         if case let .starterPacks(step) = destination {
             presentStarterPacks(step)
         } else {
@@ -603,7 +564,6 @@ final class SettingsNavigationCoordinator: ObservableObject {
     @discardableResult
     func requestSearchFocus() -> Bool {
         guard
-            !isUnifiedSearchPresented,
             let field = searchField(for: destination),
             focusedSearchField != field
         else {
@@ -634,10 +594,6 @@ final class SettingsNavigationCoordinator: ObservableObject {
 
     @discardableResult
     func requestSearch() -> Bool {
-        guard !isUnifiedSearchPresented else {
-            return false
-        }
-
         guard let searchField = searchField(for: destination) else { return false }
         if focusedSearchField == searchField {
             return true

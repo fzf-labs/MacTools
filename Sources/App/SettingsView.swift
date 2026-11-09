@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 import MacToolsPluginKit
@@ -59,7 +60,6 @@ private func settingsNavigationTitle(
 }
 
 struct SettingsView: View {
-    @Environment(\.accessibilityReduceTransparency) private var accessibilityReduceTransparency
     let pluginHost: PluginHost
     @ObservedObject var presentation: SettingsNavigationPresentationModel
     @ObservedObject var navigationCoordinator: SettingsNavigationCoordinator
@@ -71,7 +71,6 @@ struct SettingsView: View {
     let menuBarPanelThemeStore: MenuBarPanelThemeStore
     @ObservedObject var sidebarPreferences: SettingsSidebarPreferencesStore
     let appearanceUserDefaults: UserDefaults
-    let commandPaletteRecentStore: CommandPaletteRecentStore
     @StateObject private var uninstallConfirmationSession = PluginUninstallConfirmationSession()
     @State private var sidebarColumnWidth = SettingsSplitViewLayout.sidebarIdealWidth
 
@@ -102,9 +101,8 @@ struct SettingsView: View {
                         navigationCoordinator.sidebarNumberShortcutRequest,
                     moveShortcutRequest:
                         navigationCoordinator.sidebarMoveShortcutRequest,
-                    onSearch: {
-                        navigationCoordinator.presentUnifiedSearch(origin: .settingsSidebar)
-                    }
+                    pluginHost: pluginHost,
+                    navigationCoordinator: navigationCoordinator
                 )
             }
             .toolbar(removing: .sidebarToggle)
@@ -149,9 +147,6 @@ struct SettingsView: View {
                     ToolbarItem(placement: .navigation) {
                         historyNavigationControls
                     }
-                    .sharedBackgroundVisibility(
-                        navigationCoordinator.isUnifiedSearchPresented ? .hidden : .automatic
-                    )
 
                     ToolbarItem(placement: .navigation) {
                         SettingsDetailToolbarTitle(
@@ -186,25 +181,6 @@ struct SettingsView: View {
         .onChange(of: presentation.marketplaceItems) {
             navigationCoordinator.reconcileCurrentDestinationAvailability()
         }
-        .blur(
-            radius: navigationCoordinator.isUnifiedSearchPresented
-                && !accessibilityReduceTransparency
-                ? 2.5
-                : 0
-        )
-        .allowsHitTesting(!navigationCoordinator.isUnifiedSearchPresented)
-        .overlay {
-            if navigationCoordinator.isUnifiedSearchPresented {
-                UnifiedSearchPresentationView(
-                    pluginHost: pluginHost,
-                    launchAtLoginController: launchAtLoginController,
-                    appearanceUserDefaults: appearanceUserDefaults,
-                    recentStore: commandPaletteRecentStore,
-                    navigationCoordinator: navigationCoordinator
-                )
-                .accessibilityAddTraits(.isModal)
-            }
-        }
         .id(runtimeLocale.revision)
         .frame(minWidth: 720, maxWidth: .infinity, minHeight: 480, maxHeight: .infinity)
         .environment(\.locale, PluginRuntimeLocalization.locale)
@@ -223,9 +199,6 @@ struct SettingsView: View {
         SettingsHistoryNavigationControls(
             coordinator: navigationCoordinator
         )
-        .opacity(navigationCoordinator.isUnifiedSearchPresented ? 0 : 1)
-        .allowsHitTesting(!navigationCoordinator.isUnifiedSearchPresented)
-        .accessibilityHidden(navigationCoordinator.isUnifiedSearchPresented)
         .accessibilityIdentifier("mactools.settings.history-navigation")
     }
 
@@ -2884,62 +2857,285 @@ private struct LaunchAtLoginSettingsRow: View {
     }
 }
 
-private struct SettingsSidebarSearchLauncher: NSViewRepresentable {
+@MainActor
+private final class SettingsSidebarSearchModel: ObservableObject {
+    @Published private(set) var query = ""
+    @Published private(set) var results: [MacToolsSearchResult] = []
+    @Published private(set) var selectedResultID: String?
+
+    private var pluginHost: PluginHost?
+    private var index = MacToolsSearchIndex(items: [])
+    private var cancellables: Set<AnyCancellable> = []
+    private var rebuildTask: Task<Void, Never>?
+
+    func attach(pluginHost: PluginHost) {
+        guard self.pluginHost !== pluginHost else { return }
+        cancellables.removeAll()
+        rebuildTask?.cancel()
+        self.pluginHost = pluginHost
+        rebuildIndex()
+        pluginHost.objectWillChange
+            .sink { [weak self] in
+                Task { @MainActor [weak self] in
+                    self?.scheduleRebuild()
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    func updateQuery(_ query: String) {
+        guard self.query != query else { return }
+        let resetSelection = MacToolsSearchResult.normalize(self.query)
+            != MacToolsSearchResult.normalize(query)
+        self.query = query
+        results = index.settingsResults(matching: query)
+        reconcileSelection(resetToFirst: resetSelection)
+    }
+
+    func moveSelection(by offset: Int) {
+        let ids = results.map(\.id)
+        guard !ids.isEmpty else { return }
+        let currentIndex = selectedResultID.flatMap(ids.firstIndex(of:)) ?? (offset > 0 ? -1 : ids.count)
+        let nextIndex = min(max(currentIndex + offset, 0), ids.count - 1)
+        selectedResultID = ids[nextIndex]
+    }
+
+    func select(_ id: String) {
+        guard results.contains(where: { $0.id == id }) else { return }
+        selectedResultID = id
+    }
+
+    var selectedResult: MacToolsSearchResult? {
+        guard let selectedResultID else { return results.first }
+        return results.first { $0.id == selectedResultID } ?? results.first
+    }
+
+    private func scheduleRebuild() {
+        rebuildTask?.cancel()
+        rebuildTask = Task { @MainActor [weak self] in
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            self?.rebuildIndex()
+        }
+    }
+
+    private func rebuildIndex() {
+        guard let pluginHost else { return }
+        index = MacToolsSearchIndexBuilder.build(pluginHost: pluginHost)
+        let newResults = index.settingsResults(matching: query)
+        if results != newResults {
+            results = newResults
+        }
+        let selection = UnifiedSearchSelectionPolicy.selection(
+            currentID: selectedResultID,
+            availableIDs: newResults.map(\.id),
+            resetToFirst: false
+        )
+        if selectedResultID != selection {
+            selectedResultID = selection
+        }
+    }
+
+    private func reconcileSelection(resetToFirst: Bool) {
+        selectedResultID = UnifiedSearchSelectionPolicy.selection(
+            currentID: selectedResultID,
+            availableIDs: results.map(\.id),
+            resetToFirst: resetToFirst
+        )
+    }
+}
+
+private struct SettingsSidebarSearchField: NSViewRepresentable {
+    @Binding var text: String
     let prompt: String
-    let onActivate: () -> Void
+    let focusRequestID: UInt
+    let onCommand: (PluginPaletteSearchCommand) -> Bool
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onActivate: onActivate)
+        Coordinator(parent: self)
     }
 
     func makeNSView(context: Context) -> NSSearchField {
-        let field = SearchLauncherField()
-        field.target = context.coordinator
-        field.action = #selector(Coordinator.activate(_:))
-        field.isEditable = false
-        field.isSelectable = false
+        let field = ReportingSearchField(frame: .zero)
+        field.onValueChange = { [weak coordinator = context.coordinator] value in
+            coordinator?.parent.text = value
+        }
+        field.delegate = context.coordinator
+        field.isEditable = true
+        field.isSelectable = true
         field.focusRingType = .none
         field.bezelStyle = .roundedBezel
         field.controlSize = .large
+        field.font = .systemFont(ofSize: NSFont.systemFontSize)
         configure(field)
+        context.coordinator.focus(field, for: focusRequestID)
         return field
     }
 
     func updateNSView(_ field: NSSearchField, context: Context) {
-        context.coordinator.onActivate = onActivate
+        context.coordinator.parent = self
         configure(field)
+        if field.stringValue != text {
+            field.stringValue = text
+        }
+        context.coordinator.focus(field, for: focusRequestID)
+    }
+
+    static func dismantleNSView(_ field: NSSearchField, coordinator: Coordinator) {
+        coordinator.cancelPendingFocus()
+        field.delegate = nil
     }
 
     private func configure(_ field: NSSearchField) {
         field.placeholderString = prompt
-        field.stringValue = ""
         field.toolTip = prompt
         field.setAccessibilityLabel(prompt)
+        field.setAccessibilityIdentifier("mactools.settings.sidebar-search")
     }
 
-    final class Coordinator: NSObject {
-        var onActivate: () -> Void
+    private final class ReportingSearchField: NSSearchField {
+        var onValueChange: ((String) -> Void)?
 
-        init(onActivate: @escaping () -> Void) {
-            self.onActivate = onActivate
+        override var stringValue: String {
+            get { super.stringValue }
+            set {
+                guard super.stringValue != newValue else { return }
+                super.stringValue = newValue
+                onValueChange?(newValue)
+            }
         }
 
-        @objc func activate(_ sender: Any?) {
-            onActivate()
+        override func setAccessibilityValue(_ accessibilityValue: Any?) {
+            super.setAccessibilityValue(accessibilityValue)
+            if let text = accessibilityValue as? String {
+                onValueChange?(text)
+            }
         }
     }
 
-    private final class SearchLauncherField: NSSearchField {
-        override var acceptsFirstResponder: Bool { false }
+    @MainActor
+    final class Coordinator: NSObject, NSSearchFieldDelegate {
+        private static let maximumFocusAttemptCount = 25
+        private static let focusRetryDelay = Duration.milliseconds(20)
 
-        override func mouseDown(with event: NSEvent) {
-            guard isEnabled else { return }
-            sendAction(action, to: target)
+        var parent: SettingsSidebarSearchField
+        private var completedFocusRequestID: UInt?
+        private var pendingFocusRequestID: UInt?
+        private var focusTask: Task<Void, Never>?
+
+        init(parent: SettingsSidebarSearchField) {
+            self.parent = parent
         }
 
-        override func resetCursorRects() {
-            addCursorRect(bounds, cursor: .arrow)
+        func controlTextDidChange(_ notification: Notification) {
+            guard let field = notification.object as? NSSearchField else { return }
+            parent.text = field.stringValue
         }
+
+        func control(
+            _ control: NSControl,
+            textView: NSTextView,
+            doCommandBy selector: Selector
+        ) -> Bool {
+            guard let command = PluginPaletteSearchField.command(
+                for: selector,
+                hasMarkedText: textView.hasMarkedText()
+            ) else {
+                return false
+            }
+            let handled = parent.onCommand(command)
+            if handled, command == .cancel {
+                control.stringValue = ""
+                textView.string = ""
+            }
+            return handled
+        }
+
+        func focus(_ field: NSSearchField, for requestID: UInt) {
+            guard requestID > 0,
+                  completedFocusRequestID != requestID,
+                  pendingFocusRequestID != requestID else {
+                return
+            }
+
+            focusTask?.cancel()
+            pendingFocusRequestID = requestID
+            focusTask = Task { @MainActor [weak self, weak field] in
+                guard let self, let field else { return }
+                for attempt in 0 ..< Self.maximumFocusAttemptCount {
+                    guard !Task.isCancelled, pendingFocusRequestID == requestID else { return }
+                    if claimFocus(field) {
+                        completedFocusRequestID = requestID
+                        pendingFocusRequestID = nil
+                        focusTask = nil
+                        return
+                    }
+                    guard attempt + 1 < Self.maximumFocusAttemptCount else { break }
+                    if attempt == 0 {
+                        await Task.yield()
+                    } else {
+                        try? await Task.sleep(for: Self.focusRetryDelay)
+                    }
+                }
+                if pendingFocusRequestID == requestID {
+                    pendingFocusRequestID = nil
+                    focusTask = nil
+                }
+            }
+        }
+
+        func cancelPendingFocus() {
+            focusTask?.cancel()
+            focusTask = nil
+            pendingFocusRequestID = nil
+        }
+
+        private func claimFocus(_ field: NSSearchField) -> Bool {
+            guard let window = field.window, window.isVisible, window.isKeyWindow else {
+                return false
+            }
+            if let editor = field.currentEditor(), window.firstResponder === editor {
+                return true
+            }
+            guard window.makeFirstResponder(field) else { return false }
+            guard let editor = field.currentEditor() else { return false }
+            editor.selectedRange = NSRange(location: 0, length: (field.stringValue as NSString).length)
+            return true
+        }
+    }
+}
+
+private struct SettingsSidebarSearchResultRow: View {
+    let result: MacToolsSearchResult
+    let isSelected: Bool
+
+    var body: some View {
+        HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
+            Image(systemName: PluginSystemImage.resolvedName(result.systemImage))
+                .font(PluginSettingsTheme.Typography.rowIcon)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 14)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(result.title)
+                    .font(PluginSettingsTheme.Typography.rowTitle)
+                    .lineLimit(1)
+                if !result.subtitle.isEmpty {
+                    Text(result.subtitle)
+                        .font(PluginSettingsTheme.Typography.rowDescription)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 2)
+        .background {
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.clear)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(result.accessibilityLabel)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -3101,131 +3297,57 @@ private struct SettingsSidebar: View {
     let focusRequestID: UInt
     let numberShortcutRequest: SidebarNumberShortcutRequest?
     let moveShortcutRequest: SidebarMoveShortcutRequest?
-    let onSearch: () -> Void
+    let pluginHost: PluginHost
+    @ObservedObject var navigationCoordinator: SettingsNavigationCoordinator
     @State private var highlightedCollapsedSection: SettingsSidebarSection?
     @StateObject private var commandHintMonitor = SettingsSidebarCommandHintMonitor()
+    @StateObject private var searchModel = SettingsSidebarSearchModel()
     @AccessibilityFocusState private var accessibilityFocusedCollapsedSection: SettingsSidebarSection?
     @FocusState private var isListFocused: Bool
 
     var body: some View {
+        let _ = searchModel.attach(pluginHost: pluginHost)
         let configurationItemsByID = Dictionary(uniqueKeysWithValues: configurationItems.map { ($0.id, $0) })
         let shortcutNumbers = Dictionary(uniqueKeysWithValues: effectiveNumberTargets.enumerated().map {
             ($0.element, $0.offset + 1)
         })
+        let prompt = AppL10n.search("search.settings.prompt", defaultValue: "搜索设置")
         return VStack(spacing: 0) {
-            SettingsSidebarSearchLauncher(
-                prompt: AppL10n.search("search.title", defaultValue: "搜索 MacTools"),
-                onActivate: onSearch
+            SettingsSidebarSearchField(
+                text: searchQuery,
+                prompt: prompt,
+                focusRequestID: navigationCoordinator.sidebarSearchFocusRequestID,
+                onCommand: handleSearchCommand
             )
             .frame(height: 30)
             .overlay(alignment: .trailing) {
-                SettingsSidebarShortcutLabel(shortcut: "⌘K", style: .badge)
-                    .padding(.trailing, 14)
-                    .allowsHitTesting(false)
+                if searchModel.query.isEmpty {
+                    SettingsSidebarShortcutLabel(shortcut: "⌘K", style: .badge)
+                        .padding(.trailing, 14)
+                        .allowsHitTesting(false)
+                }
             }
             .padding(.horizontal, 8)
             .padding(.top, 8)
             .padding(.bottom, Layout.searchSectionSpacing)
 
             ScrollViewReader { proxy in
-                List(selection: optionalSelectionBinding) {
-                    Section {
-                        if sidebarPreferences.isAppSectionExpanded {
-                            ForEach(appDestinations, id: \.self) { destination in
-                                sidebarRow(
-                                    for: destination,
-                                    configurationItemsByID: configurationItemsByID,
-                                    shortcutNumbers: shortcutNumbers
-                                )
-                            }
-                        }
-                    } header: {
-                        disclosureSectionHeader(
-                            title: "MacTools",
-                            section: .app
-                        )
-                    }
-
-                    Section {
-                        if sidebarPreferences.isCustomizeSectionExpanded {
-                            ForEach(primaryPluginDestinations, id: \.self) { destination in
-                                sidebarRow(for: destination, configurationItemsByID: configurationItemsByID, shortcutNumbers: shortcutNumbers)
-                            }
-                        }
-                    } header: {
-                        disclosureSectionHeader(
-                            title: customizeSectionTitle,
-                            section: .customize
-                        )
-                    }
-
-                    Section {
-                        if sidebarPreferences.isLauncherSectionExpanded {
-                            ForEach(launcherDestinations, id: \.self) { destination in
-                                sidebarRow(for: destination, configurationItemsByID: configurationItemsByID, shortcutNumbers: shortcutNumbers)
-                            }
-                        }
-                    } header: {
-                        disclosureSectionHeader(title: LauncherText.title, section: .launcher)
-                    }
-
-                    Section {
-                        if sidebarPreferences.isPluginSettingsSectionExpanded {
-                            if configurationDestinations.isEmpty {
-                                Text(emptyConfigurationsText)
-                                    .font(PluginSettingsTheme.Typography.secondaryLabel)
-                                    .foregroundStyle(.secondary)
-                            } else {
-                                ForEach(configurationDestinations, id: \.self) { destination in
-                                    sidebarRow(
-                                        for: destination,
-                                        configurationItemsByID: configurationItemsByID,
-                                        shortcutNumbers: shortcutNumbers
-                                    )
-                                }
-                            }
-                        }
-                    } header: {
-                        disclosureSectionHeader(
-                            title: configurationSectionTitle,
-                            section: .pluginSettings
+                Group {
+                    if isSearching {
+                        searchResultsList(using: proxy)
+                    } else {
+                        destinationList(
+                            configurationItemsByID: configurationItemsByID,
+                            shortcutNumbers: shortcutNumbers,
+                            proxy: proxy
                         )
                     }
                 }
-                .listStyle(.sidebar)
-                .focused($isListFocused)
-                .onAppear {
-                    if selection.isLauncherDestination { reveal(selection, using: proxy) }
+                .onChange(of: isSearching) { _, searching in
+                    if !searching {
+                        reveal(selection, using: proxy)
+                    }
                 }
-                .onChange(of: selection) { _, destination in
-                    highlightedCollapsedSection = nil
-                    reveal(destination, using: proxy)
-                }
-                .onChange(of: selectionRevealRequestID) {
-                    reveal(selection, using: proxy)
-                }
-                .task(id: focusRequestID) {
-                    guard focusRequestID > 0 else { return }
-                    await Task.yield()
-                    isListFocused = true
-                }
-                .onChange(of: numberShortcutRequest) { _, request in
-                    guard let request else { return }
-                    performNumberShortcut(request.number)
-                }
-                .onChange(of: moveShortcutRequest) { _, request in
-                    guard let request else { return }
-                    performMoveShortcut(request.direction)
-                }
-                .onChange(of: highlightedCollapsedSection) { _, section in
-                    accessibilityFocusedCollapsedSection = section
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(AppL10n.settings(
-                    "settings.sidebar.accessibilityLabel",
-                    defaultValue: "设置导航"
-                ))
-                .accessibilityHint(configurationDestinations.isEmpty ? emptyConfigurationsText : "")
             }
         }
         .environment(
@@ -3238,6 +3360,189 @@ private struct SettingsSidebar: View {
         .onDisappear {
             commandHintMonitor.stop()
         }
+    }
+
+    private var isSearching: Bool {
+        !MacToolsSearchResult.normalize(searchModel.query).isEmpty
+    }
+
+    private var searchQuery: Binding<String> {
+        Binding(
+            get: { searchModel.query },
+            set: { searchModel.updateQuery($0) }
+        )
+    }
+
+    private func handleSearchCommand(_ command: PluginPaletteSearchCommand) -> Bool {
+        switch command {
+        case .moveSelection(let offset):
+            guard isSearching else { return false }
+            searchModel.moveSelection(by: offset)
+            return true
+        case .submit:
+            guard isSearching, let result = searchModel.selectedResult else { return false }
+            openSearchResult(result)
+            return true
+        case .cancel:
+            guard !searchModel.query.isEmpty else { return false }
+            searchModel.updateQuery("")
+            return true
+        case .alternateSubmit:
+            return false
+        }
+    }
+
+    private func openSearchResult(_ result: MacToolsSearchResult) {
+        guard case let .navigate(destination, target) = result.action else { return }
+        guard navigationCoordinator.navigateFromSearch(to: destination, target: target) else { return }
+        searchModel.updateQuery("")
+    }
+
+    private func searchResultsList(using proxy: ScrollViewProxy) -> some View {
+        List {
+            if searchModel.results.isEmpty {
+                Text(AppL10n.search("search.empty.title", defaultValue: "未找到结果"))
+                    .font(PluginSettingsTheme.Typography.secondaryLabel)
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(searchModel.results) { result in
+                    Button {
+                        openSearchResult(result)
+                    } label: {
+                        SettingsSidebarSearchResultRow(
+                            result: result,
+                            isSelected: searchModel.selectedResultID == result.id
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .id(result.id)
+                }
+            }
+        }
+        .listStyle(.sidebar)
+        .onAppear {
+            guard let id = searchModel.selectedResultID else { return }
+            proxy.scrollTo(id, anchor: .center)
+        }
+        .onChange(of: searchModel.selectedResultID) { _, id in
+            guard let id else { return }
+            proxy.scrollTo(id, anchor: .center)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(AppL10n.search("search.settings.prompt", defaultValue: "搜索设置"))
+    }
+
+    private func destinationList(
+        configurationItemsByID: [String: SettingsPluginNavigationItem],
+        shortcutNumbers: [SettingsSidebarNumberTarget: Int],
+        proxy: ScrollViewProxy
+    ) -> some View {
+        List(selection: optionalSelectionBinding) {
+            Section {
+                if sidebarPreferences.isAppSectionExpanded {
+                    ForEach(appDestinations, id: \.self) { destination in
+                        sidebarRow(
+                            for: destination,
+                            configurationItemsByID: configurationItemsByID,
+                            shortcutNumbers: shortcutNumbers
+                        )
+                    }
+                }
+            } header: {
+                disclosureSectionHeader(
+                    title: "MacTools",
+                    section: .app
+                )
+            }
+
+            Section {
+                if sidebarPreferences.isCustomizeSectionExpanded {
+                    ForEach(primaryPluginDestinations, id: \.self) { destination in
+                        sidebarRow(
+                            for: destination,
+                            configurationItemsByID: configurationItemsByID,
+                            shortcutNumbers: shortcutNumbers
+                        )
+                    }
+                }
+            } header: {
+                disclosureSectionHeader(
+                    title: customizeSectionTitle,
+                    section: .customize
+                )
+            }
+
+            Section {
+                if sidebarPreferences.isLauncherSectionExpanded {
+                    ForEach(launcherDestinations, id: \.self) { destination in
+                        sidebarRow(
+                            for: destination,
+                            configurationItemsByID: configurationItemsByID,
+                            shortcutNumbers: shortcutNumbers
+                        )
+                    }
+                }
+            } header: {
+                disclosureSectionHeader(title: LauncherText.title, section: .launcher)
+            }
+
+            Section {
+                if sidebarPreferences.isPluginSettingsSectionExpanded {
+                    if configurationDestinations.isEmpty {
+                        Text(emptyConfigurationsText)
+                            .font(PluginSettingsTheme.Typography.secondaryLabel)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(configurationDestinations, id: \.self) { destination in
+                            sidebarRow(
+                                for: destination,
+                                configurationItemsByID: configurationItemsByID,
+                                shortcutNumbers: shortcutNumbers
+                            )
+                        }
+                    }
+                }
+            } header: {
+                disclosureSectionHeader(
+                    title: configurationSectionTitle,
+                    section: .pluginSettings
+                )
+            }
+        }
+        .listStyle(.sidebar)
+        .focused($isListFocused)
+        .onAppear {
+            if selection.isLauncherDestination { reveal(selection, using: proxy) }
+        }
+        .onChange(of: selection) { _, destination in
+            highlightedCollapsedSection = nil
+            reveal(destination, using: proxy)
+        }
+        .onChange(of: selectionRevealRequestID) {
+            reveal(selection, using: proxy)
+        }
+        .task(id: focusRequestID) {
+            guard focusRequestID > 0 else { return }
+            await Task.yield()
+            isListFocused = true
+        }
+        .onChange(of: numberShortcutRequest) { _, request in
+            guard let request, !isSearching else { return }
+            performNumberShortcut(request.number)
+        }
+        .onChange(of: moveShortcutRequest) { _, request in
+            guard let request, !isSearching else { return }
+            performMoveShortcut(request.direction)
+        }
+        .onChange(of: highlightedCollapsedSection) { _, section in
+            accessibilityFocusedCollapsedSection = section
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(AppL10n.settings(
+            "settings.sidebar.accessibilityLabel",
+            defaultValue: "设置导航"
+        ))
+        .accessibilityHint(configurationDestinations.isEmpty ? emptyConfigurationsText : "")
     }
 
     private var emptyConfigurationsText: String {
@@ -3697,7 +4002,6 @@ private struct SettingsDetailToolbarTitle: View {
             for: coordinator.destination,
             configurationItems: presentation.configurationItems
         )
-        let isHidden = coordinator.isUnifiedSearchPresented
         // RTL navigation items occupy the sidebar's narrower toolbar region.
         let columnWidth = layoutDirection == .rightToLeft
             ? sidebarColumnWidth
@@ -3709,9 +4013,7 @@ private struct SettingsDetailToolbarTitle: View {
             .lineLimit(1)
             .truncationMode(.tail)
             .frame(maxWidth: maximumWidth, alignment: .leading)
-            .opacity(isHidden ? 0 : 1)
             .help(title)
-            .accessibilityHidden(isHidden)
             .accessibilityIdentifier("mactools.settings.detail-title")
     }
 }
@@ -5323,38 +5625,29 @@ func statusColor(for tone: PluginStatusTone) -> Color {
 struct AboutSettingsView: View {
     @StateObject private var updateViewModel: AboutUpdateViewModel
     @ObservedObject var navigationCoordinator: SettingsNavigationCoordinator
-    private let releaseHistory: ReleaseHistory
 
     init(
         appUpdater: AppUpdater,
-        navigationCoordinator: SettingsNavigationCoordinator,
-        releaseHistory: ReleaseHistory = .bundled
+        navigationCoordinator: SettingsNavigationCoordinator
     ) {
         _updateViewModel = StateObject(
             wrappedValue: AboutUpdateViewModel(updater: appUpdater)
         )
         self.navigationCoordinator = navigationCoordinator
-        self.releaseHistory = releaseHistory
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            AboutProductSummary(viewModel: updateViewModel)
-                .padding(.horizontal, 28)
-                .padding(.vertical, 22)
-
-            Divider()
-
-            AboutReleaseHistoryView(releaseHistory: releaseHistory)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Color(nsColor: .windowBackgroundColor))
-        .onChange(
-            of: navigationCoordinator.aboutUpdateActionRequest,
-            initial: true
-        ) { _, request in
-            handleUpdateActionRequest(request)
-        }
+        AboutProductSummary(viewModel: updateViewModel)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 22)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(Color(nsColor: .windowBackgroundColor))
+            .onChange(
+                of: navigationCoordinator.aboutUpdateActionRequest,
+                initial: true
+            ) { _, request in
+                handleUpdateActionRequest(request)
+            }
     }
 
     private func handleUpdateActionRequest(_ request: AboutUpdateActionRequest?) {
@@ -5411,155 +5704,6 @@ private struct AboutProductSummary: View {
         }
         .frame(maxWidth: 760)
         .frame(maxWidth: .infinity)
-    }
-}
-
-private struct AboutReleaseHistoryView: View {
-    private static let maximumReleaseCount = 10
-
-    let releaseHistory: ReleaseHistory
-
-    private var displayedReleases: [ReleaseHistoryItem] {
-        releaseHistory.mostRecentReleases(limit: Self.maximumReleaseCount)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 3) {
-                Label(
-                    AppL10n.settings("about.changelog.title", defaultValue: "版本记录"),
-                    systemImage: "clock.arrow.circlepath"
-                )
-                .font(PluginSettingsTheme.Typography.sectionTitle)
-
-                Text(
-                    AppL10n.settings(
-                        "about.changelog.description",
-                        defaultValue: "MacTools 与插件最近 10 个版本的发布记录"
-                    )
-                )
-                .font(PluginSettingsTheme.Typography.rowDescription)
-                .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 28)
-            .padding(.top, 18)
-            .padding(.bottom, 12)
-
-            if displayedReleases.isEmpty {
-                ContentUnavailableView(
-                    AppL10n.settings(
-                        "about.changelog.empty.title",
-                        defaultValue: "暂无版本记录"
-                    ),
-                    systemImage: "doc.text.magnifyingglass",
-                    description: Text(
-                        AppL10n.settings(
-                            "about.changelog.empty.description",
-                            defaultValue: "发布新版本后，更新内容会显示在这里。"
-                        )
-                    )
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 12) {
-                        ForEach(displayedReleases) { release in
-                            AboutReleaseCard(release: release)
-                        }
-                    }
-                    .padding(.horizontal, 28)
-                    .padding(.bottom, 24)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    }
-}
-
-private struct AboutReleaseCard: View {
-    let release: ReleaseHistoryItem
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) {
-                Label(releaseKindTitle, systemImage: releaseKindSystemImage)
-                    .font(PluginSettingsTheme.Typography.secondaryLabel)
-                    .foregroundStyle(.secondary)
-
-                Text(release.version)
-                    .font(PluginSettingsTheme.Typography.emphasizedRowTitle)
-
-                if isCurrentVersion {
-                    Text(
-                        AppL10n.settings(
-                            "about.changelog.currentVersion",
-                            defaultValue: "当前版本"
-                        )
-                    )
-                    .font(PluginSettingsTheme.Typography.statusBadge)
-                    .foregroundStyle(.tint)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(Color.accentColor.opacity(0.12), in: Capsule())
-                }
-
-                Spacer(minLength: 12)
-
-                Text(release.date)
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.tertiary)
-            }
-
-            ForEach(release.sections) { section in
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(section.kind.displayName)
-                        .font(PluginSettingsTheme.Typography.secondaryLabel)
-                        .foregroundStyle(.secondary)
-
-                    ForEach(Array(section.entries.enumerated()), id: \.offset) { _, entry in
-                        HStack(alignment: .firstTextBaseline, spacing: 9) {
-                            Circle()
-                                .fill(Color.secondary.opacity(0.7))
-                                .frame(width: 4, height: 4)
-                                .alignmentGuide(.firstTextBaseline) { dimensions in
-                                    dimensions[VerticalAlignment.center]
-                                }
-                                .accessibilityHidden(true)
-
-                            Text(entry)
-                                .font(PluginSettingsTheme.Typography.rowDescription)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .textSelection(.enabled)
-                        }
-                    }
-                }
-            }
-        }
-        .padding(PluginSettingsTheme.Spacing.cardContent)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .pluginSettingsCardBackground(.standard)
-    }
-
-    private var releaseKindTitle: String {
-        switch release.kind {
-        case .app:
-            return AppMetadata.appName
-        case .plugin:
-            return AppL10n.settings("tab.plugins", defaultValue: "插件")
-        }
-    }
-
-    private var releaseKindSystemImage: String {
-        switch release.kind {
-        case .app:
-            return "app.fill"
-        case .plugin:
-            return "shippingbox.fill"
-        }
-    }
-
-    private var isCurrentVersion: Bool {
-        release.kind == .app && release.version == AppMetadata.shortVersion
     }
 }
 
