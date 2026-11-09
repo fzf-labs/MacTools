@@ -50,6 +50,14 @@ Create a window only when the task needs its own size, keyboard focus, or lifeti
 
 The menu-bar item for these plugins is the launcher. Clipboard's history, search, and snippets live in `ClipboardHistoryPanel`, not in the feature panel and not in Settings.
 
+### Shared work-window page
+
+`PluginWorkspaceWindowPresenter` wraps its task and preference content in `PluginWorkspacePage`, which supplies a semantic window background, the shared body font, and small native controls. Lists, split views, and editors retain their own scrolling and insets; the page adds no outer padding or extra card. Existing presenter users receive this baseline without changing their window lifetime or navigation.
+
+Use `PluginWorkspaceSectionHeader` for task sections, `PluginWorkspaceNavigationLabel` inside native sidebars, and `PluginWorkspaceEditorSurface` for editable insets. Disk Clean and Programming's input/result panes demonstrate these components. They require host 2.2.1. Retain content-specific fonts, syntax colors, native selection, and the plugin's existing data and actions.
+
+Floating panels such as Clipboard History and Window Switcher keep their specialized containers and the [palette appearance contract](palette-appearance.md). They do not adopt the work-window page. A shared appearance does not require replacing their focus, paste, or dismissal behavior.
+
 Action Grid and Notch Hover are different: the host presents the shared panel near the pointer, so neither plugin owns that window. Action Grid's grid editor now runs in its own plugin window, opened from its settings row.
 
 ## Pick one primary surface

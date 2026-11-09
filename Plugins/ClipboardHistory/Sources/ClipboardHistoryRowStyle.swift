@@ -5,6 +5,7 @@ struct ClipboardHistoryRowStyle: ViewModifier {
     let isSelected: Bool
     @State private var isHovered = false
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -27,13 +28,12 @@ struct ClipboardHistoryRowStyle: ViewModifier {
             }
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
-            .animation(.easeOut(duration: 0.1), value: isHovered)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.1), value: isHovered)
     }
 
     private var background: Color {
-        if isSelected {
-            return Color(nsColor: .unemphasizedSelectedContentBackgroundColor)
-        }
-        return isHovered ? Color.primary.opacity(0.05) : .clear
+        Color(nsColor: PluginPaletteChrome.rowBackground(
+            isSelected: isSelected, isHovered: isHovered, isEmphasized: false
+        ))
     }
 }

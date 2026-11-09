@@ -1139,7 +1139,8 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
         subtitle.font = PluginTypography.detail.nsFont; subtitle.textColor = .secondaryLabelColor; subtitle.lineBreakMode = .byTruncatingTail
         configureListLabels(title: title, subtitle: subtitle, entry: entry)
         let labels = NSStackView(views: [title, subtitle])
-        labels.orientation = .vertical; labels.alignment = .leading; labels.spacing = 3
+        labels.orientation = .vertical; labels.alignment = .leading
+        labels.spacing = PluginPaletteMetrics.rowTitleDescriptionSpacing
         let badge = WindowSwitcherShortcutBadge(title: "", target: nil, action: nil)
         badge.isBordered = false
         badge.refusesFirstResponder = true
@@ -1153,8 +1154,11 @@ final class WindowSwitcherOverlayController: NSObject, NSWindowDelegate, NSTable
         badge.widthAnchor.constraint(equalToConstant: 40).isActive = true
         badge.heightAnchor.constraint(equalToConstant: 24).isActive = true
         let cell = NSStackView(views: [icon, labels, NSView(), badge])
-        cell.orientation = .horizontal; cell.spacing = 10
-        cell.edgeInsets = NSEdgeInsets(top: 5, left: 8, bottom: 5, right: 8)
+        cell.orientation = .horizontal; cell.spacing = PluginPaletteMetrics.rowContentSpacing
+        cell.edgeInsets = NSEdgeInsets(
+            top: 5, left: PluginPaletteMetrics.rowHorizontalPadding,
+            bottom: 5, right: PluginPaletteMetrics.rowHorizontalPadding
+        )
         return cell
     }
 

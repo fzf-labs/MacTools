@@ -66,9 +66,7 @@ struct DiskCleanWorkspaceView: View {
                 }
             }
             .listStyle(.sidebar)
-            .scrollContentBackground(.hidden)
             .padding(.vertical, PluginSettingsTheme.Spacing.controlCluster)
-            .background(.background)
             .frame(minWidth: 164, idealWidth: 180, maxWidth: 200)
             Divider()
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -78,20 +76,7 @@ struct DiskCleanWorkspaceView: View {
 
     private func navigation(_ item: DiskCleanWorkspaceDestination) -> some View {
         HStack(spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
-            Image(systemName: item.symbol)
-                .font(PluginSettingsTheme.Typography.rowTitle)
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.white)
-                .frame(width: PluginSettingsTheme.Size.controlHeight, height: PluginSettingsTheme.Size.controlHeight)
-                .background(item.tint.gradient, in: RoundedRectangle(cornerRadius: PluginSettingsTheme.Radius.control))
-                .accessibilityHidden(true)
-            Text(copy(item.localizationKey, item.title))
-                .font(destination == item
-                    ? PluginSettingsTheme.Typography.emphasizedRowTitle
-                    : PluginSettingsTheme.Typography.rowTitle)
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .help(copy(item.localizationKey, item.title))
+            PluginWorkspaceNavigationLabel(copy(item.localizationKey, item.title), systemImage: item.symbol)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, PluginSettingsTheme.Spacing.controlCluster)

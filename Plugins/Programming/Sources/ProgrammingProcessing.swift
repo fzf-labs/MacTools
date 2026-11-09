@@ -77,9 +77,9 @@ struct ProgrammingEditorPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
-            Text(title).font(PluginTypography.sectionTitle.font)
+            PluginWorkspaceSectionHeader(title)
             ProgrammingPlainEditor(text: $text, isEditable: isEditable, accessibilityLabel: title)
-                .pluginSettingsCardBackground(.recessed)
+                .modifier(PluginWorkspaceEditorSurface())
         }
         .padding(PluginSettingsTheme.Spacing.rowHorizontal)
         .frame(minWidth: 240, minHeight: 140, maxHeight: .infinity)
@@ -97,8 +97,7 @@ struct ProgrammingResultPane<ID: Hashable>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
             HStack {
-                Text(localization.string("output.title", defaultValue: "处理结果"))
-                    .font(PluginTypography.sectionTitle.font)
+                PluginWorkspaceSectionHeader(localization.string("output.title", defaultValue: "处理结果"))
                 Spacer()
                 Button(localization.string(copied ? "copied" : "output.copy", defaultValue: copied ? "已复制" : "复制结果")) {
                     JWTClipboard.copy(computation.output)
@@ -118,7 +117,7 @@ struct ProgrammingResultPane<ID: Hashable>: View {
             } else {
                 ProgrammingPlainEditor(text: .constant(computation.output), isEditable: false,
                                        accessibilityLabel: localization.string("output.title", defaultValue: "处理结果"))
-                    .pluginSettingsCardBackground(.recessed)
+                    .modifier(PluginWorkspaceEditorSurface())
             }
         }
         .padding(PluginSettingsTheme.Spacing.rowHorizontal)

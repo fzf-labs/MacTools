@@ -4,9 +4,8 @@ import SwiftUI
 /// A plugin whose task UI lives in its own window instead of inside Settings.
 ///
 /// The host presents this window for Launcher workspace entries and menu-bar
-/// actions. The plugin's Settings page keeps a single "Open Window" row built by
-/// `PluginWorkspaceWindowControl.settingsPage(localization:description:)` and
-/// routes `PluginSettingsAction.invoke` through `handleSettingsAction`.
+/// actions. Plugin preferences use a form and the shared in-window navigation;
+/// the host hides the legacy "Open Window" settings row.
 ///
 /// This is an additive optional protocol: plugins that do not host task UI need
 /// no change. Adopting plugins raise `minHostVersion` to the first host that
@@ -204,7 +203,7 @@ private struct PluginWorkspaceContent: View {
 
     var body: some View {
         let locale = runtimeLocale.locale
-        content
+        PluginWorkspacePage { content }
             .environment(\.locale, locale)
             .environment(
                 \.layoutDirection,

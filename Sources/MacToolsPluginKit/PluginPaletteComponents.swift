@@ -366,6 +366,15 @@ public struct PluginPaletteSearchField: NSViewRepresentable {
 
 /// Shared colors for SwiftUI palettes and native AppKit search headers.
 public enum PluginPaletteChrome {
+    /// Shared row treatment for native and SwiftUI palettes. Quiet selections
+    /// retain the normal text foreground, as required by clipboard previews.
+    public static func rowBackground(isSelected: Bool, isHovered: Bool, isEmphasized: Bool) -> NSColor {
+        if isSelected {
+            return isEmphasized ? .selectedContentBackgroundColor : .unemphasizedSelectedContentBackgroundColor
+        }
+        return isHovered ? NSColor.labelColor.withAlphaComponent(0.07) : .clear
+    }
+
     public static func searchBackground(isFocused: Bool) -> NSColor {
         NSColor.labelColor.withAlphaComponent(isFocused ? 0.08 : 0.05)
     }
@@ -747,6 +756,7 @@ public struct PluginPaletteSelectableRowModifier: ViewModifier {
     private let isSelected: Bool
     @State private var isHovered = false
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(isSelected: Bool) {
         self.isSelected = isSelected
@@ -774,14 +784,13 @@ public struct PluginPaletteSelectableRowModifier: ViewModifier {
             }
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
-            .animation(.easeOut(duration: 0.1), value: isHovered)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.1), value: isHovered)
     }
 
     private var rowBackground: Color {
-        if isSelected {
-            return Color(nsColor: .selectedContentBackgroundColor)
-        }
-        return isHovered ? Color.primary.opacity(0.09) : .clear
+        Color(nsColor: PluginPaletteChrome.rowBackground(
+            isSelected: isSelected, isHovered: isHovered, isEmphasized: true
+        ))
     }
 }
 
@@ -809,6 +818,7 @@ private struct PluginPaletteToolbarControlStyleBody: View {
     let isEnabled: Bool
     @State private var isHovered = false
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         configuration.label
@@ -828,7 +838,7 @@ private struct PluginPaletteToolbarControlStyleBody: View {
             }
             .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
             .onHover { isHovered = $0 }
-            .animation(.easeOut(duration: 0.1), value: isHovered)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.1), value: isHovered)
     }
 
     private var background: Color {

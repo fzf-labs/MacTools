@@ -205,7 +205,7 @@ struct SystemStatusDashboardView: View {
                 .foregroundStyle(theme.text.secondary)
         }
         .frame(maxWidth: .infinity, minHeight: SystemStatusComponentLayout.emptyContentHeight)
-        .background(PluginComponentCardBackground(cornerRadius: 10))
+        .background(PluginPanelCardBackground(legacyCornerRadius: 10))
     }
 
     private func cpuTile(history: [SystemStatusHistoryPoint]) -> some View {
@@ -380,7 +380,7 @@ struct SystemStatusDashboardView: View {
         .padding(SystemStatusComponentLayout.cardContentPadding)
         .frame(height: SystemStatusComponentLayout.processTileHeight(limit: processLimit), alignment: .topLeading)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(PluginComponentCardBackground(cornerRadius: 10))
+        .background(PluginPanelCardBackground(legacyCornerRadius: 10))
     }
 
     private var sortedTopProcesses: [SystemStatusTopProcess] {
@@ -860,7 +860,7 @@ private extension SystemStatusHUDMetricTile {
         .padding(SystemStatusHUDLayout.metricCardPadding)
         .frame(height: SystemStatusHUDLayout.metricTileHeight, alignment: .topLeading)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(PluginComponentCardBackground(cornerRadius: 10))
+        .background(PluginPanelCardBackground(legacyCornerRadius: 10))
     }
 }
 

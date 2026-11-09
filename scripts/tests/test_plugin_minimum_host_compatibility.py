@@ -21,6 +21,16 @@ PLUGIN_SETTINGS_MODELS = REPO_ROOT / "Sources/MacToolsPluginKit/PluginSettingsMo
 PLUGIN_WORKSPACE_WINDOW_MODELS = REPO_ROOT / "Sources/MacToolsPluginKit/PluginWorkspaceWindow.swift"
 APP_VERSION_CONFIG = REPO_ROOT / "Configs/AppVersion.xcconfig"
 NEW_API_MINIMUM_HOSTS = {
+    # Native UI refresh; material and content policy remain independent.
+    "PluginPanelContentStyle": "2.2.1",
+    "pluginPanelContentStyle": "2.2.1",
+    "PluginPanelCardBackground": "2.2.1",
+    "PluginWorkspacePage": "2.2.1",
+    "PluginWorkspaceSectionHeader": "2.2.1",
+    "PluginWorkspaceNavigationLabel": "2.2.1",
+    "PluginWorkspaceEditorSurface": "2.2.1",
+    "PluginPaletteChrome.rowBackground": "2.2.1",
+
     # Shared plugin-owned window scaffold used by the workspace migration.
     "PluginWorkspaceWindowPresenting": "2.2.1",
     "PluginPreferencesPagePresenting": "2.2.1",
@@ -433,6 +443,14 @@ class PluginMinimumHostCompatibilityTests(unittest.TestCase):
              "PluginWorkspaceWindowPresenter", "PluginPreferencesPagePresenting",
              "PluginWindowPageNavigation"},
         )
+
+    def test_native_ui_refresh_inventory_covers_public_types(self) -> None:
+        for name in ("PluginPanelContentStyle.swift", "PluginWorkspacePage.swift"):
+            source = (REPO_ROOT / "Sources/MacToolsPluginKit" / name).read_text(encoding="utf-8")
+            for symbol in public_top_level_type_names(source):
+                with self.subTest(symbol=symbol):
+                    self.assertEqual(NEW_API_MINIMUM_HOSTS.get(symbol), "2.2.1")
+                    self.assertTrue(minimum_host_violations("probe", "2.2.0", symbol))
 
     def test_workspace_window_apis_require_host_2_2_1(self) -> None:
         for symbol in public_top_level_type_names(

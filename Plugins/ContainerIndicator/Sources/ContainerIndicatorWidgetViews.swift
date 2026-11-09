@@ -315,7 +315,7 @@ struct ContainerIndicatorWidgetCard: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .background(PluginComponentCardBackground(cornerRadius: 8))
+        .background(PluginPanelCardBackground(legacyCornerRadius: 8))
     }
 
     /// Prefixes a detail line so the configured values and the live readings

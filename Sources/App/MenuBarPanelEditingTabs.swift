@@ -179,6 +179,7 @@ struct MenuBarPanelTabs: NSViewRepresentable {
     @Environment(\.menuBarPanelTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.pluginPanelContentStyle) private var contentStyle
     @EnvironmentObject private var menuPresenter: MenuBarPanelMenuPresenter
 
     func makeNSView(context: Context) -> MenuBarPanelTabNavigationView {
@@ -209,7 +210,7 @@ struct MenuBarPanelTabs: NSViewRepresentable {
         strip.secondaryColor = NSColor(theme.text.secondary)
         strip.accentColor = NSColor(theme.accent)
         strip.update(panels: panels, selectedPanelID: selectedPanelID)
-        view.configure(theme: theme, contrast: contrast)
+        view.configure(theme: theme, contrast: contrast, contentStyle: contentStyle)
         view.needsLayout = true
     }
 
@@ -262,10 +263,15 @@ final class MenuBarPanelTabNavigationView: NSView {
 
     deinit { NotificationCenter.default.removeObserver(self) }
 
-    func configure(theme: MenuBarPanelThemeStyle, contrast: ColorSchemeContrast) {
+    func configure(
+        theme: MenuBarPanelThemeStyle,
+        contrast: ColorSchemeContrast,
+        contentStyle: PluginPanelContentStyle = .current
+    ) {
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            containerBackground.fillColor = NSColor(theme.surfaces.panel).cgColor
-            containerBackground.strokeColor = NSColor(theme.surfaces.separator).cgColor
+            containerBackground.fillColor = contentStyle == .current ? NSColor(theme.surfaces.panel).cgColor : nil
+            containerBackground.strokeColor = contentStyle == .current || contrast == .increased
+                ? NSColor(theme.surfaces.separator).cgColor : nil
         }
         containerBackground.lineWidth = contrast == .increased ? 1 : 0.5
         for button in [previousButton, nextButton] {

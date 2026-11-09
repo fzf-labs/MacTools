@@ -29,6 +29,8 @@ Templates take effect after merging into the default branch. The chooser hides b
 
 ## Build and run
 
+For UI work, use the existing [surface contracts](docs/plugins/plugin-surfaces.md#shared-work-window-page) and [palette appearance](docs/plugins/palette-appearance.md). Titled work windows share `PluginWorkspacePage`; specialized floating panels retain their own presentation behavior. New refresh APIs require host 2.2.1 and a corresponding minimum-host inventory entry. Compare panel content and material independently using the [UI refresh procedure](docs/superpowers/specs/2026-11-08-native-ui-refresh-proposal.md).
+
 Use macOS, an Xcode toolchain supporting Swift 6, and XcodeGen. The app targets macOS 14+; individual APIs may require newer versions. The [Build workflow](.github/workflows/build.yml) defines the CI environment.
 
 ```bash

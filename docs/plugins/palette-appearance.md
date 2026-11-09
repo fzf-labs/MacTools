@@ -21,6 +21,20 @@ Apple references: [custom SwiftUI glass](https://developer.apple.com/documentati
 - `PluginPaletteToolbarControlStyle` has no permanent border or fill in the standard appearance. Hover and press use neutral fills; disabled controls do not react. Native AppKit icon controls use inline bezels with mouse-over borders. Increase Contrast restores search and SwiftUI control outlines, while native controls follow the system accessibility appearance.
 - Preserve existing search commands, IME composition, focus restoration, and the distinction between clearing a query, collapsing inline search, and dismissing a panel.
 
+### Rows and motion
+
+`PluginPaletteChrome.rowBackground(isSelected:isHovered:isEmphasized:)` requires host 2.2.1 and shares neutral hover feedback across Command Palette and Clipboard History. Emphasized selections use the system selected-content background and its paired foreground. Clipboard keeps an unemphasized selection so captured content retains its normal foreground and preview colors. Window Switcher continues to use native table selection, with the shared row spacing roles.
+
+Shared row and toolbar hover transitions, Command Palette selection scrolling, and menu-bar hover presentation respect Reduce Motion. Material changes do not alter the native input, selection, or activation policies.
+
+## Menu-bar comparison surfaces
+
+The menu-bar popover has a host-owned shell and a separate readable content page. The internal `MenuBarPanelPresentationVariant` defaults to `polished`; `polished` and `glass` share `PluginPanelContentStyle.polished`. Only `glass` changes the shell. Custom themes and Reduce Transparency retain solid backgrounds; Increase Contrast strengthens the content boundary without independently forcing solid material. An explicitly stored comparison variant remains honored; missing or invalid values select the polished solid appearance.
+
+`PluginPanelCardBackground(legacyCornerRadius:)` preserves the original widget radius in the `current` content style and uses `PluginPanelWidgetLayoutMetrics.cardCornerRadius` in `polished`. Both this wrapper and the `pluginPanelContentStyle` environment require host 2.2.1. Existing `PluginComponentCardBackground` consumers keep their current contract. No widget collector, item identity, placement, or layout preference changes when switching the internal comparison.
+
+See the [UI refresh proposal](../superpowers/specs/2026-11-08-native-ui-refresh-proposal.md) for the comparison procedure and remaining native visual acceptance.
+
 ## Validation
 
 Palette appearance and native interaction are checked manually. Automated screenshot capture, native pointer injection, and UI XCTest fixtures have been removed from the routine suite. Keep logic coverage in the command/search models, action executor, and clipboard controllers; see the [core test scope](../testing/core-tests.md).

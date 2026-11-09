@@ -1314,6 +1314,7 @@ struct FeatureRowView: View {
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(\.menuBarPanelSurfaceWidth) private var surfaceWidth
     @Environment(\.menuBarPanelTheme) private var theme
+    @Environment(\.pluginPanelContentStyle) private var contentStyle
     @State private var isHovered = false
     @State private var didPushDisabledCursor = false
     @State private var inlineCopyFeedback = FeatureRowInlineCopyFeedbackState()
@@ -1501,10 +1502,12 @@ struct FeatureRowView: View {
     }
 
     private var rowText: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: contentStyle == .polished
+            ? PluginPaletteMetrics.rowTitleDescriptionSpacing : 2) {
             HStack(spacing: 5) {
                 Text(item.title)
-                    .font(PluginTypography.sectionTitle.font)
+                    .font(contentStyle == .polished ? PluginTypography.body.font.weight(.medium)
+                        : PluginTypography.sectionTitle.font)
                     .foregroundStyle(item.isEnabled ? theme.text.primary : theme.text.disabled)
                     .lineLimit(1)
                     .layoutPriority(1)

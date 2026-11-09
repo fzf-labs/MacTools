@@ -312,7 +312,7 @@ struct SettingsPageIntroduction<Accessory: View>: View {
             Label {
                 Text(configuration.description)
                     .lineLimit(configuration.descriptionLineLimit)
-                    .truncationMode(.middle)
+                    .truncationMode(.tail)
                     .help(configuration.description)
             } icon: {
                 Image(systemName: "info.circle")

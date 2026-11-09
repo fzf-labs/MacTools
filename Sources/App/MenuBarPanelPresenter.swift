@@ -160,6 +160,7 @@ final class MenuBarPanelContainerController<Content: View>: NSViewController {
 
     func refreshBackground() {
         guard isViewLoaded else { return }
+        (view as? MenuBarPanelBackgroundView)?.applyChrome()
         view.needsDisplay = true
     }
 
@@ -196,6 +197,8 @@ final class MenuBarPanelContainerController<Content: View>: NSViewController {
 
 private final class MenuBarPanelBackgroundView: NSView {
     private let themeStore: MenuBarPanelThemeStore
+    private var effectView: NSView?
+    private var appliedShell: MenuBarPanelShell?
 
     init(themeStore: MenuBarPanelThemeStore) {
         self.themeStore = themeStore
@@ -207,9 +210,64 @@ private final class MenuBarPanelBackgroundView: NSView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override var isOpaque: Bool { true }
+    override var isOpaque: Bool {
+        appliedShell == nil || appliedShell == .themeFill
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        applyChrome()
+    }
+
+    override func viewWillDraw() {
+        super.viewWillDraw()
+        applyChrome()
+    }
+
+    func applyChrome() {
+        let shell = resolvedShell()
+        if shell != appliedShell {
+            appliedShell = shell
+            effectView?.removeFromSuperview()
+            effectView = nil
+            if let effect = makeEffectView(for: shell) {
+                installEffectView(effect)
+            }
+            needsDisplay = true
+        }
+        guard shell != .themeFill, let window else { return }
+        window.isOpaque = false
+        window.backgroundColor = .clear
+    }
 
     override func draw(_ dirtyRect: NSRect) {
+        guard appliedShell == nil || appliedShell == .themeFill else {
+            NSColor.clear.setFill()
+            dirtyRect.fill(using: .copy)
+            return
+        }
+        panelColor().setFill()
+        NSBezierPath.fill(dirtyRect)
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        applyChrome()
+        needsDisplay = true
+    }
+
+    private func resolvedShell() -> MenuBarPanelShell {
+        let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        let appearance: MenuBarPanelThemeAppearance = isDark ? .dark : .light
+        return MenuBarPanelChromeResolver.shell(
+            variant: .stored(),
+            usesCustomTheme: themeStore.selectedDefinition(for: appearance) != nil,
+            reducesTransparency: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency,
+            supportsNativeGlass: MenuBarPanelChromeResolver.supportsNativeGlass
+        )
+    }
+
+    private func panelColor() -> NSColor {
         let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         let appearance: MenuBarPanelThemeAppearance = isDark ? .dark : .light
         let style = MenuBarPanelThemeResolver.resolve(
@@ -219,13 +277,41 @@ private final class MenuBarPanelBackgroundView: NSView {
                 ? .increased
                 : .standard
         )
-        NSColor(style.surfaces.panel).setFill()
-        NSBezierPath.fill(dirtyRect)
+        return NSColor(style.surfaces.panel)
     }
 
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        needsDisplay = true
+    private func makeEffectView(for shell: MenuBarPanelShell) -> NSView? {
+        switch shell {
+        case .themeFill:
+            return nil
+        case .nativeGlass:
+            guard #available(macOS 26.0, *) else { return nil }
+            let glass = NSGlassEffectView(frame: bounds)
+            glass.style = .regular
+            // The popover, including its arrow, clips this view. A corner radius
+            // would cut the arrow off inside the shell.
+            glass.cornerRadius = 0
+            glass.contentView = NSView()
+            return glass
+        case .popoverMaterial:
+            let material = NSVisualEffectView(frame: bounds)
+            material.material = .popover
+            material.blendingMode = .behindWindow
+            material.state = .active
+            return material
+        }
+    }
+
+    private func installEffectView(_ effect: NSView) {
+        effect.frame = bounds
+        effect.autoresizingMask = [.width, .height]
+        effect.setAccessibilityElement(false)
+        if let content = subviews.first {
+            addSubview(effect, positioned: .below, relativeTo: content)
+        } else {
+            addSubview(effect)
+        }
+        effectView = effect
     }
 }
 
@@ -281,6 +367,7 @@ final class MenuBarPanelPresenter: NSObject {
     private let containerController: MenuBarPanelContainerController<MenuBarUnifiedPanelContent>
     private var appearanceObserver: NSObjectProtocol?
     private var themeObserver: NSObjectProtocol?
+    private var accessibilityObserver: NSObjectProtocol?
     private var runtimeLocaleCancellable: AnyCancellable?
     private var heightRefreshCancellables: Set<AnyCancellable> = []
     private var keyboardShortcutMonitor: Any?
@@ -373,6 +460,7 @@ final class MenuBarPanelPresenter: NSObject {
         configure(popover)
         observeAppearancePreference()
         observeThemePreference()
+        observeAccessibilityPreferences()
         runtimeLocaleCancellable = PluginRuntimeLocalization.source.$revision
             .dropFirst()
             .sink { [weak self] _ in
@@ -391,6 +479,9 @@ final class MenuBarPanelPresenter: NSObject {
         }
         if let themeObserver {
             NotificationCenter.default.removeObserver(themeObserver)
+        }
+        if let accessibilityObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(accessibilityObserver)
         }
         removeKeyboardShortcutMonitorIfNeeded()
         runtimeLocaleCancellable?.cancel()
@@ -532,6 +623,7 @@ final class MenuBarPanelPresenter: NSObject {
             return true
         }
         guard isHoverPanelPresentation, animated,
+              !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
               let window = popover.contentViewController?.view.window else {
             popover.performClose(nil)
             return true
@@ -667,7 +759,8 @@ final class MenuBarPanelPresenter: NSObject {
     private static let hoverPanelSlideDistance: CGFloat = 18
 
     private func animateHoverPanelIn() {
-        guard let window = popover.contentViewController?.view.window else { return }
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+              let window = popover.contentViewController?.view.window else { return }
         let targetFrame = window.frame
         hoverPanelRestingFrame = targetFrame
         window.setFrame(
@@ -691,6 +784,12 @@ final class MenuBarPanelPresenter: NSObject {
         guard let window = popover.contentViewController?.view.window,
               let restingFrame = hoverPanelRestingFrame else { return }
         hoverPanelRestingFrame = nil
+
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            window.setFrame(restingFrame, display: true)
+            window.alphaValue = 1
+            return
+        }
 
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.14
@@ -898,6 +997,18 @@ final class MenuBarPanelPresenter: NSObject {
         themeObserver = NotificationCenter.default.addObserver(
             forName: MenuBarPanelThemeStore.didChangeNotification,
             object: menuBarPanelThemeStore,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.containerController.refreshBackground()
+            }
+        }
+    }
+
+    private func observeAccessibilityPreferences() {
+        accessibilityObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+            object: nil,
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
@@ -1302,6 +1413,9 @@ struct MenuBarUnifiedPanelContent: View {
     @State private var additionRevealRequest: UUID?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.accessibilityReduceTransparency) private var reducesTransparency
+    @AppStorage(MenuBarPanelPresentationVariant.userDefaultsKey)
+    private var presentationVariantRawValue = MenuBarPanelPresentationVariant.defaultVariant.rawValue
     let onDismiss: () -> Void
     let onOpenUpdate: () -> Void
     let onOpenSettings: () -> Void
@@ -1390,9 +1504,11 @@ struct MenuBarUnifiedPanelContent: View {
             ),
             alignment: .topLeading
         )
-        .background {
-            theme.surfaces.panel
-        }
+        .menuBarPanelPageSurface(style: presentationVariant.contentStyle, color: theme.surfaces.panel)
+        .menuBarPanelContentBoundary(
+            isActive: showsContentBoundary(theme: theme),
+            color: theme.text.primary
+        )
         .foregroundStyle(theme.text.primary)
         .tint(theme.accent)
         .id(runtimeLocale.revision)
@@ -1401,6 +1517,7 @@ struct MenuBarUnifiedPanelContent: View {
         .environmentObject(nativeMenuPresenter)
         .environment(\.menuBarPanelTheme, theme)
         .environment(\.pluginComponentTheme, theme.componentTheme)
+        .environment(\.pluginPanelContentStyle, presentationVariant.contentStyle)
         .environment(\.locale, PluginRuntimeLocalization.locale)
         .environment(\.layoutDirection, layoutDirection)
         .onChange(of: model.isEditingLayout) { _, isEditing in
@@ -1497,6 +1614,24 @@ struct MenuBarUnifiedPanelContent: View {
                 onPresentLaunchControlConfiguration: onPresentLaunchControlConfiguration
             )
         }
+    }
+
+    private func showsContentBoundary(theme: MenuBarPanelThemeStyle) -> Bool {
+        let shell = MenuBarPanelChromeResolver.shell(
+            variant: presentationVariant,
+            usesCustomTheme: !theme.isSystemDefault,
+            reducesTransparency: reducesTransparency,
+            supportsNativeGlass: MenuBarPanelChromeResolver.supportsNativeGlass
+        )
+        return MenuBarPanelChromeResolver.strengthensContentBoundary(
+            shell: shell,
+            increasesContrast: colorSchemeContrast == .increased
+        )
+    }
+
+    private var presentationVariant: MenuBarPanelPresentationVariant {
+        MenuBarPanelPresentationVariant(rawValue: presentationVariantRawValue)
+            ?? MenuBarPanelPresentationVariant.defaultVariant
     }
 
     private func presentSettings() {
@@ -1846,7 +1981,7 @@ struct MenuBarPanelOverflowMenu: View {
                 isHovered: isHovered
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MenuBarPanelAccessoryButtonStyle())
         .tint(theme.text.secondary)
         .help(availabilityLabel(AppL10n.search("search.footer.actions", defaultValue: "操作")))
         .accessibilityLabel(availabilityLabel(AppL10n.search("search.footer.actions", defaultValue: "操作")))
@@ -1928,10 +2063,14 @@ struct MenuBarPanelEditingButtonStyle: ButtonStyle {
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.menuBarPanelTheme) private var theme
+    @Environment(\.pluginPanelContentStyle) private var contentStyle
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: controlSize == .mini || controlSize == .small ? 11 : 12,
+            .font(contentStyle == .polished
+                ? PluginTypography.caption.font.weight(emphasis == .prominent ? .semibold : .medium)
+                : .system(size: controlSize == .mini || controlSize == .small ? 11 : 12,
                           weight: emphasis == .prominent ? .semibold : .medium))
             .foregroundStyle(foregroundColor(role: configuration.role))
             .padding(.horizontal, controlSize == .small || controlSize == .mini ? 8 : 12)
@@ -1943,7 +2082,7 @@ struct MenuBarPanelEditingButtonStyle: ButtonStyle {
                     .brightness(backgroundBrightness(isPressed: configuration.isPressed))
             }
             .overlay {
-                if emphasis == .standard {
+                if emphasis == .standard && (contentStyle == .current || colorSchemeContrast == .increased) {
                     RoundedRectangle(cornerRadius: MenuBarPanelLayout.cornerRadius, style: .continuous)
                         .strokeBorder(
                             theme.surfaces.separator.opacity(isEnabled ? 0.8 : 0.45),
@@ -1954,8 +2093,8 @@ struct MenuBarPanelEditingButtonStyle: ButtonStyle {
             .contentShape(
                 RoundedRectangle(cornerRadius: MenuBarPanelLayout.cornerRadius, style: .continuous)
             )
-            .scaleEffect(configuration.isPressed && isEnabled ? 0.98 : 1)
-            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && isEnabled && !reduceMotion ? 0.98 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.1), value: configuration.isPressed)
     }
 
     private func foregroundColor(role: ButtonRole?) -> Color {
@@ -1969,7 +2108,7 @@ struct MenuBarPanelEditingButtonStyle: ButtonStyle {
         switch emphasis {
         case .standard:
             if isPressed { return theme.surfaces.selected }
-            return isHovered ? theme.surfaces.hover : theme.surfaces.control
+            return isHovered ? theme.surfaces.hover : contentStyle == .polished ? .clear : theme.surfaces.control
         case .prominent:
             return role == .destructive ? theme.status.critical : theme.prominentControlFill
         }
@@ -1995,7 +2134,7 @@ private struct MenuBarPanelIconButton: View {
                 isHovered: isHovered
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MenuBarPanelAccessoryButtonStyle())
         .help(accessibilityTitle)
         .accessibilityLabel(accessibilityTitle)
         .onHover { isHovered = $0 }
@@ -2007,10 +2146,12 @@ private struct MenuBarPanelIconLabel: View {
     var showsNotificationDot = false
     let isHovered: Bool
     @Environment(\.menuBarPanelTheme) private var theme
+    @Environment(\.pluginPanelContentStyle) private var contentStyle
 
     var body: some View {
         Image(systemName: PluginSystemImage.resolvedName(systemImage))
-            .font(.system(size: MenuBarPanelLayout.tabIconSize, weight: .semibold))
+            .font(contentStyle == .polished ? PluginTypography.detail.font.weight(.medium)
+                : .system(size: MenuBarPanelLayout.tabIconSize, weight: .semibold))
             .foregroundStyle(theme.text.secondary)
             .overlay(alignment: .bottomTrailing) {
                 if showsNotificationDot {
@@ -2027,7 +2168,7 @@ private struct MenuBarPanelIconLabel: View {
             .frame(width: MenuBarPanelLayout.headerAccessoryWidth, height: MenuBarPanelLayout.tabItemHeight)
             .background {
                 Capsule()
-                    .fill(isHovered ? theme.surfaces.hover : Color.clear)
+                    .fill(isHovered && contentStyle == .current ? theme.surfaces.hover : Color.clear)
             }
             .frame(width: MenuBarPanelLayout.headerAccessoryWidth, height: MenuBarPanelLayout.headerAccessoryHeight)
             .contentShape(Rectangle())

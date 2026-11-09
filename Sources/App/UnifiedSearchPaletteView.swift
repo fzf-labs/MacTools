@@ -39,7 +39,7 @@ enum UnifiedSearchResultRowLayout {
     static let minimumShortcutRecorderWidth: CGFloat = 60
 
     static var subtitleFont: Font {
-        .caption
+        PluginTypography.detail.font
     }
 
     static func shortcutRecorderDisplayText(for binding: ShortcutBinding?) -> String {
@@ -394,6 +394,7 @@ struct UnifiedSearchPaletteView: View {
     let dragCoordinator: WindowSnapCoordinator?
     @Environment(\.accessibilityReduceTransparency) private var accessibilityReduceTransparency
     @Environment(\.colorSchemeContrast) private var searchContrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var model: UnifiedSearchPaletteModel
     @StateObject private var inputModel = CommandPaletteInputModel()
     @State private var inlineMatch: CommandPaletteAliasMatch?
@@ -881,7 +882,7 @@ struct UnifiedSearchPaletteView: View {
                     )
                     .frame(maxWidth: .infinity, minHeight: 220)
                 } else {
-                    LazyVStack(alignment: .leading, spacing: 8) {
+                    LazyVStack(alignment: .leading, spacing: PluginPaletteMetrics.rowTitleDescriptionSpacing) {
                         ForEach(searchSections) { section in
                             if let title = section.kind.title {
                                 Text(title)
@@ -915,7 +916,7 @@ struct UnifiedSearchPaletteView: View {
                     return
                 }
 
-                withAnimation(.easeOut(duration: 0.12)) {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.12)) {
                     proxy.scrollTo(resultID, anchor: .center)
                 }
             }
