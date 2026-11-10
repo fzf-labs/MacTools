@@ -16,6 +16,7 @@ struct LauncherItemAction: Identifiable {
 struct LauncherResult: Identifiable {
     enum Target {
         case action(ActionReference)
+        case content(ActionReference, text: String)
         case input(ActionInputItem)
         case application(ApplicationCatalogItem)
         case systemSetting(LauncherSystemSetting)
@@ -35,6 +36,7 @@ struct LauncherResult: Identifiable {
             return [.init(id: "open", title: LauncherText.open), .init(id: "reveal", title: LauncherText.reveal), .init(id: "copyPath", title: LauncherText.copyPath)]
         }
         if case .action = target { return [.init(id: "run", title: LauncherText.run)] }
+        if case .content = target { return [.init(id: "run", title: LauncherText.run)] }
         return [.init(id: "run", title: LauncherText.open)]
     }
 }
@@ -42,7 +44,13 @@ struct LauncherResult: Identifiable {
 @MainActor
 final class LauncherModel: ObservableObject {
     @Published private(set) var focusRequestID: UInt = 0
-    @Published var query = "" { didSet { if query != oldValue, !isComposing { rank(resetSelection: true) } } }
+    @Published var query = "" {
+        didSet {
+            guard query != oldValue, !isComposing else { return }
+            rank(resetSelection: true)
+            scheduleContentMatch()
+        }
+    }
     @Published private(set) var results: [LauncherResult] = []
     @Published var selectedID: String?
     @Published var feedback: String?
@@ -63,6 +71,9 @@ final class LauncherModel: ObservableObject {
     private var catalogCache: [LauncherResult]?
     private var rankGeneration: UInt = 0
     private var rankTask: Task<Void, Never>?
+    private var contentMatchGeneration: UInt = 0
+    private var contentMatchTask: Task<Void, Never>?
+    private var contentMatchCache: (query: String, reference: ActionReference?)?
     private var pendingResetSelection = false
     private var profiles: [String: (String, LauncherSearchProfile)] = [:]
     private var subscriptions: Set<AnyCancellable> = []
@@ -137,10 +148,20 @@ final class LauncherModel: ObservableObject {
     func setSearchComposing(_ composing: Bool) {
         let ended = isComposing && !composing
         isComposing = composing
+        if composing {
+            contentMatchTask?.cancel()
+            contentMatchTask = nil
+            contentMatchGeneration &+= 1
+        }
         guard ended, isPresented else { return }
         rank(resetSelection: true)
+        scheduleContentMatch()
     }
     func reset() {
+        contentMatchGeneration &+= 1
+        contentMatchTask?.cancel()
+        contentMatchTask = nil
+        contentMatchCache = nil
         isPresented = false
         isComposing = false
         rankGeneration &+= 1
@@ -291,11 +312,57 @@ final class LauncherModel: ObservableObject {
                 .sorted { (preferences.usage[$0.id]?.lastUsed ?? .distantPast) > (preferences.usage[$1.id]?.lastUsed ?? .distantPast) }
             results = favorites + recent.prefix(8)
         } else { results = Array(ranked.prefix(100)) }
+        if let suggestion = contentSuggestion(personalization: personalization) {
+            results.insert(suggestion, at: 0)
+        }
         if resetSelection || !results.contains(where: { $0.id == selectedID }) { selectedID = results.first?.id }
+    }
+
+    /// Keyword ranking stays synchronous. Content claims run once on the next turn.
+    private func scheduleContentMatch() {
+        contentMatchTask?.cancel()
+        contentMatchTask = nil
+        guard isPresented, !isComposing else { return }
+        let text = LauncherContentQuery.normalized(query)
+        guard LauncherContentQuery.canConsultPlugins(text) else {
+            contentMatchCache = nil
+            return
+        }
+        if contentMatchCache?.query == text { return }
+        contentMatchGeneration &+= 1
+        let generation = contentMatchGeneration
+        contentMatchTask = Task { @MainActor [weak self] in
+            guard let self, !Task.isCancelled, generation == self.contentMatchGeneration else { return }
+            guard LauncherContentQuery.normalized(self.query) == text else { return }
+            let reference = self.host.launcherContentMatch(for: text)
+            guard !Task.isCancelled, generation == self.contentMatchGeneration else { return }
+            guard LauncherContentQuery.normalized(self.query) == text else { return }
+            self.contentMatchCache = (text, reference)
+            self.contentMatchTask = nil
+            self.rank(resetSelection: false)
+        }
+    }
+
+    private func contentSuggestion(personalization: LauncherPersonalization) -> LauncherResult? {
+        let text = LauncherContentQuery.normalized(query)
+        guard !text.isEmpty, contentMatchCache?.query == text, let reference = contentMatchCache?.reference else { return nil }
+        guard !personalization.disabledSources.contains(LauncherCategory.pluginFeatures.rawValue),
+              !personalization.disabledSources.contains(reference.key.providerID),
+              let definition = host.actionRegistry.definition(for: reference.key),
+              host.launcherRole(for: reference) == .pluginFeature,
+              host.launcherPluginTitle(reference.key.providerID) != nil else { return nil }
+        let id = "launcher-content:\(reference.key.providerID):\(reference.key.actionID)"
+        let actionIdentity = LauncherIdentity.action(reference)
+        guard !personalization.hidden.contains(id), !personalization.hidden.contains(actionIdentity) else { return nil }
+        return LauncherResult(
+            id: id, title: definition.title, subtitle: definition.description,
+            systemImage: definition.systemImage, keywords: [], category: .pluginFeatures,
+            pluginID: reference.key.providerID, target: .content(reference, text: text)
+        )
     }
     func activate(actionID: String? = nil) {
         guard !isBusy, aliasEntry == nil, let selected,
-              catalogResults().contains(where: { $0.id == selected.id }),
+              isLiveResult(selected),
               !preferences.personalization.hidden.contains(selected.id),
               !preferences.personalization.disabledSources.contains(selected.category.rawValue) else { rebuild(); return }
         actionsVisible = false; feedback = nil; canRecoverSettings = false
@@ -311,7 +378,14 @@ final class LauncherModel: ObservableObject {
             guard let self else { return }
             defer { if lifetime == revision { isBusy = false; openingTask = nil } }
             let prepared: LauncherPreparedAction
+            var contentText: String?
+            var identity = actionID == nil || actionID == "open" || actionID == "run" ? selected.id : nil
             switch selected.target {
+            case let .content(reference, text):
+                guard host.launcherRole(for: reference) != nil else { rebuild(); return }
+                prepared = .init(reference: reference)
+                contentText = text
+                if identity != nil { identity = LauncherIdentity.action(reference) }
             case let .action(reference):
                 guard host.launcherRole(for: reference) != nil else { rebuild(); return }
                 prepared = .init(reference: reference)
@@ -355,21 +429,30 @@ final class LauncherModel: ObservableObject {
                 }
             case .input: return
             }
-            await execute(prepared, identity: actionID == nil || actionID == "open" || actionID == "run" ? selected.id : nil, revision: revision)
+            await execute(prepared, identity: identity, content: contentText, revision: revision)
         }
     }
-    private func execute(_ prepared: LauncherPreparedAction, identity: String?, revision: UUID) async {
+    private func isLiveResult(_ result: LauncherResult) -> Bool {
+        if case .content = result.target { return results.contains { $0.id == result.id } }
+        return catalogResults().contains { $0.id == result.id }
+    }
+    private func execute(_ prepared: LauncherPreparedAction, identity: String?, content: String?, revision: UUID) async {
         guard case let .success(action) = host.actionRegistry.registeredAction(for: prepared.reference),
               let mode = ActionSurfaceExecutionSupport.preferredMode(for: action.definition) else {
+            if let content { host.acceptLauncherContent("", for: prepared.reference) }
             prepared.release(); feedback = LauncherText.unavailable; return
         }
         hideForHandoff()
+        if let content { host.acceptLauncherContent(content, for: prepared.reference) }
         let start = await host.actionExecutor.startSurfaceIndependentTrackingCompletion(
             .init(reference: prepared.reference, source: .manual, mode: mode), expectedDefinition: action.definition,
             completionObserver: { [weak self] outcome in
                 prepared.release()
                 if case .completed(.succeeded) = outcome, let identity { self?.preferences.record(identity) }
             })
+        if let content, case .started = start.outcome {} else if content != nil {
+            host.acceptLauncherContent("", for: prepared.reference)
+        }
         guard revision == lifetime else {
             if case .started = start.outcome {} else { prepared.release() }
             return

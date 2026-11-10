@@ -420,6 +420,34 @@ final class PluginHost: ObservableObject {
         // Plugin-owned actions always belong to Plugin Features, including older system-role declarations.
         return role.map { _ in .pluginFeature }
     }
+
+    /// Asks enabled plugins whether the launcher query is one of their existing actions.
+    /// The first reference that belongs to the answering plugin and is launchable wins.
+    func launcherContentMatch(for query: String) -> ActionReference? {
+        let text = LauncherContentQuery.normalized(query)
+        guard LauncherContentQuery.canConsultPlugins(text) else { return nil }
+        for plugin in activePlugins {
+            guard let matcher = plugin as? any PluginLauncherContentMatching else { continue }
+            guard let reference = guardedOptionalValue(
+                for: plugin,
+                operation: "match launcher content",
+                matcher.launcherContentMatch(for: text)
+            ) else { continue }
+            guard reference.key.providerID == plugin.metadata.id,
+                  actionRegistry.definition(for: reference.key) != nil,
+                  launcherRole(for: reference) == .pluginFeature else { continue }
+            return reference
+        }
+        return nil
+    }
+
+    func acceptLauncherContent(_ text: String, for reference: ActionReference) {
+        guard let plugin = corePlugin(for: reference.key.providerID),
+              let matcher = plugin as? any PluginLauncherContentMatching else { return }
+        guardPluginCall(plugin, operation: "accept launcher content") {
+            matcher.acceptLauncherContent(text, for: reference)
+        }
+    }
     /// Plugins that host their task UI in their own window. Launcher entries
     /// derive from the optional declaration instead of a hard-coded allowlist,
     /// so every migrated workspace plugin is reachable without a policy edit.

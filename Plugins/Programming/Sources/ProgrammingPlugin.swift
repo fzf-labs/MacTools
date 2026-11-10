@@ -18,7 +18,7 @@ private struct ProgrammingPluginProvider: PluginProvider {
 }
 
 @MainActor
-private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, PluginLauncherActionProviding, PluginRuntimeLocalizationRefreshing {
+private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, PluginLauncherActionProviding, PluginLauncherContentMatching, PluginRuntimeLocalizationRefreshing {
     private let localization: PluginLocalization
     private let session: JSONEditorSession
     private let jwtDraft: JWTCodecDraft
@@ -38,6 +38,7 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
     private let stringDraft: StringCodecDraft
     private let sqlDraft: SQLFormatterDraft
     private let tools: [ProgrammingToolWindow]
+    private var launcherContent: (toolID: String, text: String)?
 
     var onStateChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
@@ -379,11 +380,33 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
         tools.contains { $0.id == reference.key.actionID } ? .pluginFeature : nil
     }
 
+    func launcherContentMatch(for query: String) -> ActionReference? {
+        guard let toolID = ProgrammingLauncherMatch.toolID(for: query) else { return nil }
+        return ActionReference(key: ActionKey(providerID: metadata.id, actionID: toolID))
+    }
+
+    func acceptLauncherContent(_ text: String, for reference: ActionReference) {
+        guard !text.isEmpty else {
+            launcherContent = nil
+            return
+        }
+        launcherContent = (reference.key.actionID, text)
+    }
+
     func beginAction(_ invocation: ActionInvocation) throws -> ActionExecutionHandle {
-        guard let tool = tools.first(where: { $0.id == invocation.reference.key.actionID }) else {
+        let actionID = invocation.reference.key.actionID
+        let seeded = launcherContent?.toolID == actionID ? launcherContent?.text : nil
+        launcherContent = nil
+        guard let tool = tools.first(where: { $0.id == actionID }) else {
             return ActionExecutionHandle { .failed(message: PluginKitLocalization.actionUnavailable) }
         }
         return ActionExecutionHandle {
+            if let seeded {
+                ProgrammingLauncherSeed.apply(
+                    seeded, toolID: tool.id, session: self.session, jwt: self.jwtDraft,
+                    url: self.urlDraft, time: self.timeDraft, cron: self.cronDraft, base64: self.base64Draft
+                )
+            }
             tool.present()
             return .succeeded()
         }

@@ -40,6 +40,7 @@ NEW_API_MINIMUM_HOSTS = {
 
     "LauncherActionRole": "2.2.0",
     "PluginLauncherActionProviding": "2.2.0",
+    "PluginLauncherContentMatching": "2.2.1",
     "ApplicationCatalogItem": "2.2.0",
     "ApplicationCatalogHostContext": "2.2.0",
     "ApplicationCatalogHostContextConsuming": "2.2.0",

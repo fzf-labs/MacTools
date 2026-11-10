@@ -245,6 +245,115 @@ final class LauncherLifecycleTests: XCTestCase {
         action.release(); action.release()
         XCTAssertFalse(operations.availability(action.reference).isAvailable)
     }
+    func testContentClaimAppearsAboveKeywordResultsAndReceivesTheQuery() async throws {
+        let defaults = try defaults()
+        let plugin = ContentClaimTestPlugin()
+        plugin.claim = ActionReference(key: .init(providerID: plugin.metadata.id, actionID: "perform"))
+        let host = host([plugin], defaults: defaults)
+        let model = LauncherModel(host: host, defaults: defaults, systemSettings: { [] })
+        model.present()
+        defer { model.reset() }
+        model.query = "1700000000"
+        XCTAssertTrue(model.results.isEmpty)
+        XCTAssertEqual(plugin.matchCount, 0)
+        await waitForContentMatch()
+        let row = try XCTUnwrap(model.results.first)
+        XCTAssertEqual(row.id, "launcher-content:launcher-test:perform")
+        XCTAssertEqual(row.title, "Tool")
+        XCTAssertEqual(row.subtitle, "Test")
+        XCTAssertEqual(model.selectedID, row.id)
+        model.activate()
+        var spins = 0
+        while model.isBusy, spins < 50 {
+            await Task.yield()
+            spins += 1
+        }
+        XCTAssertEqual(plugin.accepted, "1700000000")
+        XCTAssertEqual(plugin.executions, 1)
+        let actionIdentity = LauncherIdentity.action(plugin.claim!)
+        XCTAssertNotNil(model.preferences.usage[actionIdentity])
+        XCTAssertNil(model.preferences.usage[row.id])
+    }
+
+    func testContentClaimSkipsInvalidReferencesAndKeepsKeywordResultsImmediate() async throws {
+        let defaults = try defaults()
+        let first = ContentClaimTestPlugin()
+        let second = CountingClaimPlugin()
+        let host = host([first, second], defaults: defaults)
+        let model = LauncherModel(host: host, defaults: defaults, systemSettings: { [] })
+        model.present()
+        defer { model.reset() }
+
+        model.query = "Tool"
+        XCTAssertEqual(model.results.map(\.title).sorted(), ["Tool", "Tool"])
+        XCTAssertEqual(first.matchCount, 0)
+        await waitForContentMatch()
+        XCTAssertEqual(first.matchCount, 0)
+        XCTAssertEqual(model.results.map(\.title).sorted(), ["Tool", "Tool"])
+
+        first.claim = ActionReference(key: .init(providerID: "someone-else", actionID: "perform"))
+        model.query = "1700000001"
+        await waitForContentMatch()
+        XCTAssertEqual(model.results.map(\.id), ["launcher-content:second-claim:perform"])
+        XCTAssertEqual(second.matchCount, 1)
+
+        first.claim = ActionReference(key: .init(providerID: first.metadata.id, actionID: "missing"))
+        model.query = "1700000002"
+        await waitForContentMatch()
+        XCTAssertEqual(second.matchCount, 2)
+        XCTAssertEqual(model.results.map(\.id), ["launcher-content:second-claim:perform"])
+
+        first.claim = ActionReference(key: .init(providerID: first.metadata.id, actionID: "configure"))
+        model.query = "1700000003"
+        await waitForContentMatch()
+        XCTAssertEqual(second.matchCount, 3)
+
+        first.claim = ActionReference(key: .init(providerID: first.metadata.id, actionID: "perform"))
+        model.query = "1700000004"
+        await waitForContentMatch()
+        XCTAssertEqual(model.results.first?.id, "launcher-content:launcher-test:perform")
+        XCTAssertEqual(second.matchCount, 3)
+        let matchesBeforeRefresh = first.matchCount
+        model.rebuild()
+        await waitForContentMatch()
+        XCTAssertEqual(first.matchCount, matchesBeforeRefresh)
+        XCTAssertEqual(model.results.first?.id, "launcher-content:launcher-test:perform")
+
+        model.query = "1700000005"
+        model.query = "1700000006"
+        await waitForContentMatch()
+        XCTAssertFalse(first.queries.contains("1700000005"))
+        XCTAssertTrue(first.queries.contains("1700000006"))
+
+        let hidden = LauncherIdentity.action(first.claim!)
+        model.preferences.setHidden(true, for: hidden)
+        model.query = "1700000007"
+        await waitForContentMatch()
+        XCTAssertFalse(model.results.contains { $0.id.hasPrefix("launcher-content:") })
+
+        model.preferences.setHidden(false, for: hidden)
+        model.preferences.update { $0.disabledSources.insert(first.metadata.id) }
+        model.query = "1700000008"
+        await waitForContentMatch()
+        XCTAssertFalse(model.results.contains { $0.id.hasPrefix("launcher-content:") })
+
+        model.preferences.update { $0.disabledSources.remove(first.metadata.id) }
+        model.preferences.update { $0.disabledSources.insert(LauncherCategory.pluginFeatures.rawValue) }
+        model.query = "1700000009"
+        await waitForContentMatch()
+        XCTAssertTrue(model.results.isEmpty)
+
+        model.preferences.update { $0.disabledSources.remove(LauncherCategory.pluginFeatures.rawValue) }
+        first.claim = nil
+        model.query = "1700000010"
+        await waitForContentMatch()
+        XCTAssertEqual(model.results.map(\.id), ["launcher-content:second-claim:perform"])
+
+        model.query = String(repeating: "a", count: LauncherContentQuery.maximumUTF8Bytes + 1)
+        await waitForContentMatch()
+        XCTAssertFalse(first.queries.contains { $0.count > LauncherContentQuery.maximumUTF8Bytes })
+    }
+
     func testSystemSettingsAvailabilityAndFailedNavigation() {
         XCTAssertTrue(LauncherSystemSettings.availableEntries(majorVersion: 13, extensionExists: { _ in true }).isEmpty)
         let pages = LauncherSystemSettings.availableEntries(majorVersion: 14, extensionExists: { $0 == "Wi-Fi" })
@@ -253,6 +362,38 @@ final class LauncherLifecycleTests: XCTestCase {
         XCTAssertFalse(LauncherSystemSettings.open(pages[0], using: { opened = $0; return false }))
         XCTAssertEqual(opened?.absoluteString, "x-apple.systempreferences:com.apple.wifi-settings-extension")
     }
+}
+
+private func waitForContentMatch() async {
+    for _ in 0..<8 { await Task.yield() }
+}
+
+@MainActor
+private final class ContentClaimTestPlugin: DeclaredLauncherTestPlugin, PluginLauncherContentMatching {
+    var claim: ActionReference?
+    var matchCount = 0
+    var queries: [String] = []
+    var accepted: String?
+    func launcherContentMatch(for query: String) -> ActionReference? {
+        matchCount += 1
+        queries.append(query)
+        return claim
+    }
+    func acceptLauncherContent(_ text: String, for reference: ActionReference) {
+        accepted = text.isEmpty ? nil : text
+    }
+}
+
+@MainActor
+private final class CountingClaimPlugin: LegacyLauncherTestPlugin, PluginLauncherActionProviding, PluginLauncherContentMatching {
+    var matchCount = 0
+    init() { super.init(id: "second-claim", actionID: "perform") }
+    func launcherRole(for reference: ActionReference) -> LauncherActionRole? { .pluginFeature }
+    func launcherContentMatch(for query: String) -> ActionReference? {
+        matchCount += 1
+        return ActionReference(key: .init(providerID: metadata.id, actionID: actionID))
+    }
+    func acceptLauncherContent(_ text: String, for reference: ActionReference) {}
 }
 
 @MainActor
@@ -272,7 +413,7 @@ private class LegacyLauncherTestPlugin: MacToolsPlugin, PluginActionProviding {
 }
 
 @MainActor
-private final class DeclaredLauncherTestPlugin: LegacyLauncherTestPlugin, PluginLauncherActionProviding {
+private class DeclaredLauncherTestPlugin: LegacyLauncherTestPlugin, PluginLauncherActionProviding {
     var includesOther = false
     var isExposed = true
     init() { super.init(id: "launcher-test", actionID: "perform") }

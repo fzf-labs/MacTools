@@ -14,6 +14,17 @@ public protocol PluginLauncherActionProviding: AnyObject {
     func launcherRole(for reference: ActionReference) -> LauncherActionRole?
 }
 
+/// Optional claim for text the user put in the launcher field.
+///
+/// Matching is synchronous and read-only. It must not touch the pasteboard, scan,
+/// or open UI. Return one of this plugin's existing launcher actions, or nil.
+/// The host does not interpret the text.
+@MainActor
+public protocol PluginLauncherContentMatching: AnyObject {
+    func launcherContentMatch(for query: String) -> ActionReference?
+    func acceptLauncherContent(_ text: String, for reference: ActionReference)
+}
+
 public struct ApplicationCatalogItem: Identifiable, Hashable, Sendable {
     public let id: String
     public let name: String

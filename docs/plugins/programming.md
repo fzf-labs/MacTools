@@ -1,6 +1,6 @@
 # Programming
 
-Install and enable Programming, then search for **JSON**, **JWT**, **URL**, **Base64**, **Time**, **Cron**, **Hash**, **UUID**, **Number Base**, **Identifier Case**, **Text Diff**, **Regular Expression**, **Random String**, **Text Utilities**, **String Codec**, **SQL Formatter**, or **QR** in the MacTools Launcher. Each tool opens its own window, and further programming tools are added the same way.
+Install and enable Programming, then search for **JSON**, **JWT**, **URL**, **Base64**, **Time**, **Cron**, **Hash**, **UUID**, **Number Base**, **Identifier Case**, **Text Diff**, **Regular Expression**, **Random String**, **Text Utilities**, **String Codec**, **SQL Formatter**, or **QR** in the MacTools Launcher. Each tool opens its own window, and further programming tools are added the same way. Placing a JWT, JSON value, URL, Cron expression, Unix timestamp, or Base64 text in the launcher can offer the matching tool. Choosing that result opens the tool with the launcher text filled in.
 
 ## JSON
 
