@@ -2016,6 +2016,63 @@
       "action": {
         "automaticEligible": false,
         "description": {
+          "ar": "اختر لونًا بقطّارة النظام، ثم اعرض اسمه وقيمه.",
+          "de": "Nimm mit der Systempipette eine Farbe auf und zeige danach Name und Werte.",
+          "en": "Pick a color with the system eyedropper, then show its name and values.",
+          "es": "Elige un color con el cuentagotas del sistema y muestra su nombre y valores.",
+          "fr": "Prélevez une couleur avec la pipette du système, puis affichez son nom et ses valeurs.",
+          "ja": "システムのスポイトで色を取り、名前と色値を表示します。",
+          "ko": "시스템 스포이트로 색을 고른 뒤 이름과 색 값을 표시합니다.",
+          "pt": "Escolha uma cor com o conta-gotas do sistema e mostre o nome e os valores.",
+          "ru": "Выберите цвет системной пипеткой, затем покажите название и значения.",
+          "tr": "Sistem damlalığıyla bir renk seçin, ardından adını ve değerlerini gösterin.",
+          "zh-Hans": "用系统取色器选取颜色，然后显示名称和色值。",
+          "zh-Hant": "用系統取色器選取顏色，然後顯示名稱和色值。"
+        },
+        "externalInvocation": "unavailable",
+        "id": "pick",
+        "keywords": [
+          "color",
+          "picker",
+          "eyedropper",
+          "取色",
+          "识别颜色"
+        ],
+        "parameters": [],
+        "permissionIDs": [],
+        "risk": "safe",
+        "surfaces": [
+          "unified-search",
+          "global-shortcut",
+          "action-grid",
+          "trackpad-gesture",
+          "manual"
+        ],
+        "systemImage": "eyedropper",
+        "title": {
+          "ar": "التقاط",
+          "de": "Aufnehmen",
+          "en": "Pick",
+          "es": "Elegir",
+          "fr": "Prélever",
+          "ja": "取得",
+          "ko": "선택",
+          "pt": "Escolher",
+          "ru": "Выбрать",
+          "tr": "Seç",
+          "zh-Hans": "取色",
+          "zh-Hant": "取色"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/color-picker?provider=color-picker&action=pick",
+      "pluginID": "color-picker",
+      "providerID": "color-picker",
+      "route": "/plugins/color-picker/actions/color-picker/pick/"
+    },
+    {
+      "action": {
+        "automaticEligible": false,
+        "description": {
           "ar": "رمّز النص أو فك ترميزه محليًا بصيغة Base64 القياسية أو الآمنة لعناوين URL.",
           "de": "Text lokal als Standard- oder URL-sicheres Base64 kodieren oder dekodieren.",
           "en": "Encode or decode text as standard or URL-safe Base64 locally.",

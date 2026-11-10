@@ -6,7 +6,7 @@ Run `python3 scripts/plugins/generate-preferences-backup-inventory.py` after cha
 Declarations describe supported field boundaries. Runtime availability and export/restore failures are reported separately.
 See [the backup contract](preferences-backup.md) for exclusions and recovery limits.
 
-localOnly: 2; none: 19; partial: 36; portable: 7; unsupported: 1.
+localOnly: 3; none: 19; partial: 36; portable: 7; unsupported: 1.
 
 | Plugin | ID | Coverage | Exclusion codes |
 | --- | --- | --- | --- |
@@ -25,6 +25,7 @@ localOnly: 2; none: 19; partial: 36; portable: 7; unsupported: 1.
 | [Calendar](../../Plugins/Calendar) | `calendar` | partial | permissions, private-content |
 | [Clipboard](../../Plugins/ClipboardHistory) | `clipboard` | partial | private-content, local-activation |
 | [Cloudflare R2 Upload](../../Plugins/CloudflareR2) | `cloudflare-r2` | partial | credentials, local-activation, history |
+| [Color Picker](../../Plugins/ColorPicker) | `color-picker` | localOnly | history |
 | [Apple Container Status](../../Plugins/ContainerIndicator) | `container-indicator` | none | — |
 | [Device Battery](../../Plugins/DeviceBattery) | `device-battery` | partial | device-state, permissions |
 | [Disk Cleanup](../../Plugins/DiskClean) | `disk-clean` | localOnly | local-policy |

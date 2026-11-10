@@ -6539,6 +6539,311 @@
     },
     {
       "capabilities": {
+        "panelItems": [
+          "row",
+          "widget"
+        ],
+        "settings": "form"
+      },
+      "category": "productivity",
+      "displayName": "取色",
+      "id": "color-picker",
+      "localizedMetadata": {
+        "ar": {
+          "displayName": "منتقي الألوان",
+          "summary": "التقط لونًا من الشاشة وتعرّف على اسمه وقيمه."
+        },
+        "de": {
+          "displayName": "Farbpipette",
+          "summary": "Nimm eine Bildschirmfarbe auf und zeige Name und Werte."
+        },
+        "en": {
+          "displayName": "Color Picker",
+          "summary": "Pick a screen color and identify its name and values."
+        },
+        "es": {
+          "displayName": "Cuentagotas",
+          "summary": "Elige un color de la pantalla e identifica su nombre y valores."
+        },
+        "fr": {
+          "displayName": "Pipette",
+          "summary": "Prélevez une couleur à l’écran et identifiez son nom et ses valeurs."
+        },
+        "ja": {
+          "displayName": "カラーピッカー",
+          "summary": "画面から色を取り、名前と色値を調べます。"
+        },
+        "ko": {
+          "displayName": "색상 선택",
+          "summary": "화면에서 색을 집어 이름과 색 값을 확인합니다."
+        },
+        "pt": {
+          "displayName": "Conta-gotas",
+          "summary": "Escolha uma cor da tela e identifique o nome e os valores."
+        },
+        "ru": {
+          "displayName": "Пипетка",
+          "summary": "Возьмите цвет с экрана и узнайте его название и значения."
+        },
+        "tr": {
+          "displayName": "Renk Seçici",
+          "summary": "Ekrandan bir renk seçin ve adını ile değerlerini görün."
+        },
+        "zh-Hans": {
+          "displayName": "取色",
+          "summary": "从屏幕取色，并识别颜色名称和色值。"
+        },
+        "zh-Hant": {
+          "displayName": "取色",
+          "summary": "從螢幕取色，並辨識顏色名稱和色值。"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/color-picker",
+      "product": {
+        "actions": {
+          "providers": [
+            {
+              "dynamicTemplates": [],
+              "id": "color-picker",
+              "kind": "static",
+              "staticActions": [
+                {
+                  "automaticEligible": false,
+                  "description": {
+                    "ar": "اختر لونًا بقطّارة النظام، ثم اعرض اسمه وقيمه.",
+                    "de": "Nimm mit der Systempipette eine Farbe auf und zeige danach Name und Werte.",
+                    "en": "Pick a color with the system eyedropper, then show its name and values.",
+                    "es": "Elige un color con el cuentagotas del sistema y muestra su nombre y valores.",
+                    "fr": "Prélevez une couleur avec la pipette du système, puis affichez son nom et ses valeurs.",
+                    "ja": "システムのスポイトで色を取り、名前と色値を表示します。",
+                    "ko": "시스템 스포이트로 색을 고른 뒤 이름과 색 값을 표시합니다.",
+                    "pt": "Escolha uma cor com o conta-gotas do sistema e mostre o nome e os valores.",
+                    "ru": "Выберите цвет системной пипеткой, затем покажите название и значения.",
+                    "tr": "Sistem damlalığıyla bir renk seçin, ardından adını ve değerlerini gösterin.",
+                    "zh-Hans": "用系统取色器选取颜色，然后显示名称和色值。",
+                    "zh-Hant": "用系統取色器選取顏色，然後顯示名稱和色值。"
+                  },
+                  "externalInvocation": "unavailable",
+                  "id": "pick",
+                  "keywords": [
+                    "color",
+                    "picker",
+                    "eyedropper",
+                    "取色",
+                    "识别颜色"
+                  ],
+                  "parameters": [],
+                  "permissionIDs": [],
+                  "risk": "safe",
+                  "surfaces": [
+                    "unified-search",
+                    "global-shortcut",
+                    "action-grid",
+                    "trackpad-gesture",
+                    "manual"
+                  ],
+                  "systemImage": "eyedropper",
+                  "title": {
+                    "ar": "التقاط",
+                    "de": "Aufnehmen",
+                    "en": "Pick",
+                    "es": "Elegir",
+                    "fr": "Prélever",
+                    "ja": "取得",
+                    "ko": "선택",
+                    "pt": "Escolher",
+                    "ru": "Выбрать",
+                    "tr": "Seç",
+                    "zh-Hans": "取色",
+                    "zh-Hant": "取色"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "discovery": {
+          "alternativePluginIDs": [],
+          "goalCategories": [
+            "productivity"
+          ],
+          "keywords": [
+            "color",
+            "picker",
+            "eyedropper",
+            "hex",
+            "rgb",
+            "hsl",
+            "contrast"
+          ],
+          "localizedSynonyms": {
+            "ar": [
+              "منتقي الألوان"
+            ],
+            "de": [
+              "Farbpipette"
+            ],
+            "en": [
+              "Color Picker",
+              "Eyedropper"
+            ],
+            "es": [
+              "Cuentagotas"
+            ],
+            "fr": [
+              "Pipette"
+            ],
+            "ja": [
+              "カラーピッカー"
+            ],
+            "ko": [
+              "색상 선택"
+            ],
+            "pt": [
+              "Conta-gotas"
+            ],
+            "ru": [
+              "Пипетка"
+            ],
+            "tr": [
+              "Renk Seçici"
+            ],
+            "zh-Hans": [
+              "取色",
+              "颜色识别"
+            ],
+            "zh-Hant": [
+              "取色",
+              "顏色辨識"
+            ]
+          },
+          "relatedPluginIDs": [],
+          "useCases": [
+            {
+              "id": "pick",
+              "title": {
+                "ar": "التقاط",
+                "de": "Aufnehmen",
+                "en": "Pick",
+                "es": "Elegir",
+                "fr": "Prélever",
+                "ja": "取得",
+                "ko": "선택",
+                "pt": "Escolher",
+                "ru": "Выбрать",
+                "tr": "Seç",
+                "zh-Hans": "取色",
+                "zh-Hant": "取色"
+              }
+            }
+          ]
+        },
+        "presentation": {
+          "documentationURL": "https://github.com/ggbond268/MacTools/blob/main/docs/plugins/color-picker.md",
+          "examples": [
+            {
+              "id": "pick",
+              "text": {
+                "ar": "اختر لونًا بقطّارة النظام، ثم اعرض اسمه وقيمه.",
+                "de": "Nimm mit der Systempipette eine Farbe auf und zeige danach Name und Werte.",
+                "en": "Pick a color with the system eyedropper, then show its name and values.",
+                "es": "Elige un color con el cuentagotas del sistema y muestra su nombre y valores.",
+                "fr": "Prélevez une couleur avec la pipette du système, puis affichez son nom et ses valeurs.",
+                "ja": "システムのスポイトで色を取り、名前と色値を表示します。",
+                "ko": "시스템 스포이트로 색을 고른 뒤 이름과 색 값을 표시합니다.",
+                "pt": "Escolha uma cor com o conta-gotas do sistema e mostre o nome e os valores.",
+                "ru": "Выберите цвет системной пипеткой, затем покажите название и значения.",
+                "tr": "Sistem damlalığıyla bir renk seçin, ardından adını ve değerlerini gösterin.",
+                "zh-Hans": "用系统取色器选取颜色，然后显示名称和色值。",
+                "zh-Hant": "用系統取色器選取顏色，然後顯示名稱和色值。"
+              }
+            }
+          ],
+          "license": "GPL-3.0-only",
+          "longDescription": {
+            "ar": "التقط لونًا من الشاشة وتعرّف على اسمه وقيمه.",
+            "de": "Nimm eine Bildschirmfarbe auf und zeige Name und Werte.",
+            "en": "Pick a screen color and identify its name and values.",
+            "es": "Elige un color de la pantalla e identifica su nombre y valores.",
+            "fr": "Prélevez une couleur à l’écran et identifiez son nom et ses valeurs.",
+            "ja": "画面から色を取り、名前と色値を調べます。",
+            "ko": "화면에서 색을 집어 이름과 색 값을 확인합니다.",
+            "pt": "Escolha uma cor da tela e identifique o nome e os valores.",
+            "ru": "Возьмите цвет с экрана и узнайте его название и значения.",
+            "tr": "Ekrandan bir renk seçin ve adını ile değerlerini görün.",
+            "zh-Hans": "从屏幕取色，并识别颜色名称和色值。",
+            "zh-Hant": "從螢幕取色，並辨識顏色名稱和色值。"
+          },
+          "publisher": "MacTools",
+          "screenshots": [],
+          "supportURL": "https://github.com/ggbond268/MacTools/issues"
+        },
+        "privacy": {
+          "allowsUserConfiguredDomains": false,
+          "dataObserved": [
+            "screen-color"
+          ],
+          "dataPersisted": [
+            "recent-colors",
+            "copy-preferences"
+          ],
+          "diagnosticExportsContainUserData": false,
+          "networkDomains": [],
+          "networkUse": "none",
+          "processesSensitiveUserContent": false,
+          "retention": {
+            "description": {
+              "ar": "تبقى الألوان الأخيرة وإعدادات النسخ على هذا Mac. يزيل مسح السجل الألوان المحفوظة.",
+              "de": "Zuletzt verwendete Farben und Kopiereinstellungen bleiben auf diesem Mac. Beim Löschen des Verlaufs werden gespeicherte Farben entfernt.",
+              "en": "Recent colors and copy settings stay on this Mac. Clearing history removes saved colors.",
+              "es": "Los colores recientes y los ajustes de copia permanecen en este Mac. Borrar el historial elimina los colores guardados.",
+              "fr": "Les couleurs récentes et les réglages de copie restent sur ce Mac. Effacer l’historique supprime les couleurs enregistrées.",
+              "ja": "最近の色とコピー設定はこの Mac にだけ保存されます。履歴を消去すると保存した色も削除されます。",
+              "ko": "최근 색과 복사 설정은 이 Mac에만 저장됩니다. 기록을 지우면 저장된 색도 삭제됩니다.",
+              "pt": "As cores recentes e os ajustes de cópia ficam neste Mac. Limpar o histórico remove as cores salvas.",
+              "ru": "Недавние цвета и настройки копирования остаются на этом Mac. Очистка истории удаляет сохранённые цвета.",
+              "tr": "Son renkler ve kopyalama ayarları bu Mac’te kalır. Geçmişi temizlemek kayıtlı renkleri siler.",
+              "zh-Hans": "最近颜色和复制设置只保存在这台 Mac 上。清除记录会删除已保存的颜色。",
+              "zh-Hant": "最近顏色和複製設定只保存在這台 Mac 上。清除紀錄會刪除已儲存的顏色。"
+            },
+            "policy": "user-controlled"
+          },
+          "telemetry": "none"
+        },
+        "relationships": {
+          "includedPackIDs": [],
+          "relatedPluginIDs": [],
+          "suggestedRecipeIDs": [],
+          "supersedesPluginIDs": []
+        },
+        "requirements": {
+          "applications": [],
+          "architectures": [
+            "arm64",
+            "x86_64"
+          ],
+          "executables": [],
+          "hardware": [],
+          "minimumMacOSVersion": "14.0",
+          "permissionIDs": [],
+          "requiresRelaunch": false,
+          "setupComplexity": "none"
+        },
+        "setup": {
+          "optionalSurfaces": [
+            "global-shortcut"
+          ],
+          "steps": []
+        }
+      },
+      "releaseChannel": null,
+      "releaseNotesURL": null,
+      "route": "/plugins/color-picker/",
+      "summary": "从屏幕取色，并识别颜色名称和色值。",
+      "version": "1.0.0"
+    },
+    {
+      "capabilities": {
         "panelItems": [],
         "settings": "form"
       },

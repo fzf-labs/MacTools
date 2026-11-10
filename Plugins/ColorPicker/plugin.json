@@ -1,0 +1,196 @@
+{
+  "id": "color-picker",
+  "displayName": "取色",
+  "summary": "从屏幕取色，并识别颜色名称和色值。",
+  "localizedMetadata": {
+    "ar": {
+      "displayName": "منتقي الألوان",
+      "summary": "التقط لونًا من الشاشة وتعرّف على اسمه وقيمه."
+    },
+    "de": {
+      "displayName": "Farbpipette",
+      "summary": "Nimm eine Bildschirmfarbe auf und zeige Name und Werte."
+    },
+    "en": {
+      "displayName": "Color Picker",
+      "summary": "Pick a screen color and identify its name and values."
+    },
+    "es": {
+      "displayName": "Cuentagotas",
+      "summary": "Elige un color de la pantalla e identifica su nombre y valores."
+    },
+    "fr": {
+      "displayName": "Pipette",
+      "summary": "Prélevez une couleur à l’écran et identifiez son nom et ses valeurs."
+    },
+    "ja": {
+      "displayName": "カラーピッカー",
+      "summary": "画面から色を取り、名前と色値を調べます。"
+    },
+    "ko": {
+      "displayName": "색상 선택",
+      "summary": "화면에서 색을 집어 이름과 색 값을 확인합니다."
+    },
+    "pt": {
+      "displayName": "Conta-gotas",
+      "summary": "Escolha uma cor da tela e identifique o nome e os valores."
+    },
+    "ru": {
+      "displayName": "Пипетка",
+      "summary": "Возьмите цвет с экрана и узнайте его название и значения."
+    },
+    "tr": {
+      "displayName": "Renk Seçici",
+      "summary": "Ekrandan bir renk seçin ve adını ile değerlerini görün."
+    },
+    "zh-Hans": {
+      "displayName": "取色",
+      "summary": "从屏幕取色，并识别颜色名称和色值。"
+    },
+    "zh-Hant": {
+      "displayName": "取色",
+      "summary": "從螢幕取色，並辨識顏色名稱和色值。"
+    }
+  },
+  "productStrings": {
+    "summary": "@summary",
+    "pick-title": "@localizable.action.pick.title",
+    "pick-description": "@localizable.action.pick.description",
+    "retention": "@localizable.privacy.retention"
+  },
+  "version": "1.0.0",
+  "minHostVersion": "2.2.1",
+  "pluginKitVersion": 7,
+  "bundleRelativePath": "ColorPicker.bundle",
+  "factoryClass": "ColorPickerPlugin.ColorPickerPluginFactory",
+  "build": {
+    "project": "../../MacTools.xcodeproj",
+    "scheme": "ColorPickerPlugin"
+  },
+  "capabilities": {
+    "panelItems": [
+      "row",
+      "widget"
+    ],
+    "settings": "form"
+  },
+  "permissions": [],
+  "uninstallDataPolicy": "preserve",
+  "category": "productivity",
+  "presentation": {
+    "longDescription": "@productStrings.summary",
+    "examples": [
+      {
+        "id": "pick",
+        "text": "@productStrings.pick-description"
+      }
+    ],
+    "screenshots": [],
+    "documentationURL": "https://github.com/ggbond268/MacTools/blob/main/docs/plugins/color-picker.md",
+    "supportURL": "https://github.com/ggbond268/MacTools/issues",
+    "publisher": "MacTools",
+    "license": "GPL-3.0-only"
+  },
+  "discovery": {
+    "keywords": [
+      "color",
+      "picker",
+      "eyedropper",
+      "hex",
+      "rgb",
+      "hsl",
+      "contrast"
+    ],
+    "localizedSynonyms": {
+      "ar": ["منتقي الألوان"],
+      "de": ["Farbpipette"],
+      "en": ["Color Picker", "Eyedropper"],
+      "es": ["Cuentagotas"],
+      "fr": ["Pipette"],
+      "ja": ["カラーピッカー"],
+      "ko": ["색상 선택"],
+      "pt": ["Conta-gotas"],
+      "ru": ["Пипетка"],
+      "tr": ["Renk Seçici"],
+      "zh-Hans": ["取色", "颜色识别"],
+      "zh-Hant": ["取色", "顏色辨識"]
+    },
+    "useCases": [
+      {
+        "id": "pick",
+        "title": "@productStrings.pick-title"
+      }
+    ],
+    "goalCategories": ["productivity"],
+    "relatedPluginIDs": [],
+    "alternativePluginIDs": []
+  },
+  "requirements": {
+    "minimumMacOSVersion": "14.0",
+    "architectures": ["arm64", "x86_64"],
+    "hardware": [],
+    "applications": [],
+    "executables": [],
+    "permissionIDs": [],
+    "setupComplexity": "none",
+    "requiresRelaunch": false
+  },
+  "privacy": {
+    "dataObserved": ["screen-color"],
+    "dataPersisted": ["recent-colors", "copy-preferences"],
+    "retention": {
+      "policy": "user-controlled",
+      "description": "@productStrings.retention"
+    },
+    "networkUse": "none",
+    "networkDomains": [],
+    "allowsUserConfiguredDomains": false,
+    "telemetry": "none",
+    "processesSensitiveUserContent": false,
+    "diagnosticExportsContainUserData": false
+  },
+  "setup": {
+    "steps": [],
+    "optionalSurfaces": ["global-shortcut"]
+  },
+  "relationships": {
+    "relatedPluginIDs": [],
+    "includedPackIDs": [],
+    "suggestedRecipeIDs": [],
+    "supersedesPluginIDs": []
+  },
+  "actions": {
+    "providers": [
+      {
+        "id": "color-picker",
+        "kind": "static",
+        "staticActions": [
+          {
+            "id": "pick",
+            "title": "@productStrings.pick-title",
+            "description": "@productStrings.pick-description",
+            "keywords": ["color", "picker", "eyedropper", "取色", "识别颜色"],
+            "systemImage": "eyedropper",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": [
+              "unified-search",
+              "global-shortcut",
+              "action-grid",
+              "trackpad-gesture",
+              "manual"
+            ],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          }
+        ],
+        "dynamicTemplates": []
+      }
+    ]
+  },
+  "preferencesBackup": {
+    "status": "localOnly",
+    "exclusions": ["history"]
+  }
+}
