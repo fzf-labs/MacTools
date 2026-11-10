@@ -1,0 +1,240 @@
+{
+  "id": "lan-file-share",
+  "displayName": "局域网传文件",
+  "summary": "选择文件后生成局域网地址，其他人用浏览器打开即可下载",
+  "localizedMetadata": {
+    "ar": {
+      "displayName": "مشاركة الملفات عبر الشبكة",
+      "summary": "اختر ملفات وأنشئ عنوانًا على الشبكة المحلية ليفتحه الآخرون في المتصفح وينزّلوه."
+    },
+    "de": {
+      "displayName": "Dateien im LAN teilen",
+      "summary": "Wähle Dateien und zeige eine lokale Adresse. Andere laden sie im Browser herunter."
+    },
+    "en": {
+      "displayName": "LAN File Share",
+      "summary": "Choose files and share a local address. Others open it in a browser to download."
+    },
+    "es": {
+      "displayName": "Compartir archivos en la red",
+      "summary": "Elige archivos y comparte una dirección local. Otros la abren en el navegador para descargarlos."
+    },
+    "fr": {
+      "displayName": "Partage de fichiers local",
+      "summary": "Choisissez des fichiers et partagez une adresse locale. Les autres l’ouvrent dans un navigateur pour télécharger."
+    },
+    "ja": {
+      "displayName": "LAN ファイル共有",
+      "summary": "ファイルを選んでローカルアドレスを共有します。ほかの人はブラウザで開いてダウンロードできます。"
+    },
+    "ko": {
+      "displayName": "LAN 파일 공유",
+      "summary": "파일을 고르고 로컬 주소를 공유합니다. 다른 사람은 브라우저에서 열어 다운로드합니다."
+    },
+    "pt": {
+      "displayName": "Partilha de ficheiros na rede",
+      "summary": "Escolha ficheiros e partilhe um endereço local. Outras pessoas abrem-no no navegador para transferir."
+    },
+    "ru": {
+      "displayName": "Обмен файлами по сети",
+      "summary": "Выберите файлы и покажите локальный адрес. Другие откроют его в браузере и скачают файлы."
+    },
+    "tr": {
+      "displayName": "Yerel Ağda Dosya Paylaşımı",
+      "summary": "Dosyaları seçin ve yerel bir adres paylaşın. Diğerleri tarayıcıda açıp indirir."
+    },
+    "zh-Hans": {
+      "displayName": "局域网传文件",
+      "summary": "选择文件后生成局域网地址，其他人用浏览器打开即可下载"
+    },
+    "zh-Hant": {
+      "displayName": "區域網路傳檔",
+      "summary": "選擇檔案後產生區域網路位址，其他人用瀏覽器開啟即可下載"
+    }
+  },
+  "productStrings": {
+    "long-description": {
+      "ar": "شارك الملفات التي تختارها على الشبكة المحلية. تفتح الأجهزة الأخرى العنوان في المتصفح وتنزّل الملفات.",
+      "de": "Teile ausgewählte Dateien im lokalen Netz. Andere Geräte öffnen die Adresse im Browser und laden die Dateien.",
+      "en": "Share selected files on the local network. Other devices open the address in a browser and download the files.",
+      "es": "Comparte los archivos seleccionados en la red local. Los demás dispositivos abren la dirección en un navegador y descargan los archivos.",
+      "fr": "Partagez les fichiers choisis sur le réseau local. Les autres appareils ouvrent l’adresse dans un navigateur et téléchargent les fichiers.",
+      "ja": "選んだファイルをローカルネットワークで共有します。ほかの機器はブラウザでアドレスを開いてダウンロードします。",
+      "ko": "선택한 파일을 로컬 네트워크에서 공유합니다. 다른 기기는 브라우저에서 주소를 열어 파일을 다운로드합니다.",
+      "pt": "Partilhe os ficheiros selecionados na rede local. Os outros dispositivos abrem o endereço no navegador e transferem os ficheiros.",
+      "ru": "Делитесь выбранными файлами в локальной сети. Другие устройства открывают адрес в браузере и скачивают файлы.",
+      "tr": "Seçilen dosyaları yerel ağda paylaşın. Diğer aygıtlar adresi tarayıcıda açıp dosyaları indirir.",
+      "zh-Hans": "把选中的文件分享到局域网。其他设备用浏览器打开地址即可下载。",
+      "zh-Hant": "把選取的檔案分享到區域網路。其他裝置用瀏覽器開啟位址即可下載。"
+    },
+    "use-case-share-files": {
+      "ar": "مشاركة ملفات على الشبكة المحلية",
+      "de": "Dateien im lokalen Netz teilen",
+      "en": "Share files on the local network",
+      "es": "Compartir archivos en la red local",
+      "fr": "Partager des fichiers sur le réseau local",
+      "ja": "ローカルネットワークでファイルを共有",
+      "ko": "로컬 네트워크에서 파일 공유",
+      "pt": "Partilhar ficheiros na rede local",
+      "ru": "Поделиться файлами в локальной сети",
+      "tr": "Dosyaları yerel ağda paylaşma",
+      "zh-Hans": "在局域网分享文件",
+      "zh-Hant": "在區域網路分享檔案"
+    }
+  },
+  "version": "1.0.0",
+  "minHostVersion": "2.2.1",
+  "pluginKitVersion": 7,
+  "bundleRelativePath": "LANFileShare.bundle",
+  "factoryClass": "LANFileSharePlugin.LANFileSharePluginFactory",
+  "build": {
+    "project": "../../MacTools.xcodeproj",
+    "scheme": "LANFileSharePlugin"
+  },
+  "capabilities": {
+    "panelItems": [
+      "row",
+      "widget"
+    ],
+    "settings": "form"
+  },
+  "permissions": [],
+  "category": "productivity",
+  "presentation": {
+    "longDescription": "@productStrings.long-description",
+    "examples": [
+      {
+        "id": "share-selected-files",
+        "text": "@productStrings.long-description"
+      }
+    ],
+    "screenshots": [],
+    "documentationURL": "https://github.com/ggbond268/MacTools#plugins-and-settings",
+    "supportURL": "https://github.com/ggbond268/MacTools/issues",
+    "publisher": "MacTools",
+    "license": "GPL-3.0-only"
+  },
+  "discovery": {
+    "keywords": [
+      "LAN",
+      "file share",
+      "file transfer",
+      "download",
+      "local network",
+      "HTTP"
+    ],
+    "localizedSynonyms": {
+      "ar": [
+        "مشاركة ملفات",
+        "نقل ملفات"
+      ],
+      "de": [
+        "Dateifreigabe",
+        "Dateiübertragung"
+      ],
+      "en": [
+        "file sharing",
+        "airdrop alternative"
+      ],
+      "es": [
+        "compartir archivos",
+        "transferencia de archivos"
+      ],
+      "fr": [
+        "partage de fichiers",
+        "transfert de fichiers"
+      ],
+      "ja": [
+        "ファイル共有",
+        "ファイル転送"
+      ],
+      "ko": [
+        "파일 공유",
+        "파일 전송"
+      ],
+      "pt": [
+        "partilha de ficheiros",
+        "transferência de ficheiros"
+      ],
+      "ru": [
+        "общий доступ к файлам",
+        "передача файлов"
+      ],
+      "tr": [
+        "dosya paylaşımı",
+        "dosya aktarımı"
+      ],
+      "zh-Hans": [
+        "传文件",
+        "局域网共享",
+        "文件快传"
+      ],
+      "zh-Hant": [
+        "傳檔案",
+        "區域網路共享"
+      ]
+    },
+    "useCases": [
+      {
+        "id": "share-files-on-lan",
+        "title": "@productStrings.use-case-share-files"
+      }
+    ],
+    "goalCategories": [
+      "productivity",
+      "networking"
+    ],
+    "relatedPluginIDs": [
+      "ip-overview"
+    ],
+    "alternativePluginIDs": [],
+    "localizedSynonymRefs": []
+  },
+  "requirements": {
+    "minimumMacOSVersion": "14.0",
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "hardware": [],
+    "applications": [],
+    "executables": [],
+    "permissionIDs": [],
+    "setupComplexity": "simple",
+    "requiresRelaunch": false
+  },
+  "privacy": {
+    "dataObserved": [
+      "selected-files",
+      "local-network-addresses"
+    ],
+    "dataPersisted": [
+      "share-port"
+    ],
+    "retention": {
+      "policy": "user-controlled"
+    },
+    "networkUse": "required",
+    "networkDomains": [],
+    "allowsUserConfiguredDomains": false,
+    "telemetry": "none",
+    "processesSensitiveUserContent": true,
+    "diagnosticExportsContainUserData": false
+  },
+  "setup": {
+    "steps": [],
+    "optionalSurfaces": []
+  },
+  "relationships": {
+    "relatedPluginIDs": [
+      "ip-overview"
+    ],
+    "includedPackIDs": [],
+    "suggestedRecipeIDs": [],
+    "supersedesPluginIDs": []
+  },
+  "preferencesBackup": {
+    "status": "portable",
+    "exclusions": []
+  }
+}
