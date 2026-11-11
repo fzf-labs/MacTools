@@ -6,7 +6,7 @@ Run `python3 scripts/plugins/generate-preferences-backup-inventory.py` after cha
 Declarations describe supported field boundaries. Runtime availability and export/restore failures are reported separately.
 See [the backup contract](preferences-backup.md) for exclusions and recovery limits.
 
-localOnly: 3; none: 19; partial: 36; portable: 8; unsupported: 1.
+localOnly: 4; none: 19; partial: 36; portable: 8; unsupported: 1.
 
 | Plugin | ID | Coverage | Exclusion codes |
 | --- | --- | --- | --- |
@@ -45,6 +45,7 @@ localOnly: 3; none: 19; partial: 36; portable: 8; unsupported: 1.
 | [Custom Shortcuts: Keyboard, Trackpad, Mouse](../../Plugins/InputRemapping) | `input-remapping` | partial | external-authorization |
 | [Keep Awake](../../Plugins/KeepAwake) | `keep-awake` | partial | local-activation |
 | [Key Stats](../../Plugins/KeyStats) | `key-stats` | localOnly | local-activation, history |
+| [Kill Process](../../Plugins/KillProcess) | `kill-process` | localOnly | — |
 | [LAN File Share](../../Plugins/LANFileShare) | `lan-file-share` | portable | — |
 | [Launch Items](../../Plugins/LaunchControl) | `launch-control` | partial | private-content, local-activation, local-policy |
 | [Launchpad](../../Plugins/Launchpad) | `launchpad` | partial | application-paths |

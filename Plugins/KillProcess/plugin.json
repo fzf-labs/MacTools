@@ -1,0 +1,157 @@
+{
+  "id": "kill-process",
+  "displayName": "进程管理",
+  "summary": "搜索并结束卡住的进程",
+  "localizedMetadata": {
+    "ar": {
+      "displayName": "إدارة العمليات",
+      "summary": "ابحث عن عملية متوقفة وأنهِها أو أنهِها بالقوة."
+    },
+    "de": {
+      "displayName": "Prozesse beenden",
+      "summary": "Suche einen hängenden Prozess und beende ihn oder erzwinge das Beenden."
+    },
+    "en": {
+      "displayName": "Kill Process",
+      "summary": "Find a stuck process and quit or force quit it."
+    },
+    "es": {
+      "displayName": "Terminar procesos",
+      "summary": "Busca un proceso bloqueado y ciérralo o fuerza su cierre."
+    },
+    "fr": {
+      "displayName": "Terminer des processus",
+      "summary": "Trouvez un processus bloqué, puis quittez-le ou forcez son arrêt."
+    },
+    "ja": {
+      "displayName": "プロセス管理",
+      "summary": "応答しないプロセスを検索して終了または強制終了します。"
+    },
+    "ko": {
+      "displayName": "프로세스 관리",
+      "summary": "멈춘 프로세스를 찾아 종료하거나 강제로 종료합니다."
+    },
+    "pt": {
+      "displayName": "Encerrar processos",
+      "summary": "Encontre um processo travado e encerre-o ou force o encerramento."
+    },
+    "ru": {
+      "displayName": "Завершение процессов",
+      "summary": "Найдите зависший процесс и завершите его или завершите принудительно."
+    },
+    "tr": {
+      "displayName": "İşlem Yöneticisi",
+      "summary": "Takılı bir işlemi bulun, sonlandırın veya çıkışı zorlayın."
+    },
+    "zh-Hans": {
+      "displayName": "进程管理",
+      "summary": "搜索并结束卡住的进程"
+    },
+    "zh-Hant": {
+      "displayName": "行程管理",
+      "summary": "搜尋並結束沒有回應的行程"
+    }
+  },
+  "productStrings": {
+    "display-name": "@displayName",
+    "summary": "@summary"
+  },
+  "version": "1.0.0",
+  "minHostVersion": "2.2.1",
+  "pluginKitVersion": 7,
+  "bundleRelativePath": "KillProcess.bundle",
+  "factoryClass": "KillProcessPlugin.KillProcessPluginFactory",
+  "build": {
+    "project": "../../MacTools.xcodeproj",
+    "scheme": "KillProcessPlugin"
+  },
+  "capabilities": {
+    "panelItems": ["row"],
+    "settings": "form"
+  },
+  "permissions": [],
+  "uninstallDataPolicy": "preserve",
+  "category": "system",
+  "presentation": {
+    "longDescription": "@productStrings.summary",
+    "examples": [
+      {
+        "id": "quit-stuck-process",
+        "text": "@productStrings.summary"
+      }
+    ],
+    "screenshots": [],
+    "documentationURL": "https://github.com/ggbond268/MacTools/blob/main/docs/plugins/kill-process.md",
+    "supportURL": "https://github.com/ggbond268/MacTools/issues",
+    "publisher": "MacTools",
+    "license": "GPL-3.0-only"
+  },
+  "discovery": {
+    "keywords": [
+      "kill",
+      "process",
+      "force quit",
+      "pid",
+      "cpu",
+      "memory"
+    ],
+    "localizedSynonyms": {
+      "ar": ["إنهاء العملية", "إنهاء إجباري"],
+      "de": ["Prozess beenden", "Sofort beenden"],
+      "en": ["Kill Process", "Force Quit"],
+      "es": ["Terminar proceso", "Forzar salida"],
+      "fr": ["Terminer le processus", "Forcer à quitter"],
+      "ja": ["プロセスを終了", "強制終了"],
+      "ko": ["프로세스 종료", "강제 종료"],
+      "pt": ["Encerrar processo", "Forçar encerramento"],
+      "ru": ["Завершить процесс", "Принудительно завершить"],
+      "tr": ["İşlemi Sonlandır", "Çıkmaya Zorla"],
+      "zh-Hans": ["进程管理", "结束进程", "强制退出"],
+      "zh-Hant": ["行程管理", "結束行程", "強制結束"]
+    },
+    "useCases": [
+      {
+        "id": "quit-stuck-process",
+        "title": "@productStrings.display-name"
+      }
+    ],
+    "goalCategories": ["system"],
+    "relatedPluginIDs": ["quit-apps"],
+    "alternativePluginIDs": []
+  },
+  "requirements": {
+    "minimumMacOSVersion": "14.0",
+    "architectures": ["arm64", "x86_64"],
+    "hardware": [],
+    "applications": [],
+    "executables": [],
+    "permissionIDs": [],
+    "setupComplexity": "none",
+    "requiresRelaunch": false
+  },
+  "privacy": {
+    "dataObserved": ["running-processes"],
+    "dataPersisted": ["display-preferences"],
+    "retention": { "policy": "user-controlled" },
+    "networkUse": "none",
+    "networkDomains": [],
+    "allowsUserConfiguredDomains": false,
+    "telemetry": "none",
+    "processesSensitiveUserContent": false,
+    "diagnosticExportsContainUserData": false
+  },
+  "setup": {
+    "steps": [],
+    "optionalSurfaces": []
+  },
+  "relationships": {
+    "relatedPluginIDs": ["quit-apps"],
+    "includedPackIDs": [],
+    "suggestedRecipeIDs": [],
+    "supersedesPluginIDs": []
+  },
+  "preferencesBackup": {
+    "status": "localOnly",
+    "exclusions": []
+  }
+}

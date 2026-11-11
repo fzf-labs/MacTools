@@ -55,6 +55,20 @@
   "productStrings": {
     "display-name": "@displayName",
     "summary": "@summary",
+    "action-title": {
+      "ar": "تنظيف Xcode · فحص",
+      "de": "Xcode-Bereinigung · Scannen",
+      "en": "Xcode Cleanup · Scan",
+      "es": "Limpieza de Xcode · Analizar",
+      "fr": "Nettoyage Xcode · Analyser",
+      "ja": "Xcode クリーンアップ · スキャン",
+      "ko": "Xcode 정리 · 스캔",
+      "pt": "Limpeza do Xcode · Verificar",
+      "ru": "Очистка Xcode · Сканировать",
+      "tr": "Xcode Temizliği · Tara",
+      "zh-Hans": "Xcode 清理 · 扫描",
+      "zh-Hant": "Xcode 清理 · 掃描"
+    },
     "discovery.simulator-caches": "@localizable.category.simulatorCaches.title",
     "discovery.preview-caches": "@localizable.category.previews.title"
   },
@@ -204,7 +218,7 @@
         "staticActions": [
           {
             "id": "scan-and-review",
-            "title": "@productStrings.display-name",
+            "title": "@productStrings.action-title",
             "description": "@productStrings.summary",
             "keywords": [
               "Xcode 清理",

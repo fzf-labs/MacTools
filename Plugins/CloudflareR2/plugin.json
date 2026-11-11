@@ -55,6 +55,7 @@
   "productStrings": {
     "display-name": "@displayName",
     "summary": "@summary",
+    "action-upload-title": "@localizable.action.upload.title",
     "setup-configure-r2-credentials-description": {
       "ar": "أدخل معرّف الحساب والحاوية ومفتاح الوصول والسر المحفوظ في سلسلة المفاتيح قبل أول رفع.",
       "de": "Gib vor dem ersten Upload Konto-ID, Bucket, Zugriffsschlüssel und das im Schlüsselbund gespeicherte Geheimnis ein.",
@@ -237,7 +238,7 @@
         "staticActions": [
           {
             "id": "upload-file",
-            "title": "@productStrings.display-name",
+            "title": "@productStrings.action-upload-title",
             "description": "@productStrings.summary",
             "keywords": [
               "R2",

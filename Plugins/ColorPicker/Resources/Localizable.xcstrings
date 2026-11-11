@@ -221,13 +221,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "取色"
+            "value": "开始取色"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "取色"
+            "value": "開始取色"
           }
         }
       }

@@ -6302,18 +6302,18 @@
                   ],
                   "systemImage": "icloud.and.arrow.up.fill",
                   "title": {
-                    "ar": "الرفع إلى Cloudflare R2",
-                    "de": "Cloudflare R2-Upload",
-                    "en": "Cloudflare R2 Upload",
-                    "es": "Carga en Cloudflare R2",
-                    "fr": "Envoi vers Cloudflare R2",
-                    "ja": "Cloudflare R2 アップロード",
-                    "ko": "Cloudflare R2 업로드",
-                    "pt": "Upload para o Cloudflare R2",
-                    "ru": "Загрузка в Cloudflare R2",
-                    "tr": "Cloudflare R2 Karşıya Yükleme",
-                    "zh-Hans": "Cloudflare R2 上传",
-                    "zh-Hant": "Cloudflare R2 上傳"
+                    "ar": "اختيار ملف ورفعه إلى R2",
+                    "de": "Datei auswählen und zu R2 hochladen",
+                    "en": "Choose a File and Upload to R2",
+                    "es": "Elegir un archivo y subirlo a R2",
+                    "fr": "Choisir un fichier et l’envoyer vers R2",
+                    "ja": "ファイルを選択して R2 にアップロード",
+                    "ko": "파일을 선택하여 R2에 업로드",
+                    "pt": "Escolher um arquivo e enviar para o R2",
+                    "ru": "Выбрать файл и загрузить в R2",
+                    "tr": "Dosya Seç ve R2'ye Karşıya Yükle",
+                    "zh-Hans": "选择文件并上传到 R2",
+                    "zh-Hant": "選擇檔案並上傳至 R2"
                   }
                 }
               ]
@@ -6654,8 +6654,8 @@
                     "pt": "Escolher",
                     "ru": "Выбрать",
                     "tr": "Seç",
-                    "zh-Hans": "取色",
-                    "zh-Hant": "取色"
+                    "zh-Hans": "开始取色",
+                    "zh-Hant": "開始取色"
                   }
                 }
               ]
@@ -6732,8 +6732,8 @@
                 "pt": "Escolher",
                 "ru": "Выбрать",
                 "tr": "Seç",
-                "zh-Hans": "取色",
-                "zh-Hant": "取色"
+                "zh-Hans": "开始取色",
+                "zh-Hant": "開始取色"
               }
             }
           ]
@@ -9145,18 +9145,18 @@
                   ],
                   "systemImage": "magnifyingglass",
                   "title": {
-                    "ar": "تنظيف القرص",
-                    "de": "Datenträgerbereinigung",
-                    "en": "Disk Cleanup",
-                    "es": "Limpieza de disco",
-                    "fr": "Nettoyage du disque",
-                    "ja": "ディスククリーンアップ",
-                    "ko": "디스크 정리",
-                    "pt": "Limpeza de disco",
-                    "ru": "Очистка диска",
-                    "tr": "Disk Temizliği",
-                    "zh-Hans": "磁盘清理",
-                    "zh-Hant": "磁碟清理"
+                    "ar": "تنظيف القرص · مسح",
+                    "de": "Datenträgerbereinigung · Scannen",
+                    "en": "Disk Cleanup · Scan",
+                    "es": "Limpieza de disco · Escanear",
+                    "fr": "Nettoyage du disque · Analyser",
+                    "ja": "ディスククリーンアップ · スキャン",
+                    "ko": "디스크 정리 · 스캔",
+                    "pt": "Limpeza de disco · Verificar",
+                    "ru": "Очистка диска · Сканировать",
+                    "tr": "Disk Temizliği · Tara",
+                    "zh-Hans": "磁盘清理 · 扫描",
+                    "zh-Hant": "磁碟清理 · 掃描"
                   }
                 }
               ]
@@ -15520,6 +15520,246 @@
       "route": "/plugins/key-stats/",
       "summary": "统计每个按键与触控板的使用次数，保留近七天数据",
       "version": "1.1.0"
+    },
+    {
+      "capabilities": {
+        "panelItems": [
+          "row"
+        ],
+        "settings": "form"
+      },
+      "category": "system",
+      "displayName": "进程管理",
+      "id": "kill-process",
+      "localizedMetadata": {
+        "ar": {
+          "displayName": "إدارة العمليات",
+          "summary": "ابحث عن عملية متوقفة وأنهِها أو أنهِها بالقوة."
+        },
+        "de": {
+          "displayName": "Prozesse beenden",
+          "summary": "Suche einen hängenden Prozess und beende ihn oder erzwinge das Beenden."
+        },
+        "en": {
+          "displayName": "Kill Process",
+          "summary": "Find a stuck process and quit or force quit it."
+        },
+        "es": {
+          "displayName": "Terminar procesos",
+          "summary": "Busca un proceso bloqueado y ciérralo o fuerza su cierre."
+        },
+        "fr": {
+          "displayName": "Terminer des processus",
+          "summary": "Trouvez un processus bloqué, puis quittez-le ou forcez son arrêt."
+        },
+        "ja": {
+          "displayName": "プロセス管理",
+          "summary": "応答しないプロセスを検索して終了または強制終了します。"
+        },
+        "ko": {
+          "displayName": "프로세스 관리",
+          "summary": "멈춘 프로세스를 찾아 종료하거나 강제로 종료합니다."
+        },
+        "pt": {
+          "displayName": "Encerrar processos",
+          "summary": "Encontre um processo travado e encerre-o ou force o encerramento."
+        },
+        "ru": {
+          "displayName": "Завершение процессов",
+          "summary": "Найдите зависший процесс и завершите его или завершите принудительно."
+        },
+        "tr": {
+          "displayName": "İşlem Yöneticisi",
+          "summary": "Takılı bir işlemi bulun, sonlandırın veya çıkışı zorlayın."
+        },
+        "zh-Hans": {
+          "displayName": "进程管理",
+          "summary": "搜索并结束卡住的进程"
+        },
+        "zh-Hant": {
+          "displayName": "行程管理",
+          "summary": "搜尋並結束沒有回應的行程"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/kill-process",
+      "product": {
+        "actions": null,
+        "discovery": {
+          "alternativePluginIDs": [],
+          "goalCategories": [
+            "system"
+          ],
+          "keywords": [
+            "kill",
+            "process",
+            "force quit",
+            "pid",
+            "cpu",
+            "memory"
+          ],
+          "localizedSynonyms": {
+            "ar": [
+              "إنهاء العملية",
+              "إنهاء إجباري"
+            ],
+            "de": [
+              "Prozess beenden",
+              "Sofort beenden"
+            ],
+            "en": [
+              "Kill Process",
+              "Force Quit"
+            ],
+            "es": [
+              "Terminar proceso",
+              "Forzar salida"
+            ],
+            "fr": [
+              "Terminer le processus",
+              "Forcer à quitter"
+            ],
+            "ja": [
+              "プロセスを終了",
+              "強制終了"
+            ],
+            "ko": [
+              "프로세스 종료",
+              "강제 종료"
+            ],
+            "pt": [
+              "Encerrar processo",
+              "Forçar encerramento"
+            ],
+            "ru": [
+              "Завершить процесс",
+              "Принудительно завершить"
+            ],
+            "tr": [
+              "İşlemi Sonlandır",
+              "Çıkmaya Zorla"
+            ],
+            "zh-Hans": [
+              "进程管理",
+              "结束进程",
+              "强制退出"
+            ],
+            "zh-Hant": [
+              "行程管理",
+              "結束行程",
+              "強制結束"
+            ]
+          },
+          "relatedPluginIDs": [
+            "quit-apps"
+          ],
+          "useCases": [
+            {
+              "id": "quit-stuck-process",
+              "title": {
+                "ar": "إدارة العمليات",
+                "de": "Prozesse beenden",
+                "en": "Kill Process",
+                "es": "Terminar procesos",
+                "fr": "Terminer des processus",
+                "ja": "プロセス管理",
+                "ko": "프로세스 관리",
+                "pt": "Encerrar processos",
+                "ru": "Завершение процессов",
+                "tr": "İşlem Yöneticisi",
+                "zh-Hans": "进程管理",
+                "zh-Hant": "行程管理"
+              }
+            }
+          ]
+        },
+        "presentation": {
+          "documentationURL": "https://github.com/ggbond268/MacTools/blob/main/docs/plugins/kill-process.md",
+          "examples": [
+            {
+              "id": "quit-stuck-process",
+              "text": {
+                "ar": "ابحث عن عملية متوقفة وأنهِها أو أنهِها بالقوة.",
+                "de": "Suche einen hängenden Prozess und beende ihn oder erzwinge das Beenden.",
+                "en": "Find a stuck process and quit or force quit it.",
+                "es": "Busca un proceso bloqueado y ciérralo o fuerza su cierre.",
+                "fr": "Trouvez un processus bloqué, puis quittez-le ou forcez son arrêt.",
+                "ja": "応答しないプロセスを検索して終了または強制終了します。",
+                "ko": "멈춘 프로세스를 찾아 종료하거나 강제로 종료합니다.",
+                "pt": "Encontre um processo travado e encerre-o ou force o encerramento.",
+                "ru": "Найдите зависший процесс и завершите его или завершите принудительно.",
+                "tr": "Takılı bir işlemi bulun, sonlandırın veya çıkışı zorlayın.",
+                "zh-Hans": "搜索并结束卡住的进程",
+                "zh-Hant": "搜尋並結束沒有回應的行程"
+              }
+            }
+          ],
+          "license": "GPL-3.0-only",
+          "longDescription": {
+            "ar": "ابحث عن عملية متوقفة وأنهِها أو أنهِها بالقوة.",
+            "de": "Suche einen hängenden Prozess und beende ihn oder erzwinge das Beenden.",
+            "en": "Find a stuck process and quit or force quit it.",
+            "es": "Busca un proceso bloqueado y ciérralo o fuerza su cierre.",
+            "fr": "Trouvez un processus bloqué, puis quittez-le ou forcez son arrêt.",
+            "ja": "応答しないプロセスを検索して終了または強制終了します。",
+            "ko": "멈춘 프로세스를 찾아 종료하거나 강제로 종료합니다.",
+            "pt": "Encontre um processo travado e encerre-o ou force o encerramento.",
+            "ru": "Найдите зависший процесс и завершите его или завершите принудительно.",
+            "tr": "Takılı bir işlemi bulun, sonlandırın veya çıkışı zorlayın.",
+            "zh-Hans": "搜索并结束卡住的进程",
+            "zh-Hant": "搜尋並結束沒有回應的行程"
+          },
+          "publisher": "MacTools",
+          "screenshots": [],
+          "supportURL": "https://github.com/ggbond268/MacTools/issues"
+        },
+        "privacy": {
+          "allowsUserConfiguredDomains": false,
+          "dataObserved": [
+            "running-processes"
+          ],
+          "dataPersisted": [
+            "display-preferences"
+          ],
+          "diagnosticExportsContainUserData": false,
+          "networkDomains": [],
+          "networkUse": "none",
+          "processesSensitiveUserContent": false,
+          "retention": {
+            "policy": "user-controlled"
+          },
+          "telemetry": "none"
+        },
+        "relationships": {
+          "includedPackIDs": [],
+          "relatedPluginIDs": [
+            "quit-apps"
+          ],
+          "suggestedRecipeIDs": [],
+          "supersedesPluginIDs": []
+        },
+        "requirements": {
+          "applications": [],
+          "architectures": [
+            "arm64",
+            "x86_64"
+          ],
+          "executables": [],
+          "hardware": [],
+          "minimumMacOSVersion": "14.0",
+          "permissionIDs": [],
+          "requiresRelaunch": false,
+          "setupComplexity": "none"
+        },
+        "setup": {
+          "optionalSurfaces": [],
+          "steps": []
+        }
+      },
+      "releaseChannel": null,
+      "releaseNotesURL": null,
+      "route": "/plugins/kill-process/",
+      "summary": "搜索并结束卡住的进程",
+      "version": "1.0.0"
     },
     {
       "capabilities": {
@@ -28629,18 +28869,18 @@
                   ],
                   "systemImage": "magnifyingglass",
                   "title": {
-                    "ar": "تنظيف Xcode",
-                    "de": "Xcode-Bereinigung",
-                    "en": "Xcode Cleanup",
-                    "es": "Limpieza de Xcode",
-                    "fr": "Nettoyage Xcode",
-                    "ja": "Xcode クリーンアップ",
-                    "ko": "Xcode 정리",
-                    "pt": "Limpeza do Xcode",
-                    "ru": "Очистка Xcode",
-                    "tr": "Xcode Temizliği",
-                    "zh-Hans": "Xcode 清理",
-                    "zh-Hant": "Xcode 清理"
+                    "ar": "تنظيف Xcode · فحص",
+                    "de": "Xcode-Bereinigung · Scannen",
+                    "en": "Xcode Cleanup · Scan",
+                    "es": "Limpieza de Xcode · Analizar",
+                    "fr": "Nettoyage Xcode · Analyser",
+                    "ja": "Xcode クリーンアップ · スキャン",
+                    "ko": "Xcode 정리 · 스캔",
+                    "pt": "Limpeza do Xcode · Verificar",
+                    "ru": "Очистка Xcode · Сканировать",
+                    "tr": "Xcode Temizliği · Tara",
+                    "zh-Hans": "Xcode 清理 · 扫描",
+                    "zh-Hant": "Xcode 清理 · 掃描"
                   }
                 }
               ]

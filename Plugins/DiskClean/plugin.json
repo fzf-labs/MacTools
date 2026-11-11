@@ -55,6 +55,20 @@
   "productStrings": {
     "display-name": "@displayName",
     "summary": "@summary",
+    "action-title": {
+      "ar": "تنظيف القرص · مسح",
+      "de": "Datenträgerbereinigung · Scannen",
+      "en": "Disk Cleanup · Scan",
+      "es": "Limpieza de disco · Escanear",
+      "fr": "Nettoyage du disque · Analyser",
+      "ja": "ディスククリーンアップ · スキャン",
+      "ko": "디스크 정리 · 스캔",
+      "pt": "Limpeza de disco · Verificar",
+      "ru": "Очистка диска · Сканировать",
+      "tr": "Disk Temizliği · Tara",
+      "zh-Hans": "磁盘清理 · 扫描",
+      "zh-Hant": "磁碟清理 · 掃描"
+    },
     "retention-description": {
       "ar": "تظل إعدادات التنظيف محفوظة حتى إزالة بيانات الإضافة. يحتفظ سجل التدقيق بملفين بحد أقصى، حجم كل منهما 5 ميغابايت، وتُضغط سجلات التجهيز بعد الاسترداد.",
       "de": "Bereinigungseinstellungen bleiben bis zum Entfernen der Plug-in-Daten erhalten. Der Prüfverlauf umfasst höchstens zwei 5-MB-Dateien; Staging-Einträge werden nach der Wiederherstellung komprimiert.",
@@ -240,7 +254,7 @@
         "staticActions": [
           {
             "id": "scan-and-review",
-            "title": "@productStrings.display-name",
+            "title": "@productStrings.action-title",
             "description": "@productStrings.summary",
             "keywords": [
               "磁盘清理",
