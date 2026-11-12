@@ -93,7 +93,8 @@ final class PluginHostComponentSupportTests: XCTestCase {
                                 )
                             )
                         ]
-                    )
+                    ),
+                    .shortcutGroup("component-shortcuts", title: "Component Shortcuts")
                 ]
             ),
             shortcutDefinitions: [
@@ -104,7 +105,8 @@ final class PluginHostComponentSupportTests: XCTestCase {
                     actionID: "shortcut-action",
                     scope: .whilePluginActive,
                     defaultBinding: nil,
-                    isRequired: false
+                    isRequired: false,
+                    settingsGroupID: "component-shortcuts"
                 ),
                 PluginShortcutDefinition(
                     id: "global-shortcut",
@@ -126,12 +128,12 @@ final class PluginHostComponentSupportTests: XCTestCase {
         XCTAssertEqual(host.pluginSettingsItems.map(\.id), ["component"])
         XCTAssertEqual(host.pluginSettingsItems.first?.sections.map(\.id), ["settings"])
         XCTAssertEqual(host.pluginSettingsItems.first?.permissionCards.map(\.permissionID), ["accessibility"])
-        // Shortcut-only commands stay editable in Shortcuts instead of creating function rows.
-        XCTAssertTrue(host.pluginSettingsItems.first?.functionRows.isEmpty == true)
+        // Commands with only a shortcut still need a function row and recorder.
         XCTAssertEqual(
-            Set(host.pluginSettingsItems.first?.remainingShortcutItems.map(\.id) ?? []),
+            Set(host.pluginSettingsItems.first?.functionRows.map(\.id) ?? []),
             ["component.shortcut.shortcut", "component.shortcut.global-shortcut"]
         )
+        XCTAssertTrue(host.pluginSettingsItems.first?.embeddedShortcutItems.isEmpty == true)
     }
 
     func testPermissionRefreshClearsSettingsGuidanceAfterGrant() throws {

@@ -1,0 +1,94 @@
+{
+  "id": "ai-prompts",
+  "displayName": "提示词",
+  "summary": "保存、查找并复用常用 AI 提示词",
+  "localizedMetadata": {
+    "ar": {"displayName": "مطالبات الذكاء الاصطناعي", "summary": "احفظ مطالباتك المتكررة وابحث عنها وأعد استخدامها."},
+    "de": {"displayName": "KI-Prompts", "summary": "Häufig verwendete KI-Prompts speichern, suchen und wiederverwenden."},
+    "en": {"displayName": "AI Prompts", "summary": "Save, find, and reuse your AI prompts."},
+    "es": {"displayName": "Prompts de IA", "summary": "Guarda, busca y reutiliza tus prompts de IA."},
+    "fr": {"displayName": "Prompts IA", "summary": "Enregistrez, recherchez et réutilisez vos prompts IA."},
+    "ja": {"displayName": "AIプロンプト", "summary": "よく使うAIプロンプトを保存、検索、再利用します。"},
+    "ko": {"displayName": "AI 프롬프트", "summary": "자주 쓰는 AI 프롬프트를 저장하고 검색해 재사용합니다."},
+    "pt": {"displayName": "Prompts de IA", "summary": "Salve, encontre e reutilize seus prompts de IA."},
+    "ru": {"displayName": "Промпты для ИИ", "summary": "Сохраняйте, находите и повторно используйте промпты для ИИ."},
+    "tr": {"displayName": "Yapay Zekâ İstemleri", "summary": "Yapay zekâ istemlerinizi kaydedin, bulun ve yeniden kullanın."},
+    "zh-Hans": {"displayName": "提示词", "summary": "保存、查找并复用常用 AI 提示词"},
+    "zh-Hant": {"displayName": "提示詞", "summary": "儲存、查找並重複使用常用的 AI 提示詞"}
+  },
+  "productStrings": {
+    "display-name": "@displayName",
+    "summary": "@summary"
+  },
+  "version": "1.0.0",
+  "minHostVersion": "2.2.1",
+  "pluginKitVersion": 7,
+  "bundleRelativePath": "AIPrompts.bundle",
+  "factoryClass": "AIPromptsPlugin.AIPromptsPluginFactory",
+  "build": {
+    "project": "../../MacTools.xcodeproj",
+    "scheme": "AIPromptsPlugin"
+  },
+  "capabilities": {"panelItems": ["row"], "settings": "form"},
+  "permissions": ["accessibility"],
+  "category": "productivity",
+  "presentation": {
+    "longDescription": "@productStrings.summary",
+    "examples": [{"id": "primary-use", "text": "@productStrings.summary"}],
+    "screenshots": [],
+    "documentationURL": "https://github.com/mactools-app/MacTools/blob/main/docs/plugins/ai-prompts.md",
+    "supportURL": "https://github.com/mactools-app/MacTools/issues",
+    "publisher": "MacTools",
+    "license": "GPL-3.0-only"
+  },
+  "discovery": {
+    "keywords": ["prompt library", "prompt template", "AI prompt", "clipboard"],
+    "localizedSynonyms": {
+      "ar": ["قوالب المطالبات"],
+      "de": ["Prompt-Vorlagen"],
+      "en": ["Prompt templates", "Prompt library"],
+      "es": ["Plantillas de prompts"],
+      "fr": ["Modèles de prompts"],
+      "ja": ["プロンプトテンプレート"],
+      "ko": ["프롬프트 템플릿"],
+      "pt": ["Modelos de prompts"],
+      "ru": ["Шаблоны промптов"],
+      "tr": ["İstem şablonları"],
+      "zh-Hans": ["提示词库", "提示词模板"],
+      "zh-Hant": ["提示詞庫", "提示詞範本"]
+    },
+    "useCases": [{"id": "primary-use", "title": "@productStrings.display-name"}],
+    "goalCategories": ["productivity"],
+    "relatedPluginIDs": ["ai-assistant", "clipboard"],
+    "alternativePluginIDs": []
+  },
+  "requirements": {
+    "minimumMacOSVersion": "14.0",
+    "architectures": ["arm64", "x86_64"],
+    "hardware": [],
+    "applications": [],
+    "executables": [],
+    "permissionIDs": [],
+    "setupComplexity": "none",
+    "requiresRelaunch": false
+  },
+  "privacy": {
+    "dataObserved": ["focused-input-identity", "prompt-content", "template-values"],
+    "dataPersisted": ["prompt-content", "prompt-library-metadata"],
+    "retention": {"policy": "user-controlled"},
+    "networkUse": "none",
+    "networkDomains": [],
+    "allowsUserConfiguredDomains": false,
+    "telemetry": "none",
+    "processesSensitiveUserContent": true,
+    "diagnosticExportsContainUserData": false
+  },
+  "setup": {"steps": [], "optionalSurfaces": ["global-shortcut"]},
+  "relationships": {
+    "relatedPluginIDs": ["ai-assistant", "clipboard"],
+    "includedPackIDs": [],
+    "suggestedRecipeIDs": [],
+    "supersedesPluginIDs": []
+  },
+  "preferencesBackup": {"status": "localOnly", "exclusions": ["private-content"]}
+}

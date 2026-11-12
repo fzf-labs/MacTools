@@ -952,9 +952,9 @@ enum MacToolsSearchIndexBuilder {
             }
         }
 
-        let bindingsByID = Dictionary(uniqueKeysWithValues: item.shortcutItems.map { ($0.id, $0.bindingText) })
+        let shortcutsByID = Dictionary(uniqueKeysWithValues: item.shortcutItems.map { ($0.id, $0) })
         let functions = item.functionRows.map { row in
-            let bindings = row.shortcutDefinitionIDs.sorted().compactMap { bindingsByID["\(item.pluginID).shortcut.\($0)"] }
+            let shortcuts = row.shortcutDefinitionIDs.sorted().compactMap { shortcutsByID["\(item.pluginID).shortcut.\($0)"] }
             return settingResult(
                 id: "function.\(row.id)",
                 item: item,
@@ -966,7 +966,7 @@ enum MacToolsSearchIndexBuilder {
                         defaultValue: "功能"
                     ),
                     row.state.reason
-                ].compactMap { $0 } + bindings,
+                ].compactMap { $0 } + shortcuts.flatMap { [$0.title, $0.bindingText] },
                 systemImage: row.systemImage,
                 entryID: row.id
             )
@@ -999,7 +999,7 @@ enum MacToolsSearchIndexBuilder {
     private static func shortcutSettingResults(
         for item: PluginSettingsPageItem
     ) -> [MacToolsSearchResult] {
-        let shortcuts = item.shortcutItems.filter { !item.globalShortcutIDs.contains($0.id) }
+        let shortcuts = item.embeddedShortcutItems
         guard shortcuts.allSatisfy({ $0.settingsGroupID != nil }) else {
             return shortcuts.map { shortcut in
                 settingResult(

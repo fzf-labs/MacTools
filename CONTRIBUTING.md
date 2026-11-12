@@ -78,6 +78,8 @@ Ordinary plugins do not need root `project.yml` edits. Put necessary build overr
 
 [Programming](docs/plugins/programming.md) provides JSON editing and field extraction, JWT encoding, text processing, string codecs, SQL formatting, time conversion, and Cron parsing. Each top-level tool opens its own Launcher window; JSON queries, JSON comparison, and URL parameter editing extend the existing tools. Build its Debug package with `make build-plugin PLUGIN=Programming`.
 
+[AI Prompts](docs/plugins/ai-prompts.md) keeps a local library and uses Accessibility for direct paste. Build its Debug package with `make build-plugin PLUGIN=AIPrompts`. Verify paste in a native text editor and a browser field because model tests use synthetic focus and clipboard state.
+
 Clipboard owns both history management and the `clear-current-clipboard` action. Do not restore a separate `ClipboardClear` target. A full Debug plugin sync quarantines its old package; a filtered Clipboard sync leaves it installed, so remove the old package through plugin management after updating Clipboard.
 
 The [Wallpaper plugin](docs/plugins/wallpaper.md) is an example of a settings workspace with local and online image sources. Its plugin-local project fragment links `MacToolsFileSystem`; use `make build-plugin PLUGIN=Wallpaper` and its focused tests when changing the image pipeline or rotation behavior. Desktop-dependent acceptance is manual; automated tests must use a fake wallpaper adapter.

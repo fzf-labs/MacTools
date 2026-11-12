@@ -12,12 +12,8 @@ struct PluginSettingsPageItem: Identifiable {
     let permissionCards: [PluginPermissionCard]
     let missingPermissionCardIDs: Set<String>
     let shortcutItems: [ShortcutSettingsItem]
-    let globalShortcutIDs: Set<String>
     let actionShortcutSettingsConfiguration: PluginActionShortcutSettingsConfiguration?
     let shortcutSettingsGroups: [PluginShortcutSettingsGroupConfiguration]
-    let shortcutDefinitionFirstSettingsGroupIDs: Set<String>
-    let collapsibleShortcutSettingsGroupIDs: Set<String>
-    let collapsibleActionSettingsGroupIDs: Set<String>
     /// Host-derived function rows. They are rendered by the host even when the plugin
     /// returned no settings page.
     let functionRows: [PluginFunctionRowItem]
@@ -30,8 +26,10 @@ struct PluginSettingsPageItem: Identifiable {
         guard case let .form(sections) = page?.body else {
             return []
         }
-        // Older packages declare this launch row for hosts that still render it.
-        return sections.filter { $0.id != PluginWorkspaceWindowControl.sectionID }
+        return sections.filter { section in
+            if case .shortcutGroup = section.content { return false }
+            return section.id != PluginWorkspaceWindowControl.sectionID
+        }
     }
 
     var preferenceSections: [PluginSettingsSection] {
@@ -108,38 +106,9 @@ struct PluginSettingsPageItem: Identifiable {
         return workspace.scrolling
     }
 
-    var integratedShortcutGroupIDs: Set<String> {
-        page?.body.integratedShortcutGroupIDs ?? []
-    }
-
-    var standaloneShortcutSettingsGroups: [PluginShortcutSettingsGroupConfiguration] {
-        let localDefinitionIDs = Set(shortcutItems.filter { !globalShortcutIDs.contains($0.id) }.map(\.id))
-        return shortcutSettingsGroups.compactMap { group in
-            guard !integratedShortcutGroupIDs.contains(group.id),
-                  group.shortcutDefinitionIDs.contains(where: {
-                      localDefinitionIDs.contains("\(pluginID).shortcut.\($0)")
-                  }) else { return nil }
-            return PluginShortcutSettingsGroupConfiguration(
-                id: group.id, title: group.title, description: group.description, systemImage: group.systemImage,
-                shortcutDefinitionIDs: group.shortcutDefinitionIDs, placementAfterSectionID: group.placementAfterSectionID
-            )
-        }
-    }
-
-    var remainingShortcutItems: [ShortcutSettingsItem] {
-        let configuredItemIDs = shortcutSettingsGroups.reduce(into: Set<String>()) { result, group in
-            result.formUnion(group.shortcutDefinitionIDs.map { "\(pluginID).shortcut.\($0)" })
-        }
-        return shortcutItems.filter { item in
-            if globalShortcutIDs.contains(item.id) { return false }
-            if configuredItemIDs.contains(item.id) {
-                return false
-            }
-            guard let groupID = item.settingsGroupID else {
-                return true
-            }
-            return !integratedShortcutGroupIDs.contains(groupID)
-        }
+    var embeddedShortcutItems: [ShortcutSettingsItem] {
+        let rowShortcutIDs = Set(functionRows.flatMap(\.shortcutDefinitionIDs).map { "\(pluginID).shortcut.\($0)" })
+        return shortcutItems.filter { !rowShortcutIDs.contains($0.id) }
     }
 
 }

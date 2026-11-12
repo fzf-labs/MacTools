@@ -40,8 +40,6 @@ func commonShortcutBindingWarningAlert(
 
 private enum ShortcutSettingsLayout {
     static let controlLabelMaxWidth: CGFloat = 160
-    static let groupedControlMinWidth: CGFloat = 260
-    static let groupedControlMaxWidth: CGFloat = 380
     static let summaryMinWidth: CGFloat = 220
 }
 
@@ -298,7 +296,6 @@ enum ActionShortcutStatusBadgePolicy {
 struct ShortcutSettingsRowsView: View {
     @ObservedObject var pluginHost: PluginHost
     let items: [ShortcutSettingsItem]
-    var alignsWithActionRows = false
     var usesCompactRecorder = false
     @State private var pendingWarning: CommonShortcutBindingWarning?
     @State private var pendingConflict: PluginHost.ShortcutBindingConflict?
@@ -320,7 +317,6 @@ struct ShortcutSettingsRowsView: View {
                     onReset: {
                         reset(item)
                     },
-                    alignsWithActionRows: alignsWithActionRows,
                     usesCompactRecorder: usesCompactRecorder
                 )
                 .pluginSettingsSearchAnchor(
@@ -403,121 +399,12 @@ struct ShortcutSettingsRowsView: View {
     }
 }
 
-struct GroupedShortcutSettingsRowsView: View {
-    @ObservedObject var pluginHost: PluginHost
-    let groups: [ShortcutSettingsGroup]
-    @State private var pendingWarning: CommonShortcutBindingWarning?
-    @State private var pendingConflict: PluginHost.ShortcutBindingConflict?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
-                GroupedShortcutSettingsRow(
-                    group: group,
-                    recordShortcut: configure,
-                    onBeginRecording: { item in
-                        pluginHost.clearShortcutError(for: item.id)
-                    },
-                    onClear: clear,
-                    onReset: reset
-                )
-                .pluginSettingsSearchAnchor(
-                    pluginID: group.items.first?.pluginID ?? "",
-                    entryID: group.id
-                )
-
-                if index < groups.count - 1 {
-                    PluginSettingsListDivider()
-                }
-            }
-        }
-        .alert(item: $pendingWarning) { warning in
-            commonShortcutBindingWarningAlert(warning) {
-                guard let item = groups
-                    .flatMap(\.items)
-                    .first(where: { $0.id == warning.shortcutID })
-                else {
-                    return
-                }
-                _ = save(item, binding: warning.binding)
-            }
-        }
-        .confirmationDialog(
-            FeatureL10n.string("处理快捷键冲突"),
-            isPresented: Binding(
-                get: { pendingConflict != nil },
-                set: { if !$0 { pendingConflict = nil } }
-            ),
-            titleVisibility: .visible,
-            presenting: pendingConflict
-        ) { conflict in
-            if conflict.canSwap {
-                Button(FeatureL10n.string("交换快捷键")) {
-                    _ = pluginHost.resolveShortcutBindingConflict(conflict, resolution: .swap)
-                    pendingConflict = nil
-                }
-            }
-            Button(FeatureL10n.string("替换原快捷键"), role: .destructive) {
-                _ = pluginHost.resolveShortcutBindingConflict(conflict, resolution: .replace)
-                pendingConflict = nil
-            }
-            Button(FeatureL10n.string("取消"), role: .cancel) {
-                pendingConflict = nil
-            }
-        } message: { conflict in
-            Text(FeatureL10n.format(
-                "此快捷键已分配给“%@”。交换会保留两个操作的快捷键；替换会清除原操作的快捷键。",
-                conflict.ownerDescription
-            ))
-        }
-    }
-
-    private func configure(_ item: ShortcutSettingsItem, binding: ShortcutBinding) -> String? {
-        if MacToolsReservedShortcutBindings.requiresConflictWarning(for: binding) {
-            pendingWarning = CommonShortcutBindingWarning(shortcutID: item.id, binding: binding)
-            return nil
-        }
-
-        return save(item, binding: binding)
-    }
-
-    private func save(_ item: ShortcutSettingsItem, binding: ShortcutBinding) -> String? {
-        pluginHost.clearShortcutError(for: item.id)
-        if let conflict = pluginHost.shortcutBindingConflict(
-            for: binding,
-            targetShortcutID: item.id
-        ) {
-            pendingConflict = conflict
-            return nil
-        }
-        return pluginHost.setShortcutBindingAndReturnError(binding, for: item.id)
-    }
-
-    private func clear(_ item: ShortcutSettingsItem) {
-        pluginHost.clearShortcutError(for: item.id)
-        pluginHost.clearShortcut(for: item.id)
-    }
-
-    private func reset(_ item: ShortcutSettingsItem) {
-        pluginHost.clearShortcutError(for: item.id)
-        pluginHost.resetShortcut(for: item.id)
-    }
-}
-
-struct ShortcutSettingsGroup: Identifiable {
-    let id: String
-    let title: String
-    let description: String?
-    let items: [ShortcutSettingsItem]
-}
-
 private struct ShortcutSettingsStandardRow: View {
     let item: ShortcutSettingsItem
     let recordShortcut: (ShortcutBinding) -> String?
     let onBeginRecording: () -> Void
     let onClear: () -> Void
     let onReset: () -> Void
-    let alignsWithActionRows: Bool
     var usesCompactRecorder = false
 
     private var supportingText: String {
@@ -551,14 +438,7 @@ private struct ShortcutSettingsStandardRow: View {
         }
     }
 
-    @ViewBuilder
     private var rowContent: some View {
-        if alignsWithActionRows {
-            HStack(alignment: .center, spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                summary
-                shortcutControl.fixedSize(horizontal: true, vertical: false)
-            }
-        } else {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .center, spacing: PluginSettingsTheme.Spacing.rowContentControl) {
                 summary
@@ -572,50 +452,33 @@ private struct ShortcutSettingsStandardRow: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
-        }
     }
 
     private var summary: some View {
-        HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-            if alignsWithActionRows, let systemImage = item.settingsControlSystemImage {
-                Image(systemName: PluginSystemImage.resolvedName(systemImage))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 24)
-            }
+        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
+            HStack(spacing: 8) {
+                Text(item.title)
+                    .font(PluginSettingsTheme.Typography.emphasizedRowTitle)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .help(item.title)
 
-            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-                HStack(spacing: 8) {
-                    Text(summaryTitle)
-                        .font(PluginSettingsTheme.Typography.emphasizedRowTitle)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .help(summaryTitle)
-
-                    if item.isRequired {
-                        ShortcutStatusBadge(text: AppL10n.settings("shortcuts.required", defaultValue: "必填"))
-                    }
-                }
-
-                if !supportingText.isEmpty {
-                    Text(supportingText)
-                        .font(PluginSettingsTheme.Typography.rowDescription)
-                        .foregroundStyle(supportingColor)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .help(supportingText)
+                if item.isRequired {
+                    ShortcutStatusBadge(text: AppL10n.settings("shortcuts.required", defaultValue: "必填"))
                 }
             }
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+
+            if !supportingText.isEmpty {
+                Text(supportingText)
+                    .font(PluginSettingsTheme.Typography.rowDescription)
+                    .foregroundStyle(supportingColor)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .help(supportingText)
+            }
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .help(rowHelpText)
-    }
-
-    private var summaryTitle: String {
-        if alignsWithActionRows, let title = item.settingsControlTitle {
-            return title
-        }
-        return item.title
     }
 
     private var shortcutControl: some View {
@@ -629,8 +492,8 @@ private struct ShortcutSettingsStandardRow: View {
             onBeginRecording: onBeginRecording,
             onReset: onReset,
             onClear: onClear,
-            title: alignsWithActionRows ? nil : item.settingsControlTitle,
-            systemImage: alignsWithActionRows ? nil : item.settingsControlSystemImage
+            title: item.settingsControlTitle,
+            systemImage: item.settingsControlSystemImage
         )
     }
 }
@@ -692,123 +555,6 @@ struct FunctionShortcutControl: View {
                 anchor
             }
         }
-    }
-}
-
-struct GroupedShortcutSettingsRow: View {
-    private enum Layout {
-        static let spacing = PluginSettingsTheme.Spacing.rowContentControl
-        static let summaryIdealWidth: CGFloat = 120
-        static let controlMinWidth = ShortcutSettingsLayout.groupedControlMinWidth
-        static let controlMaxWidth = ShortcutSettingsLayout.groupedControlMaxWidth
-    }
-
-    let group: ShortcutSettingsGroup
-    let recordShortcut: (ShortcutSettingsItem, ShortcutBinding) -> String?
-    let onBeginRecording: (ShortcutSettingsItem) -> Void
-    let onClear: (ShortcutSettingsItem) -> Void
-    let onReset: (ShortcutSettingsItem) -> Void
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: Layout.spacing) {
-                groupSummary
-                fixedWidthControls
-            }
-
-            VStack(alignment: .leading, spacing: Layout.spacing) {
-                groupSummary
-                adaptiveControls
-            }
-        }
-        .pluginSettingsListRowPadding(interactive: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var groupSummary: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-            Text(group.title)
-                .font(PluginSettingsTheme.Typography.emphasizedRowTitle)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .help(group.title)
-
-            if !supportingText.isEmpty {
-                Text(supportingText)
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(supportingColor)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .help(supportingText)
-            }
-        }
-        .frame(
-            minWidth: 0,
-            idealWidth: Layout.summaryIdealWidth,
-            maxWidth: .infinity,
-            alignment: .leading
-        )
-    }
-
-    private var fixedWidthControls: some View {
-        HStack(alignment: .center, spacing: Layout.spacing) {
-            ForEach(group.items) { item in
-                shortcutControl(for: item)
-            }
-        }
-        .fixedSize(horizontal: true, vertical: false)
-    }
-
-    private var adaptiveControls: some View {
-        LazyVGrid(
-            columns: [
-                GridItem(
-                    .adaptive(
-                        minimum: Layout.controlMinWidth,
-                        maximum: Layout.controlMaxWidth
-                    ),
-                    spacing: Layout.spacing,
-                    alignment: .leading
-                )
-            ],
-            alignment: .leading,
-            spacing: Layout.spacing
-        ) {
-            ForEach(group.items) { item in
-                shortcutControl(for: item)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .trailing)
-    }
-
-    private func shortcutControl(for item: ShortcutSettingsItem) -> some View {
-        ShortcutBindingControl(
-            item: item,
-            onRecord: { binding in
-                PluginShortcutRecordingResult.from(
-                    errorMessage: recordShortcut(item, binding)
-                )
-            },
-            onBeginRecording: { onBeginRecording(item) },
-            onReset: { onReset(item) },
-            onClear: { onClear(item) },
-            title: item.settingsControlTitle,
-            systemImage: item.settingsControlSystemImage
-        )
-    }
-
-    private var supportingText: String {
-        let messages = group.items.compactMap(\.errorMessage)
-        if !messages.isEmpty {
-            return messages.joined(separator: "；")
-        }
-
-        return group.description ?? ""
-    }
-
-    private var supportingColor: Color {
-        group.items.contains(where: { $0.errorMessage != nil }) ? .red : .secondary
     }
 }
 

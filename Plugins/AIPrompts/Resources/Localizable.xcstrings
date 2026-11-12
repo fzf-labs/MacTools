@@ -1,0 +1,839 @@
+{
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "action.back": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "رجوع"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Zurück"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Back"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Atrás"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Retour"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "戻る"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "뒤로"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Voltar"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Назад"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Geri"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "返回"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "返回"}}
+      }
+    },
+    "action.cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "إلغاء"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Abbrechen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Cancel"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cancelar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Annuler"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "キャンセル"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "취소"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Cancelar"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Отмена"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "İptal"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "取消"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "取消"}}
+      }
+    },
+    "action.copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "نسخ"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Kopieren"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Copy"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Copiar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Copier"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "コピー"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "복사"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Copiar"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Копировать"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Kopyala"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "复制"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "複製"}}
+      }
+    },
+    "action.delete": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "حذف"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Löschen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Delete"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Eliminar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Supprimer"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "削除"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "삭제"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Excluir"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Удалить"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Sil"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "删除"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "刪除"}}
+      }
+    },
+    "action.edit": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "تحرير"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Bearbeiten"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Edit"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Editar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Modifier"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "編集"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "편집"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Editar"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Изменить"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Düzenle"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "编辑"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "編輯"}}
+      }
+    },
+    "action.favorite": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "إضافة إلى المفضلة"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Favorisieren"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Favorite"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Añadir a favoritos"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ajouter aux favoris"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "お気に入りに追加"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "즐겨찾기에 추가"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Adicionar aos favoritos"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "В избранное"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Favorilere ekle"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "收藏"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "加入收藏"}}
+      }
+    },
+    "action.more": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "مزيد من الإجراءات"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Weitere Aktionen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "More Actions"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Más acciones"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Plus d’actions"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "その他の操作"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "추가 동작"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Mais ações"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Другие действия"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Diğer İşlemler"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "更多操作"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "更多操作"}}
+      }
+    },
+    "action.new": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "جديد"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Neu"}},
+        "en": {"stringUnit": {"state": "translated", "value": "New"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Nuevo"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Nouveau"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "新規"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "새로 만들기"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Novo"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Создать"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Yeni"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "新建"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "新增"}}
+      }
+    },
+    "action.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "فتح"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Öffnen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Open"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Abrir"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ouvrir"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "開く"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "열기"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Abrir"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Открыть"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Aç"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "打开"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "打開"}}
+      }
+    },
+    "action.paste": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "لصق"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Einfügen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Paste"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Pegar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Coller"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "ペースト"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "붙여넣기"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Colar"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Вставить"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Yapıştır"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "粘贴"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "貼上"}}
+      }
+    },
+    "action.retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "إعادة المحاولة"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Erneut versuchen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Retry"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Reintentar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Réessayer"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "再試行"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "다시 시도"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Tentar novamente"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Повторить"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Yeniden dene"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "重试"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "重試"}}
+      }
+    },
+    "action.save": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "حفظ"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Sichern"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Save"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Guardar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Enregistrer"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "保存"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "저장"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Salvar"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Сохранить"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Kaydet"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "保存"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "儲存"}}
+      }
+    },
+    "action.unfavorite": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "إزالة من المفضلة"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Aus Favoriten entfernen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Remove Favorite"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Quitar de favoritos"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Retirer des favoris"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "お気に入りから削除"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "즐겨찾기에서 제거"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Remover dos favoritos"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Убрать из избранного"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Favorilerden çıkar"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "取消收藏"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "移除收藏"}}
+      }
+    },
+    "delete.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "هل تريد حذف هذا المطلب؟"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Diesen Prompt löschen?"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Delete this prompt?"}},
+        "es": {"stringUnit": {"state": "translated", "value": "¿Eliminar este prompt?"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Supprimer ce prompt ?"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "プロンプトを削除しますか？"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "이 프롬프트를 삭제할까요?"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Excluir este prompt?"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Удалить этот промпт?"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Bu istem silinsin mi?"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "删除提示词？"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "刪除提示詞？"}}
+      }
+    },
+    "editor.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "نص المطلب"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Prompt-Text"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Prompt Text"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Texto del prompt"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Texte du prompt"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "本文"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "본문"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Texto do prompt"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Текст промпта"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "İstem Metni"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "正文"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "內文"}}
+      }
+    },
+    "editor.discard": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "تجاهل التغييرات"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Änderungen verwerfen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Discard Changes"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Descartar cambios"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ignorer les modifications"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "変更を破棄"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "변경사항 버리기"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Descartar alterações"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Отменить изменения"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Değişiklikleri At"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "丢弃更改"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "捨棄更改"}}
+      }
+    },
+    "editor.edit": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "تحرير المطلب"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Prompt bearbeiten"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Edit Prompt"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Editar prompt"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Modifier le prompt"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "プロンプトを編集"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "프롬프트 편집"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Editar prompt"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Изменить промпт"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "İstemi Düzenle"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "编辑提示词"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "編輯提示詞"}}
+      }
+    },
+    "editor.new": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "مطلب جديد"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Neuer Prompt"}},
+        "en": {"stringUnit": {"state": "translated", "value": "New Prompt"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Nuevo prompt"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Nouveau prompt"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "新規プロンプト"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "새 프롬프트"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Novo prompt"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Новый промпт"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Yeni İstem"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "新建提示词"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "新增提示詞"}}
+      }
+    },
+    "editor.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "العنوان"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Titel"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Title"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Título"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Titre"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "タイトル"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "제목"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Título"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Заголовок"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Başlık"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "标题"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "標題"}}
+      }
+    },
+    "editor.unsaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "هل تريد حفظ التغييرات؟"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Änderungen sichern?"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Save changes?"}},
+        "es": {"stringUnit": {"state": "translated", "value": "¿Guardar los cambios?"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Enregistrer les modifications ?"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "変更を保存しますか？"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "변경사항을 저장할까요?"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Salvar alterações?"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Сохранить изменения?"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Değişiklikler kaydedilsin mi?"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "保存更改？"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "儲存更改？"}}
+      }
+    },
+    "editor.variables": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "استخدم {{الاسم}} لإضافة حقل تملؤه عند استخدام المطلب."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Mit {{Name}} fügst du ein Feld zum Ausfüllen hinzu."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Use {{name}} for a field you fill in when using the prompt."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Usa {{nombre}} para añadir un campo que rellenarás al usar el prompt."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Utilisez {{nom}} pour ajouter un champ à remplir lors de l’utilisation."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "使用時に入力する項目は {{名前}} で追加できます。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "사용할 때 입력할 항목은 {{이름}}으로 추가하세요."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Use {{nome}} para adicionar um campo a preencher ao usar o prompt."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Используйте {{имя}} для поля, которое заполняется при использовании промпта."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "İstemi kullanırken dolduracağınız alanlar için {{ad}} yazın."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "用 {{名称}} 添加使用时要填写的变量。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "使用 {{名稱}} 新增使用時要填寫的變數。"}}
+      }
+    },
+    "example.actions.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "استخرج ثلاث مهام على الأكثر من النص التالي. أضف المسؤولين والمواعيد النهائية إن ذُكرت.\n\n{{النص}}"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Leite bis zu drei Aufgaben aus dem folgenden Text ab. Nenne Zuständigkeiten und Fristen, sofern sie erwähnt werden.\n\n{{Text}}"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Extract up to three action items from the text below. Include owners and deadlines where mentioned.\n\n{{Text}}"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Extrae hasta tres tareas del texto. Incluye responsables y plazos cuando se mencionen.\n\n{{Texto}}"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Extrayez jusqu’à trois actions du texte. Indiquez les responsables et les échéances si le texte les mentionne.\n\n{{Texte}}"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "次の内容からアクション項目を最大3件抽出してください。担当者や期限の記載があれば併記してください。\n\n{{原文}}"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "아래 글에서 실행 항목을 최대 세 개 추려 주세요. 담당자나 기한이 언급되면 함께 적어 주세요.\n\n{{원문}}"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Extraia até três tarefas do texto. Inclua responsáveis e prazos quando forem mencionados.\n\n{{Texto}}"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Выдели до трёх задач из текста. Укажи ответственных и сроки, если они упомянуты.\n\n{{Текст}}"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Aşağıdaki metinden en fazla üç eylem maddesi çıkar. Belirtilmişse sorumluları ve son tarihleri ekle.\n\n{{Metin}}"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请从下面的内容提取最多三条行动项。若提及负责人或截止时间，请一并列出。\n\n{{原文}}"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "請從下列內容擷取最多三項行動。如有提及負責人或期限，請一併列出。\n\n{{原文}}"}}
+      }
+    },
+    "example.actions.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "استخراج المهام"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Aufgaben herausarbeiten"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Extract Action Items"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Extraer tareas"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Extraire les actions"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "アクション項目を抽出"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "실행 항목 추출"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Extrair tarefas"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Выделить задачи"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Eylem Maddelerini Çıkar"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "提取行动项"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "擷取行動項目"}}
+      }
+    },
+    "example.compare.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "قارن مزايا هذين الخيارين وعيوبهما ومتى يُفضّل استخدام كل منهما.\n\nالخيار الأول: {{الخيار الأول}}\n\nالخيار الثاني: {{الخيار الثاني}}"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Vergleiche Vor- und Nachteile der beiden Optionen und nenne geeignete Einsatzfälle.\n\nOption A: {{Option A}}\n\nOption B: {{Option B}}"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Compare the pros, cons, and best uses of these two options.\n\nOption A: {{Option A}}\n\nOption B: {{Option B}}"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Compara las ventajas, las desventajas y los usos más adecuados de estas dos opciones.\n\nOpción A: {{Opción A}}\n\nOpción B: {{Opción B}}"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Comparez les avantages, les inconvénients et les usages adaptés à ces deux options.\n\nOption A : {{Option A}}\n\nOption B : {{Option B}}"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "以下の2つの案について、長所と短所、適した場面を比較してください。\n\n案1：{{案1}}\n\n案2：{{案2}}"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "다음 두 가지 안의 장단점과 적합한 상황을 비교해 주세요.\n\n첫 번째 안: {{첫 번째 안}}\n\n두 번째 안: {{두 번째 안}}"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Compare as vantagens, desvantagens e melhores usos destas duas opções.\n\nOpção A: {{Opção A}}\n\nOpção B: {{Opção B}}"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Сравни плюсы и минусы двух вариантов и объясни, когда подходит каждый.\n\nВариант А: {{Вариант А}}\n\nВариант Б: {{Вариант Б}}"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Bu iki seçeneğin artılarını, eksilerini ve en uygun kullanım alanlarını karşılaştır.\n\nSeçenek A: {{Seçenek A}}\n\nSeçenek B: {{Seçenek B}}"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请比较以下两个方案的优缺点和适用场景。\n\n方案一：{{方案一}}\n\n方案二：{{方案二}}"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "請比較以下兩個方案的優缺點和適用情境。\n\n方案一：{{方案一}}\n\n方案二：{{方案二}}"}}
+      }
+    },
+    "example.compare.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "مقارنة خيارين"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Zwei Optionen vergleichen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Compare Two Options"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Comparar dos opciones"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Comparer deux options"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "2つの案を比較"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "두 가지 안 비교"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Comparar duas opções"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Сравнить два варианта"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "İki Seçeneği Karşılaştır"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "比较两个方案"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "比較兩個方案"}}
+      }
+    },
+    "example.polish.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "حسّن وضوح النص التالي وسلاسته مع الحفاظ على معناه.\n\n{{النص}}"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Überarbeite den folgenden Text für bessere Lesbarkeit und einen natürlichen Stil. Behalte die ursprüngliche Bedeutung bei.\n\n{{Text}}"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Polish the text below for clarity and flow while preserving its meaning.\n\n{{Text}}"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Mejora la claridad y fluidez del siguiente texto sin cambiar su significado.\n\n{{Texto}}"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Améliorez la clarté et la fluidité du texte ci-dessous en conservant son sens.\n\n{{Texte}}"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "次の文章を、意味を変えずに明確で自然な表現に整えてください。\n\n{{原文}}"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "아래 글의 의미를 유지하면서 더 명확하고 자연스럽게 다듬어 주세요.\n\n{{원문}}"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Melhore a clareza e a fluidez do texto abaixo, preservando o sentido.\n\n{{Texto}}"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Сделай текст ниже яснее и естественнее, сохранив его смысл.\n\n{{Текст}}"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Aşağıdaki metni anlamını koruyarak daha açık ve akıcı hâle getir.\n\n{{Metin}}"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请润色下面的文字，让它清楚、自然，保留原意。\n\n{{原文}}"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "請潤飾下列文字，使其清楚、自然，並保留原意。\n\n{{原文}}"}}
+      }
+    },
+    "example.polish.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "تحسين النص"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Text überarbeiten"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Polish Text"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Pulir texto"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Améliorer un texte"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "文章を整える"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "문장 다듬기"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Revisar texto"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Улучшить текст"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Metni İyileştir"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "润色文字"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "潤飾文字"}}
+      }
+    },
+    "fill.preview": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "معاينة"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Vorschau"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Preview"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Vista previa"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Aperçu"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "プレビュー"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "미리보기"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Prévia"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Предпросмотр"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Önizleme"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "预览"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "預覽"}}
+      }
+    },
+    "fill.required": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "املأ هذا الحقل"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Dieses Feld ausfüllen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Fill in this field"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Rellena este campo"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Remplissez ce champ"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "この項目を入力してください"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "이 항목을 입력하세요"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Preencha este campo"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Заполните это поле"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Bu alanı doldurun"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请填写此项"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "請填寫此項"}}
+      }
+    },
+    "library.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "لا توجد مطالبات بعد"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Noch keine Prompts"}},
+        "en": {"stringUnit": {"state": "translated", "value": "No prompts yet"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Aún no hay prompts"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Aucun prompt pour l’instant"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "プロンプトがありません"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "아직 프롬프트가 없습니다"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Ainda não há prompts"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Промптов пока нет"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Henüz istem yok"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "还没有提示词"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "尚無提示詞"}}
+      }
+    },
+    "library.favorite": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "ضمن المفضلة"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Favorit"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Favorite"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Favorito"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Favori"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "お気に入り"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "즐겨찾기"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Favorito"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "В избранном"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Favori"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "已收藏"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "已加入收藏"}}
+      }
+    },
+    "load.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "تعذّر تحميل المطالبات."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Prompts konnten nicht geladen werden."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Couldn’t load prompts."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se pudieron cargar los prompts."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Impossible de charger les prompts."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "プロンプトを読み込めませんでした。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "프롬프트를 불러올 수 없습니다."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Não foi possível carregar os prompts."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Не удалось загрузить промпты."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "İstemler yüklenemedi."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法读取提示词。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "無法讀取提示詞。"}}
+      }
+    },
+    "metadata.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "احفظ مطالباتك المتكررة وابحث عنها وأعد استخدامها."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Häufig verwendete KI-Prompts speichern, suchen und wiederverwenden."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Save, find, and reuse your AI prompts."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Guarda, busca y reutiliza tus prompts de IA."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Enregistrez, recherchez et réutilisez vos prompts IA."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "よく使うAIプロンプトを保存、検索、再利用します。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "자주 쓰는 AI 프롬프트를 저장하고 검색해 재사용합니다."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Salve, encontre e reutilize seus prompts de IA."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Сохраняйте, находите и повторно используйте промпты для ИИ."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Yapay zekâ istemlerinizi kaydedin, bulun ve yeniden kullanın."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "保存、查找并复用常用 AI 提示词"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "儲存、查找並重複使用常用的 AI 提示詞"}}
+      }
+    },
+    "metadata.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "مطالبات الذكاء الاصطناعي"}},
+        "de": {"stringUnit": {"state": "translated", "value": "KI-Prompts"}},
+        "en": {"stringUnit": {"state": "translated", "value": "AI Prompts"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Prompts de IA"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Prompts IA"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "AIプロンプト"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "AI 프롬프트"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Prompts de IA"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Промпты для ИИ"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Yapay Zekâ İstemleri"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "提示词"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "提示詞"}}
+      }
+    },
+    "notice.clipboardChanged": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "تغيّرت الحافظة. حاول مجددًا."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die Zwischenablage wurde geändert. Versuche es erneut."}},
+        "en": {"stringUnit": {"state": "translated", "value": "The clipboard changed. Try again."}},
+        "es": {"stringUnit": {"state": "translated", "value": "El portapapeles cambió. Inténtalo de nuevo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le presse-papiers a changé. Réessayez."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "クリップボードが変更されました。もう一度お試しください。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "클립보드가 변경되었습니다. 다시 시도하세요."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "A área de transferência mudou. Tente novamente."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Буфер обмена изменился. Повторите попытку."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Pano değişti. Yeniden deneyin."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "剪贴板已变化，请重试。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "剪貼簿已變更，請重試。"}}
+      }
+    },
+    "notice.copied": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "تم النسخ"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Kopiert"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Copied"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Copiado"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Copié"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "コピー済み"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "복사됨"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Copiado"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Скопировано"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Kopyalandı"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "已复制"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "已複製"}}
+      }
+    },
+    "notice.copyFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "تعذّر النسخ. حاول مجددًا."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Kopieren fehlgeschlagen. Versuche es erneut."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Couldn’t copy. Try again."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se pudo copiar. Inténtalo de nuevo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Impossible de copier. Réessayez."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "コピーできませんでした。もう一度お試しください。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "복사하지 못했습니다. 다시 시도하세요."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Não foi possível copiar. Tente novamente."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Не удалось скопировать. Повторите попытку."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Kopyalanamadı. Yeniden deneyin."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "复制失败，请重试。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "複製失敗，請重試。"}}
+      }
+    },
+    "notice.saveFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "تعذّر الحفظ. حاول مجددًا."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Sichern fehlgeschlagen. Versuche es erneut."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Couldn’t save. Try again."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se pudo guardar. Inténtalo de nuevo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Impossible d’enregistrer. Réessayez."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "保存できませんでした。もう一度お試しください。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "저장하지 못했습니다. 다시 시도하세요."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Não foi possível salvar. Tente novamente."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Не удалось сохранить. Повторите попытку."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Kaydedilemedi. Yeniden deneyin."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "保存失败，请重试。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "儲存失敗，請重試。"}}
+      }
+    },
+    "notice.usageNotSaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "تم النسخ. تعذّر حفظ آخر استخدام."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Kopiert. Letzte Nutzung konnte nicht gesichert werden."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Copied. Recent use couldn’t be saved."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Copiado. No se pudo guardar el uso reciente."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Copié. L’utilisation récente n’a pas pu être enregistrée."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "コピーしました。使用履歴は保存できませんでした。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "복사했습니다. 최근 사용 기록은 저장하지 못했습니다."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Copiado. Não foi possível salvar o uso recente."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Скопировано. Не удалось сохранить время использования."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Kopyalandı. Son kullanım kaydedilemedi."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "已复制。最近使用记录未保存。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "已複製。最近使用記錄未儲存。"}}
+      }
+    },
+    "permission.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "لصق المطالبات في حقل الإدخال الأصلي."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Fügt Prompts in das ursprüngliche Eingabefeld ein."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Paste prompts into the original input field."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Permite pegar prompts en el campo original."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Permet de coller les prompts dans le champ d’origine."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "元の入力欄にプロンプトをペーストするために使います。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "원래 입력란에 프롬프트를 붙여넣는 데 사용합니다."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Permite colar prompts no campo original."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Позволяет вставлять промпты в исходное поле ввода."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "İstemleri ilk giriş alanına yapıştırır."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "用于将提示词粘贴到原输入框。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "用於將提示詞貼到原輸入欄位。"}}
+      }
+    },
+    "permission.footnote": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "لا يتطلب البحث والتحرير والنسخ إذنًا."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Suchen, Bearbeiten und Kopieren brauchen keine Freigabe."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Search, editing, and copying work without permission."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Buscar, editar y copiar no requieren permiso."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "La recherche, la modification et la copie ne nécessitent aucune autorisation."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "検索、編集、コピーに許可は不要です。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "검색, 편집, 복사에는 권한이 필요하지 않습니다."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Pesquisar, editar e copiar não exigem permissão."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Поиск, редактирование и копирование доступны без разрешения."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Arama, düzenleme ve kopyalama için izin gerekmez."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "搜索、编辑和复制无需授权。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "搜尋、編輯與複製無需授權。"}}
+      }
+    },
+    "permission.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "تسهيلات الاستخدام"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Bedienungshilfen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Accessibility"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Accesibilidad"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Accessibilité"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "アクセシビリティ"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "손쉬운 사용"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Acessibilidade"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Универсальный доступ"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Erişilebilirlik"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "辅助功能"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "輔助使用"}}
+      }
+    },
+    "search.clear": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "مسح البحث"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Suche löschen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Clear Search"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Borrar búsqueda"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Effacer la recherche"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "検索を消去"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "검색 지우기"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Limpar busca"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Очистить поиск"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Aramayı Temizle"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "清除搜索"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "清除搜尋"}}
+      }
+    },
+    "search.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "لا توجد مطالبات مطابقة"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Keine passenden Prompts"}},
+        "en": {"stringUnit": {"state": "translated", "value": "No matching prompts"}},
+        "es": {"stringUnit": {"state": "translated", "value": "No hay prompts coincidentes"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Aucun prompt correspondant"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "一致するプロンプトがありません"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "일치하는 프롬프트가 없습니다"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Nenhum prompt encontrado"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Нет подходящих промптов"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Eşleşen istem yok"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "没有匹配的提示词"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "沒有相符的提示詞"}}
+      }
+    },
+    "search.placeholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "البحث في المطالبات"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Prompts suchen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Search Prompts"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Buscar prompts"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Rechercher des prompts"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "プロンプトを検索"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "프롬프트 검색"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Buscar prompts"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Поиск промптов"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "İstemleri Ara"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "搜索提示词"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "搜尋提示詞"}}
+      }
+    },
+    "settings.workspaceWindow.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "افتح مساحة عمل المكوّن الإضافي في نافذة منفصلة."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die Arbeitsansicht des Plugins in einem eigenen Fenster öffnen."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Open the plugin workspace in a separate window."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Abre el espacio de trabajo del complemento en una ventana independiente."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ouvrir l’espace de travail du module dans une fenêtre séparée."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "プラグインのワークスペースを個別のウインドウで開きます。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "플러그인 작업 공간을 별도 윈도우에서 엽니다."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Abra o espaço de trabalho do plugin numa janela separada."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Открыть рабочую область плагина в отдельном окне."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Eklentinin çalışma alanını ayrı bir pencerede aç."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "在独立窗口中打开插件的工作界面。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "在獨立視窗中開啟外掛的工作介面。"}}
+      }
+    },
+    "settings.workspaceWindow.section": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "نافذة العمل"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Arbeitsfenster"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Workspace Window"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Ventana de trabajo"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Fenêtre de travail"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "ワークスペースウインドウ"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "작업 공간 윈도우"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Janela de trabalho"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Рабочее окно"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Çalışma Penceresi"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "工作窗口"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "工作視窗"}}
+      }
+    },
+    "settings.workspaceWindow.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "فتح النافذة"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Fenster öffnen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Open Window"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Abrir ventana"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ouvrir la fenêtre"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "ウインドウを開く"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "윈도우 열기"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Abrir janela"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Открыть окно"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Pencereyi Aç"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "打开窗口"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "開啟視窗"}}
+      }
+    },
+    "shortcut.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "فتح مطالبات الذكاء الاصطناعي"}},
+        "de": {"stringUnit": {"state": "translated", "value": "KI-Prompts öffnen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Open AI Prompts"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Abrir Prompts de IA"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ouvrir Prompts IA"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "AIプロンプトを開く"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "AI 프롬프트 열기"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Abrir Prompts de IA"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Открыть промпты для ИИ"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Yapay Zekâ İstemlerini Aç"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "打开提示词"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "打開提示詞"}}
+      }
+    }
+  },
+  "version": "1.0"
+}

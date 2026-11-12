@@ -4458,7 +4458,6 @@ private struct PluginPreferencesWindowContent: View {
                             pluginHost: host,
                             pluginID: pluginID,
                             section: section,
-                            shortcutItems: item.shortcutItems,
                             layoutWidths: widths
                         )
                     }
@@ -4553,256 +4552,10 @@ private struct PluginFormPage: View {
                     pluginHost: pluginHost,
                     pluginID: item.pluginID,
                     section: section,
-                    shortcutItems: item.shortcutItems,
-                    layoutWidths: widths
-                )
-
-                ForEach(item.standaloneShortcutSettingsGroups.filter {
-                    $0.placementAfterSectionID == section.id
-                }) { configuration in
-                    PluginMixedShortcutFormSection(
-                        pluginHost: pluginHost,
-                        pluginID: item.pluginID,
-                        configuration: configuration,
-                        shortcutItems: item.shortcutItems.filter { !item.globalShortcutIDs.contains($0.id) },
-                        definitionsFirst: item.shortcutDefinitionFirstSettingsGroupIDs.contains(configuration.id),
-                        collapsesAllContent: item.collapsibleShortcutSettingsGroupIDs.contains(configuration.id),
-                        collapsesActionContent: item.collapsibleActionSettingsGroupIDs.contains(configuration.id),
-                        layoutWidths: widths
-                    )
-                }
-            }
-
-            ForEach(item.standaloneShortcutSettingsGroups.filter { configuration in
-                configuration.placementAfterSectionID == nil
-                    || !item.hostSections.contains(where: {
-                        $0.isVisible && $0.id == configuration.placementAfterSectionID
-                    })
-            }) { configuration in
-                PluginMixedShortcutFormSection(
-                    pluginHost: pluginHost,
-                    pluginID: item.pluginID,
-                    configuration: configuration,
-                    shortcutItems: item.shortcutItems.filter { !item.globalShortcutIDs.contains($0.id) },
-                    definitionsFirst: item.shortcutDefinitionFirstSettingsGroupIDs.contains(configuration.id),
-                    collapsesAllContent: item.collapsibleShortcutSettingsGroupIDs.contains(configuration.id),
-                    collapsesActionContent: item.collapsibleActionSettingsGroupIDs.contains(configuration.id),
                     layoutWidths: widths
                 )
             }
-
-            if !item.remainingShortcutItems.isEmpty {
-                Section {
-                    PluginShortcutRowsContent(
-                        pluginHost: pluginHost,
-                        items: item.remainingShortcutItems
-                    )
-                    .settingsGroupedFormRowWidth(widths.sectionLayout)
-                } header: {
-                    SettingsGroupedFormSectionHeader(
-                        title: AppL10n.settings(
-                            "plugins.configuration.section.shortcuts",
-                            defaultValue: "快捷键"
-                        ),
-                        systemImage: "command",
-                        layoutWidth: widths.readableContent
-                    )
-                }
-            }
         }
-    }
-}
-
-private struct SettingsFullWidthDisclosure<Label: View, Content: View>: View {
-    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
-    @Environment(\.layoutDirection) private var layoutDirection
-    @Binding var isExpanded: Bool
-    private let label: Label
-    private let content: Content
-
-    init(
-        isExpanded: Binding<Bool>,
-        @ViewBuilder content: () -> Content,
-        @ViewBuilder label: () -> Label
-    ) {
-        _isExpanded = isExpanded
-        self.content = content()
-        self.label = label()
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
-            Button {
-                if accessibilityReduceMotion {
-                    isExpanded.toggle()
-                } else {
-                    withAnimation(.easeInOut(duration: 0.16)) {
-                        isExpanded.toggle()
-                    }
-                }
-            } label: {
-                HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                    label
-                    Spacer(minLength: PluginSettingsTheme.Spacing.rowContentControl)
-                    Image(systemName: "chevron.forward")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .rotationEffect(.degrees(isExpanded
-                            ? (layoutDirection == .rightToLeft ? -90 : 90)
-                            : 0))
-                }
-                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(Text(AppL10n.settings(
-                isExpanded
-                    ? "plugins.configuration.disclosure.expanded"
-                    : "plugins.configuration.disclosure.collapsed",
-                defaultValue: isExpanded ? "Expanded" : "Collapsed"
-            )))
-
-            if isExpanded {
-                content
-                    .transition(accessibilityReduceMotion
-                        ? .identity
-                        : .opacity.combined(with: .move(edge: .top)))
-            }
-        }
-    }
-}
-
-struct PluginMixedShortcutFormSection: View {
-    @Environment(\.pluginSettingsSearchTarget) private var searchTarget
-    @ObservedObject var pluginHost: PluginHost
-    let pluginID: String
-    let configuration: PluginShortcutSettingsGroupConfiguration
-    let shortcutItems: [ShortcutSettingsItem]
-    let definitionsFirst: Bool
-    let collapsesAllContent: Bool
-    let collapsesActionContent: Bool
-    let layoutWidths: SettingsGroupedFormWidths
-    @State private var isExpanded = false
-
-    static func searchTarget(pluginID: String, groupID: String) -> PluginSettingsSearchTarget {
-        PluginSettingsSearchTarget(pluginID: pluginID, entryID: groupID)
-    }
-
-    static func reveal(
-        target: PluginSettingsSearchTarget?,
-        pluginID: String,
-        groupID: String,
-        isExpanded: inout Bool
-    ) {
-        if target == searchTarget(pluginID: pluginID, groupID: groupID) {
-            isExpanded = true
-        }
-    }
-
-    private var matchingShortcutItems: [ShortcutSettingsItem] {
-        let itemIDs = Set(configuration.shortcutDefinitionIDs.map {
-            "\(pluginID).shortcut.\($0)"
-        })
-        return shortcutItems.filter { itemIDs.contains($0.id) }
-    }
-
-    var body: some View {
-        Section {
-            sectionContent
-                .settingsGroupedFormRowWidth(layoutWidths.sectionLayout)
-                .pluginSettingsSearchAnchor(
-                    pluginID: pluginID,
-                    entryID: Self.searchTarget(pluginID: pluginID, groupID: configuration.id).entryID
-                )
-                .onChange(of: searchTarget, initial: true) { _, target in
-                    Self.reveal(target: target, pluginID: pluginID,
-                                groupID: configuration.id, isExpanded: &isExpanded)
-                }
-        } header: {
-            SettingsGroupedFormSectionHeader(
-                title: configuration.title,
-                systemImage: configuration.systemImage,
-                layoutWidth: layoutWidths.readableContent
-            )
-        } footer: {
-            if let description = configuration.description {
-                Text(description)
-                    .frame(width: layoutWidths.sectionLayout, alignment: .leading)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var sectionContent: some View {
-        if collapsesAllContent {
-            SettingsFullWidthDisclosure(isExpanded: $isExpanded) {
-                mixedRows
-            } label: {
-                Text(AppL10n.settings(
-                    "plugins.configuration.shortcuts.show",
-                    defaultValue: "Show Shortcuts"
-                ))
-                .font(PluginSettingsTheme.Typography.rowTitle)
-            }
-            .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
-            .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
-        } else {
-            mixedRows
-        }
-    }
-
-    @ViewBuilder
-    private var mixedRows: some View {
-        VStack(spacing: 0) {
-            if definitionsFirst, !matchingShortcutItems.isEmpty {
-                shortcutRows
-            }
-            if definitionsFirst,
-               !matchingShortcutItems.isEmpty,
-               !configuration.actionIDs.isEmpty {
-                PluginSettingsListDivider()
-            }
-            if collapsesActionContent, !configuration.actionIDs.isEmpty {
-                SettingsFullWidthDisclosure(isExpanded: $isExpanded) {
-                    actionRows
-                } label: {
-                    Text(AppL10n.settings(
-                        "plugins.configuration.shortcuts.advanced",
-                        defaultValue: "Advanced Controls"
-                    ))
-                    .font(PluginSettingsTheme.Typography.rowTitle)
-                }
-                .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
-                .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
-            } else if !configuration.actionIDs.isEmpty {
-                actionRows
-            }
-            if !definitionsFirst,
-               !configuration.actionIDs.isEmpty,
-               !matchingShortcutItems.isEmpty {
-                PluginSettingsListDivider()
-            }
-            if !definitionsFirst, !matchingShortcutItems.isEmpty {
-                shortcutRows
-            }
-        }
-    }
-
-    private var actionRows: some View {
-        PluginActionShortcutRowsContent(
-            pluginHost: pluginHost,
-            providerID: pluginID,
-            actionIDs: configuration.actionIDs,
-            hidesNeutralStatusBadges: true
-        )
-    }
-
-    private var shortcutRows: some View {
-        ShortcutSettingsRowsView(
-            pluginHost: pluginHost,
-            items: matchingShortcutItems,
-            alignsWithActionRows: true
-        )
     }
 }
 
@@ -4818,7 +4571,6 @@ private struct PluginFormSection: View {
     @ObservedObject var pluginHost: PluginHost
     let pluginID: String
     let section: PluginSettingsSection
-    let shortcutItems: [ShortcutSettingsItem]
     let layoutWidths: SettingsGroupedFormWidths
 
     var body: some View {
@@ -4833,8 +4585,6 @@ private struct PluginFormSection: View {
         return !rows.contains(where: \.isVisible)
     }
 
-    // Empty sections can still position host-owned shortcut groups. Keep them
-    // in the page's ordering, but do not give them native Form chrome or spacing.
     private var formSection: some View {
         Section {
             switch section.content {
@@ -4856,12 +4606,8 @@ private struct PluginFormSection: View {
                     )
                     .settingsGroupedFormRowWidth(layoutWidths.sectionLayout)
                 }
-            case let .shortcutGroup(groupID):
-                PluginShortcutRowsContent(
-                    pluginHost: pluginHost,
-                    items: shortcutItems.filter { $0.settingsGroupID == groupID }
-                )
-                .settingsGroupedFormRowWidth(layoutWidths.sectionLayout)
+            case .shortcutGroup:
+                EmptyView()
             case .custom:
                 customContent
             }
@@ -5566,47 +5312,6 @@ private struct PluginSettingsActionButton: View {
             Button(title, role: .destructive, action: action)
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-        }
-    }
-}
-
-struct PluginShortcutRowsContent: View {
-    @ObservedObject var pluginHost: PluginHost
-    let items: [ShortcutSettingsItem]
-
-    var body: some View {
-        if groupedItems.isEmpty {
-            ShortcutSettingsRowsView(pluginHost: pluginHost, items: items)
-        } else {
-            GroupedShortcutSettingsRowsView(pluginHost: pluginHost, groups: groupedItems)
-        }
-    }
-
-    private var groupedItems: [ShortcutSettingsGroup] {
-        guard !items.isEmpty, items.allSatisfy({ $0.settingsGroupID != nil }) else {
-            return []
-        }
-
-        var groupOrder: [String] = []
-        var groups: [String: [ShortcutSettingsItem]] = [:]
-        for item in items {
-            guard let groupID = item.settingsGroupID else { continue }
-            if groups[groupID] == nil {
-                groupOrder.append(groupID)
-            }
-            groups[groupID, default: []].append(item)
-        }
-
-        return groupOrder.compactMap { groupID in
-            guard let groupItems = groups[groupID], let first = groupItems.first else {
-                return nil
-            }
-            return ShortcutSettingsGroup(
-                id: groupID,
-                title: first.settingsGroupTitle ?? first.title,
-                description: first.settingsGroupDescription ?? first.description,
-                items: groupItems
-            )
         }
     }
 }

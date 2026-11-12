@@ -4323,24 +4323,11 @@ final class PluginHost: ObservableObject {
             shortcutDescriptors: shortcutDescriptors,
             editableShortcutIDs: Set(shortcutItems.map(\.id))
         )
-        let allGlobalShortcutIDs = Set(shortcutDescriptors.filter(\.isGlobalInSettings).map(\.itemID))
-        let editableShortcutIDs = Set(shortcutItems.map(\.id))
-        let claimedShortcutItemIDs = Set(pluginFunctionRows.flatMap { row in
-            row.shortcutDefinitionIDs.map {
-                shortcutItemID(pluginID: row.pluginID, shortcutDefinitionID: $0)
-            }
-        })
-        // A shortcut that belongs to one action stays on that function row. A shortcut
-        // with no action is listed in the Shortcuts section instead.
-        let shortcutOnlyItemIDs = allGlobalShortcutIDs
-            .intersection(editableShortcutIDs)
-            .subtracting(claimedShortcutItemIDs)
         pluginSettingsItems = buildPluginSettingsItems(
             descriptors: orderedDescriptors,
             permissionCards: permissionCards,
             missingPermissionCardIDs: missingPermissionCardIDs,
             shortcutItems: shortcutItems,
-            globalShortcutIDs: allGlobalShortcutIDs.subtracting(shortcutOnlyItemIDs),
             functionRows: pluginFunctionRows
         )
         if let dirtyPluginIDs {
@@ -5370,7 +5357,6 @@ final class PluginHost: ObservableObject {
         permissionCards: [PluginPermissionCard],
         missingPermissionCardIDs: Set<String>,
         shortcutItems: [ShortcutSettingsItem],
-        globalShortcutIDs: Set<String>,
         functionRows: [PluginFunctionRowItem]
     ) -> [PluginSettingsPageItem] {
         let permissionCardsByPluginID = Dictionary(grouping: permissionCards, by: \.pluginID)
@@ -5379,7 +5365,6 @@ final class PluginHost: ObservableObject {
         return descriptors.filter { !isPluginIsolated($0.plugin) }.compactMap { descriptor in
             let pluginID = descriptor.metadata.id
             let matchingPermissionCards = permissionCardsByPluginID[pluginID] ?? []
-            let matchingFunctionRows = functionRowsByPluginID[pluginID] ?? []
             let matchingMissingPermissionCardIDs = missingPermissionCardIDs.intersection(
                 matchingPermissionCards.map(\.id)
             )
@@ -5444,6 +5429,14 @@ final class PluginHost: ObservableObject {
             } else {
                 page = nil
             }
+            let existingFunctionRows = functionRowsByPluginID[pluginID] ?? []
+            let matchingFunctionRows = existingFunctionRows + shortcutFunctionRows(
+                pluginID: pluginID,
+                shortcuts: matchingShortcutItems,
+                claimedRows: existingFunctionRows,
+                page: page,
+                groups: shortcutSettingsGroups
+            )
             let actionShortcutSettingsConfiguration: PluginActionShortcutSettingsConfiguration?
             if descriptor.hasSettings,
                let provider = descriptor.plugin as? any PluginActionShortcutSettingsProviding,
@@ -5476,8 +5469,6 @@ final class PluginHost: ObservableObject {
                 return nil
             }
 
-            let shortcutGroupPresentation = descriptor.plugin as?
-                any PluginShortcutSettingsGroupPresentationProviding
             let description: String
             if let pageDescription = page?.description,
                pageDescription != descriptor.plugin.metadata.defaultDescription {
@@ -5499,18 +5490,41 @@ final class PluginHost: ObservableObject {
                 permissionCards: matchingPermissionCards,
                 missingPermissionCardIDs: matchingMissingPermissionCardIDs,
                 shortcutItems: matchingShortcutItems,
-                globalShortcutIDs: globalShortcutIDs.intersection(matchingShortcutItems.map(\.id)),
                 actionShortcutSettingsConfiguration: shortcutSettingsGroups.isEmpty
                     ? actionShortcutSettingsConfiguration
                     : nil,
                 shortcutSettingsGroups: shortcutSettingsGroups,
-                shortcutDefinitionFirstSettingsGroupIDs:
-                    shortcutGroupPresentation?.shortcutDefinitionFirstSettingsGroupIDs ?? [],
-                collapsibleShortcutSettingsGroupIDs:
-                    shortcutGroupPresentation?.collapsibleShortcutSettingsGroupIDs ?? [],
-                collapsibleActionSettingsGroupIDs:
-                    shortcutGroupPresentation?.collapsibleActionSettingsGroupIDs ?? [],
                 functionRows: matchingFunctionRows
+            )
+        }
+    }
+
+    private func shortcutFunctionRows(
+        pluginID: String,
+        shortcuts: [ShortcutSettingsItem],
+        claimedRows: [PluginFunctionRowItem],
+        page: PluginSettingsPage?,
+        groups: [PluginShortcutSettingsGroupConfiguration]
+    ) -> [PluginFunctionRowItem] {
+        let claimedIDs = Set(claimedRows.flatMap(\.shortcutDefinitionIDs))
+        let prefix = "\(pluginID).shortcut."
+        var embeddedGroups: Set<String> = []
+        if case let .form(sections) = page?.body {
+            for section in sections where section.isVisible {
+                if case let .custom(content) = section.content {
+                    embeddedGroups.formUnion(content.embeddedShortcutGroupIDs)
+                }
+            }
+        }
+        let embeddedIDs = Set(groups.filter { embeddedGroups.contains($0.id) }.flatMap(\.shortcutDefinitionIDs))
+        return shortcuts.compactMap { shortcut in
+            let definitionID = String(shortcut.id.dropFirst(prefix.count))
+            guard !claimedIDs.contains(definitionID), !embeddedIDs.contains(definitionID),
+                  shortcut.settingsGroupID.map(embeddedGroups.contains) != true else { return nil }
+            return PluginFunctionRowItem(
+                id: shortcut.id, pluginID: pluginID, title: shortcut.settingsControlTitle ?? shortcut.title,
+                detail: shortcut.description, systemImage: shortcut.settingsControlSystemImage ?? "command",
+                references: [], shortcutDefinitionIDs: [definitionID], state: .available, opensWorkspace: false
             )
         }
     }
@@ -5545,6 +5559,10 @@ final class PluginHost: ObservableObject {
                     $0.isGlobalInSettings && editableShortcutIDs.contains($0.itemID)
                 }
                 var remainingShortcuts = Dictionary(grouping: globalShortcuts, by: \.definition.actionID)
+                let opensWorkspace = descriptor.plugin is any PluginWorkspaceWindowPresenting
+                let workspaceShortcuts = opensWorkspace
+                    ? remainingShortcuts.removeValue(forKey: PluginWorkspaceWindowControl.openID) ?? []
+                    : []
                 let rows = fallbackFunctionRows(
                     pluginID: pluginID,
                     entries: entries,
@@ -5559,10 +5577,10 @@ final class PluginHost: ObservableObject {
                 }
                 // The Launcher lists every window plugin under its own name. Settings
                 // keeps that same open entry ahead of any other functions the plugin publishes.
-                guard descriptor.plugin is any PluginWorkspaceWindowPresenting else {
-                    return actionRows
-                }
-                return [workspaceFunctionRow(pluginID: pluginID, metadata: descriptor.metadata)] + actionRows
+                guard opensWorkspace else { return actionRows }
+                let workspaceRow = workspaceFunctionRow(pluginID: pluginID, metadata: descriptor.metadata)
+                    .addingShortcutDefinitions(Set(workspaceShortcuts.map(\.definition.id)))
+                return [workspaceRow] + actionRows
             }
     }
 

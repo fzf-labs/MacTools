@@ -67,6 +67,7 @@
 - Preserve native keyboard navigation, focus, text editing, accessibility, and system appearance preferences. Use newer visual APIs only with availability checks and suitable fallbacks for the supported macOS versions.
 
 ## Plugin Settings UI Guidelines
+- Put shortcut recorders in the relevant function row or alongside the behavior they control. Keep the plugin settings page free of standalone shortcut sections and preserve existing bindings when relocating a recorder.
 - Plugin settings pages use `PluginSettingsPage`. Page title, icon, description, permission cards, shortcut cards, search, validation, and other common regions are derived and rendered by `PluginHost`/`SettingsView`; custom content must not duplicate a full-page title.
 - Plugin-owned preferences use a page in the existing work window, with Back restoring the work page. Use the plugin surface to open its settings. A configuration-first plugin opens directly to its settings without a separate work page. Host permissions, shortcuts, and discovery controls remain in MacTools Settings. See the [plugin settings contract](docs/plugins/plugin-settings.md#plugin-settings-page).
 - Prefer `PluginSettingsPage.form` with declarative sections and typed controls. Use a custom form section only for one complex region. Task-oriented lists, drag and drop, charts, editors, and dedicated managers belong in a plugin window; do not return `PluginSettingsPage.workspace` for new work.

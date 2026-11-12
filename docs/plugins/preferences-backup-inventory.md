@@ -6,11 +6,12 @@ Run `python3 scripts/plugins/generate-preferences-backup-inventory.py` after cha
 Declarations describe supported field boundaries. Runtime availability and export/restore failures are reported separately.
 See [the backup contract](preferences-backup.md) for exclusions and recovery limits.
 
-localOnly: 6; none: 19; partial: 36; portable: 8; unsupported: 1.
+localOnly: 7; none: 19; partial: 36; portable: 8; unsupported: 1.
 
 | Plugin | ID | Coverage | Exclusion codes |
 | --- | --- | --- | --- |
 | [AI Assistant](../../Plugins/AIAssistant) | `ai-assistant` | partial | credentials, permissions, private-content |
+| [AI Prompts](../../Plugins/AIPrompts) | `ai-prompts` | localOnly | private-content |
 | [AI Usage](../../Plugins/AIUsage) | `ai-usage` | partial | credentials, permissions, history |
 | [Action Grid](../../Plugins/ActionGrid) | `action-grid` | portable | — |
 | [Activity Stats](../../Plugins/ActivityBar) | `activity-bar` | partial | local-activation, history |

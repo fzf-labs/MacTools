@@ -31,9 +31,11 @@ One row for each thing the user can do. A function can be backed by several acti
 
 The host derives the rows from the plugin's declarations. The list follows the actions the plugin publishes at runtime, including dynamic instances. A template that expands per app or preset needs a declaration; otherwise each instance becomes its own row.
 
+To put a global shortcut on the function row that opens a plugin window, use `PluginWorkspaceWindowControl.openID` as the shortcut definition's action ID and handle it by opening the window. Keep the definition ID stable so existing bindings carry over.
+
 ### Row layout
 
-Keep each function on one line. Place Info, hidden status, and warnings next to the name. Put descriptions and surface locations behind Info, and give status icons a tooltip and an accessibility label. Align the alias, shortcut, and favorite controls in a compact group before More. Show the saved alias and shortcut in their controls. Use distinct icon colors and keep the symbol and accessibility label meaningful on their own. Reserve positions when a control does not apply to a row. Leave lists of multiple shortcut controls to the plugin's own shortcut interface.
+Keep each function on one line. Place Info, hidden status, and warnings next to the name. Put descriptions and surface locations behind Info, and give status icons a tooltip and an accessibility label. Align the alias, shortcut, and favorite controls in a compact group before More. Show the saved alias and shortcut in their controls. Use distinct icon colors and keep the symbol and accessibility label meaningful on their own. Reserve positions when a control does not apply to a row. Open multiple bindings for one function from that row's shortcut control.
 
 Show local search when the plugin has at least eight functions. A conflict summary appears when shortcuts conflict and lets the user narrow the list to affected rows. Show availability and conflict reasons beside affected functions. Keep keyboard recording and conflict replacement available where the shortcut appears.
 
@@ -43,9 +45,9 @@ Function rows and Launcher results share favorites, search aliases, and visibili
 
 ### Keyboard shortcuts
 
-MacTools Settings is the editing entry point for a function with a single global shortcut. Click its assigned key symbols or the keyboard icon to open the standard recorder. Offer Clear Shortcut inside the recorder when the binding can be removed. A plugin chooses which functions support global shortcuts. Make new optional shortcuts unassigned by default and preserve existing function bindings and conflict checks when moving controls.
+Plugin settings pages must omit standalone Shortcuts sections. Edit function shortcuts in **Functions** using the assigned key symbols or the keyboard icon. The host gives commands that only declare a shortcut their own function row, including mode-specific commands such as exiting Clean Mode. Offer Clear Shortcut inside the recorder when the binding can be removed. Make new optional shortcuts unassigned by default and keep definition IDs, scopes, existing bindings, and conflict checks when moving controls.
 
-Window commands such as arrow navigation, Return, and Escape remain available in the relevant window. Editable window shortcuts belong in the plugin's own preferences and work only in the relevant window or session. A mode-specific safety exit remains available while that mode is active.
+Window commands such as arrow navigation, Return, and Escape remain available in the relevant window. Place an editable window shortcut alongside the behavior it controls in the plugin's preferences. A specialized recorder that needs to pause input handling, such as Window Switcher's, belongs with its functions. A mode-specific safety exit remains available while that mode is active.
 
 Use window commands to act on the current selection. Do not assign shortcuts to individual clipboard records, chooser entries, or other items. A window may offer positional selection keys that follow the currently visible list. Named executable functions such as saved scripts can offer a global shortcut through their function row.
 

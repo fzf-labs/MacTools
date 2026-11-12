@@ -137,6 +137,38 @@ final class PluginHostFunctionRowsTests: XCTestCase {
         XCTAssertEqual(actionRows.first?.title, "disk-clean")
     }
 
+    func testWorkspaceOpenFunctionOwnsItsGlobalShortcut() throws {
+        let plugin = WorkspaceFunctionRowsTestPlugin(id: "prompt-library", definitions: [])
+        plugin.shortcutDefinitions = [
+            PluginShortcutDefinition(
+                id: "open-library", title: "Open Library", description: "",
+                actionID: PluginWorkspaceWindowControl.openID, scope: .global,
+                defaultBinding: nil, isRequired: false
+            ),
+            PluginShortcutDefinition(
+                id: "other", title: "Other", description: "", actionID: "other",
+                scope: .global, defaultBinding: nil, isRequired: false
+            ),
+        ]
+        let host = makePluginHostForTests(plugins: [plugin], suiteName: suiteName)
+        let shortcutID = "prompt-library.shortcut.open-library"
+        let binding = ShortcutBinding(keyCode: 17, modifiers: [.control, .option, .shift, .command])
+        let store = ShortcutStore(userDefaults: try XCTUnwrap(UserDefaults(suiteName: suiteName)))
+        store.setCustomization(.custom(binding), for: shortcutID)
+        host.refreshAll()
+
+        let item = try XCTUnwrap(host.pluginSettingsItems.first { $0.pluginID == plugin.metadata.id })
+        let row = try XCTUnwrap(item.functionRows.first)
+        XCTAssertTrue(row.opensWorkspace)
+        XCTAssertEqual(row.shortcutDefinitionIDs, ["open-library"])
+        XCTAssertEqual(item.functionRows.dropFirst().map(\.shortcutDefinitionIDs), [["other"]])
+        XCTAssertTrue(item.embeddedShortcutItems.isEmpty)
+        XCTAssertEqual(
+            item.shortcutItems.first { $0.id == shortcutID }?.bindingText,
+            ShortcutFormatter.displayString(for: binding)
+        )
+    }
+
     private func makeDefinition(
         pluginID: String,
         actionID: String,
@@ -162,6 +194,7 @@ private class FunctionRowsTestPlugin:
     let metadata: PluginMetadata
     let definitions: [ActionDefinition]
     var entries: [ActionCatalogEntry]?
+    var shortcutDefinitions: [PluginShortcutDefinition] = []
 
     var onStateChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
