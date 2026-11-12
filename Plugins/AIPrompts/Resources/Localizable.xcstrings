@@ -344,18 +344,18 @@
     "editor.variables": {
       "extractionState": "manual",
       "localizations": {
-        "ar": {"stringUnit": {"state": "translated", "value": "استخدم {{الاسم}} لإضافة حقل تملؤه عند استخدام المطلب."}},
-        "de": {"stringUnit": {"state": "translated", "value": "Mit {{Name}} fügst du ein Feld zum Ausfüllen hinzu."}},
-        "en": {"stringUnit": {"state": "translated", "value": "Use {{name}} for a field you fill in when using the prompt."}},
-        "es": {"stringUnit": {"state": "translated", "value": "Usa {{nombre}} para añadir un campo que rellenarás al usar el prompt."}},
-        "fr": {"stringUnit": {"state": "translated", "value": "Utilisez {{nom}} pour ajouter un champ à remplir lors de l’utilisation."}},
-        "ja": {"stringUnit": {"state": "translated", "value": "使用時に入力する項目は {{名前}} で追加できます。"}},
-        "ko": {"stringUnit": {"state": "translated", "value": "사용할 때 입력할 항목은 {{이름}}으로 추가하세요."}},
-        "pt": {"stringUnit": {"state": "translated", "value": "Use {{nome}} para adicionar um campo a preencher ao usar o prompt."}},
-        "ru": {"stringUnit": {"state": "translated", "value": "Используйте {{имя}} для поля, которое заполняется при использовании промпта."}},
-        "tr": {"stringUnit": {"state": "translated", "value": "İstemi kullanırken dolduracağınız alanlar için {{ad}} yazın."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "用 {{名称}} 添加使用时要填写的变量。"}},
-        "zh-Hant": {"stringUnit": {"state": "translated", "value": "使用 {{名稱}} 新增使用時要填寫的變數。"}}
+        "ar": {"stringUnit": {"state": "translated", "value": "يُلصق {{الاسم}} كما هو. عدّله لاحقًا في حقل الإدخال."}},
+        "de": {"stringUnit": {"state": "translated", "value": "{{Name}} wird unverändert eingefügt. Bearbeite es danach im Eingabefeld."}},
+        "en": {"stringUnit": {"state": "translated", "value": "{{name}} is pasted unchanged. Edit it later in the destination field."}},
+        "es": {"stringUnit": {"state": "translated", "value": "{{nombre}} se pega tal cual. Edítalo después en el campo de destino."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "{{nom}} est collé tel quel. Modifiez-le ensuite dans le champ de destination."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "{{名前}} はそのまま貼り付けられます。あとで入力欄で書き換えてください。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "{{이름}}은 그대로 붙여 넣어집니다. 나중에 입력 칸에서 수정하세요."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "{{nome}} é colado como está. Edite-o depois no campo de destino."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "{{имя}} вставляется как есть. Измените его позже в поле ввода."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "{{ad}} olduğu gibi yapıştırılır. Daha sonra giriş alanında düzenleyin."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "用 {{名称}} 做标记。粘贴时会原样保留，之后再改。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "使用 {{名稱}} 做標記。貼上時會原樣保留，之後再改。"}}
       }
     },
     "example.actions.body": {
@@ -815,6 +815,380 @@
         "tr": {"stringUnit": {"state": "translated", "value": "Pencereyi Aç"}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "打开窗口"}},
         "zh-Hant": {"stringUnit": {"state": "translated", "value": "開啟視窗"}}
+      }
+    },
+    "action.duplicate": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "تكرار"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Duplizieren"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Duplicate"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Duplicar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Dupliquer"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "複製"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "복제"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Duplicar"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Дублировать"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Çoğalt"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "制作副本"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "製作副本"}}
+      }
+    },
+    "action.export": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "تصدير…"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Exportieren…"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Export…"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Exportar…"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Exporter…"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "書き出す…"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "내보내기…"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Exportar…"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Экспортировать…"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Dışa Aktar…"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "导出…"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "輸出…"}}
+      }
+    },
+    "action.import": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "استيراد…"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Importieren…"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Import…"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Importar…"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Importer…"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "読み込む…"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "가져오기…"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Importar…"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Импортировать…"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "İçe Aktar…"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "导入…"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "輸入…"}}
+      }
+    },
+    "action.resetLibrary": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "بدء مكتبة فارغة"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Leere Bibliothek starten"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Start Empty Library"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Empezar biblioteca vacía"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Commencer une bibliothèque vide"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "空のライブラリで開始"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "빈 보관함으로 시작"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Começar biblioteca vazia"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Начать пустую библиотеку"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Boş Kitaplık Başlat"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "新建空白库"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "新建空白庫"}}
+      }
+    },
+    "duplicate.suffix": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "نسخة"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Kopie"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Copy"}},
+        "es": {"stringUnit": {"state": "translated", "value": "copia"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "copie"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "コピー"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "사본"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "cópia"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "копия"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "kopya"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "副本"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "副本"}}
+      }
+    },
+    "editor.recognized": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "المتغيرات: %@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Variablen: %@"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Variables: %@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Variables: %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Variables : %@"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "変数：%@"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "변수: %@"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Variáveis: %@"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Переменные: %@"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Değişkenler: %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "变量：%@"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "變數：%@"}}
+      }
+    },
+    "editor.unrecognized": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "لم يتم التعرف على متغيرات. يجب أن يبدأ الاسم بحرف أو رقم أو شرطة سفلية."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Keine Variablen erkannt. Ein Name muss mit einem Buchstaben, einer Zahl oder einem Unterstrich beginnen."}},
+        "en": {"stringUnit": {"state": "translated", "value": "No variables recognized. A name must start with a letter, number, or underscore."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se reconocieron variables. El nombre debe empezar por una letra, un número o un guion bajo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Aucune variable reconnue. Un nom doit commencer par une lettre, un chiffre ou un trait de soulignement."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "変数を認識できません。名前は文字、数字、またはアンダースコアで始める必要があります。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "변수를 인식하지 못했습니다. 이름은 문자, 숫자 또는 밑줄로 시작해야 합니다."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Nenhuma variável reconhecida. O nome deve começar com uma letra, um número ou um sublinhado."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Переменные не распознаны. Имя должно начинаться с буквы, цифры или подчёркивания."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Değişken tanınmadı. Ad bir harf, rakam veya alt çizgi ile başlamalıdır."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "未识别到变量。名称需以字母、数字或下划线开头。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "未識別到變數。名稱需以字母、數字或底線開頭。"}}
+      }
+    },
+    "export.filename": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "مطالبات.json"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Prompts.json"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Prompts.json"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Prompts.json"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Prompts.json"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "プロンプト.json"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "프롬프트.json"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Prompts.json"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Промпты.json"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Istemler.json"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "提示词.json"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "提示詞.json"}}
+      }
+    },
+    "library.needsFill": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "يلزم التعبئة"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Ausfüllen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Fill In"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Rellenar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "À remplir"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "入力が必要"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "입력 필요"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Preencher"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Заполнить"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Doldur"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "需填写"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "需填寫"}}
+      }
+    },
+    "load.invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "ملف المطالبات تالف."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die Prompt-Datei ist beschädigt."}},
+        "en": {"stringUnit": {"state": "translated", "value": "The prompt file is damaged."}},
+        "es": {"stringUnit": {"state": "translated", "value": "El archivo de prompts está dañado."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le fichier de prompts est endommagé."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "プロンプトファイルが破損しています。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "프롬프트 파일이 손상되었습니다."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "O arquivo de prompts está danificado."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Файл промптов повреждён."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "İstem dosyası bozuk."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "提示词文件已损坏。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "提示詞檔案已損毀。"}}
+      }
+    },
+    "load.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "يتعذر حفظ المطالبات."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Prompts können nicht gesichert werden."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Prompts can't be saved."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se pueden guardar los prompts."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Impossible d’enregistrer les prompts."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "プロンプトを保存できません。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "프롬프트를 저장할 수 없습니다."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Não é possível salvar os prompts."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Не удаётся сохранить промпты."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "İstemler kaydedilemiyor."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法保存提示词。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "無法儲存提示詞。"}}
+      }
+    },
+    "notice.exportFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "فشل التصدير. حاول مرة أخرى."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Export fehlgeschlagen. Versuche es erneut."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Export failed. Try again."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Error al exportar. Inténtalo de nuevo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Échec de l’exportation. Réessayez."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "書き出せませんでした。もう一度お試しください。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "보내지 못했습니다. 다시 시도하세요."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Falha ao exportar. Tente novamente."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Не удалось экспортировать. Повторите попытку."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Dışa aktarılamadı. Yeniden deneyin."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "导出失败，请重试。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "輸出失敗，請重試。"}}
+      }
+    },
+    "notice.exported": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "تم التصدير"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Exportiert."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Exported."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Exportado."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Exporté."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "書き出しました"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "내보냈습니다"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Exportado."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Экспортировано."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Dışa aktarıldı."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "已导出"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "已輸出"}}
+      }
+    },
+    "notice.importFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "يتعذر استيراد هذا الملف."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Diese Datei kann nicht importiert werden."}},
+        "en": {"stringUnit": {"state": "translated", "value": "This file can't be imported."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se puede importar este archivo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Impossible d’importer ce fichier."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "このファイルは読み込めません。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "이 파일을 가져올 수 없습니다."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Não é possível importar este arquivo."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Этот файл нельзя импортировать."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Bu dosya içe aktarılamıyor."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法导入这个文件。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "無法輸入這個檔案。"}}
+      }
+    },
+    "notice.importUnchanged": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "لا توجد مطالبات جديدة."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Keine neuen Prompts."}},
+        "en": {"stringUnit": {"state": "translated", "value": "No new prompts."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No hay prompts nuevos."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Aucun nouveau prompt."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "新しいプロンプトはありません。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "새로운 프롬프트가 없습니다."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Nenhum prompt novo."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Новых промптов нет."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Yeni istem yok."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "没有新的提示词。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "沒有新的提示詞。"}}
+      }
+    },
+    "notice.imported": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "تم استيراد %d من المطالبات."}},
+        "de": {"stringUnit": {"state": "translated", "value": "%d Prompts importiert."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Imported %d prompts."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Se importaron %d prompts."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%d prompts importés."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "%d件のプロンプトを読み込みました。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "프롬프트 %d개를 가져왔습니다."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "%d prompts importados."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Импортировано промптов: %d."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "%d istem içe aktarıldı."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "已导入 %d 条提示词。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "已輸入 %d 則提示詞。"}}
+      }
+    },
+    "paste.checking": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "جارٍ التحقق من الحقل…"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Originalfeld wird geprüft…"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Checking the original field…"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Comprobando el campo original…"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Vérification du champ d’origine…"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "元の入力欄を確認しています…"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "원래 입력란을 확인하는 중…"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Verificando o campo original…"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Проверка исходного поля…"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Özgün alan denetleniyor…"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "正在确认输入框…"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "正在確認輸入框…"}}
+      }
+    },
+    "paste.needsPermission": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "يلزم تمكين تسهيلات الاستخدام للصق. يضغط مفتاح الرجوع للنسخ."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Für das Einfügen werden Bedienungshilfen benötigt. Der Zeilenschalter kopiert."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Accessibility is required to paste. Return copies instead."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Se necesita accesibilidad para pegar. Retorno copia."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "L’accessibilité est requise pour coller. Retour copie à la place."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "ペーストにはアクセシビリティが必要です。Returnキーではコピーします。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "붙여넣으려면 손쉬운 사용이 필요합니다. Return 키는 복사합니다."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "A acessibilidade é necessária para colar. Return copia."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Для вставки нужен доступ к универсальному доступу. Return копирует."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Yapıştırmak için Erişilebilirlik gerekir. Return kopyalar."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "需要辅助功能才能粘贴，回车会复制。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "需要輔助使用才能貼上，Return 會改為拷貝。"}}
+      }
+    },
+    "paste.noField": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "لم يتم العثور على حقل للصق. يضغط مفتاح الرجوع للنسخ."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Kein Feld zum Einfügen gefunden. Der Zeilenschalter kopiert."}},
+        "en": {"stringUnit": {"state": "translated", "value": "No field is available to paste into. Return copies instead."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No hay un campo donde pegar. Retorno copia."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Aucun champ où coller. Retour copie à la place."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "ペーストできる入力欄がありません。Returnキーではコピーします。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "붙여넣을 입력란이 없습니다. Return 키는 복사합니다."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Não há um campo para colar. Return copia."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Нет поля для вставки. Return копирует."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Yapıştırılacak alan yok. Return kopyalar."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "未定位到可粘贴的输入框，回车会复制。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "找不到可貼上的輸入框，Return 會改為拷貝。"}}
+      }
+    },
+    "paste.ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "سيتم الإدراج عند المؤشر الأصلي"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Wird an der ursprünglichen Einfügemarke eingesetzt"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Will insert at the original cursor"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Se insertará en el cursor original"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Sera inséré au curseur d’origine"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "元のカーソル位置に挿入します"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "원래 커서 위치에 삽입합니다"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Insere no cursor original"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Будет вставлено в исходную позицию курсора"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Özgün imlecin olduğu yere eklenir"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "将插入到原光标处"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "將插入到原來的游標處"}}
+      }
+    },
+    "reset.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "يبقى الملف التالف في المجلد نفسه."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die beschädigte Datei bleibt im selben Ordner."}},
+        "en": {"stringUnit": {"state": "translated", "value": "The damaged file stays in the same folder."}},
+        "es": {"stringUnit": {"state": "translated", "value": "El archivo dañado permanece en la misma carpeta."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le fichier endommagé reste dans le même dossier."}},
+        "ja": {"stringUnit": {"state": "translated", "value": "破損したファイルは同じフォルダに残ります。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "손상된 파일은 같은 폴더에 남습니다."}},
+        "pt": {"stringUnit": {"state": "translated", "value": "O arquivo danificado permanece na mesma pasta."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Повреждённый файл останется в той же папке."}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Bozuk dosya aynı klasörde kalır."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "损坏的文件会保留在同目录下。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "損毀的檔案會保留在同一資料夾。"}}
+      }
+    },
+    "reset.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {"stringUnit": {"state": "translated", "value": "بدء مكتبة فارغة؟"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Leere Bibliothek starten?"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Start an empty library?"}},
+        "es": {"stringUnit": {"state": "translated", "value": "¿Empezar una biblioteca vacía?"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Commencer une bibliothèque vide ?"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "空のライブラリで開始しますか？"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "빈 보관함으로 시작할까요?"}},
+        "pt": {"stringUnit": {"state": "translated", "value": "Começar uma biblioteca vazia?"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Начать пустую библиотеку?"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Boş kitaplık başlatılsın mı?"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "新建空白库？"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "要新建空白庫嗎？"}}
       }
     },
     "shortcut.title": {

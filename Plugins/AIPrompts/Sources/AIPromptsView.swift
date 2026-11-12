@@ -2,27 +2,34 @@ import AppKit
 import Accessibility
 import MacToolsPluginKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct AIPromptsView: View {
     @ObservedObject var plugin: AIPromptsPlugin
     @State private var pendingDeletion: SavedPrompt?
-    @FocusState private var focusedVariable: String?
+    @State private var confirmReset = false
 
     var body: some View {
-        VStack(spacing: 10) {
-            if let fill = plugin.fill {
-                fillPage(fill)
-            } else {
-                libraryPage
-            }
-        }
-        .padding(12)
+        libraryPage
+            .padding(12)
         .onChange(of: plugin.query) {
             plugin.notice = nil
             plugin.reconcileSelection()
         }
         .onChange(of: noticeMessage) { _, message in
             if let message { AccessibilityNotification.Announcement(message).post() }
+        }
+        .onChange(of: plugin.pasteReadiness) { _, _ in
+            guard plugin.notice == nil, let message = pasteStatusMessage else { return }
+            AccessibilityNotification.Announcement(message).post()
+        }
+        .alert(plugin.text("reset.title", "新建空白库？"), isPresented: $confirmReset) {
+            Button(plugin.text("action.resetLibrary", "新建空白库"), role: .destructive) {
+                Task { await plugin.startEmptyLibrary() }
+            }
+            Button(plugin.text("action.cancel", "取消"), role: .cancel) {}
+        } message: {
+            Text(plugin.text("reset.message", "损坏的文件会保留在同目录下。"))
         }
         .sheet(item: $plugin.editor, onDismiss: plugin.requestSearchFocus) { draft in
             PromptEditorView(plugin: plugin, original: draft)
@@ -75,7 +82,8 @@ struct AIPromptsView: View {
                         .modifier(PromptToolbarLabel())
                 }
                 .buttonStyle(.plain)
-                .keyboardShortcut(plugin.canPaste ? KeyboardShortcut(.return, modifiers: .command) : .defaultAction)
+                .keyboardShortcut(plugin.canPaste || plugin.pasteReadiness == .checking
+                    ? KeyboardShortcut(.return, modifiers: .command) : .defaultAction)
                 .disabled(selected == nil || plugin.busy)
 
                 managementMenu(selected)
@@ -83,12 +91,22 @@ struct AIPromptsView: View {
 
             if plugin.loadFailed {
                 VStack(spacing: 8) {
-                    Text(plugin.text("load.failed", "无法读取提示词。"))
+                    Text(loadFailureMessage)
+                        .multilineTextAlignment(.center)
+                    if plugin.canRecoverLibrary {
+                        Button(plugin.text("action.resetLibrary", "新建空白库")) { confirmReset = true }
+                        Button(plugin.text("action.import", "导入…"), action: importLibrary)
+                    }
                     Button(plugin.text("action.retry", "重试")) {
                         Task { await plugin.load() }
                     }
-                    .disabled(plugin.busy)
+                    if let message = noticeMessage {
+                        Text(message)
+                            .font(PluginTypography.detail.font)
+                            .foregroundStyle(.secondary)
+                    }
                 }
+                .disabled(plugin.busy)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if !plugin.isLoaded {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -106,19 +124,6 @@ struct AIPromptsView: View {
                 }
                 .frame(maxHeight: .infinity)
             }
-
-            if plugin.notice != nil || (plugin.canPaste && selected != nil) {
-                HStack {
-                    notice
-                    Spacer(minLength: 8)
-                    if plugin.canPaste && selected != nil {
-                        Button(plugin.text("action.paste", "粘贴")) { plugin.useSelection(copyOnly: false) }
-                            .buttonStyle(.borderedProminent)
-                            .keyboardShortcut(.defaultAction)
-                            .disabled(plugin.busy)
-                    }
-                }
-            }
         }
         .onExitCommand(perform: plugin.cancelPresentation)
     }
@@ -129,15 +134,19 @@ struct AIPromptsView: View {
                 LazyVStack(spacing: 2) {
                     ForEach(matches) { prompt in
                         Button {
+                            guard !plugin.busy else { return }
                             plugin.selection = prompt.id
                             plugin.notice = nil
+                            plugin.useSelection(copyOnly: false)
                         } label: {
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 4) {
                                     if prompt.isFavorite {
                                         Image(systemName: "star.fill").accessibilityHidden(true)
                                     }
-                                    Text(verbatim: prompt.title).font(PluginTypography.sectionTitle.font)
+                                    Text(verbatim: prompt.title)
+                                        .font(PluginTypography.sectionTitle.font)
+                                        .lineLimit(1)
                                 }
                                 Text(verbatim: prompt.summary).font(PluginTypography.detail.font)
                             }
@@ -149,7 +158,7 @@ struct AIPromptsView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(plugin.selection == prompt.id ? .isSelected : [])
-                        .accessibilityValue(prompt.isFavorite ? plugin.text("library.favorite", "已收藏") : "")
+                        .accessibilityValue(rowValue(prompt))
                         .contextMenu { managementActions(prompt) }
                         .id(prompt.id)
                     }
@@ -182,7 +191,12 @@ struct AIPromptsView: View {
     private func managementMenu(_ prompt: SavedPrompt?) -> some View {
         let title = plugin.text("action.more", "更多操作")
         return Menu {
-            if let prompt { managementActions(prompt) }
+            Button(plugin.text("action.export", "导出…"), action: exportLibrary)
+            Button(plugin.text("action.import", "导入…"), action: importLibrary)
+            if let prompt {
+                Divider()
+                managementActions(prompt)
+            }
         } label: {
             Label(title, systemImage: "ellipsis.circle")
                 .labelStyle(.iconOnly)
@@ -192,13 +206,17 @@ struct AIPromptsView: View {
         .menuIndicator(.hidden)
         .accessibilityLabel(title)
         .modifier(PromptToolbarLabel(horizontalPadding: 0))
-        .disabled(prompt == nil || plugin.busy)
+        .disabled(!plugin.isLoaded || plugin.busy)
     }
 
     @ViewBuilder
     private func managementActions(_ prompt: SavedPrompt) -> some View {
         Button(plugin.text("action.edit", "编辑")) { plugin.beginEditing(prompt) }
             .disabled(plugin.busy)
+        Button(plugin.text("action.duplicate", "制作副本")) {
+            Task { await plugin.duplicate(prompt) }
+        }
+        .disabled(plugin.busy)
         Button(prompt.isFavorite ? plugin.text("action.unfavorite", "取消收藏") : plugin.text("action.favorite", "收藏")) {
             Task { await plugin.toggleFavorite(prompt) }
         }
@@ -209,86 +227,6 @@ struct AIPromptsView: View {
         .disabled(plugin.busy)
     }
 
-    private func fillPage(_ fill: AIPromptsPlugin.Fill) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: fill.prompt.title)
-                .font(PluginTypography.sectionTitle.font)
-                .accessibilityAddTraits(.isHeader)
-            HStack(spacing: 10) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(fill.template.fields, id: \.self) { name in
-                            Text(verbatim: name).font(PluginTypography.sectionTitle.font)
-                            TextEditor(text: Binding(
-                                get: { plugin.fill?.values[name] ?? "" },
-                                set: { plugin.fill?.values[name] = $0 }
-                            ))
-                            .font(PluginTypography.body.font)
-                            .scrollContentBackground(.hidden)
-                            .frame(minHeight: 56, idealHeight: 72)
-                            .modifier(PluginWorkspaceEditorSurface())
-                            .focused($focusedVariable, equals: name)
-                            .accessibilityLabel(Text(verbatim: name))
-                            if fill.attempted && fill.missing.contains(name) {
-                                Text(plugin.text("fill.required", "请填写此项"))
-                                    .font(PluginTypography.detail.font)
-                                    .foregroundStyle(Color(nsColor: .systemRed))
-                            }
-                        }
-                    }
-                    .padding(2)
-                }
-                .frame(minWidth: 165, idealWidth: 230, maxWidth: 265)
-                Divider()
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(plugin.text("fill.preview", "预览"))
-                        .font(PluginTypography.sectionTitle.font)
-                        .accessibilityAddTraits(.isHeader)
-                    ScrollView {
-                        Text(verbatim: fill.template.render(fill.values.filter {
-                            !$0.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                        }))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
-                        .padding(8)
-                    }
-                    .pluginSettingsCardBackground(.recessed)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            HStack {
-                Button(plugin.text("action.back", "返回")) { plugin.cancelFill() }
-                    .keyboardShortcut(.cancelAction)
-                    .disabled(plugin.busy)
-                notice
-                Spacer(minLength: 8)
-                Button(primaryTitle(copyOnly: fill.copyOnly)) { submitFill(copyOnly: false) }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(plugin.canPaste && !fill.copyOnly
-                        ? .defaultAction : KeyboardShortcut(.return, modifiers: .command))
-                    .disabled(plugin.busy)
-                if plugin.canPaste && !fill.copyOnly {
-                    Button(plugin.text("action.copy", "复制")) { submitFill(copyOnly: true) }
-                        .keyboardShortcut(.return, modifiers: .command)
-                        .disabled(plugin.busy)
-                }
-            }
-        }
-        .task(id: fill.prompt.id) {
-            await Task.yield()
-            guard !Task.isCancelled else { return }
-            focusedVariable = fill.template.fields.first
-        }
-        .onExitCommand { if !plugin.busy { plugin.cancelFill() } }
-    }
-
-    @ViewBuilder
-    private var notice: some View {
-        if let message = noticeMessage {
-            Text(message).font(PluginTypography.detail.font).foregroundStyle(.secondary)
-        }
-    }
-
     private var noticeMessage: String? {
         switch plugin.notice {
         case .copied: plugin.text("notice.copied", "已复制")
@@ -296,17 +234,63 @@ struct AIPromptsView: View {
         case .copyFailed: plugin.text("notice.copyFailed", "复制失败，请重试。")
         case .saveFailed: plugin.text("notice.saveFailed", "保存失败，请重试。")
         case .copiedUsageNotSaved: plugin.text("notice.usageNotSaved", "已复制。最近使用记录未保存。")
+        case .exported: plugin.text("notice.exported", "已导出")
+        case .exportFailed: plugin.text("notice.exportFailed", "导出失败，请重试。")
+        case .imported(let count):
+            plugin.localization.format("notice.imported", defaultValue: "已导入 %d 条提示词。", count)
+        case .importUnchanged: plugin.text("notice.importUnchanged", "没有新的提示词。")
+        case .importFailed: plugin.text("notice.importFailed", "无法导入这个文件。")
         case nil: nil
         }
     }
 
-    private func primaryTitle(copyOnly: Bool) -> String {
-        plugin.canPaste && !copyOnly ? plugin.text("action.paste", "粘贴") : plugin.text("action.copy", "复制")
+    private var pasteStatusMessage: String? {
+        switch plugin.pasteReadiness {
+        case .checking: plugin.text("paste.checking", "正在确认输入框…")
+        case .ready: plugin.text("paste.ready", "将插入到原光标处")
+        case .needsPermission: plugin.text("paste.needsPermission", "需要辅助功能才能粘贴，回车会复制。")
+        case .noField: plugin.text("paste.noField", "未定位到可粘贴的输入框，回车会复制。")
+        }
     }
 
-    private func submitFill(copyOnly: Bool) {
-        focusedVariable = plugin.fill?.missing.first
-        plugin.submitFill(copyOnly: copyOnly)
+    private var loadFailureMessage: String {
+        switch plugin.loadFailure {
+        case .invalid: plugin.text("load.invalid", "提示词文件已损坏。")
+        case .directoryUnavailable: plugin.text("load.unavailable", "无法保存提示词。")
+        case .unreadable, nil: plugin.text("load.failed", "无法读取提示词。")
+        }
+    }
+
+    private func rowValue(_ prompt: SavedPrompt) -> String {
+        prompt.isFavorite ? plugin.text("library.favorite", "已收藏") : ""
+    }
+
+    private func exportLibrary() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        panel.canCreateDirectories = true
+        panel.nameFieldStringValue = plugin.text("export.filename", "提示词.json")
+        present(panel) { url in Task { await plugin.exportLibrary(to: url) } }
+    }
+
+    private func importLibrary() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        present(panel) { url in Task { await plugin.importLibrary(from: url) } }
+    }
+
+    private func present(_ panel: NSSavePanel, onSelection: @escaping (URL) -> Void) {
+        let finish: (NSApplication.ModalResponse) -> Void = { response in
+            if response == .OK, let url = panel.url { onSelection(url) }
+        }
+        if let window = NSApp.keyWindow, window.attachedSheet == nil {
+            panel.beginSheetModal(for: window, completionHandler: finish)
+        } else {
+            panel.begin(completionHandler: finish)
+        }
     }
 
     private func searchCommand(_ command: PluginPaletteSearchCommand) {
@@ -374,9 +358,10 @@ private struct PromptEditorView: View {
                 .scrollContentBackground(.hidden)
                 .modifier(PluginWorkspaceEditorSurface())
                 .accessibilityLabel(plugin.text("editor.body", "正文"))
-            Text(plugin.text("editor.variables", "用 {{名称}} 添加使用时要填写的变量。"))
+            Text(plugin.text("editor.variables", "用 {{名称}} 做标记。粘贴时会原样保留，之后再改。"))
                 .font(PluginTypography.detail.font)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             HStack {
                 if saveFailed {
                     Text(plugin.text("notice.saveFailed", "保存失败，请重试。"))
@@ -393,7 +378,7 @@ private struct PromptEditorView: View {
             }
         }
         .padding()
-        .frame(width: 460, height: 325)
+        .frame(width: 460, height: 370)
         .interactiveDismissDisabled()
         .onAppear { titleFocused = true }
         .onExitCommand(perform: requestDismiss)

@@ -59,10 +59,15 @@ struct PromptTemplate {
 }
 
 actor PromptLibrary {
-    enum StorageError: Error {
+    enum StorageError: Error, Equatable {
         case directoryUnavailable
-        case invalidLibrary
+        case unreadable
+        case invalid
     }
+
+    static let maximumBytes = 20 * 1024 * 1024
+    static let maximumCount = 20_000
+    private static let importMaximumBytes = 5 * 1024 * 1024
 
     private struct Document: Codable {
         var version = 1
@@ -76,24 +81,113 @@ actor PromptLibrary {
     }
 
     func load(examples: [SavedPrompt]) throws -> [SavedPrompt] {
-        guard let file else { throw StorageError.directoryUnavailable }
-        let data: Data
-        do {
-            data = try Data(contentsOf: file)
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+        guard let data = try contents() else {
             try save(examples)
             return examples
         }
-        let document = try JSONDecoder().decode(Document.self, from: data)
-        guard document.version == 1, Set(document.prompts.map(\.id)).count == document.prompts.count else {
-            throw StorageError.invalidLibrary
+        do {
+            return try Self.prompts(from: data, maximumBytes: Self.maximumBytes)
+        } catch {
+            throw StorageError.invalid
         }
-        return document.prompts
     }
 
     func save(_ prompts: [SavedPrompt]) throws {
         guard let file else { throw StorageError.directoryUnavailable }
-        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(Document(prompts: prompts)).write(to: file, options: .atomic)
+        let directory = file.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Self.exportData(prompts).write(to: file, options: .atomic)
+    }
+
+    /// Moves a damaged library aside and saves an empty one. The moved file keeps its bytes.
+    func quarantineAndStartEmpty() throws -> [SavedPrompt] {
+        try quarantineIfPresent()
+        try save([])
+        return []
+    }
+
+    func prompts(at url: URL) throws -> [SavedPrompt] {
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            throw StorageError.unreadable
+        }
+        return try Self.prompts(from: data, maximumBytes: Self.importMaximumBytes)
+    }
+
+    func quarantineIfPresent() throws {
+        guard let file else { throw StorageError.directoryUnavailable }
+        guard FileManager.default.fileExists(atPath: file.path) else { return }
+        let directory = file.deletingLastPathComponent()
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let stamp = formatter.string(from: Date())
+        var destination = directory.appendingPathComponent("prompts-unreadable-\(stamp).json")
+        var suffix = 2
+        while FileManager.default.fileExists(atPath: destination.path) {
+            destination = directory.appendingPathComponent("prompts-unreadable-\(stamp)-\(suffix).json")
+            suffix += 1
+        }
+        try FileManager.default.moveItem(at: file, to: destination)
+    }
+
+    static func exportData(_ prompts: [SavedPrompt]) throws -> Data {
+        try JSONEncoder().encode(Document(prompts: prompts))
+    }
+
+    static func prompts(from data: Data, maximumBytes: Int = importMaximumBytes) throws -> [SavedPrompt] {
+        guard data.count <= maximumBytes else { throw StorageError.invalid }
+        let document: Document
+        do {
+            document = try JSONDecoder().decode(Document.self, from: data)
+        } catch {
+            throw StorageError.invalid
+        }
+        guard document.version == 1,
+              document.prompts.count <= maximumCount,
+              Set(document.prompts.map(\.id)).count == document.prompts.count else {
+            throw StorageError.invalid
+        }
+        return document.prompts
+    }
+
+    static func merging(existing: [SavedPrompt], imported: [SavedPrompt]) -> (prompts: [SavedPrompt], changed: Int)? {
+        var prompts = existing
+        var indexByID = Dictionary(uniqueKeysWithValues: prompts.enumerated().map { ($1.id, $0) })
+        var changed = 0
+        for prompt in imported {
+            if let index = indexByID[prompt.id] {
+                guard prompts[index] != prompt else { continue }
+                prompts[index] = prompt
+            } else {
+                indexByID[prompt.id] = prompts.count
+                prompts.append(prompt)
+            }
+            changed += 1
+        }
+        guard prompts.count <= maximumCount else { return nil }
+        return (prompts, changed)
+    }
+
+    static func copiedTitle(_ title: String, suffix: String, taken: Set<String>) -> String {
+        let base = "\(title) \(suffix)"
+        if !taken.contains(base) { return base }
+        var index = 2
+        while taken.contains("\(base) \(index)") { index += 1 }
+        return "\(base) \(index)"
+    }
+
+    private func contents() throws -> Data? {
+        guard let file else { throw StorageError.directoryUnavailable }
+        do {
+            return try Data(contentsOf: file)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return nil
+        } catch {
+            throw StorageError.unreadable
+        }
     }
 }

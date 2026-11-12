@@ -68,6 +68,70 @@ final class PromptLibraryTests: XCTestCase {
         XCTAssertEqual(reopened.first?.body, draft.body)
     }
 
+    func testDamagedFileIsKeptWhenStartingEmpty() async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("prompts.json")
+        try Data("{".utf8).write(to: file)
+        let library = PromptLibrary(directory: directory)
+        do {
+            _ = try await library.load(examples: [])
+            XCTFail("Expected a damaged library to fail")
+        } catch PromptLibrary.StorageError.invalid {
+        } catch {
+            XCTFail("Unexpected error \(error)")
+        }
+
+        let started = try await library.quarantineAndStartEmpty()
+        XCTAssertTrue(started.isEmpty)
+        let kept = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix("prompts-unreadable-") }
+        XCTAssertEqual(kept.count, 1)
+        XCTAssertEqual(try Data(contentsOf: kept[0]), Data("{".utf8))
+        let reopened = try await PromptLibrary(directory: directory).load(examples: [SavedPrompt(title: "Example", body: "Text")])
+        XCTAssertTrue(reopened.isEmpty)
+    }
+
+    func testImportUpdatesTheSamePromptAndAppendsNewOnes() throws {
+        let existing = SavedPrompt(title: "Old", body: "A")
+        var replacement = existing
+        replacement.title = "New"
+        let added = SavedPrompt(title: "Added", body: "B")
+        let unchanged = try XCTUnwrap(PromptLibrary.merging(existing: [existing], imported: [existing]))
+        XCTAssertEqual(unchanged.changed, 0)
+        let merged = try XCTUnwrap(PromptLibrary.merging(existing: [existing], imported: [replacement, added]))
+        XCTAssertEqual(merged.changed, 2)
+        XCTAssertEqual(merged.prompts.map(\.title), ["New", "Added"])
+    }
+
+    func testInvalidImportIsRejected() {
+        XCTAssertThrowsError(try PromptLibrary.prompts(from: Data("[]".utf8))) { error in
+            XCTAssertEqual(error as? PromptLibrary.StorageError, .invalid)
+        }
+    }
+
+    func testDuplicateTitleAvoidsExistingNames() {
+        let taken: Set<String> = ["Note Copy", "Note Copy 2"]
+        XCTAssertEqual(PromptLibrary.copiedTitle("Note", suffix: "Copy", taken: taken), "Note Copy 3")
+    }
+
+    func testDuplicatePromptKeepsTheOriginal() async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let plugin = AIPromptsPlugin(context: PluginRuntimeContext(pluginID: "ai-prompts", supportDirectory: directory))
+        await plugin.load()
+        let original = try XCTUnwrap(plugin.prompts.first)
+        let count = plugin.prompts.count
+        await plugin.duplicate(original)
+        XCTAssertEqual(plugin.prompts.count, count + 1)
+        let copy = try XCTUnwrap(plugin.prompts.first { $0.id != original.id && $0.body == original.body && $0.title != original.title })
+        XCTAssertFalse(copy.isFavorite)
+        XCTAssertNil(copy.usedAt)
+        let reopened = try await PromptLibrary(directory: directory).load(examples: [])
+        XCTAssertTrue(reopened.contains { $0.id == original.id && $0.title == original.title })
+        XCTAssertTrue(reopened.contains { $0.id == copy.id })
+    }
+
     private func temporaryDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)

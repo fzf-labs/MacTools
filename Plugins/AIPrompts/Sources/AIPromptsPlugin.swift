@@ -27,24 +27,24 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
         static let accessibility = "accessibility"
     }
 
-    struct Fill {
-        let prompt: SavedPrompt
-        let template: PromptTemplate
-        var values: [String: String] = [:]
-        var attempted = false
-        var copyOnly: Bool
-
-        var missing: [String] {
-            template.fields.filter { (values[$0] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        }
+    enum PasteReadiness: Equatable {
+        case checking
+        case ready
+        case needsPermission
+        case noField
     }
 
-    enum Notice {
+    enum Notice: Equatable {
         case copied
         case clipboardChanged
         case copyFailed
         case saveFailed
         case copiedUsageNotSaved
+        case exported
+        case exportFailed
+        case imported(Int)
+        case importUnchanged
+        case importFailed
     }
 
     let localization: PluginLocalization
@@ -54,18 +54,23 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
     private var originPID: pid_t?
     private var handoffPID: pid_t?
     private var presentationID: UUID?
+    private var captureToken = UUID()
+    private var pasteResolution: Task<Void, Never>?
     private var activationObserver: NSObjectProtocol?
 
     @Published private(set) var prompts: [SavedPrompt] = []
     @Published private(set) var isLoaded = false
     @Published private(set) var loadFailed = false
+    @Published private(set) var loadFailure: PromptLibrary.StorageError?
     @Published private(set) var busy = false
-    @Published private(set) var canPaste = false
+    @Published private(set) var pasteReadiness: PasteReadiness = .noField
+
+    var canPaste: Bool { pasteReadiness == .ready }
+    var canRecoverLibrary: Bool { loadFailure == .invalid || loadFailure == .unreadable }
     @Published private(set) var focusRequest: UInt = 0
     @Published var query = ""
     @Published var selection: UUID?
     @Published var editor: SavedPrompt?
-    @Published var fill: Fill?
     @Published var notice: Notice?
 
     var onStateChange: (() -> Void)?
@@ -79,7 +84,7 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
 
     private lazy var presenter = PluginWorkspaceWindowPresenter(
         title: metadata.title,
-        contentSize: NSSize(width: 670, height: 420),
+        contentSize: Self.launcherContentSize(),
         minimumSize: NSSize(width: 520, height: 340),
         onClose: { [weak self] in self?.endPresentation() },
         content: { [weak self] in
@@ -87,6 +92,15 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
             return AnyView(AIPromptsView(plugin: self))
         }
     )
+
+    /// Outer frame matches `LauncherWindowLayout`: 680×440.
+    private static func launcherContentSize() -> NSSize {
+        let frame = NSRect(x: 0, y: 0, width: 680, height: 440)
+        return NSWindow.contentRect(
+            forFrameRect: frame,
+            styleMask: [.titled, .closable, .miniaturizable, .resizable]
+        ).size
+    }
 
     var metadata: PluginMetadata {
         PluginMetadata(
@@ -156,7 +170,16 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
     }
 
     func refreshAccessibilityPermission() {
-        canPaste = target != nil && paste.access.isTrusted
+        guard presentationID != nil else {
+            onStateChange?()
+            return
+        }
+        if paste.access.isTrusted {
+            if target != nil { pasteReadiness = .ready }
+        } else if target != nil || pasteReadiness == .ready {
+            discardTarget()
+            pasteReadiness = .needsPermission
+        }
         onStateChange?()
     }
 
@@ -176,14 +199,21 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
             presentationID = UUID()
             beginObservingActivation()
         }
-        if let pid = paste.access.frontmostPID, pid != paste.access.hostPID {
-            originPID = pid
-            target = paste.captureTarget()
-            canPaste = target != nil
+        captureToken = UUID()
+        let token = captureToken
+        let frontPID = paste.access.frontmostPID
+        let trusted = paste.access.isTrusted
+        pasteReadiness = .checking
+        pasteResolution?.cancel()
+        // Read the caret before the window activates MacTools and the other app hides it.
+        pasteResolution = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.resolvePasteTarget(token, frontPID: frontPID, trusted: trusted)
+            guard self.presentationID != nil else { return }
+            self.presenter.present()
+            self.requestSearchFocus()
+            if !self.isLoaded && !self.loadFailed { Task { await self.load() } }
         }
-        presenter.present()
-        requestSearchFocus()
-        if !isLoaded && !loadFailed { Task { await load() } }
     }
 
     func closePluginWorkspaceWindow() {
@@ -211,9 +241,10 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
             MainActor.assumeIsolated {
                 guard let self, let pid, pid != self.paste.access.hostPID, pid != self.handoffPID,
                       self.paste.access.frontmostPID == pid else { return }
-                self.target = nil
+                self.captureToken = UUID()
+                self.discardTarget()
                 self.originPID = nil
-                self.canPaste = false
+                self.pasteReadiness = .noField
             }
         }
     }
@@ -224,15 +255,71 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
         }
         activationObserver = nil
         presentationID = nil
-        target = nil
+        captureToken = UUID()
+        pasteResolution?.cancel()
+        discardTarget()
         originPID = nil
         handoffPID = nil
-        canPaste = false
+        pasteReadiness = .noField
         query = ""
         selection = nil
         editor = nil
-        fill = nil
         notice = nil
+    }
+
+    private func resolvePasteTarget(_ token: UUID, frontPID: pid_t?, trusted: Bool) async {
+        guard captureToken == token, presentationID != nil else { return }
+        guard let pid = frontPID, pid != paste.access.hostPID else {
+            if trusted, target != nil {
+                pasteReadiness = .ready
+            } else if !trusted {
+                discardTarget()
+                pasteReadiness = .needsPermission
+            } else {
+                pasteReadiness = .noField
+            }
+            return
+        }
+        guard trusted else {
+            discardTarget()
+            originPID = pid
+            pasteReadiness = .needsPermission
+            return
+        }
+        originPID = pid
+        guard let focus = await paste.access.focusedInput(in: pid) else {
+            guard captureToken == token, presentationID != nil else { return }
+            replaceTarget(nil)
+            return
+        }
+        guard captureToken == token, presentationID != nil, !Task.isCancelled else {
+            paste.access.discard(focus)
+            return
+        }
+        if let front = paste.access.frontmostPID, front != paste.access.hostPID, front != pid {
+            paste.access.discard(focus)
+            discardTarget()
+            originPID = nil
+            pasteReadiness = .noField
+            return
+        }
+        guard await paste.access.elementStillFocused(focus, in: pid) else {
+            paste.access.discard(focus)
+            replaceTarget(nil)
+            return
+        }
+        replaceTarget(.init(pid: pid, focus: focus))
+    }
+
+    private func replaceTarget(_ captured: PromptPaste<SystemPromptPasteAccess>.Target?) {
+        if let target { paste.access.discard(target.focus) }
+        target = captured
+        pasteReadiness = captured == nil ? .noField : .ready
+    }
+
+    private func discardTarget() {
+        if let target { paste.access.discard(target.focus) }
+        target = nil
     }
 
     func text(_ key: String, _ fallback: String) -> String {
@@ -251,10 +338,99 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
             prompts = try await library.load(examples: examples)
             isLoaded = true
             loadFailed = false
+            loadFailure = nil
             reconcileSelection()
+        } catch let error as PromptLibrary.StorageError {
+            loadFailed = true
+            loadFailure = error
         } catch {
             loadFailed = true
+            loadFailure = .unreadable
         }
+    }
+
+    func startEmptyLibrary() async {
+        guard canRecoverLibrary, !busy else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            prompts = try await library.quarantineAndStartEmpty()
+            isLoaded = true
+            loadFailed = false
+            loadFailure = nil
+            notice = nil
+            reconcileSelection()
+        } catch {
+            notice = .saveFailed
+        }
+    }
+
+    func exportLibrary(to url: URL) async {
+        guard isLoaded, !busy else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            try PromptLibrary.exportData(prompts).write(to: url, options: .atomic)
+            notice = .exported
+        } catch {
+            notice = .exportFailed
+        }
+    }
+
+    func importLibrary(from url: URL) async {
+        guard !busy else { return }
+        let imported: [SavedPrompt]
+        do {
+            imported = try await library.prompts(at: url)
+        } catch {
+            notice = .importFailed
+            return
+        }
+        if !isLoaded {
+            guard !imported.isEmpty else {
+                notice = .importUnchanged
+                return
+            }
+            await replaceUnreadableLibrary(with: imported)
+            return
+        }
+        guard let merged = PromptLibrary.merging(existing: prompts, imported: imported) else {
+            notice = .importFailed
+            return
+        }
+        guard merged.changed > 0 else {
+            notice = .importUnchanged
+            return
+        }
+        guard await persist(merged.prompts) else {
+            notice = .saveFailed
+            return
+        }
+        notice = .imported(merged.changed)
+        reconcileSelection()
+    }
+
+    func duplicate(_ prompt: SavedPrompt) async {
+        guard isLoaded, !busy else { return }
+        var copy = prompt
+        copy.id = UUID()
+        copy.title = PromptLibrary.copiedTitle(
+            prompt.title,
+            suffix: text("duplicate.suffix", "副本"),
+            taken: Set(prompts.map(\.title))
+        )
+        copy.isFavorite = false
+        copy.usedAt = nil
+        copy.editedAt = .now
+        var updated = prompts
+        updated.append(copy)
+        guard await persist(updated) else {
+            notice = .saveFailed
+            return
+        }
+        if !matches.contains(where: { $0.id == copy.id }) { query = "" }
+        selection = copy.id
+        notice = nil
     }
 
     func reconcileSelection() {
@@ -311,34 +487,14 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
     }
 
     func useSelection(copyOnly: Bool) {
-        guard !busy, let presentationID, let prompt = matches.first(where: { $0.id == selection }) else { return }
-        notice = nil
-        let template = PromptTemplate(prompt.body)
-        if template.fields.isEmpty {
-            Task { await output(prompt.body, prompt: prompt, copyOnly: copyOnly, presentationID: presentationID) }
-        } else {
-            fill = Fill(prompt: prompt, template: template, copyOnly: copyOnly)
-        }
-    }
-
-    func submitFill(copyOnly: Bool) {
-        guard !busy, let fill, let presentationID else { return }
-        guard fill.missing.isEmpty else {
-            self.fill?.attempted = true
-            return
-        }
+        let token = captureToken
         Task {
-            await output(
-                fill.template.render(fill.values), prompt: fill.prompt,
-                copyOnly: copyOnly || fill.copyOnly, presentationID: presentationID
-            )
+            await pasteResolution?.value
+            guard token == captureToken, !busy, let presentationID,
+                  let prompt = matches.first(where: { $0.id == selection }) else { return }
+            notice = nil
+            await output(prompt.body, prompt: prompt, copyOnly: copyOnly, presentationID: presentationID)
         }
-    }
-
-    func cancelFill() {
-        fill = nil
-        notice = nil
-        requestSearchFocus()
     }
 
     private func output(_ content: String, prompt: SavedPrompt, copyOnly: Bool, presentationID: UUID) async {
@@ -360,10 +516,9 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
                 presenter.close()
             } else {
                 if pasteTarget != nil {
-                    target = nil
-                    canPaste = false
+                    discardTarget()
+                    pasteReadiness = .noField
                 }
-                cancelFill()
                 notice = .copied
             }
             var updated = prompts
@@ -379,6 +534,23 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
             notice = .copyFailed
         case .cancelled:
             break
+        }
+    }
+
+    private func replaceUnreadableLibrary(with imported: [SavedPrompt]) async {
+        busy = true
+        defer { busy = false }
+        do {
+            if loadFailed { try await library.quarantineIfPresent() }
+            try await library.save(imported)
+            prompts = imported
+            isLoaded = true
+            loadFailed = false
+            loadFailure = nil
+            notice = imported.isEmpty ? .importUnchanged : .imported(imported.count)
+            reconcileSelection()
+        } catch {
+            notice = .importFailed
         }
     }
 
