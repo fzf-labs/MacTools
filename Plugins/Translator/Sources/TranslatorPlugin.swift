@@ -24,7 +24,9 @@ typealias ScreenshotRegionCapturerFactory = @MainActor (@escaping () -> Bool) ->
 
 @MainActor
 final class TranslatorPlugin:
-    MacToolsPlugin, PluginSettingsPresenting, PluginPreferencesPagePresenting, PluginActionProviding, PluginActionPermissionProviding, PluginLegacyActionShortcutProviding {
+    MacToolsPlugin, PluginSettingsPresenting, PluginPreferencesPagePresenting, PluginActionProviding,
+    PluginActionPermissionProviding, PluginLegacyActionShortcutProviding, PluginLauncherActionProviding {
+    private typealias SettingsKey = TranslatorConstants.StorageKey
     var panelItems: [PluginPanelItem] {
         let state = rowState
         let descriptor = rowDescriptor
@@ -58,7 +60,7 @@ final class TranslatorPlugin:
             iconName: "text.bubble",
             iconTint: Color(nsColor: .systemBlue),
             order: 57,
-            defaultDescription: localization.string("metadata.description", defaultValue: "划词与截图快捷键翻译")
+            defaultDescription: localization.string("metadata.description", defaultValue: "翻译选中的文字、输入的文字和截图中的文字。")
         )
     }
 
@@ -213,6 +215,15 @@ final class TranslatorPlugin:
                 defaultBinding: TranslatorConstants.Defaults.screenshotTranslationShortcut,
                 isRequired: false
             ),
+            PluginShortcutDefinition(
+                id: TranslatorConstants.ShortcutID.inputTranslation,
+                title: localization.string("shortcut.inputTranslation.title", defaultValue: "输入翻译"),
+                description: localization.string("shortcut.inputTranslation.description", defaultValue: "输入或粘贴文字后翻译。"),
+                actionID: TranslatorConstants.ActionID.inputTranslation,
+                scope: .global,
+                defaultBinding: TranslatorConstants.Defaults.inputTranslationShortcut,
+                isRequired: false
+            ),
         ]
     }
 
@@ -255,12 +266,25 @@ final class TranslatorPlugin:
                 externalInvocationPolicy: .allowed,
                 capabilities: [.foregroundInteractive]
             ),
+            ActionDefinition(
+                key: ActionKey(providerID: metadata.id, actionID: TranslatorConstants.ActionID.inputTranslation),
+                title: localization.string("shortcut.inputTranslation.title", defaultValue: "输入翻译"),
+                description: localization.string("shortcut.inputTranslation.description", defaultValue: "输入或粘贴文字后翻译。"),
+                keywords: [
+                    localization.string("metadata.title", defaultValue: "翻译"),
+                    localization.string("shortcut.inputTranslation.title", defaultValue: "输入翻译"),
+                ],
+                systemImage: "keyboard",
+                externalInvocationPolicy: .allowed,
+                capabilities: [.foregroundInteractive]
+            ),
         ]
     }
 
     var legacyActionShortcutAssignments: [LegacyActionShortcutAssignment] {
         shortcutDefinitions.compactMap { definition in
-            guard let binding = shortcutBindingResolver?(definition.id) else {
+            guard definition.actionID != TranslatorConstants.ActionID.inputTranslation,
+                  let binding = shortcutBindingResolver?(definition.id) else {
                 return nil
             }
             return LegacyActionShortcutAssignment(
@@ -277,6 +301,16 @@ final class TranslatorPlugin:
     }
 
     func legacyActionShortcutsDidMigrate() {}
+
+    func launcherRole(for reference: ActionReference) -> LauncherActionRole? {
+        guard reference.key.providerID == metadata.id else { return nil }
+        return switch reference.key.actionID {
+        case TranslatorConstants.ActionID.selectTranslation,
+             TranslatorConstants.ActionID.screenshotTranslation,
+             TranslatorConstants.ActionID.inputTranslation: .pluginFeature
+        default: nil
+        }
+    }
 
     func permissionRequirementIDs(for actionKey: ActionKey) -> [String] {
         guard actionKey.providerID == metadata.id else { return [] }
@@ -321,6 +355,8 @@ final class TranslatorPlugin:
                         defaultValue: "需要屏幕录制授权。"
                     )
                 )
+        case TranslatorConstants.ActionID.inputTranslation:
+            return .available
         default:
             return .unavailable(PluginKitLocalization.actionUnavailable)
         }
@@ -333,11 +369,11 @@ final class TranslatorPlugin:
 
     var settingsPage: PluginSettingsPage? {
         .form(description: metadata.defaultDescription, sections: [
-            promptBackupSection,
+            preferredLanguagesSection,
             PluginSettingsSection(
                 id: "translator-settings",
-                title: localization.string("settings.title", defaultValue: "翻译设置"),
-                systemImage: "character.book.closed",
+                title: localization.string("settings.providerList.title", defaultValue: "翻译服务"),
+                systemImage: "network",
                 presentation: .edgeToEdge
             ) { [weak self] _ in
                 if let self {
@@ -345,12 +381,15 @@ final class TranslatorPlugin:
                         profiles: self.providerProfiles,
                         apiKeys: [:],
                         languagePair: self.languagePair,
+                        appleEnabled: self.isAppleTranslationEnabled,
+                        onToggleApple: { [weak self] in self?.setAppleTranslationEnabled($0) },
                         localization: self.localization,
-                        onSave: { [weak self] profiles, apiKeys, languagePair in
-                            self?.saveConfiguration(
+                        onSave: { [weak self] profiles, apiKeys in
+                            guard let self else { return nil }
+                            return self.saveConfiguration(
                                 profiles: profiles,
                                 apiKeys: apiKeys,
-                                languagePair: languagePair
+                                languagePair: self.languagePair
                             )
                         },
                         onMakeNewProfile: { [weak self] profiles in
@@ -364,8 +403,76 @@ final class TranslatorPlugin:
                     )
                     .id(self.providerEditorRevision)
                 }
-            }
+            },
+            ocrSection,
+            promptBackupSection,
         ])
+    }
+
+    private var preferredLanguagesSection: PluginSettingsSection {
+        let options = TranslatorLanguage.allCases.map {
+            PluginSettingsOption(id: $0.rawValue, title: $0.displayName(localization: localization))
+        }
+        return PluginSettingsSection(
+            id: "translator-languages",
+            title: localization.string("settings.language.title", defaultValue: "偏好语言"),
+            systemImage: "character.book.closed", rows: [
+                PluginSettingsRow(id: SettingsKey.firstPreferredLanguage,
+                    title: localization.string("settings.language.first.title", defaultValue: "第一语言"),
+                    description: localization.string("settings.language.first.description", defaultValue: "自动识别为其他语言时翻译到这里。"),
+                    control: .picker(selectionID: languagePair.first.rawValue, options: options, style: .menu)),
+                PluginSettingsRow(id: SettingsKey.secondPreferredLanguage,
+                    title: localization.string("settings.language.second.title", defaultValue: "第二语言"),
+                    description: localization.string("settings.language.second.description", defaultValue: "识别为第一语言时翻译到这里。"),
+                    control: .picker(selectionID: languagePair.second.rawValue, options: options, style: .menu)),
+            ])
+    }
+
+    private var ocrSection: PluginSettingsSection {
+        let settings = ocrPreferences
+        let supported = VisionOCRTextRecognizer.recognitionIdentifiers
+        let selected = settings.language.flatMap { supported[$0] == nil ? nil : $0.rawValue } ?? "auto"
+        let options = [PluginSettingsOption(id: "auto", title: localization.string("language.automatic", defaultValue: "自动检测"))]
+            + TranslatorLanguage.allCases.filter { supported[$0] != nil }.map {
+                PluginSettingsOption(id: $0.rawValue, title: $0.displayName(localization: localization))
+            }
+        return PluginSettingsSection(
+            id: "translator-ocr",
+            title: localization.string("settings.ocr.title", defaultValue: "截图文字识别"),
+            systemImage: "text.viewfinder", rows: [
+                PluginSettingsRow(id: SettingsKey.ocrLanguage,
+                    title: localization.string("settings.ocr.language", defaultValue: "识别语言"),
+                    description: localization.string("settings.ocr.language.description", defaultValue: "使用本机 Vision 识别截图中的文字。"),
+                    control: .picker(selectionID: selected, options: options, style: .menu)),
+                PluginSettingsRow(id: SettingsKey.ocrLanguageCorrection,
+                    title: localization.string("settings.ocr.correction", defaultValue: "语言校正"),
+                    description: localization.string("settings.ocr.correction.description", defaultValue: "识别代码或编号时可关闭校正。"),
+                    control: .toggle(isOn: settings.usesLanguageCorrection)),
+            ])
+    }
+
+    private var isAppleTranslationEnabled: Bool { storage.bool(forKey: SettingsKey.appleTranslationEnabled) }
+
+    private var ocrPreferences: TranslatorOCRPreferences {
+        TranslatorOCRPreferences(
+            language: storage.string(forKey: SettingsKey.ocrLanguage).flatMap(TranslatorLanguage.init(rawValue:)),
+            usesLanguageCorrection: (storage.object(forKey: SettingsKey.ocrLanguageCorrection) as? Bool) ?? true
+        )
+    }
+
+    private func setAppleTranslationEnabled(_ enabled: Bool) {
+        guard AppleTranslationAvailability.isAvailable else { return }
+        commitCorePreferences([SettingsKey.appleTranslationEnabled: .boolean(enabled)])
+    }
+
+    private func commitCorePreferences(_ values: [String: PortablePreferenceValue]) {
+        let previous = makePortablePreferencesBackup()
+        guard portableStore.commit(values) else { return }
+        if values[SettingsKey.firstPreferredLanguage] != nil {
+            languagePair = languagePreferenceStore.loadPair()
+        }
+        if previous != makePortablePreferencesBackup() { onPersistentPreferencesChange?() }
+        onStateChange?()
     }
 
     func handleAction(_ action: PluginPanelAction) {
@@ -438,8 +545,30 @@ final class TranslatorPlugin:
     }
 
     func handleSettingsAction(_ action: PluginSettingsAction) {
-        guard case let .setBoolean(controlID, value) = action, controlID == Self.promptBackupKey else { return }
-        setIncludesPromptText(value)
+        switch action {
+        case let .setBoolean(controlID, value) where controlID == Self.promptBackupKey:
+            setIncludesPromptText(value)
+        case let .setBoolean(controlID, value) where controlID == SettingsKey.ocrLanguageCorrection:
+            commitCorePreferences([controlID: .boolean(value)])
+        case let .setSelection(controlID, optionID) where controlID == SettingsKey.ocrLanguage:
+            guard optionID == "auto" || TranslatorLanguage(rawValue: optionID)
+                .flatMap({ VisionOCRTextRecognizer.recognitionIdentifiers[$0] }) != nil else { return }
+            commitCorePreferences([controlID: .string(optionID)])
+        case let .setSelection(controlID, optionID)
+            where controlID == SettingsKey.firstPreferredLanguage || controlID == SettingsKey.secondPreferredLanguage:
+            guard let language = TranslatorLanguage(rawValue: optionID) else { return }
+            let pair = languagePair
+            let first = controlID == SettingsKey.firstPreferredLanguage
+                ? language : (language == pair.first ? pair.second : pair.first)
+            let second = controlID == SettingsKey.secondPreferredLanguage
+                ? language : (language == pair.second ? pair.first : pair.second)
+            commitCorePreferences([
+                SettingsKey.firstPreferredLanguage: .string(first.rawValue),
+                SettingsKey.secondPreferredLanguage: .string(second.rawValue),
+            ])
+        default:
+            break
+        }
     }
 
     func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
@@ -483,6 +612,10 @@ final class TranslatorPlugin:
             let coordinator = coordinator ?? makeCoordinator()
             self.coordinator = coordinator
             coordinator.startScreenshotTranslation()
+        case TranslatorConstants.ActionID.inputTranslation:
+            let coordinator = coordinator ?? makeCoordinator()
+            self.coordinator = coordinator
+            coordinator.startInputTranslation()
         default:
             return
         }
@@ -502,6 +635,9 @@ final class TranslatorPlugin:
         }
         if !accessibilityTrustProvider() {
             return localization.string("panel.subtitle.permissionRequired", defaultValue: "启用前需要辅助功能授权")
+        }
+        if isAppleTranslationEnabled && AppleTranslationAvailability.isAvailable {
+            return localization.string("panel.subtitle.ready", defaultValue: "按 ⌥D 划词，⌥S 截图")
         }
         if enabledValidProfiles.isEmpty {
             return localization.string("panel.subtitle.needsProvider", defaultValue: "需要配置翻译服务")
@@ -559,11 +695,7 @@ final class TranslatorPlugin:
             return localization.string("settings.error.sameLanguages", defaultValue: "两种偏好语言不能相同。")
         }
 
-        guard profiles.contains(where: \.isEnabled) else {
-            return localization.string("settings.error.noEnabledProvider", defaultValue: "至少启用一个翻译服务。")
-        }
-
-        for profile in profiles where profile.isEnabled {
+        for profile in profiles where profile.isEnabled || Self.normalizedAPIKey(apiKeys[profile.id]) != nil {
             if let validationError = profile.validationError {
                 let title = profile.normalizedName.isEmpty
                     ? localization.string("settings.provider.fallbackName", defaultValue: "翻译服务")
@@ -593,7 +725,7 @@ final class TranslatorPlugin:
             let removedIDs = providerProfiles.map(\.id).filter { !retainedIDs.contains($0) }
             var replacements: [PortableCredentialAuthorization.Replacement] = []
             var endpoints: [String: String] = [:]
-            for profile in profiles where profile.isEnabled {
+            for profile in profiles {
                 guard let key = Self.normalizedAPIKey(apiKeys[profile.id]) else { continue }
                 endpoints[profile.id] = profile.baseURL
                 replacements.append(.init(profileIDs: [profile.id],
@@ -623,13 +755,7 @@ final class TranslatorPlugin:
             self.languagePair = languagePair
             cachedAPIKey = cachedAPIKeys[TranslatorProviderProfile.defaultID]
             didLoadAPIKey = didLoadProfileAPIKeys.contains(TranslatorProviderProfile.defaultID)
-            apiKeyState = .present
-            if let coordinator {
-                coordinator.close()
-            } else {
-                panelController.close()
-            }
-            coordinator = nil
+            apiKeyState = profiles.contains(where: \.isEnabled) ? .present : .missing
             if previousBackup != makePortablePreferencesBackup() { onPersistentPreferencesChange?() }
             onStateChange?()
             return nil
@@ -639,6 +765,10 @@ final class TranslatorPlugin:
     }
 
     private func handlePanelAction(_ action: TranslatorPanelAction) {
+        if action == .captureScreenshot {
+            handleShortcutAction(id: TranslatorConstants.ActionID.screenshotTranslation)
+            return
+        }
         if action == .openSettings {
             requestSettingsPresentation?()
             return
@@ -663,7 +793,9 @@ final class TranslatorPlugin:
             selectedTextCapturePipeline: selectedTextCapturePipeline,
             screenshotRegionCapturer: screenshotRegionCapturer
                 ?? screenshotRegionCapturerFactory(screenRecordingPermissionProvider),
-            ocrTextRecognizer: ocrTextRecognizer ?? VisionOCRTextRecognizer(),
+            ocrTextRecognizer: ocrTextRecognizer ?? VisionOCRTextRecognizer { [weak self] in
+                self?.ocrPreferences ?? TranslatorOCRPreferences()
+            },
             languagePreferenceStore: LanguagePreferenceStore(storage: storage),
             providerFactory: translationProviderFactoryOverride ?? { [weak self] in
                 guard let self else {
@@ -733,6 +865,14 @@ final class TranslatorPlugin:
         }
 
         updateAPIKeyState(forResolvedProviders: resolved, previousState: previousState)
+        if #available(macOS 26.0, *), isAppleTranslationEnabled {
+            let title = localization.string("settings.appleTranslation.title", defaultValue: "Apple 翻译")
+            let system = ResolvedTranslationProvider(
+                id: AppleTranslationService.id, title: title,
+                provider: AppleTranslationService(title: title, localization: localization)
+            )
+            return [system] + resolved
+        }
         return resolved
     }
 
@@ -877,6 +1017,8 @@ extension TranslatorPlugin: PluginPortablePreferencesProviding, PluginPortablePr
         let profiles: [PortableProfile]
         let languagePair: TranslatorLanguagePair
         let shortcutEnabled: Bool
+        let appleTranslationEnabled: Bool?
+        let ocr: TranslatorOCRPreferences?
     }
     private static func portableStore(storage: any PluginStorage) -> PortablePreferencesStore {
         PortablePreferencesStore(storage: storage, fields: [
@@ -886,6 +1028,9 @@ extension TranslatorPlugin: PluginPortablePreferencesProviding, PluginPortablePr
             TranslatorConstants.StorageKey.shortcutEnabled: .boolean(true),
             TranslatorConstants.StorageKey.firstPreferredLanguage: .choice("zh-Hans", allowed: TranslatorLanguage.allCases.map(\.rawValue)),
             TranslatorConstants.StorageKey.secondPreferredLanguage: .choice("en", allowed: TranslatorLanguage.allCases.map(\.rawValue)),
+            SettingsKey.appleTranslationEnabled: .boolean(false),
+            SettingsKey.ocrLanguage: .choice("auto", allowed: ["auto"] + TranslatorLanguage.allCases.map(\.rawValue)),
+            SettingsKey.ocrLanguageCorrection: .boolean(true),
             Self.promptBackupKey: .boolean(false),
             PortableCredentialAuthorization.key: PortableCredentialAuthorization.field
         ])
@@ -914,7 +1059,8 @@ extension TranslatorPlugin: PluginPortablePreferencesProviding, PluginPortablePr
         let payload = PortablePreferences(formatVersion: 1, profiles: providerProfiles.map {
             PortableProfile(id: $0.id, name: $0.name, isEnabled: $0.isEnabled, baseURL: $0.baseURL,
                 model: $0.model, promptTemplate: includesPromptText ? $0.promptTemplate : nil)
-        }, languagePair: languagePair, shortcutEnabled: isShortcutEnabled)
+        }, languagePair: languagePair, shortcutEnabled: isShortcutEnabled,
+           appleTranslationEnabled: isAppleTranslationEnabled, ocr: ocrPreferences)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         guard let data = try? encoder.encode(payload), decodedPortable(data) != nil else { return nil }
@@ -939,12 +1085,19 @@ extension TranslatorPlugin: PluginPortablePreferencesProviding, PluginPortablePr
                 model: incoming.model, promptTemplate: incoming.promptTemplate ?? providerProfiles.first { $0.id == incoming.id }?.promptTemplate ?? defaultTemplate)
         } + retained.filter { local in !payload.profiles.contains { $0.id == local.id } }
         guard restored.count <= 64, restored.allSatisfy({ !$0.isEnabled || $0.validationError == nil }),
-              let profileData = try? JSONEncoder().encode(restored), portableStore.commit([
+              let profileData = try? JSONEncoder().encode(restored) else { return false }
+        var values: [String: PortablePreferenceValue] = [
             TranslatorConstants.StorageKey.providerProfiles: .data(profileData),
             TranslatorConstants.StorageKey.shortcutEnabled: .boolean(payload.shortcutEnabled),
             TranslatorConstants.StorageKey.firstPreferredLanguage: .string(payload.languagePair.first.rawValue),
             TranslatorConstants.StorageKey.secondPreferredLanguage: .string(payload.languagePair.second.rawValue)
-        ]) else { return false }
+        ]
+        if let enabled = payload.appleTranslationEnabled { values[SettingsKey.appleTranslationEnabled] = .boolean(enabled) }
+        if let ocr = payload.ocr {
+            values[SettingsKey.ocrLanguage] = .string(ocr.language?.rawValue ?? "auto")
+            values[SettingsKey.ocrLanguageCorrection] = .boolean(ocr.usesLanguageCorrection)
+        }
+        guard portableStore.commit(values) else { return false }
         providerProfiles = providerProfileStore.loadProfiles()
         languagePair = payload.languagePair
         providerConfiguration = providerProfiles.first?.configuration ?? OpenAICompatibleConfiguration()

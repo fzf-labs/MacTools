@@ -20,10 +20,6 @@ struct TranslatorPanelPresentation: Equatable {
         var canCopy: Bool
     }
 
-    var sourceText: String
-    var usesSourceCaretPlaceholder: Bool
-    var sourceLanguageTitle: String
-    var targetLanguageTitle: String
     var tip: Tip?
     var providerRows: [ProviderRow]
 
@@ -31,17 +27,9 @@ struct TranslatorPanelPresentation: Equatable {
         snapshot: TranslatorPanelSnapshot,
         localization: PluginLocalization = PluginLocalization(bundle: .main)
     ) {
-        let trimmedSource = snapshot.sourceText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        sourceText = trimmedSource
-        usesSourceCaretPlaceholder = trimmedSource.isEmpty
-        sourceLanguageTitle = snapshot.languageSelection?.sourceDisplayName(localization: localization)
-            ?? localization.string("language.automatic", defaultValue: "自动检测")
-        targetLanguageTitle = snapshot.languageSelection?.target.displayName(localization: localization)
-            ?? localization.string("language.automaticTarget", defaultValue: "自动选择")
         tip = Self.tip(for: snapshot, localization: localization)
 
         let results = Self.providerResults(for: snapshot, localization: localization)
-        let expandedProviderID = Self.expandedProviderID(in: results)
         providerRows = results.map { result in
             let text = Self.providerBodyText(result, localization: localization)
             let translatedText = result.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -50,7 +38,7 @@ struct TranslatorPanelPresentation: Equatable {
                 title: result.providerTitle,
                 symbolName: Self.symbolName(forProviderTitle: result.providerTitle),
                 bodyText: text,
-                isExpanded: result.id == expandedProviderID,
+                isExpanded: !translatedText.isEmpty || result.phase == .error,
                 isLoading: result.phase == .translating || result.phase == .waiting,
                 isError: result.phase == .error,
                 canCopy: !translatedText.isEmpty
@@ -65,6 +53,7 @@ struct TranslatorPanelPresentation: Equatable {
         if !snapshot.providerResults.isEmpty {
             return snapshot.providerResults
         }
+        if snapshot.phase == .idle { return [] }
 
         let providerTitle = snapshot.translation?.providerTitle
             ?? localization.string("openAIClient.providerTitle", defaultValue: "OpenAI 翻译")
@@ -90,13 +79,6 @@ struct TranslatorPanelPresentation: Equatable {
         case .idle, .capturing:
             return .waiting
         }
-    }
-
-    private static func expandedProviderID(in results: [TranslatorProviderResult]) -> String? {
-        results.first { result in
-            let text = result.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return !text.isEmpty || result.phase == .error
-        }?.id
     }
 
     private static func tip(

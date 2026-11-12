@@ -1,3 +1,4 @@
+import AppKit
 import Carbon
 import MacToolsPluginKit
 import XCTest
@@ -203,6 +204,7 @@ final class TranslatorPluginTests: XCTestCase {
         XCTAssertEqual(plugin.actionDefinitions.map(\.key.actionID), [
             "select-translation",
             "screenshot-translation",
+            "input-translation",
         ])
         XCTAssertEqual(plugin.legacyActionShortcutAssignments.count, 1)
         XCTAssertEqual(
@@ -211,6 +213,64 @@ final class TranslatorPluginTests: XCTestCase {
         )
         XCTAssertEqual(result, .succeeded())
         XCTAssertEqual(selectStartCount, 1)
+    }
+
+    func testTranslationEntriesShareEditableMultiserviceWorkflow() async throws {
+        let panel = RecordingTranslatorPanelController()
+        let storage = TranslatorInMemoryPluginStorage()
+        let plugin = TranslatorPlugin(
+            context: PluginRuntimeContext(pluginID: "translator", storage: storage),
+            accessibilityTrustProvider: { false },
+            screenRecordingPermissionProvider: { false },
+            secretStore: CountingTranslatorSecretStore(apiKey: nil),
+            panelController: panel,
+            selectedTextCapturePipeline: SelectedTextCapturePipeline(strategies: [FixtureSelectedTextCapture()]),
+            screenshotRegionCapturer: FixtureScreenshotCapture(),
+            ocrTextRecognizer: FixtureOCR(),
+            translationProviderFactoryOverride: {
+                .providers([
+                    .init(id: "one", title: "One", provider: FixtureTranslationProvider(title: "One")),
+                    .init(id: "two", title: "Two", provider: FixtureTranslationProvider(title: "Two")),
+                    .init(id: "offline", title: "Offline", errorMessage: "Unavailable"),
+                ])
+            }
+        )
+        let input = ActionReference(key: ActionKey(providerID: "translator", actionID: "input-translation"))
+        XCTAssertEqual(plugin.actionAvailability(for: input), .available)
+        XCTAssertTrue(plugin.permissionRequirementIDs(for: input.key).isEmpty)
+
+        for (actionID, source, text) in [
+            ("select-translation", TranslatorQuerySource.selectedText, "Selected text"),
+            ("screenshot-translation", .screenshot, "Recognized text"),
+            ("input-translation", .input, "Typed text"),
+        ] {
+            let finished = expectation(description: actionID)
+            panel.onSnapshot = { snapshot in
+                if snapshot.phase == .success { finished.fulfill() }
+            }
+            let reference = ActionReference(key: ActionKey(providerID: "translator", actionID: actionID))
+            _ = try plugin.beginAction(ActionInvocation(reference: reference, source: .test, mode: .foreground))
+            if source == .input {
+                XCTAssertEqual(panel.snapshot.phase, .idle)
+                XCTAssertNil(panel.snapshot.sourceText)
+                panel.onAction?(.submit("  \(text)  ", source: .french, target: .japanese))
+            }
+            await fulfillment(of: [finished], timeout: 5)
+            XCTAssertEqual(panel.snapshot.querySource, source)
+            XCTAssertEqual(panel.snapshot.sourceText, text)
+            XCTAssertEqual(panel.snapshot.providerResults.map(\.phase), [.success, .success, .error])
+            XCTAssertEqual(panel.snapshot.providerResults.compactMap(\.text), ["One: \(text)", "Two: \(text)"])
+        }
+        let pair = TranslatorLanguageSelection(source: .french, target: .japanese)
+        XCTAssertEqual(panel.snapshot.languageSelection, pair)
+
+        let retried = expectation(description: "Retry retains explicit languages")
+        panel.onSnapshot = { snapshot in
+            if snapshot.phase == .success { retried.fulfill() }
+        }
+        panel.onAction?(.retry)
+        await fulfillment(of: [retried], timeout: 5)
+        XCTAssertEqual(panel.snapshot.languageSelection, pair)
     }
 
     func testImportedEndpointRemainsQuarantinedWithoutChangingLocalConsentOrKeys() throws {
@@ -425,10 +485,45 @@ private final class CountingTranslatorSecretStore: TranslatorSecretStoring, @unc
 @MainActor
 private final class RecordingTranslatorPanelController: TranslatorPanelControlling {
     var onAction: ((TranslatorPanelAction) -> Void)?
+    var onSnapshot: ((TranslatorPanelSnapshot) -> Void)?
+    private(set) var snapshot = TranslatorPanelSnapshot.idle
 
-    func show(snapshot _: TranslatorPanelSnapshot) {}
-    func update(snapshot _: TranslatorPanelSnapshot) {}
+    func show(snapshot: TranslatorPanelSnapshot) { self.snapshot = snapshot }
+    func update(snapshot: TranslatorPanelSnapshot) {
+        self.snapshot = snapshot
+        onSnapshot?(snapshot)
+    }
     func close() {}
+}
+
+private struct FixtureSelectedTextCapture: SelectedTextCapturing {
+    let strategyID = SelectedTextCaptureStrategyID.accessibility
+
+    func capture(context: SelectedTextCaptureContext) async -> SelectedTextCaptureResult {
+        .init(text: "Selected text", strategyID: strategyID, isEditable: false,
+              sourceApplicationBundleID: nil, failureReason: nil)
+    }
+}
+
+private struct FixtureScreenshotCapture: ScreenshotRegionCapturing {
+    func captureRegion() async -> ScreenshotCaptureResult {
+        let rect = CGRect(x: 0, y: 0, width: 100, height: 100)
+        return .success(image: NSImage(size: rect.size), selectedRect: rect, screenFrame: rect)
+    }
+}
+
+private struct FixtureOCR: OCRTextRecognizing {
+    func recognizeText(in image: NSImage) async throws -> OCRTextRecognitionResult {
+        .init(text: "Recognized text", lines: [])
+    }
+}
+
+private struct FixtureTranslationProvider: TranslationProviding {
+    let title: String
+
+    func translate(text: String, languageSelection: TranslatorLanguageSelection) async throws -> TranslationResult {
+        .init(providerTitle: title, text: "\(title): \(text)", sourceText: text, languageSelection: languageSelection)
+    }
 }
 
 private final class ValidationScopedTranslatorSecrets: TranslatorSecretStoring, @unchecked Sendable {

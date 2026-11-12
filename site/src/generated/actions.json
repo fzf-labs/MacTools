@@ -6392,6 +6392,65 @@
       "action": {
         "automaticEligible": false,
         "description": {
+          "ar": "اكتب نصًا أو الصقه لترجمته.",
+          "de": "Text zum Übersetzen eingeben oder einsetzen.",
+          "en": "Type or paste text to translate.",
+          "es": "Escribe o pega texto para traducirlo.",
+          "fr": "Saisissez ou collez du texte à traduire.",
+          "ja": "翻訳するテキストを入力またはペーストします。",
+          "ko": "번역할 텍스트를 입력하거나 붙여넣습니다.",
+          "pt": "Digite ou cole o texto para traduzir.",
+          "ru": "Введите или вставьте текст для перевода.",
+          "tr": "Çevrilecek metni yazın veya yapıştırın.",
+          "zh-Hans": "输入或粘贴文字后翻译。",
+          "zh-Hant": "輸入或貼上文字後翻譯。"
+        },
+        "externalInvocation": "allowed",
+        "id": "input-translation",
+        "keywords": [
+          "翻译",
+          "输入翻译",
+          "translator",
+          "input",
+          "translation"
+        ],
+        "parameters": [],
+        "permissionIDs": [],
+        "risk": "safe",
+        "surfaces": [
+          "unified-search",
+          "global-shortcut",
+          "run-link",
+          "workflow",
+          "action-grid",
+          "trackpad-gesture",
+          "manual"
+        ],
+        "systemImage": "keyboard",
+        "title": {
+          "ar": "ترجمة النص المُدخل",
+          "de": "Eingabetext übersetzen",
+          "en": "Input Translation",
+          "es": "Traducir texto escrito",
+          "fr": "Traduire du texte saisi",
+          "ja": "入力翻訳",
+          "ko": "입력 번역",
+          "pt": "Traduzir texto digitado",
+          "ru": "Перевод введённого текста",
+          "tr": "Girilen metni çevir",
+          "zh-Hans": "输入翻译",
+          "zh-Hant": "輸入翻譯"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/translator?provider=translator&action=input-translation",
+      "pluginID": "translator",
+      "providerID": "translator",
+      "route": "/plugins/translator/actions/translator/input-translation/"
+    },
+    {
+      "action": {
+        "automaticEligible": false,
+        "description": {
           "ar": "حدد منطقة لقطة الشاشة وترجم النص الذي تم التعرف عليه.",
           "de": "Wählen Sie einen Screenshot-Bereich aus und übersetzen Sie erkannten Text.",
           "en": "Select a screenshot region and translate recognized text.",

@@ -1,55 +1,55 @@
 {
   "id": "translator",
   "displayName": "翻译",
-  "summary": "划词与截图快捷键翻译",
+  "summary": "翻译选中的文字、输入的文字和截图中的文字。",
   "localizedMetadata": {
     "ar": {
       "displayName": "المترجم",
-      "summary": "ترجم النص المحدد أو مناطق لقطة الشاشة باستخدام اختصارات."
+      "summary": "ترجم النص المحدد أو المُدخل أو النص في لقطات الشاشة."
     },
     "de": {
       "displayName": "Übersetzer",
-      "summary": "Ausgewählten Text oder Screenshot-Bereiche per Kurzbefehl übersetzen."
+      "summary": "Übersetzt ausgewählten oder eingegebenen Text sowie Text in Bildschirmfotos."
     },
     "en": {
       "displayName": "Translator",
-      "summary": "Translate selected text or screenshot regions with shortcuts."
+      "summary": "Translate selected text, typed text, and text in screenshots."
     },
     "es": {
       "displayName": "Traductor",
-      "summary": "Traduce texto seleccionado o regiones de captura con atajos."
+      "summary": "Traduce texto seleccionado, escrito o incluido en capturas de pantalla."
     },
     "fr": {
       "displayName": "Traducteur",
-      "summary": "Traduit le texte sélectionné ou des zones de capture d’écran avec des raccourcis."
+      "summary": "Traduisez du texte sélectionné, saisi ou présent dans une capture d’écran."
     },
     "ja": {
       "displayName": "翻訳",
-      "summary": "選択したテキストやスクリーンショット範囲をショートカットで翻訳します。"
+      "summary": "選択したテキスト、入力したテキスト、スクリーンショット内のテキストを翻訳します。"
     },
     "ko": {
       "displayName": "번역",
-      "summary": "선택한 텍스트나 스크린샷 영역을 단축키로 번역합니다."
+      "summary": "선택한 텍스트, 입력한 텍스트 및 스크린샷 속 텍스트를 번역합니다."
     },
     "pt": {
       "displayName": "Tradutor",
-      "summary": "Traduz texto selecionado ou regiões de captura de tela com atalhos."
+      "summary": "Traduza textos selecionados, digitados ou em capturas de tela."
     },
     "ru": {
       "displayName": "Переводчик",
-      "summary": "Перевод выбранного текста или области снимка экрана по горячим клавишам."
+      "summary": "Переводите выделенный или введённый текст и текст на снимках экрана."
     },
     "tr": {
       "displayName": "Çevirmen",
-      "summary": "Seçili metni veya ekran görüntüsü bölgelerini kısayollarla çevirin."
+      "summary": "Seçili metni, yazdığınız metni ve ekran görüntülerindeki metni çevirin."
     },
     "zh-Hans": {
       "displayName": "翻译",
-      "summary": "划词与截图快捷键翻译"
+      "summary": "翻译选中的文字、输入的文字和截图中的文字。"
     },
     "zh-Hant": {
       "displayName": "翻譯",
-      "summary": "透過快速鍵翻譯選取文字或截圖區域。"
+      "summary": "翻譯選取的文字、輸入的文字和截圖中的文字。"
     }
   },
   "productStrings": {
@@ -77,7 +77,9 @@
     },
     "discovery.openai-translation": "@localizable.openAIClient.providerTitle",
     "discovery.selection-translation": "@localizable.shortcut.selectTranslation.title",
-    "discovery.screenshot-translation": "@localizable.shortcut.screenshotTranslation.title"
+    "discovery.screenshot-translation": "@localizable.shortcut.screenshotTranslation.title",
+    "action.input-translation.title": "@localizable.shortcut.inputTranslation.title",
+    "action.input-translation.description": "@localizable.shortcut.inputTranslation.description"
   },
   "version": "1.2.0",
   "minHostVersion": "2.2.1",
@@ -177,7 +179,8 @@
       "@productStrings.discovery.speak-translation",
       "@productStrings.discovery.openai-translation",
       "@productStrings.discovery.selection-translation",
-      "@productStrings.discovery.screenshot-translation"
+      "@productStrings.discovery.screenshot-translation",
+      "@productStrings.action.input-translation.title"
     ]
   },
   "requirements": {
@@ -200,6 +203,8 @@
   "privacy": {
     "dataObserved": [
       "selected-text",
+      "typed-text",
+      "clipboard-content",
       "screenshots",
       "translation-requests"
     ],
@@ -288,6 +293,33 @@
             "permissionIDs": [
               "screen-recording"
             ],
+            "risk": "safe",
+            "surfaces": [
+              "unified-search",
+              "global-shortcut",
+              "run-link",
+              "workflow",
+              "action-grid",
+              "trackpad-gesture",
+              "manual"
+            ],
+            "automaticEligible": false,
+            "externalInvocation": "allowed"
+          },
+          {
+            "id": "input-translation",
+            "title": "@productStrings.action.input-translation.title",
+            "description": "@productStrings.action.input-translation.description",
+            "keywords": [
+              "翻译",
+              "输入翻译",
+              "translator",
+              "input",
+              "translation"
+            ],
+            "systemImage": "keyboard",
+            "parameters": [],
+            "permissionIDs": [],
             "risk": "safe",
             "surfaces": [
               "unified-search",

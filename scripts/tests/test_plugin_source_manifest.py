@@ -288,6 +288,7 @@ class PluginSourceManifestTests(unittest.TestCase):
             {
                 "select-translation": ["accessibility", "automation"],
                 "screenshot-translation": ["screen-recording"],
+                "input-translation": [],
             },
         )
 

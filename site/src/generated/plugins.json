@@ -24991,51 +24991,51 @@
       "localizedMetadata": {
         "ar": {
           "displayName": "المترجم",
-          "summary": "ترجم النص المحدد أو مناطق لقطة الشاشة باستخدام اختصارات."
+          "summary": "ترجم النص المحدد أو المُدخل أو النص في لقطات الشاشة."
         },
         "de": {
           "displayName": "Übersetzer",
-          "summary": "Ausgewählten Text oder Screenshot-Bereiche per Kurzbefehl übersetzen."
+          "summary": "Übersetzt ausgewählten oder eingegebenen Text sowie Text in Bildschirmfotos."
         },
         "en": {
           "displayName": "Translator",
-          "summary": "Translate selected text or screenshot regions with shortcuts."
+          "summary": "Translate selected text, typed text, and text in screenshots."
         },
         "es": {
           "displayName": "Traductor",
-          "summary": "Traduce texto seleccionado o regiones de captura con atajos."
+          "summary": "Traduce texto seleccionado, escrito o incluido en capturas de pantalla."
         },
         "fr": {
           "displayName": "Traducteur",
-          "summary": "Traduit le texte sélectionné ou des zones de capture d’écran avec des raccourcis."
+          "summary": "Traduisez du texte sélectionné, saisi ou présent dans une capture d’écran."
         },
         "ja": {
           "displayName": "翻訳",
-          "summary": "選択したテキストやスクリーンショット範囲をショートカットで翻訳します。"
+          "summary": "選択したテキスト、入力したテキスト、スクリーンショット内のテキストを翻訳します。"
         },
         "ko": {
           "displayName": "번역",
-          "summary": "선택한 텍스트나 스크린샷 영역을 단축키로 번역합니다."
+          "summary": "선택한 텍스트, 입력한 텍스트 및 스크린샷 속 텍스트를 번역합니다."
         },
         "pt": {
           "displayName": "Tradutor",
-          "summary": "Traduz texto selecionado ou regiões de captura de tela com atalhos."
+          "summary": "Traduza textos selecionados, digitados ou em capturas de tela."
         },
         "ru": {
           "displayName": "Переводчик",
-          "summary": "Перевод выбранного текста или области снимка экрана по горячим клавишам."
+          "summary": "Переводите выделенный или введённый текст и текст на снимках экрана."
         },
         "tr": {
           "displayName": "Çevirmen",
-          "summary": "Seçili metni veya ekran görüntüsü bölgelerini kısayollarla çevirin."
+          "summary": "Seçili metni, yazdığınız metni ve ekran görüntülerindeki metni çevirin."
         },
         "zh-Hans": {
           "displayName": "翻译",
-          "summary": "划词与截图快捷键翻译"
+          "summary": "翻译选中的文字、输入的文字和截图中的文字。"
         },
         "zh-Hant": {
           "displayName": "翻譯",
-          "summary": "透過快速鍵翻譯選取文字或截圖區域。"
+          "summary": "翻譯選取的文字、輸入的文字和截圖中的文字。"
         }
       },
       "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/translator",
@@ -25158,6 +25158,59 @@
                     "zh-Hans": "截图翻译",
                     "zh-Hant": "截圖翻譯"
                   }
+                },
+                {
+                  "automaticEligible": false,
+                  "description": {
+                    "ar": "اكتب نصًا أو الصقه لترجمته.",
+                    "de": "Text zum Übersetzen eingeben oder einsetzen.",
+                    "en": "Type or paste text to translate.",
+                    "es": "Escribe o pega texto para traducirlo.",
+                    "fr": "Saisissez ou collez du texte à traduire.",
+                    "ja": "翻訳するテキストを入力またはペーストします。",
+                    "ko": "번역할 텍스트를 입력하거나 붙여넣습니다.",
+                    "pt": "Digite ou cole o texto para traduzir.",
+                    "ru": "Введите или вставьте текст для перевода.",
+                    "tr": "Çevrilecek metni yazın veya yapıştırın.",
+                    "zh-Hans": "输入或粘贴文字后翻译。",
+                    "zh-Hant": "輸入或貼上文字後翻譯。"
+                  },
+                  "externalInvocation": "allowed",
+                  "id": "input-translation",
+                  "keywords": [
+                    "翻译",
+                    "输入翻译",
+                    "translator",
+                    "input",
+                    "translation"
+                  ],
+                  "parameters": [],
+                  "permissionIDs": [],
+                  "risk": "safe",
+                  "surfaces": [
+                    "unified-search",
+                    "global-shortcut",
+                    "run-link",
+                    "workflow",
+                    "action-grid",
+                    "trackpad-gesture",
+                    "manual"
+                  ],
+                  "systemImage": "keyboard",
+                  "title": {
+                    "ar": "ترجمة النص المُدخل",
+                    "de": "Eingabetext übersetzen",
+                    "en": "Input Translation",
+                    "es": "Traducir texto escrito",
+                    "fr": "Traduire du texte saisi",
+                    "ja": "入力翻訳",
+                    "ko": "입력 번역",
+                    "pt": "Traduzir texto digitado",
+                    "ru": "Перевод введённого текста",
+                    "tr": "Girilen metni çevir",
+                    "zh-Hans": "输入翻译",
+                    "zh-Hant": "輸入翻譯"
+                  }
                 }
               ]
             }
@@ -25180,84 +25233,96 @@
               "تحدث الترجمة",
               "ترجمة OpenAI",
               "ترجمة التحديد",
-              "ترجمة لقطة الشاشة"
+              "ترجمة لقطة الشاشة",
+              "ترجمة النص المُدخل"
             ],
             "de": [
               "Übersetzer",
               "Übersetzung sprechen",
               "OpenAI-Übersetzung",
               "Auswahl übersetzen",
-              "Screenshot übersetzen"
+              "Screenshot übersetzen",
+              "Eingabetext übersetzen"
             ],
             "en": [
               "Translator",
               "Speak translation",
               "OpenAI Translation",
               "Translate Selection",
-              "Translate Screenshot"
+              "Translate Screenshot",
+              "Input Translation"
             ],
             "es": [
               "Traductor",
               "Hablar traducción",
               "Traducción de OpenAI",
               "Traducir selección",
-              "Traducir captura de pantalla"
+              "Traducir captura de pantalla",
+              "Traducir texto escrito"
             ],
             "fr": [
               "Traducteur",
               "Lire la traduction",
               "Traduction OpenAI",
               "Traduire la sélection",
-              "Traduire la capture d'écran"
+              "Traduire la capture d'écran",
+              "Traduire du texte saisi"
             ],
             "ja": [
               "翻訳",
               "翻訳を話す",
               "OpenAI 翻訳",
               "選択範囲を翻訳",
-              "スクリーンショットを翻訳"
+              "スクリーンショットを翻訳",
+              "入力翻訳"
             ],
             "ko": [
               "번역",
               "번역 말하기",
               "OpenAI 번역",
               "선택 항목 번역",
-              "스크린샷 번역"
+              "스크린샷 번역",
+              "입력 번역"
             ],
             "pt": [
               "Tradutor",
               "Falar tradução",
               "Tradução OpenAI",
               "Traduzir seleção",
-              "Traduzir captura de tela"
+              "Traduzir captura de tela",
+              "Traduzir texto digitado"
             ],
             "ru": [
               "Переводчик",
               "Произнесите перевод",
               "Перевод OpenAI",
               "Перевести выделенное",
-              "Перевести скриншот"
+              "Перевести скриншот",
+              "Перевод введённого текста"
             ],
             "tr": [
               "Çevirmen",
               "Çeviriyi seslendir",
               "OpenAI Çevirisi",
               "Seçimi Çevir",
-              "Ekran Görüntüsünü Çevir"
+              "Ekran Görüntüsünü Çevir",
+              "Girilen metni çevir"
             ],
             "zh-Hans": [
               "翻译",
               "朗读译文",
               "OpenAI 翻译",
               "划词翻译",
-              "截图翻译"
+              "截图翻译",
+              "输入翻译"
             ],
             "zh-Hant": [
               "翻譯",
               "朗讀譯文",
               "OpenAI 翻譯",
               "劃詞翻譯",
-              "截圖翻譯"
+              "截圖翻譯",
+              "輸入翻譯"
             ]
           },
           "relatedPluginIDs": [],
@@ -25287,35 +25352,35 @@
             {
               "id": "primary-use",
               "text": {
-                "ar": "ترجم النص المحدد أو مناطق لقطة الشاشة باستخدام اختصارات.",
-                "de": "Ausgewählten Text oder Screenshot-Bereiche per Kurzbefehl übersetzen.",
-                "en": "Translate selected text or screenshot regions with shortcuts.",
-                "es": "Traduce texto seleccionado o regiones de captura con atajos.",
-                "fr": "Traduit le texte sélectionné ou des zones de capture d’écran avec des raccourcis.",
-                "ja": "選択したテキストやスクリーンショット範囲をショートカットで翻訳します。",
-                "ko": "선택한 텍스트나 스크린샷 영역을 단축키로 번역합니다.",
-                "pt": "Traduz texto selecionado ou regiões de captura de tela com atalhos.",
-                "ru": "Перевод выбранного текста или области снимка экрана по горячим клавишам.",
-                "tr": "Seçili metni veya ekran görüntüsü bölgelerini kısayollarla çevirin.",
-                "zh-Hans": "划词与截图快捷键翻译",
-                "zh-Hant": "透過快速鍵翻譯選取文字或截圖區域。"
+                "ar": "ترجم النص المحدد أو المُدخل أو النص في لقطات الشاشة.",
+                "de": "Übersetzt ausgewählten oder eingegebenen Text sowie Text in Bildschirmfotos.",
+                "en": "Translate selected text, typed text, and text in screenshots.",
+                "es": "Traduce texto seleccionado, escrito o incluido en capturas de pantalla.",
+                "fr": "Traduisez du texte sélectionné, saisi ou présent dans une capture d’écran.",
+                "ja": "選択したテキスト、入力したテキスト、スクリーンショット内のテキストを翻訳します。",
+                "ko": "선택한 텍스트, 입력한 텍스트 및 스크린샷 속 텍스트를 번역합니다.",
+                "pt": "Traduza textos selecionados, digitados ou em capturas de tela.",
+                "ru": "Переводите выделенный или введённый текст и текст на снимках экрана.",
+                "tr": "Seçili metni, yazdığınız metni ve ekran görüntülerindeki metni çevirin.",
+                "zh-Hans": "翻译选中的文字、输入的文字和截图中的文字。",
+                "zh-Hant": "翻譯選取的文字、輸入的文字和截圖中的文字。"
               }
             }
           ],
           "license": "GPL-3.0-only",
           "longDescription": {
-            "ar": "ترجم النص المحدد أو مناطق لقطة الشاشة باستخدام اختصارات.",
-            "de": "Ausgewählten Text oder Screenshot-Bereiche per Kurzbefehl übersetzen.",
-            "en": "Translate selected text or screenshot regions with shortcuts.",
-            "es": "Traduce texto seleccionado o regiones de captura con atajos.",
-            "fr": "Traduit le texte sélectionné ou des zones de capture d’écran avec des raccourcis.",
-            "ja": "選択したテキストやスクリーンショット範囲をショートカットで翻訳します。",
-            "ko": "선택한 텍스트나 스크린샷 영역을 단축키로 번역합니다.",
-            "pt": "Traduz texto selecionado ou regiões de captura de tela com atalhos.",
-            "ru": "Перевод выбранного текста или области снимка экрана по горячим клавишам.",
-            "tr": "Seçili metni veya ekran görüntüsü bölgelerini kısayollarla çevirin.",
-            "zh-Hans": "划词与截图快捷键翻译",
-            "zh-Hant": "透過快速鍵翻譯選取文字或截圖區域。"
+            "ar": "ترجم النص المحدد أو المُدخل أو النص في لقطات الشاشة.",
+            "de": "Übersetzt ausgewählten oder eingegebenen Text sowie Text in Bildschirmfotos.",
+            "en": "Translate selected text, typed text, and text in screenshots.",
+            "es": "Traduce texto seleccionado, escrito o incluido en capturas de pantalla.",
+            "fr": "Traduisez du texte sélectionné, saisi ou présent dans une capture d’écran.",
+            "ja": "選択したテキスト、入力したテキスト、スクリーンショット内のテキストを翻訳します。",
+            "ko": "선택한 텍스트, 입력한 텍스트 및 스크린샷 속 텍스트를 번역합니다.",
+            "pt": "Traduza textos selecionados, digitados ou em capturas de tela.",
+            "ru": "Переводите выделенный или введённый текст и текст на снимках экрана.",
+            "tr": "Seçili metni, yazdığınız metni ve ekran görüntülerindeki metni çevirin.",
+            "zh-Hans": "翻译选中的文字、输入的文字和截图中的文字。",
+            "zh-Hant": "翻譯選取的文字、輸入的文字和截圖中的文字。"
           },
           "publisher": "MacTools",
           "screenshots": [],
@@ -25325,6 +25390,8 @@
           "allowsUserConfiguredDomains": true,
           "dataObserved": [
             "selected-text",
+            "typed-text",
+            "clipboard-content",
             "screenshots",
             "translation-requests"
           ],
@@ -25406,7 +25473,7 @@
       "releaseChannel": null,
       "releaseNotesURL": null,
       "route": "/plugins/translator/",
-      "summary": "划词与截图快捷键翻译",
+      "summary": "翻译选中的文字、输入的文字和截图中的文字。",
       "version": "1.2.0"
     },
     {

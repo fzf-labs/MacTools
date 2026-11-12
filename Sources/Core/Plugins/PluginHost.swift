@@ -6530,6 +6530,7 @@ final class PluginHost: ObservableObject {
             reservedRegistrations: registrations,
             reservedOwnerDescriptions: ownerDescriptions
         )
+        adoptTranslatorInputShortcut(from: descriptors)
         // Phase-aware listeners own their event taps. Refresh their host-resolved
         // bindings after dynamic defaults or action assignments change; do not
         // Carbon-register their active-only shortcuts.
@@ -6545,6 +6546,26 @@ final class PluginHost: ObservableObject {
         if shortcutBindingRevision != previousShortcutBindingRevision {
             notifyActionShortcutAssignmentChanges()
         }
+    }
+
+    private func adoptTranslatorInputShortcut(from descriptors: [ShortcutDescriptor]) {
+        // This action was added after the Translator's one-time legacy migration.
+        guard let descriptor = descriptors.first(where: {
+            $0.pluginID == "translator" && $0.definition.actionID == "input-translation"
+        }), let reference = actionReference(for: descriptor),
+              let binding = descriptor.definition.defaultBinding,
+              !actionShortcutStore.hasAdoptedInitialDefault(for: reference.key) else { return }
+
+        if shortcutAssignmentService.assignment(for: reference) == nil,
+           shortcutStore.customization(for: descriptor.itemID) == .inheritDefault {
+            switch shortcutAssignmentService.assign(binding, to: reference) {
+            case .success, .failure(.conflict), .failure(.invalidBinding):
+                break
+            case .failure:
+                return
+            }
+        }
+        actionShortcutStore.markInitialDefaultAdopted(for: reference.key)
     }
 
     private func notifyActionShortcutAssignmentChanges() {

@@ -33,24 +33,48 @@ enum OCRTextRecognitionError: Error, Equatable, LocalizedError, Sendable {
     }
 }
 
+struct TranslatorOCRPreferences: Codable, Equatable, Sendable {
+    var language: TranslatorLanguage?
+    var usesLanguageCorrection: Bool = true
+}
+
 struct VisionOCRTextRecognizer: OCRTextRecognizing {
+    let preferences: () -> TranslatorOCRPreferences
+
+    init(preferences: @escaping () -> TranslatorOCRPreferences = { TranslatorOCRPreferences() }) {
+        self.preferences = preferences
+    }
+
+    static let recognitionIdentifiers: [TranslatorLanguage: String] = {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        let supported = (try? request.supportedRecognitionLanguages()) ?? []
+        return Dictionary(supported.compactMap { identifier in
+            TranslatorLanguage.from(localeIdentifier: identifier).map { ($0, identifier) }
+        }, uniquingKeysWith: { first, _ in first })
+    }()
+
     func recognizeText(in image: NSImage) async throws -> OCRTextRecognitionResult {
         guard let cgImage = image.cgImageForOCR else {
             throw OCRTextRecognitionError.invalidImage
         }
 
+        let settings = preferences()
+        let explicitLanguage = settings.language.flatMap { Self.recognitionIdentifiers[$0] }
         let lines = try await recognizeLines(
             in: cgImage,
-            recognitionLanguages: nil,
-            automaticallyDetectsLanguage: true
+            recognitionLanguages: explicitLanguage.map { [$0] },
+            automaticallyDetectsLanguage: explicitLanguage == nil,
+            usesLanguageCorrection: settings.usesLanguageCorrection
         )
 
         let fallbackLines: [OCRRecognizedLine]
-        if lines.isEmpty {
+        if lines.isEmpty, explicitLanguage == nil, let japanese = Self.recognitionIdentifiers[.japanese] {
             fallbackLines = try await recognizeLines(
                 in: cgImage,
-                recognitionLanguages: ["ja-JP"],
-                automaticallyDetectsLanguage: false
+                recognitionLanguages: [japanese],
+                automaticallyDetectsLanguage: false,
+                usesLanguageCorrection: settings.usesLanguageCorrection
             )
         } else {
             fallbackLines = lines
@@ -67,13 +91,14 @@ struct VisionOCRTextRecognizer: OCRTextRecognizing {
     private func recognizeLines(
         in cgImage: CGImage,
         recognitionLanguages: [String]?,
-        automaticallyDetectsLanguage: Bool
+        automaticallyDetectsLanguage: Bool,
+        usesLanguageCorrection: Bool
     ) async throws -> [OCRRecognizedLine] {
         try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 let request = VNRecognizeTextRequest()
                 request.recognitionLevel = .accurate
-                request.usesLanguageCorrection = true
+                request.usesLanguageCorrection = usesLanguageCorrection
 
                 if #available(macOS 13.0, *) {
                     request.automaticallyDetectsLanguage = automaticallyDetectsLanguage

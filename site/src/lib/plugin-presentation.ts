@@ -64,6 +64,7 @@ const labels: Record<string, LocalizedText> = {
   "system-settings": { zh: "系统设置", en: "System settings" },
   "system-state": { zh: "系统状态", en: "System state" },
   "translation-requests": { zh: "翻译请求", en: "Translation requests" },
+  "typed-text": { zh: "输入的文本", en: "Typed text" },
   "upload-configuration": { zh: "上传配置", en: "Upload configuration" },
   "usage-statistics": { zh: "使用统计", en: "Usage statistics" },
   "wifi-signal": { zh: "Wi-Fi 信号", en: "Wi-Fi signal" },

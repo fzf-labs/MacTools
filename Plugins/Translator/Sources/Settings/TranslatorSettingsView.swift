@@ -2,84 +2,88 @@ import SwiftUI
 import MacToolsPluginKit
 
 struct TranslatorSettingsView: View {
-    @State private var firstLanguage: TranslatorLanguage
-    @State private var secondLanguage: TranslatorLanguage
     @State private var profiles: [TranslatorProviderProfile]
     @State private var apiKeys: [String: String]
-    @State private var savedLanguagePair: TranslatorLanguagePair
     @State private var selectedProfileID: String?
     @State private var message: String?
     @State private var messageIsError = false
 
     private let localization: PluginLocalization
     private let languagePair: TranslatorLanguagePair
-    private let onSave: ([TranslatorProviderProfile], [String: String], TranslatorLanguagePair) -> String?
+    private let appleEnabled: Bool
+    private let onToggleApple: (Bool) -> Void
+    private let onSave: ([TranslatorProviderProfile], [String: String]) -> String?
     private let onMakeNewProfile: ([TranslatorProviderProfile]) -> TranslatorProviderProfile
 
     init(
         profiles: [TranslatorProviderProfile],
         apiKeys: [String: String],
         languagePair: TranslatorLanguagePair,
+        appleEnabled: Bool,
+        onToggleApple: @escaping (Bool) -> Void,
         localization: PluginLocalization = PluginLocalization(bundle: .main),
-        onSave: @escaping ([TranslatorProviderProfile], [String: String], TranslatorLanguagePair) -> String?,
+        onSave: @escaping ([TranslatorProviderProfile], [String: String]) -> String?,
         onMakeNewProfile: @escaping ([TranslatorProviderProfile]) -> TranslatorProviderProfile
     ) {
-        _firstLanguage = State(initialValue: languagePair.first)
-        _secondLanguage = State(initialValue: languagePair.second)
         _profiles = State(initialValue: profiles.isEmpty ? [TranslatorProviderProfile.defaultProfile(localization: localization)] : profiles)
         _apiKeys = State(initialValue: apiKeys)
-        _savedLanguagePair = State(initialValue: languagePair)
         _selectedProfileID = State(initialValue: profiles.first?.id ?? TranslatorProviderProfile.defaultID)
         self.localization = localization
         self.languagePair = languagePair
+        self.appleEnabled = appleEnabled
+        self.onToggleApple = onToggleApple
         self.onSave = onSave
         self.onMakeNewProfile = onMakeNewProfile
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.section) {
-            languageSection
+            appleService
             providerListSection
             providerDetailSection
             actions
         }
-        .onChange(of: languagePair) { _, pair in
-            firstLanguage = pair.first
-            secondLanguage = pair.second
-            savedLanguagePair = pair
-            message = nil
-            messageIsError = false
+    }
+
+    private var appleService: some View {
+        VStack(spacing: 0) {
+            fieldRow(
+                title: localization.string("settings.appleTranslation.title", defaultValue: "Apple 翻译"),
+                description: appleServiceDescription
+            ) {
+                Toggle(localization.string("settings.appleTranslation.title", defaultValue: "Apple 翻译"),
+                       isOn: Binding(get: { appleEnabled }, set: onToggleApple))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .disabled(!AppleTranslationAvailability.isAvailable)
+            }
+            if #available(macOS 26.0, *), appleEnabled {
+                PluginSettingsListDivider()
+                fieldRow(
+                    title: localization.string("settings.appleTranslation.languages", defaultValue: "离线语种"),
+                    description: localization.string("settings.appleTranslation.languages.description", defaultValue: "下载上方设置的两种偏好语言。")
+                ) {
+                    AppleTranslationDownloadControl(pair: languagePair, localization: localization)
+                        .id(languagePair.first.rawValue + ":" + languagePair.second.rawValue)
+                }
+            }
+            PluginSettingsListDivider()
         }
     }
 
-    private var languageSection: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
-            sectionHeader(localization.string("settings.language.title", defaultValue: "偏好语言"), icon: "character.book.closed")
-
-            VStack(spacing: 0) {
-                fieldRow(
-                    title: localization.string("settings.language.first.title", defaultValue: "第一语言"),
-                    description: localization.string("settings.language.first.description", defaultValue: "自动识别为其他语言时翻译到这里。")
-                ) {
-                    languagePicker(selection: messageClearing($firstLanguage))
-                }
-
-                PluginSettingsListDivider()
-
-                fieldRow(
-                    title: localization.string("settings.language.second.title", defaultValue: "第二语言"),
-                    description: localization.string("settings.language.second.description", defaultValue: "识别为第一语言时翻译到这里。")
-                ) {
-                    languagePicker(selection: messageClearing($secondLanguage))
-                }
-            }
+    private var appleServiceDescription: String {
+        if AppleTranslationAvailability.isAvailable {
+            localization.string("settings.appleTranslation.description", defaultValue: "使用本机语言包翻译，无需 API 密钥。")
+        } else {
+            localization.string("settings.appleTranslation.unavailable", defaultValue: "需要 macOS 26 或更高版本。")
         }
     }
 
     private var providerListSection: some View {
         VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
             HStack {
-                sectionHeader(localization.string("settings.providerList.title", defaultValue: "翻译服务"), icon: "network")
+                sectionHeader(localization.string("settings.providerList.openAI", defaultValue: "OpenAI 兼容服务"), icon: "network")
                 Spacer()
                 Button {
                     addProfile()
@@ -153,7 +157,10 @@ struct TranslatorSettingsView: View {
 
                     PluginSettingsListDivider()
 
-                    promptEditor(index: index)
+                    DisclosureGroup(localization.string("settings.provider.advanced", defaultValue: "高级选项")) {
+                        promptEditor(index: index)
+                    }
+                    .pluginSettingsListRowPadding()
                 }
             } else {
                 Text(localization.string("settings.providerDetail.empty", defaultValue: "请选择一个翻译服务。"))
@@ -316,17 +323,6 @@ struct TranslatorSettingsView: View {
         fieldRow(title: title, description: description, content: content)
     }
 
-    private func languagePicker(selection: Binding<TranslatorLanguage>) -> some View {
-        Picker("", selection: selection) {
-            ForEach(TranslatorLanguage.allCases) { language in
-                Text("\(language.flag) \(language.displayName(localization: localization))")
-                    .tag(language)
-            }
-        }
-        .labelsHidden()
-        .frame(minWidth: 180, idealWidth: 200, maxWidth: 240)
-    }
-
     private func iconButton(
         _ systemName: String,
         help: String,
@@ -377,53 +373,24 @@ struct TranslatorSettingsView: View {
     }
 
     private func providerEnabledBinding(for index: Int) -> Binding<Bool> {
-        Binding(
-            get: { profiles[index].isEnabled },
-            set: { isEnabled in
-                guard profiles[index].isEnabled != isEnabled else {
-                    return
-                }
-
-                let previousState = providerListState()
-                profiles[index].isEnabled = isEnabled
-                message = nil
-                messageIsError = false
-                persistProviderListChange(previousState: previousState)
-            }
-        )
-    }
-
-    /// Wraps a language binding and clears the "saved" message when the user makes unsaved edits.
-    private func messageClearing(_ binding: Binding<TranslatorLanguage>) -> Binding<TranslatorLanguage> {
-        Binding(
-            get: { binding.wrappedValue },
-            set: {
-                binding.wrappedValue = $0
-                message = nil
-                messageIsError = false
-            }
-        )
+        binding(for: index, keyPath: \.isEnabled)
     }
 
     private func addProfile() {
-        let previousState = providerListState()
         let profile = onMakeNewProfile(profiles)
         profiles.append(profile)
         selectedProfileID = profile.id
         message = nil
         messageIsError = false
-        persistProviderListChange(previousState: previousState)
     }
 
     private func deleteProfile(at index: Int) {
-        let previousState = providerListState()
         let deletedID = profiles[index].id
         profiles.remove(at: index)
         apiKeys.removeValue(forKey: deletedID)
         selectedProfileID = profiles.indices.contains(index) ? profiles[index].id : profiles.last?.id
         message = nil
         messageIsError = false
-        persistProviderListChange(previousState: previousState)
     }
 
     private func moveProfile(from index: Int, offset: Int) {
@@ -432,58 +399,20 @@ struct TranslatorSettingsView: View {
             return
         }
 
-        let previousState = providerListState()
         profiles.swapAt(index, target)
         selectedProfileID = profiles[target].id
         message = nil
         messageIsError = false
-        persistProviderListChange(previousState: previousState)
     }
 
     private func save() {
-        let languagePair = TranslatorLanguagePair(first: firstLanguage, second: secondLanguage)
-
-        guard languagePair.first != languagePair.second else {
-            message = localization.string("settings.error.sameLanguages", defaultValue: "两种偏好语言不能相同。")
-            messageIsError = true
-            return
-        }
-
-        if let errorMessage = onSave(profiles, apiKeys, languagePair) {
+        if let errorMessage = onSave(profiles, apiKeys) {
             message = errorMessage
             messageIsError = true
         } else {
-            savedLanguagePair = languagePair
+            apiKeys = [:]
             message = localization.string("settings.message.saved", defaultValue: "已保存")
             messageIsError = false
         }
-    }
-
-    private struct ProviderListState {
-        var profiles: [TranslatorProviderProfile]
-        var apiKeys: [String: String]
-        var selectedProfileID: String?
-    }
-
-    private func providerListState() -> ProviderListState {
-        ProviderListState(
-            profiles: profiles,
-            apiKeys: apiKeys,
-            selectedProfileID: selectedProfileID
-        )
-    }
-
-    private func persistProviderListChange(previousState: ProviderListState) {
-        if let errorMessage = onSave(profiles, apiKeys, savedLanguagePair) {
-            profiles = previousState.profiles
-            apiKeys = previousState.apiKeys
-            selectedProfileID = previousState.selectedProfileID
-            message = errorMessage
-            messageIsError = true
-            return
-        }
-
-        message = localization.string("settings.message.saved", defaultValue: "已保存")
-        messageIsError = false
     }
 }

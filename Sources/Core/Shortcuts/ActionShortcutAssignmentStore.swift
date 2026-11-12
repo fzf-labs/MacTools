@@ -50,6 +50,7 @@ final class ActionShortcutAssignmentStore {
         static let payload = "action-shortcuts.assignments"
         static let legacyAppMigration = "action-shortcuts.migrated-app-shortcuts"
         static let legacyPluginMigrationPrefix = "action-shortcuts.migrated-plugin."
+        static let initialDefaultPrefix = "action-shortcuts.adopted-default."
     }
 
     static let maximumAssignmentCount = 512
@@ -223,6 +224,14 @@ final class ActionShortcutAssignmentStore {
 
     func hasMigratedLegacyPluginAssignments(pluginID: String) -> Bool {
         defaults.bool(forKey: DefaultsKey.legacyPluginMigrationPrefix + pluginID)
+    }
+
+    func hasAdoptedInitialDefault(for key: ActionKey) -> Bool {
+        defaults.bool(forKey: DefaultsKey.initialDefaultPrefix + key.id)
+    }
+
+    func markInitialDefaultAdopted(for key: ActionKey) {
+        defaults.set(true, forKey: DefaultsKey.initialDefaultPrefix + key.id)
     }
 
     private func migrate(

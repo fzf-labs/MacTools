@@ -5,7 +5,10 @@ import SwiftUI
 
 @MainActor
 final class TranslatorPanelController: TranslatorPanelControlling {
-    private static let panelSize = NSSize(width: 606, height: 380)
+    private static let defaultPanelWidth: CGFloat = 520
+    private static let initialHeight: CGFloat = 192
+    private static let maximumHeight: CGFloat = 760
+    private static let preferencesSize = NSSize(width: 760, height: 560)
     private static let screenPadding: CGFloat = 16
 
     private var panelWindow: TranslatorPanelWindow?
@@ -14,6 +17,9 @@ final class TranslatorPanelController: TranslatorPanelControlling {
     private let model = TranslatorPanelModel()
     private let localization: PluginLocalization
     private var localeSubscription: AnyCancellable?
+    private var navigationSubscription: AnyCancellable?
+    private var panelWidth = TranslatorPanelController.defaultPanelWidth
+    private var contentHeight = TranslatorPanelController.initialHeight
 
     var onAction: ((TranslatorPanelAction) -> Void)?
 
@@ -22,6 +28,9 @@ final class TranslatorPanelController: TranslatorPanelControlling {
         localeSubscription = PluginRuntimeLocalization.source.$revision.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { [weak self] in self?.refreshPanelLocalization() }
         }
+        navigationSubscription = preferencesNavigation.objectWillChange.sink { [weak self] in
+            DispatchQueue.main.async { [weak self] in self?.resizeVisiblePanel() }
+        }
     }
 
     func show(snapshot: TranslatorPanelSnapshot) {
@@ -29,7 +38,7 @@ final class TranslatorPanelController: TranslatorPanelControlling {
         let panel = panelWindow ?? makePanel()
         panelWindow = panel
         refreshPanelLocalization()
-        panel.setFrame(clampedFrame(for: panel.frame, panel: panel), display: true)
+        resizeVisiblePanel(includingHidden: true)
 
         PluginPresentationSafety.prepareForWindowOrdering(panel)
         panel.orderFrontRegardless()
@@ -60,36 +69,57 @@ final class TranslatorPanelController: TranslatorPanelControlling {
         guard let panelWindow, panelWindow.isVisible else { return nil }
         if !preferencesNavigation.isShowingPreferences {
             panelWindow.makeFirstResponder(nil)
+            if let visibleFrame = panelWindow.screen?.visibleFrame {
+                var frame = panelWindow.frame
+                frame.origin.y += max(0, visibleFrame.midY + Self.preferencesSize.height / 2 - frame.maxY)
+                panelWindow.setFrame(clampedFrame(frame, size: Self.preferencesSize, within: visibleFrame), display: true)
+            }
         }
         PluginPanelPresentation.present(panelWindow)
         return preferencesNavigation
     }
 
     private func makePanel() -> TranslatorPanelWindow {
-        let panel = TranslatorPanelWindow(size: Self.panelSize)
+        let size = translationSize
+        let panel = TranslatorPanelWindow(size: size)
         panel.onCloseRequest = { [weak self] in
             self?.onAction?(.close)
         }
+        panel.onResizeEnd = { [weak self] width in
+            guard let self else { return }
+            panelWidth = width
+            resizeVisiblePanel()
+        }
 
-        let effectView = NSVisualEffectView(frame: NSRect(origin: .zero, size: Self.panelSize))
-        effectView.material = .popover
-        effectView.blendingMode = .behindWindow
-        effectView.state = .active
-        effectView.maskImage = Self.roundedMaskImage(size: Self.panelSize, cornerRadius: 18)
-
-        let rootView = TranslatorPanelHostView(model: model, localization: localization) { [weak self] action in
-            self?.onAction?(action)
+        let rootView = TranslatorPanelHostView(model: model, localization: localization, onHeightChange: { [weak self] height in
+            guard let self, height.isFinite, height > 0 else { return }
+            let height = min(height.rounded(.up), Self.maximumHeight)
+            guard height != contentHeight else { return }
+            contentHeight = height
+            DispatchQueue.main.async { [weak self] in self?.resizeVisiblePanel() }
+        }) { [weak self] action in
+            guard let self else { return }
+            if action == .togglePin, let panelWindow {
+                panelWindow.isPinned.toggle()
+                model.isPinned = panelWindow.isPinned
+            } else {
+                onAction?(action)
+            }
         }
         panel.preferencesNavigation = preferencesNavigation
-        let hostingView = NSHostingView(rootView: preferencesNavigation.pages { rootView })
-        hostingView.frame = effectView.bounds
-        hostingView.autoresizingMask = [.width, .height]
-        effectView.addSubview(hostingView)
-
-        panel.contentView = effectView
-        panel.setContentSize(Self.panelSize)
-        let initialFrame = lastFrame ?? defaultFrame(for: panel)
-        panel.setFrame(clampedFrame(for: initialFrame, panel: panel), display: true)
+        let hostingView = NSHostingView(rootView: preferencesNavigation.pages { rootView }
+            .background { PluginPaletteSurface(reducesTransparency: false) }
+            .clipShape(RoundedRectangle(cornerRadius: PluginPaletteMetrics.surfaceCornerRadius)))
+        hostingView.sizingOptions = []
+        panel.contentView = hostingView
+        if let visibleFrame = (panel.screen ?? NSScreen.main)?.visibleFrame {
+            let initialFrame = lastFrame ?? NSRect(
+                x: visibleFrame.maxX - size.width - Self.screenPadding,
+                y: visibleFrame.maxY - size.height - Self.screenPadding,
+                width: size.width, height: size.height
+            )
+            panel.setFrame(clampedFrame(initialFrame, size: size, within: visibleFrame), display: true)
+        }
         return panel
     }
 
@@ -99,46 +129,23 @@ final class TranslatorPanelController: TranslatorPanelControlling {
         panelWindow.setAccessibilityTitle(panelWindow.title)
     }
 
-    private func defaultFrame(for panel: NSPanel) -> NSRect {
-        let visibleFrame = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
-        let x = visibleFrame.maxX - Self.panelSize.width - Self.screenPadding
-        let y = visibleFrame.maxY - Self.panelSize.height - Self.screenPadding
-        return clampedFrame(
-            NSRect(origin: CGPoint(x: x, y: y), size: Self.panelSize),
-            within: visibleFrame
-        )
+    private var translationSize: NSSize {
+        NSSize(width: panelWidth, height: contentHeight)
     }
 
-    private func clampedFrame(_ frame: NSRect, within visibleFrame: NSRect) -> NSRect {
-        guard !visibleFrame.isEmpty else { return frame }
-
-        let minX = visibleFrame.minX + Self.screenPadding
-        let maxX = visibleFrame.maxX - frame.width - Self.screenPadding
-        let minY = visibleFrame.minY + Self.screenPadding
-        let maxY = visibleFrame.maxY - frame.height - Self.screenPadding
-        let x = maxX >= minX ? min(max(frame.minX, minX), maxX) : visibleFrame.midX - frame.width / 2
-        let y = maxY >= minY ? min(max(frame.minY, minY), maxY) : visibleFrame.midY - frame.height / 2
-        return NSRect(origin: CGPoint(x: x, y: y), size: frame.size)
+    private func resizeVisiblePanel(includingHidden: Bool = false) {
+        guard let panel = panelWindow, !panel.inLiveResize, includingHidden || panel.isVisible,
+              let visibleFrame = (panel.screen ?? NSScreen.main)?.visibleFrame else { return }
+        let size = preferencesNavigation.isShowingPreferences ? Self.preferencesSize : translationSize
+        let frame = clampedFrame(panel.frame, size: size, within: visibleFrame)
+        if frame != panel.frame { panel.setFrame(frame, display: true) }
     }
 
-    private func clampedFrame(for frame: NSRect, panel: NSPanel) -> NSRect {
-        let visibleFrame = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
-        return clampedFrame(frame, within: visibleFrame)
-    }
-
-    private static func roundedMaskImage(size: NSSize, cornerRadius: CGFloat) -> NSImage {
-        let image = NSImage(size: size, flipped: false) { rect in
-            NSColor.black.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
-            return true
-        }
-        image.capInsets = NSEdgeInsets(
-            top: cornerRadius,
-            left: cornerRadius,
-            bottom: cornerRadius,
-            right: cornerRadius
-        )
-        image.resizingMode = .stretch
-        return image
+    private func clampedFrame(_ frame: NSRect, size desiredSize: NSSize, within visibleFrame: NSRect) -> NSRect {
+        let bounds = visibleFrame.insetBy(dx: Self.screenPadding, dy: Self.screenPadding)
+        let size = NSSize(width: min(desiredSize.width, bounds.width), height: min(desiredSize.height, bounds.height))
+        let x = min(max(frame.maxX, bounds.minX + size.width), bounds.maxX) - size.width
+        let y = min(max(frame.maxY, bounds.minY + size.height), bounds.maxY) - size.height
+        return NSRect(x: x, y: y, width: size.width, height: size.height)
     }
 }

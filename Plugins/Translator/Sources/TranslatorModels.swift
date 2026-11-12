@@ -4,6 +4,7 @@ import MacToolsPluginKit
 enum TranslatorQuerySource: Equatable, Sendable {
     case selectedText
     case screenshot
+    case input
 
     var sourceTitle: String {
         switch self {
@@ -11,6 +12,8 @@ enum TranslatorQuerySource: Equatable, Sendable {
             return "selectedText"
         case .screenshot:
             return "screenshot"
+        case .input:
+            return "input"
         }
     }
 }
@@ -88,6 +91,7 @@ struct TranslatorPanelSnapshot: Equatable, Sendable {
     var errorMessage: String?
     var querySource: TranslatorQuerySource? = nil
     var captureStage: TranslatorCaptureStage? = nil
+    var queryID: UUID? = nil
 
     static let idle = TranslatorPanelSnapshot(
         phase: .idle,
@@ -102,14 +106,18 @@ struct TranslatorPanelSnapshot: Equatable, Sendable {
 }
 
 enum TranslatorPanelAction: Equatable, Sendable {
+    case submit(String, source: TranslatorLanguage?, target: TranslatorLanguage?)
     case retry
     case close
-    case copySource
+    case copySource(String)
     case copyTranslation
     case copyProviderTranslation(String)
-    case speakSource
+    case speakSource(String, language: TranslatorLanguage?)
     case speakTranslation
+    case speakProviderTranslation(String)
     case openSettings
+    case captureScreenshot
+    case togglePin
 }
 
 enum TranslatorProviderResultPhase: Equatable, Sendable {

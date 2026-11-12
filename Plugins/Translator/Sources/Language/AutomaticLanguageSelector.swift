@@ -31,16 +31,12 @@ struct AutomaticLanguageSelector: Sendable {
         self.preferredPair = preferredPair
     }
 
-    func select(text: String) -> TranslatorLanguageSelection {
-        guard let source = detector.detect(text) else {
-            return TranslatorLanguageSelection(source: nil, target: preferredPair.first)
-        }
-
-        if source == preferredPair.first {
-            return TranslatorLanguageSelection(source: source, target: preferredPair.second)
-        }
-
-        return TranslatorLanguageSelection(source: source, target: preferredPair.first)
+    func select(
+        text: String, source: TranslatorLanguage? = nil, target: TranslatorLanguage? = nil
+    ) -> TranslatorLanguageSelection {
+        let resolvedSource = source ?? detector.detect(text)
+        let preferredTarget = resolvedSource == preferredPair.first ? preferredPair.second : preferredPair.first
+        return TranslatorLanguageSelection(source: resolvedSource, target: target ?? preferredTarget)
     }
 
     func select(for text: String) -> TranslatorLanguageSelection {

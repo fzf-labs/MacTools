@@ -54,6 +54,7 @@ enum MarketplacePluginDetailCopy {
         "installed-applications": "已安装应用",
         "upload-configuration": "上传配置",
         "selected-text": "所选文本",
+        "typed-text": "输入的文本",
         "screenshots": "截屏",
         "translation-requests": "翻译请求",
         "monitoring-state": "监控状态",

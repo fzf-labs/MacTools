@@ -1,11 +1,50 @@
+import Carbon
 import Combine
 import MacToolsPluginKit
 import XCTest
 @testable import AIAssistantPlugin
 @testable import MacTools
+@testable import TranslatorPlugin
 
 @MainActor
 final class PluginHostShortcutUpdateTests: XCTestCase {
+    func testTranslatorInputDefaultAdoptionRespectsExistingAssignmentsAndLaterClear() {
+        let input = ActionReference(key: ActionKey(providerID: "translator", actionID: "input-translation"))
+        let existing = ActionReference(key: ActionKey(providerID: "mactools", actionID: "app.open-settings"))
+        let binding = ShortcutBinding(keyCode: UInt16(kVK_ANSI_A), modifiers: [.option])
+        for hasConflict in [false, true] {
+            let suite = "TranslatorInputShortcut-\(UUID().uuidString)"
+            let defaults = UserDefaults(suiteName: suite)!
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let store = ActionShortcutAssignmentStore(userDefaults: defaults)
+            store.migrateLegacyPluginAssignments(pluginID: "translator", assignments: []) {}
+            if hasConflict { store.replaceAll([.init(reference: existing, binding: binding)]) }
+
+            let plugin = TranslatorPlugin(
+                context: PluginRuntimeContext(pluginID: "translator", storage: TranslatorInMemoryPluginStorage()),
+                accessibilityTrustProvider: { false }, screenRecordingPermissionProvider: { false }
+            )
+            let registrar = FakeCarbonHotKeyRegistrar()
+            let host = PluginHost(plugins: [plugin], shortcutStore: ShortcutStore(userDefaults: defaults),
+                                  pluginOrderingStore: PluginOrderingStore(userDefaults: defaults),
+                                  preferencesBackupStore: PreferencesBackupStore(userDefaults: defaults),
+                                  globalShortcutManager: GlobalShortcutManager(registrar: registrar),
+                                  loadDynamicPluginsOnInit: false)
+            XCTAssertEqual(host.launcherRole(for: input), .pluginFeature)
+            XCTAssertEqual(store.assignment(for: input)?.binding, hasConflict ? nil : binding)
+            XCTAssertEqual(store.assignment(for: existing)?.binding, hasConflict ? binding : nil)
+            let assigned = hasConflict ? existing : input
+            XCTAssertEqual(host.actionShortcutSettingsItem(for: assigned)?.state, .registered)
+
+            let unregisterCount = registrar.unregisteredCount
+            host.clearActionShortcut(for: assigned)
+            host.refreshAll()
+            XCTAssertNil(store.assignment(for: input))
+            XCTAssertNil(host.actionShortcutSettingsItem(for: assigned))
+            XCTAssertGreaterThan(registrar.unregisteredCount, unregisterCount)
+        }
+    }
+
     func testAIAssistantSwitchesReleaseAndRestoreGlobalRegistrations() async {
         let storage = AIAssistantInMemoryPluginStorage()
         let plugin = AIAssistantPlugin(context: PluginRuntimeContext(

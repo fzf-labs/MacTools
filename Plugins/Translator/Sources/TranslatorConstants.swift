@@ -14,11 +14,13 @@ enum TranslatorConstants {
     enum ShortcutID {
         static let selectTranslation = "translator.select-translation"
         static let screenshotTranslation = "translator.screenshot-translation"
+        static let inputTranslation = "translator.input-translation"
     }
 
     enum ActionID {
         static let selectTranslation = "select-translation"
         static let screenshotTranslation = "screenshot-translation"
+        static let inputTranslation = "input-translation"
     }
 
     enum StorageKey {
@@ -29,6 +31,9 @@ enum TranslatorConstants {
         static let openAIPromptTemplate = "translator.openai.prompt-template"
         static let firstPreferredLanguage = "translator.language.first"
         static let secondPreferredLanguage = "translator.language.second"
+        static let appleTranslationEnabled = "translator.providers.apple.enabled"
+        static let ocrLanguage = "translator.ocr.language"
+        static let ocrLanguageCorrection = "translator.ocr.language-correction"
     }
 
     enum Defaults {
@@ -39,6 +44,10 @@ enum TranslatorConstants {
         )
         static let screenshotTranslationShortcut = ShortcutBinding(
             keyCode: UInt16(kVK_ANSI_S),
+            modifiers: [.option]
+        )
+        static let inputTranslationShortcut = ShortcutBinding(
+            keyCode: UInt16(kVK_ANSI_A),
             modifiers: [.option]
         )
     }

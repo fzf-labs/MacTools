@@ -60,13 +60,22 @@ final class TranslatorCoordinator {
     private let speechSynthesizer = AVSpeechSynthesizer()
 
     private var sessionID = UUID()
+    private var queryID = UUID()
     private var activeTask: Task<Void, Never>?
     private var lastSourceText: String?
     private var lastQuerySource: TranslatorQuerySource?
+    private var sourceOverride: TranslatorLanguage?
+    private var targetOverride: TranslatorLanguage?
 
-    private(set) var snapshot: TranslatorPanelSnapshot = .idle {
-        didSet {
-            panelController?.update(snapshot: snapshot)
+    private var presentedSnapshot: TranslatorPanelSnapshot = .idle
+
+    private(set) var snapshot: TranslatorPanelSnapshot {
+        get { presentedSnapshot }
+        set {
+            var next = newValue
+            next.queryID = queryID
+            presentedSnapshot = next
+            panelController?.update(snapshot: next)
         }
     }
 
@@ -102,11 +111,30 @@ final class TranslatorCoordinator {
         }
     }
 
+    func startInputTranslation() {
+        sessionID = UUID()
+        queryID = sessionID
+        activeTask?.cancel()
+        activeTask = nil
+        lastSourceText = nil
+        lastQuerySource = .input
+        sourceOverride = nil
+        targetOverride = nil
+        var initial = TranslatorPanelSnapshot.idle
+        initial.querySource = .input
+        snapshot = initial
+        panelController?.show(snapshot: snapshot)
+    }
+
     private func runSelectTranslation() async {
+        guard !Task.isCancelled else { return }
         let currentSessionID = UUID()
         sessionID = currentSessionID
+        queryID = currentSessionID
         lastSourceText = nil
         lastQuerySource = .selectedText
+        sourceOverride = nil
+        targetOverride = nil
         let frontmostApplication = NSWorkspace.shared.frontmostApplication
         panelController?.close()
         let providerBuildResult = providerFactory()
@@ -167,10 +195,14 @@ final class TranslatorCoordinator {
     }
 
     private func runScreenshotTranslation() async {
+        guard !Task.isCancelled else { return }
         let currentSessionID = UUID()
         sessionID = currentSessionID
+        queryID = currentSessionID
         lastSourceText = nil
         lastQuerySource = .screenshot
+        sourceOverride = nil
+        targetOverride = nil
         panelController?.close()
         snapshot = TranslatorPanelSnapshot(
             phase: .capturing,
@@ -266,21 +298,32 @@ final class TranslatorCoordinator {
 
     func handle(_ action: TranslatorPanelAction) async {
         switch action {
+        case let .submit(text, source, target):
+            let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty, snapshot.phase != .capturing else { return }
+            lastSourceText = text
+            lastQuerySource = snapshot.querySource ?? .input
+            sourceOverride = source
+            targetOverride = target
+            retry()
         case .retry:
             retry()
         case .close:
             close()
-        case .copySource:
-            copy(snapshot.sourceText)
+        case let .copySource(text):
+            copy(text)
         case .copyTranslation:
             copy(snapshot.translation?.text)
         case let .copyProviderTranslation(providerID):
             copy(snapshot.providerResults.first { $0.id == providerID }?.translation?.text)
-        case .speakSource:
-            speak(snapshot.sourceText, language: snapshot.languageSelection?.source)
+        case let .speakSource(text, language):
+            speak(text, language: language ?? LanguageDetector().detect(text))
         case .speakTranslation:
             speak(snapshot.translation?.text, language: snapshot.languageSelection?.target)
-        case .openSettings:
+        case let .speakProviderTranslation(providerID):
+            speak(snapshot.providerResults.first { $0.id == providerID }?.translation?.text,
+                  language: snapshot.languageSelection?.target)
+        case .openSettings, .togglePin, .captureScreenshot:
             break
         }
     }
@@ -294,10 +337,13 @@ final class TranslatorCoordinator {
 
     private func retry() {
         guard let sourceText = lastSourceText else {
-            if lastQuerySource == .screenshot {
+            switch lastQuerySource {
+            case .screenshot:
                 startScreenshotTranslation()
-            } else {
+            case .selectedText:
                 startSelectTranslation()
+            case .input, nil:
+                break
             }
             return
         }
@@ -309,45 +355,17 @@ final class TranslatorCoordinator {
     }
 
     private func runRetry(sourceText: String) async {
+        guard !Task.isCancelled else { return }
         let currentSessionID = UUID()
         sessionID = currentSessionID
-        let querySource = lastQuerySource
         let providerBuildResult = providerFactory()
-
-        switch providerBuildResult {
-        case let .provider(provider):
-            await translate(
-                sourceText: sourceText,
-                providers: [
-                    ResolvedTranslationProvider(
-                        id: "default",
-                        title: localization.string("openAIClient.providerTitle", defaultValue: "OpenAI 翻译"),
-                        provider: provider
-                    ),
-                ],
-                querySource: querySource,
-                sessionID: currentSessionID
-            )
-        case let .providers(providers):
-            await translate(
-                sourceText: sourceText,
-                providers: providers,
-                querySource: querySource,
-                sessionID: currentSessionID
-            )
-        case let .missing(message):
-            snapshot = TranslatorPanelSnapshot(
-                phase: .error(.missingConfiguration),
-                sourceText: sourceText,
-                languageSelection: snapshot.languageSelection,
-                translation: nil,
-                providerResults: providerBuildResult.waitingProviderResults(localization: localization),
-                errorMessage: message,
-                querySource: querySource,
-                captureStage: nil
-            )
-            panelController?.show(snapshot: snapshot)
-        }
+        await translateOrShowConfigurationError(
+            sourceText: sourceText,
+            querySource: lastQuerySource ?? .input,
+            providerBuildResult: providerBuildResult,
+            providerResults: providerBuildResult.waitingProviderResults(localization: localization),
+            sessionID: currentSessionID
+        )
     }
 
     private func translate(
@@ -360,7 +378,7 @@ final class TranslatorCoordinator {
 
         let languageSelection = AutomaticLanguageSelector(
             preferredPair: languagePreferenceStore.loadPair()
-        ).select(text: sourceText)
+        ).select(text: sourceText, source: sourceOverride, target: targetOverride)
         let initialProviderResults = providers.map {
             TranslatorProviderResult(
                 id: $0.id,
@@ -560,7 +578,8 @@ final class TranslatorCoordinator {
             snapshot = TranslatorPanelSnapshot(
                 phase: .error(.missingConfiguration),
                 sourceText: sourceText,
-                languageSelection: nil,
+                languageSelection: AutomaticLanguageSelector(preferredPair: languagePreferenceStore.loadPair())
+                    .select(text: sourceText, source: sourceOverride, target: targetOverride),
                 translation: nil,
                 providerResults: providerResults,
                 errorMessage: message,

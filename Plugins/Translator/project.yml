@@ -1,6 +1,6 @@
 settings:
   base:
-    OTHER_LDFLAGS: -framework Security -framework LocalAuthentication -framework NaturalLanguage -framework ApplicationServices -framework Vision
+    OTHER_LDFLAGS: -framework Security -framework LocalAuthentication -framework NaturalLanguage -framework ApplicationServices -framework Vision -weak_framework Translation
 
 core:
   sources:
