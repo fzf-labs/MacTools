@@ -1,0 +1,233 @@
+{
+  "build": {
+    "project": "../../MacTools.xcodeproj",
+    "scheme": "ImageBatchPlugin"
+  },
+  "bundleRelativePath": "ImageBatch.bundle",
+  "capabilities": {
+    "panelItems": [
+      "row"
+    ],
+    "settings": "form"
+  },
+  "category": "productivity",
+  "discovery": {
+    "alternativePluginIDs": [],
+    "goalCategories": [
+      "productivity"
+    ],
+    "keywords": [
+      "image",
+      "batch",
+      "compress",
+      "convert",
+      "resize",
+      "watermark",
+      "crop",
+      "pdf",
+      "gif",
+      "merge",
+      "rotate",
+      "flip",
+      "图片",
+      "压缩",
+      "水印",
+      "格式转换"
+    ],
+    "localizedSynonyms": {
+      "ar": [
+        "معالجة الصور",
+        "ضغط الصور",
+        "تحويل الصور"
+      ],
+      "de": [
+        "Bildverarbeitung",
+        "Bilder komprimieren",
+        "Bilder konvertieren"
+      ],
+      "en": [
+        "Image Processor",
+        "Image Compression",
+        "Image Conversion",
+        "Watermark"
+      ],
+      "es": [
+        "Procesador de imágenes",
+        "Comprimir imágenes",
+        "Convertir imágenes"
+      ],
+      "fr": [
+        "Traitement d'images",
+        "Compresser images",
+        "Convertir images"
+      ],
+      "ja": [
+        "画像処理",
+        "画像圧縮",
+        "画像変換"
+      ],
+      "ko": [
+        "이미지 처리",
+        "이미지 압축",
+        "이미지 변환"
+      ],
+      "pt": [
+        "Processador de imagens",
+        "Comprimir imágenes",
+        "Converter imagens"
+      ],
+      "ru": [
+        "Обработка изображений",
+        "Сжатие изображений",
+        "Конвертация изображений"
+      ],
+      "tr": [
+        "Resim İşleme",
+        "Resim Sıkıştırma",
+        "Resim Dönüştürme"
+      ],
+      "zh-Hans": [
+        "图片处理",
+        "图片压缩",
+        "格式转换",
+        "图片水印",
+        "批量裁剪"
+      ],
+      "zh-Hant": [
+        "圖片處理",
+        "圖片壓縮",
+        "格式轉換",
+        "圖片浮水印"
+      ]
+    },
+    "relatedPluginIDs": [],
+    "useCases": [
+      {
+        "id": "primary-use",
+        "title": "@productStrings.display-name"
+      }
+    ]
+  },
+  "displayName": "图片处理",
+  "summary": "批量压缩、转换格式、调整尺寸、添加水印、圆角、补边留白、裁剪、旋转、翻转与合并导出。",
+  "factoryClass": "ImageBatchPlugin.ImageBatchPluginFactory",
+  "id": "image-batch",
+  "localizedMetadata": {
+    "ar": {
+      "displayName": "معالجة الصور",
+      "summary": "ضغط الصور دفعة واحدة وتحويل التنسيقات وتغيير الحجم وإضافة علامات مائية وقصها وتدويرها ودمجها."
+    },
+    "de": {
+      "displayName": "Bildverarbeitung",
+      "summary": "Bilder im Stapel komprimieren, konvertieren, skalieren, mit Wasserzeichen versehen, zuschneiden, drehen und zusammenführen."
+    },
+    "en": {
+      "displayName": "Image Processor",
+      "summary": "Batch compress, convert, resize, watermark, crop, rotate, flip, and merge images."
+    },
+    "es": {
+      "displayName": "Procesador de imágenes",
+      "summary": "Comprime, convierte, redimensiona, añade marcas de agua, recorta, rota y combina imágenes por lotes."
+    },
+    "fr": {
+      "displayName": "Traitement d'images",
+      "summary": "Compressez, convertissez, redimensionnez, filigranez, recadrez, pivotez et fusionnez des images par lots."
+    },
+    "ja": {
+      "displayName": "画像処理",
+      "summary": "画像の一括圧縮、フォーマット変換、リサイズ、透かし追加、角丸、余白、トリミング、回転、反転、結合書き出しを行います。"
+    },
+    "ko": {
+      "displayName": "이미지 처리",
+      "summary": "이미지 일괄 압축, 형식 변환, 크기 조절, 워터마크 추가, 모서리 둥글게, 여백, 자르기, 회전, 뒤집기 및 병합 내보내기."
+    },
+    "pt": {
+      "displayName": "Processador de imagens",
+      "summary": "Comprima, converta, redimensione, adicione marcas d'água, recorte, gire e mescle imagens em lote."
+    },
+    "ru": {
+      "displayName": "Обработка изображений",
+      "summary": "Пакетное сжатие, конвертация, изменение размера, водяные знаки, обрезка, поворот и объединение изображений."
+    },
+    "tr": {
+      "displayName": "Resim İşleme",
+      "summary": "Görüntüleri toplu olarak sıkıştırın, dönüştürün, boyutlandırın, filigran ekleyin, kırpın, döndürün ve birleştirin."
+    },
+    "zh-Hans": {
+      "displayName": "图片处理",
+      "summary": "批量压缩、转换格式、调整尺寸、添加水印、圆角、补边留白、裁剪、旋转、翻转与合并导出。"
+    },
+    "zh-Hant": {
+      "displayName": "圖片處理",
+      "summary": "批次壓縮、轉換格式、調整尺寸、加入浮水印、圓角、留白、裁切、旋轉、翻轉與合併匯出。"
+    }
+  },
+  "minHostVersion": "2.2.1",
+  "permissions": [],
+  "pluginKitVersion": 7,
+  "preferencesBackup": {
+    "exclusions": [],
+    "status": "localOnly"
+  },
+  "presentation": {
+    "documentationURL": "https://github.com/mactools-app/MacTools/blob/main/docs/plugins/image-batch.md",
+    "examples": [
+      {
+        "id": "primary-use",
+        "text": "@productStrings.summary"
+      }
+    ],
+    "license": "GPL-3.0-only",
+    "longDescription": "@productStrings.summary",
+    "publisher": "MacTools",
+    "screenshots": [],
+    "supportURL": "https://github.com/mactools-app/MacTools/issues"
+  },
+  "privacy": {
+    "allowsUserConfiguredDomains": false,
+    "dataObserved": [
+      "image-files"
+    ],
+    "dataPersisted": [
+      "output-directory-bookmark",
+      "filename-suffix"
+    ],
+    "diagnosticExportsContainUserData": false,
+    "networkDomains": [],
+    "networkUse": "none",
+    "processesSensitiveUserContent": false,
+    "retention": {
+      "policy": "user-controlled"
+    },
+    "telemetry": "none"
+  },
+  "productStrings": {
+    "display-name": "@displayName",
+    "summary": "@summary"
+  },
+  "relationships": {
+    "includedPackIDs": [],
+    "relatedPluginIDs": [],
+    "suggestedRecipeIDs": [],
+    "supersedesPluginIDs": []
+  },
+  "requirements": {
+    "applications": [],
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "executables": [],
+    "hardware": [],
+    "minimumMacOSVersion": "14.0",
+    "permissionIDs": [],
+    "requiresRelaunch": false,
+    "setupComplexity": "none"
+  },
+  "setup": {
+    "optionalSurfaces": [],
+    "steps": []
+  },
+  "uninstallDataPolicy": "preserve",
+  "version": "1.0.0"
+}

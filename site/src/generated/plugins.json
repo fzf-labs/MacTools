@@ -13900,6 +13900,267 @@
     {
       "capabilities": {
         "panelItems": [
+          "row"
+        ],
+        "settings": "form"
+      },
+      "category": "productivity",
+      "displayName": "图片处理",
+      "id": "image-batch",
+      "localizedMetadata": {
+        "ar": {
+          "displayName": "معالجة الصور",
+          "summary": "ضغط الصور دفعة واحدة وتحويل التنسيقات وتغيير الحجم وإضافة علامات مائية وقصها وتدويرها ودمجها."
+        },
+        "de": {
+          "displayName": "Bildverarbeitung",
+          "summary": "Bilder im Stapel komprimieren, konvertieren, skalieren, mit Wasserzeichen versehen, zuschneiden, drehen und zusammenführen."
+        },
+        "en": {
+          "displayName": "Image Processor",
+          "summary": "Batch compress, convert, resize, watermark, crop, rotate, flip, and merge images."
+        },
+        "es": {
+          "displayName": "Procesador de imágenes",
+          "summary": "Comprime, convierte, redimensiona, añade marcas de agua, recorta, rota y combina imágenes por lotes."
+        },
+        "fr": {
+          "displayName": "Traitement d'images",
+          "summary": "Compressez, convertissez, redimensionnez, filigranez, recadrez, pivotez et fusionnez des images par lots."
+        },
+        "ja": {
+          "displayName": "画像処理",
+          "summary": "画像の一括圧縮、フォーマット変換、リサイズ、透かし追加、角丸、余白、トリミング、回転、反転、結合書き出しを行います。"
+        },
+        "ko": {
+          "displayName": "이미지 처리",
+          "summary": "이미지 일괄 압축, 형식 변환, 크기 조절, 워터마크 추가, 모서리 둥글게, 여백, 자르기, 회전, 뒤집기 및 병합 내보내기."
+        },
+        "pt": {
+          "displayName": "Processador de imagens",
+          "summary": "Comprima, converta, redimensione, adicione marcas d'água, recorte, gire e mescle imagens em lote."
+        },
+        "ru": {
+          "displayName": "Обработка изображений",
+          "summary": "Пакетное сжатие, конвертация, изменение размера, водяные знаки, обрезка, поворот и объединение изображений."
+        },
+        "tr": {
+          "displayName": "Resim İşleme",
+          "summary": "Görüntüleri toplu olarak sıkıştırın, dönüştürün, boyutlandırın, filigran ekleyin, kırpın, döndürün ve birleştirin."
+        },
+        "zh-Hans": {
+          "displayName": "图片处理",
+          "summary": "批量压缩、转换格式、调整尺寸、添加水印、圆角、补边留白、裁剪、旋转、翻转与合并导出。"
+        },
+        "zh-Hant": {
+          "displayName": "圖片處理",
+          "summary": "批次壓縮、轉換格式、調整尺寸、加入浮水印、圓角、留白、裁切、旋轉、翻轉與合併匯出。"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/image-batch",
+      "product": {
+        "actions": null,
+        "discovery": {
+          "alternativePluginIDs": [],
+          "goalCategories": [
+            "productivity"
+          ],
+          "keywords": [
+            "image",
+            "batch",
+            "compress",
+            "convert",
+            "resize",
+            "watermark",
+            "crop",
+            "pdf",
+            "gif",
+            "merge",
+            "rotate",
+            "flip",
+            "图片",
+            "压缩",
+            "水印",
+            "格式转换"
+          ],
+          "localizedSynonyms": {
+            "ar": [
+              "معالجة الصور",
+              "ضغط الصور",
+              "تحويل الصور"
+            ],
+            "de": [
+              "Bildverarbeitung",
+              "Bilder komprimieren",
+              "Bilder konvertieren"
+            ],
+            "en": [
+              "Image Processor",
+              "Image Compression",
+              "Image Conversion",
+              "Watermark"
+            ],
+            "es": [
+              "Procesador de imágenes",
+              "Comprimir imágenes",
+              "Convertir imágenes"
+            ],
+            "fr": [
+              "Traitement d'images",
+              "Compresser images",
+              "Convertir images"
+            ],
+            "ja": [
+              "画像処理",
+              "画像圧縮",
+              "画像変換"
+            ],
+            "ko": [
+              "이미지 처리",
+              "이미지 압축",
+              "이미지 변환"
+            ],
+            "pt": [
+              "Processador de imagens",
+              "Comprimir imágenes",
+              "Converter imagens"
+            ],
+            "ru": [
+              "Обработка изображений",
+              "Сжатие изображений",
+              "Конвертация изображений"
+            ],
+            "tr": [
+              "Resim İşleme",
+              "Resim Sıkıştırma",
+              "Resim Dönüştürme"
+            ],
+            "zh-Hans": [
+              "图片处理",
+              "图片压缩",
+              "格式转换",
+              "图片水印",
+              "批量裁剪"
+            ],
+            "zh-Hant": [
+              "圖片處理",
+              "圖片壓縮",
+              "格式轉換",
+              "圖片浮水印"
+            ]
+          },
+          "relatedPluginIDs": [],
+          "useCases": [
+            {
+              "id": "primary-use",
+              "title": {
+                "ar": "معالجة الصور",
+                "de": "Bildverarbeitung",
+                "en": "Image Processor",
+                "es": "Procesador de imágenes",
+                "fr": "Traitement d'images",
+                "ja": "画像処理",
+                "ko": "이미지 처리",
+                "pt": "Processador de imagens",
+                "ru": "Обработка изображений",
+                "tr": "Resim İşleme",
+                "zh-Hans": "图片处理",
+                "zh-Hant": "圖片處理"
+              }
+            }
+          ]
+        },
+        "presentation": {
+          "documentationURL": "https://github.com/mactools-app/MacTools/blob/main/docs/plugins/image-batch.md",
+          "examples": [
+            {
+              "id": "primary-use",
+              "text": {
+                "ar": "ضغط الصور دفعة واحدة وتحويل التنسيقات وتغيير الحجم وإضافة علامات مائية وقصها وتدويرها ودمجها.",
+                "de": "Bilder im Stapel komprimieren, konvertieren, skalieren, mit Wasserzeichen versehen, zuschneiden, drehen und zusammenführen.",
+                "en": "Batch compress, convert, resize, watermark, crop, rotate, flip, and merge images.",
+                "es": "Comprime, convierte, redimensiona, añade marcas de agua, recorta, rota y combina imágenes por lotes.",
+                "fr": "Compressez, convertissez, redimensionnez, filigranez, recadrez, pivotez et fusionnez des images par lots.",
+                "ja": "画像の一括圧縮、フォーマット変換、リサイズ、透かし追加、角丸、余白、トリミング、回転、反転、結合書き出しを行います。",
+                "ko": "이미지 일괄 압축, 형식 변환, 크기 조절, 워터마크 추가, 모서리 둥글게, 여백, 자르기, 회전, 뒤집기 및 병합 내보내기.",
+                "pt": "Comprima, converta, redimensione, adicione marcas d'água, recorte, gire e mescle imagens em lote.",
+                "ru": "Пакетное сжатие, конвертация, изменение размера, водяные знаки, обрезка, поворот и объединение изображений.",
+                "tr": "Görüntüleri toplu olarak sıkıştırın, dönüştürün, boyutlandırın, filigran ekleyin, kırpın, döndürün ve birleştirin.",
+                "zh-Hans": "批量压缩、转换格式、调整尺寸、添加水印、圆角、补边留白、裁剪、旋转、翻转与合并导出。",
+                "zh-Hant": "批次壓縮、轉換格式、調整尺寸、加入浮水印、圓角、留白、裁切、旋轉、翻轉與合併匯出。"
+              }
+            }
+          ],
+          "license": "GPL-3.0-only",
+          "longDescription": {
+            "ar": "ضغط الصور دفعة واحدة وتحويل التنسيقات وتغيير الحجم وإضافة علامات مائية وقصها وتدويرها ودمجها.",
+            "de": "Bilder im Stapel komprimieren, konvertieren, skalieren, mit Wasserzeichen versehen, zuschneiden, drehen und zusammenführen.",
+            "en": "Batch compress, convert, resize, watermark, crop, rotate, flip, and merge images.",
+            "es": "Comprime, convierte, redimensiona, añade marcas de agua, recorta, rota y combina imágenes por lotes.",
+            "fr": "Compressez, convertissez, redimensionnez, filigranez, recadrez, pivotez et fusionnez des images par lots.",
+            "ja": "画像の一括圧縮、フォーマット変換、リサイズ、透かし追加、角丸、余白、トリミング、回転、反転、結合書き出しを行います。",
+            "ko": "이미지 일괄 압축, 형식 변환, 크기 조절, 워터마크 추가, 모서리 둥글게, 여백, 자르기, 회전, 뒤집기 및 병합 내보내기.",
+            "pt": "Comprima, converta, redimensione, adicione marcas d'água, recorte, gire e mescle imagens em lote.",
+            "ru": "Пакетное сжатие, конвертация, изменение размера, водяные знаки, обрезка, поворот и объединение изображений.",
+            "tr": "Görüntüleri toplu olarak sıkıştırın, dönüştürün, boyutlandırın, filigran ekleyin, kırpın, döndürün ve birleştirin.",
+            "zh-Hans": "批量压缩、转换格式、调整尺寸、添加水印、圆角、补边留白、裁剪、旋转、翻转与合并导出。",
+            "zh-Hant": "批次壓縮、轉換格式、調整尺寸、加入浮水印、圓角、留白、裁切、旋轉、翻轉與合併匯出。"
+          },
+          "publisher": "MacTools",
+          "screenshots": [],
+          "supportURL": "https://github.com/mactools-app/MacTools/issues"
+        },
+        "privacy": {
+          "allowsUserConfiguredDomains": false,
+          "dataObserved": [
+            "image-files"
+          ],
+          "dataPersisted": [
+            "output-directory-bookmark",
+            "filename-suffix"
+          ],
+          "diagnosticExportsContainUserData": false,
+          "networkDomains": [],
+          "networkUse": "none",
+          "processesSensitiveUserContent": false,
+          "retention": {
+            "policy": "user-controlled"
+          },
+          "telemetry": "none"
+        },
+        "relationships": {
+          "includedPackIDs": [],
+          "relatedPluginIDs": [],
+          "suggestedRecipeIDs": [],
+          "supersedesPluginIDs": []
+        },
+        "requirements": {
+          "applications": [],
+          "architectures": [
+            "arm64",
+            "x86_64"
+          ],
+          "executables": [],
+          "hardware": [],
+          "minimumMacOSVersion": "14.0",
+          "permissionIDs": [],
+          "requiresRelaunch": false,
+          "setupComplexity": "none"
+        },
+        "setup": {
+          "optionalSurfaces": [],
+          "steps": []
+        }
+      },
+      "releaseChannel": null,
+      "releaseNotesURL": null,
+      "route": "/plugins/image-batch/",
+      "summary": "批量压缩、转换格式、调整尺寸、添加水印、圆角、补边留白、裁剪、旋转、翻转与合并导出。",
+      "version": "1.0.0"
+    },
+    {
+      "capabilities": {
+        "panelItems": [
           "row",
           "widget"
         ],
@@ -14344,6 +14605,252 @@
       "route": "/plugins/input-remapping/",
       "summary": "将输入映射为操作",
       "version": "2.2.0"
+    },
+    {
+      "capabilities": {
+        "panelItems": [
+          "row"
+        ],
+        "settings": "form"
+      },
+      "category": "productivity",
+      "displayName": "发票助手",
+      "id": "invoice-assistant",
+      "localizedMetadata": {
+        "ar": {
+          "displayName": "مساعد الفواتير",
+          "summary": "ادمج الفواتير الصينية واستخرجها وأعد تسميتها ونظمها محليًا من PDF وOFD وXML."
+        },
+        "de": {
+          "displayName": "Rechnungsassistent",
+          "summary": "Chinesische Rechnungen aus PDF, OFD und XML lokal zusammenführen, auslesen, umbenennen und sortieren."
+        },
+        "en": {
+          "displayName": "Invoice Assistant",
+          "summary": "Merge, extract, rename, and sort Chinese invoices locally from PDF, OFD, and XML."
+        },
+        "es": {
+          "displayName": "Asistente de facturas",
+          "summary": "Combina, extrae, renombra y organiza facturas chinas en PDF, OFD y XML en este Mac."
+        },
+        "fr": {
+          "displayName": "Assistant factures",
+          "summary": "Fusionnez, extrayez, renommez et classez localement des factures chinoises PDF, OFD et XML."
+        },
+        "ja": {
+          "displayName": "請求書アシスタント",
+          "summary": "PDF、OFD、XML の中国語請求書を、この Mac 上で結合、抽出、名前変更、整理します。"
+        },
+        "ko": {
+          "displayName": "세금계산서 도우미",
+          "summary": "PDF, OFD, XML 중국어 세금계산서를 이 Mac에서 병합, 추출, 이름 변경, 정리합니다."
+        },
+        "pt": {
+          "displayName": "Assistente de faturas",
+          "summary": "Una, extraia, renomeie e organize faturas chinesas em PDF, OFD e XML neste Mac."
+        },
+        "ru": {
+          "displayName": "Помощник по счетам",
+          "summary": "Локально объединяйте, извлекайте, переименовывайте и сортируйте китайские счета из PDF, OFD и XML."
+        },
+        "tr": {
+          "displayName": "Fatura Yardımcısı",
+          "summary": "PDF, OFD ve XML Çin faturalarını bu Mac’te birleştirin, ayıklayın, yeniden adlandırın ve düzenleyin."
+        },
+        "zh-Hans": {
+          "displayName": "发票助手",
+          "summary": "在本地合并打印、提取信息、重命名并整理发票，支持 PDF、OFD 与 XML。"
+        },
+        "zh-Hant": {
+          "displayName": "發票助手",
+          "summary": "在本地合併列印、擷取資訊、重新命名並整理發票，支援 PDF、OFD 與 XML。"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/invoice-assistant",
+      "product": {
+        "actions": null,
+        "discovery": {
+          "alternativePluginIDs": [],
+          "goalCategories": [
+            "productivity"
+          ],
+          "keywords": [
+            "invoice",
+            "fapiao",
+            "pdf",
+            "ofd",
+            "xml",
+            "merge",
+            "rename",
+            "发票",
+            "报销",
+            "合并打印",
+            "重命名"
+          ],
+          "localizedSynonyms": {
+            "ar": [
+              "مساعد الفواتير",
+              "دمج الفواتير"
+            ],
+            "de": [
+              "Rechnungsassistent",
+              "Rechnungen zusammenführen"
+            ],
+            "en": [
+              "Invoice Assistant",
+              "Merge invoices",
+              "Rename invoices"
+            ],
+            "es": [
+              "Asistente de facturas",
+              "Combinar facturas"
+            ],
+            "fr": [
+              "Assistant factures",
+              "Fusionner des factures"
+            ],
+            "ja": [
+              "請求書アシスタント",
+              "請求書を結合"
+            ],
+            "ko": [
+              "세금계산서 도우미",
+              "세금계산서 병합"
+            ],
+            "pt": [
+              "Assistente de faturas",
+              "Unir faturas"
+            ],
+            "ru": [
+              "Помощник по счетам",
+              "Объединить счета"
+            ],
+            "tr": [
+              "Fatura Yardımcısı",
+              "Faturaları birleştir"
+            ],
+            "zh-Hans": [
+              "发票助手",
+              "发票合并打印",
+              "发票重命名",
+              "电子发票"
+            ],
+            "zh-Hant": [
+              "發票助手",
+              "發票合併列印",
+              "發票重新命名"
+            ]
+          },
+          "relatedPluginIDs": [],
+          "useCases": [
+            {
+              "id": "primary-use",
+              "title": {
+                "ar": "مساعد الفواتير",
+                "de": "Rechnungsassistent",
+                "en": "Invoice Assistant",
+                "es": "Asistente de facturas",
+                "fr": "Assistant factures",
+                "ja": "請求書アシスタント",
+                "ko": "세금계산서 도우미",
+                "pt": "Assistente de faturas",
+                "ru": "Помощник по счетам",
+                "tr": "Fatura Yardımcısı",
+                "zh-Hans": "发票助手",
+                "zh-Hant": "發票助手"
+              }
+            }
+          ]
+        },
+        "presentation": {
+          "documentationURL": "https://github.com/mactools-app/MacTools/blob/main/docs/plugins/invoice-assistant.md",
+          "examples": [
+            {
+              "id": "primary-use",
+              "text": {
+                "ar": "ادمج الفواتير الصينية واستخرجها وأعد تسميتها ونظمها محليًا من PDF وOFD وXML.",
+                "de": "Chinesische Rechnungen aus PDF, OFD und XML lokal zusammenführen, auslesen, umbenennen und sortieren.",
+                "en": "Merge, extract, rename, and sort Chinese invoices locally from PDF, OFD, and XML.",
+                "es": "Combina, extrae, renombra y organiza facturas chinas en PDF, OFD y XML en este Mac.",
+                "fr": "Fusionnez, extrayez, renommez et classez localement des factures chinoises PDF, OFD et XML.",
+                "ja": "PDF、OFD、XML の中国語請求書を、この Mac 上で結合、抽出、名前変更、整理します。",
+                "ko": "PDF, OFD, XML 중국어 세금계산서를 이 Mac에서 병합, 추출, 이름 변경, 정리합니다.",
+                "pt": "Una, extraia, renomeie e organize faturas chinesas em PDF, OFD e XML neste Mac.",
+                "ru": "Локально объединяйте, извлекайте, переименовывайте и сортируйте китайские счета из PDF, OFD и XML.",
+                "tr": "PDF, OFD ve XML Çin faturalarını bu Mac’te birleştirin, ayıklayın, yeniden adlandırın ve düzenleyin.",
+                "zh-Hans": "在本地合并打印、提取信息、重命名并整理发票，支持 PDF、OFD 与 XML。",
+                "zh-Hant": "在本地合併列印、擷取資訊、重新命名並整理發票，支援 PDF、OFD 與 XML。"
+              }
+            }
+          ],
+          "license": "GPL-3.0-only",
+          "longDescription": {
+            "ar": "ادمج الفواتير الصينية واستخرجها وأعد تسميتها ونظمها محليًا من PDF وOFD وXML.",
+            "de": "Chinesische Rechnungen aus PDF, OFD und XML lokal zusammenführen, auslesen, umbenennen und sortieren.",
+            "en": "Merge, extract, rename, and sort Chinese invoices locally from PDF, OFD, and XML.",
+            "es": "Combina, extrae, renombra y organiza facturas chinas en PDF, OFD y XML en este Mac.",
+            "fr": "Fusionnez, extrayez, renommez et classez localement des factures chinoises PDF, OFD et XML.",
+            "ja": "PDF、OFD、XML の中国語請求書を、この Mac 上で結合、抽出、名前変更、整理します。",
+            "ko": "PDF, OFD, XML 중국어 세금계산서를 이 Mac에서 병합, 추출, 이름 변경, 정리합니다.",
+            "pt": "Una, extraia, renomeie e organize faturas chinesas em PDF, OFD e XML neste Mac.",
+            "ru": "Локально объединяйте, извлекайте, переименовывайте и сортируйте китайские счета из PDF, OFD и XML.",
+            "tr": "PDF, OFD ve XML Çin faturalarını bu Mac’te birleştirin, ayıklayın, yeniden adlandırın ve düzenleyin.",
+            "zh-Hans": "在本地合并打印、提取信息、重命名并整理发票，支持 PDF、OFD 与 XML。",
+            "zh-Hant": "在本地合併列印、擷取資訊、重新命名並整理發票，支援 PDF、OFD 與 XML。"
+          },
+          "publisher": "MacTools",
+          "screenshots": [],
+          "supportURL": "https://github.com/mactools-app/MacTools/issues"
+        },
+        "privacy": {
+          "allowsUserConfiguredDomains": false,
+          "dataObserved": [
+            "invoice-files"
+          ],
+          "dataPersisted": [
+            "filename-template",
+            "folder-group",
+            "print-cut-guides",
+            "print-layout"
+          ],
+          "diagnosticExportsContainUserData": false,
+          "networkDomains": [],
+          "networkUse": "none",
+          "processesSensitiveUserContent": true,
+          "retention": {
+            "policy": "user-controlled"
+          },
+          "telemetry": "none"
+        },
+        "relationships": {
+          "includedPackIDs": [],
+          "relatedPluginIDs": [],
+          "suggestedRecipeIDs": [],
+          "supersedesPluginIDs": []
+        },
+        "requirements": {
+          "applications": [],
+          "architectures": [
+            "arm64",
+            "x86_64"
+          ],
+          "executables": [],
+          "hardware": [],
+          "minimumMacOSVersion": "14.0",
+          "permissionIDs": [],
+          "requiresRelaunch": false,
+          "setupComplexity": "none"
+        },
+        "setup": {
+          "optionalSurfaces": [],
+          "steps": []
+        }
+      },
+      "releaseChannel": null,
+      "releaseNotesURL": null,
+      "route": "/plugins/invoice-assistant/",
+      "summary": "在本地合并打印、提取信息、重命名并整理发票，支持 PDF、OFD 与 XML。",
+      "version": "1.0.0"
     },
     {
       "capabilities": {

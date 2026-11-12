@@ -1,0 +1,218 @@
+{
+  "build": {
+    "project": "../../MacTools.xcodeproj",
+    "scheme": "InvoiceAssistantPlugin"
+  },
+  "bundleRelativePath": "InvoiceAssistant.bundle",
+  "capabilities": {
+    "panelItems": [
+      "row"
+    ],
+    "settings": "form"
+  },
+  "category": "productivity",
+  "discovery": {
+    "alternativePluginIDs": [],
+    "goalCategories": [
+      "productivity"
+    ],
+    "keywords": [
+      "invoice",
+      "fapiao",
+      "pdf",
+      "ofd",
+      "xml",
+      "merge",
+      "rename",
+      "发票",
+      "报销",
+      "合并打印",
+      "重命名"
+    ],
+    "localizedSynonyms": {
+      "ar": [
+        "مساعد الفواتير",
+        "دمج الفواتير"
+      ],
+      "de": [
+        "Rechnungsassistent",
+        "Rechnungen zusammenführen"
+      ],
+      "en": [
+        "Invoice Assistant",
+        "Merge invoices",
+        "Rename invoices"
+      ],
+      "es": [
+        "Asistente de facturas",
+        "Combinar facturas"
+      ],
+      "fr": [
+        "Assistant factures",
+        "Fusionner des factures"
+      ],
+      "ja": [
+        "請求書アシスタント",
+        "請求書を結合"
+      ],
+      "ko": [
+        "세금계산서 도우미",
+        "세금계산서 병합"
+      ],
+      "pt": [
+        "Assistente de faturas",
+        "Unir faturas"
+      ],
+      "ru": [
+        "Помощник по счетам",
+        "Объединить счета"
+      ],
+      "tr": [
+        "Fatura Yardımcısı",
+        "Faturaları birleştir"
+      ],
+      "zh-Hans": [
+        "发票助手",
+        "发票合并打印",
+        "发票重命名",
+        "电子发票"
+      ],
+      "zh-Hant": [
+        "發票助手",
+        "發票合併列印",
+        "發票重新命名"
+      ]
+    },
+    "relatedPluginIDs": [],
+    "useCases": [
+      {
+        "id": "primary-use",
+        "title": "@productStrings.display-name"
+      }
+    ]
+  },
+  "displayName": "发票助手",
+  "summary": "在本地合并打印、提取信息、重命名并整理发票，支持 PDF、OFD 与 XML。",
+  "factoryClass": "InvoiceAssistantPlugin.InvoiceAssistantPluginFactory",
+  "id": "invoice-assistant",
+  "localizedMetadata": {
+    "ar": {
+      "displayName": "مساعد الفواتير",
+      "summary": "ادمج الفواتير الصينية واستخرجها وأعد تسميتها ونظمها محليًا من PDF وOFD وXML."
+    },
+    "de": {
+      "displayName": "Rechnungsassistent",
+      "summary": "Chinesische Rechnungen aus PDF, OFD und XML lokal zusammenführen, auslesen, umbenennen und sortieren."
+    },
+    "en": {
+      "displayName": "Invoice Assistant",
+      "summary": "Merge, extract, rename, and sort Chinese invoices locally from PDF, OFD, and XML."
+    },
+    "es": {
+      "displayName": "Asistente de facturas",
+      "summary": "Combina, extrae, renombra y organiza facturas chinas en PDF, OFD y XML en este Mac."
+    },
+    "fr": {
+      "displayName": "Assistant factures",
+      "summary": "Fusionnez, extrayez, renommez et classez localement des factures chinoises PDF, OFD et XML."
+    },
+    "ja": {
+      "displayName": "請求書アシスタント",
+      "summary": "PDF、OFD、XML の中国語請求書を、この Mac 上で結合、抽出、名前変更、整理します。"
+    },
+    "ko": {
+      "displayName": "세금계산서 도우미",
+      "summary": "PDF, OFD, XML 중국어 세금계산서를 이 Mac에서 병합, 추출, 이름 변경, 정리합니다."
+    },
+    "pt": {
+      "displayName": "Assistente de faturas",
+      "summary": "Una, extraia, renomeie e organize faturas chinesas em PDF, OFD e XML neste Mac."
+    },
+    "ru": {
+      "displayName": "Помощник по счетам",
+      "summary": "Локально объединяйте, извлекайте, переименовывайте и сортируйте китайские счета из PDF, OFD и XML."
+    },
+    "tr": {
+      "displayName": "Fatura Yardımcısı",
+      "summary": "PDF, OFD ve XML Çin faturalarını bu Mac’te birleştirin, ayıklayın, yeniden adlandırın ve düzenleyin."
+    },
+    "zh-Hans": {
+      "displayName": "发票助手",
+      "summary": "在本地合并打印、提取信息、重命名并整理发票，支持 PDF、OFD 与 XML。"
+    },
+    "zh-Hant": {
+      "displayName": "發票助手",
+      "summary": "在本地合併列印、擷取資訊、重新命名並整理發票，支援 PDF、OFD 與 XML。"
+    }
+  },
+  "minHostVersion": "2.2.1",
+  "permissions": [],
+  "pluginKitVersion": 7,
+  "preferencesBackup": {
+    "exclusions": [],
+    "status": "localOnly"
+  },
+  "presentation": {
+    "documentationURL": "https://github.com/mactools-app/MacTools/blob/main/docs/plugins/invoice-assistant.md",
+    "examples": [
+      {
+        "id": "primary-use",
+        "text": "@productStrings.summary"
+      }
+    ],
+    "license": "GPL-3.0-only",
+    "longDescription": "@productStrings.summary",
+    "publisher": "MacTools",
+    "screenshots": [],
+    "supportURL": "https://github.com/mactools-app/MacTools/issues"
+  },
+  "privacy": {
+    "allowsUserConfiguredDomains": false,
+    "dataObserved": [
+      "invoice-files"
+    ],
+    "dataPersisted": [
+      "filename-template",
+      "folder-group",
+      "print-cut-guides",
+      "print-layout"
+    ],
+    "diagnosticExportsContainUserData": false,
+    "networkDomains": [],
+    "networkUse": "none",
+    "processesSensitiveUserContent": true,
+    "retention": {
+      "policy": "user-controlled"
+    },
+    "telemetry": "none"
+  },
+  "productStrings": {
+    "display-name": "@displayName",
+    "summary": "@summary"
+  },
+  "relationships": {
+    "includedPackIDs": [],
+    "relatedPluginIDs": [],
+    "suggestedRecipeIDs": [],
+    "supersedesPluginIDs": []
+  },
+  "requirements": {
+    "applications": [],
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "executables": [],
+    "hardware": [],
+    "minimumMacOSVersion": "14.0",
+    "permissionIDs": [],
+    "requiresRelaunch": false,
+    "setupComplexity": "none"
+  },
+  "setup": {
+    "optionalSurfaces": [],
+    "steps": []
+  },
+  "uninstallDataPolicy": "preserve",
+  "version": "1.0.0"
+}

@@ -1445,6 +1445,7 @@ struct MenuBarUnifiedPanelContent: View {
                 onEditLayout: toggleLayoutEditing,
                 onOpenUpdate: presentUpdate,
                 onOpenSettings: presentSettings,
+                onRestart: { AppRelauncher().relaunch() },
                 onQuit: { NSApplication.shared.terminate(nil) },
                 panels: pluginHost.visibleMenuBarPanels,
                 onMovePanel: pluginHost.moveMenuBarPanel,
@@ -1740,6 +1741,7 @@ struct MenuBarPanelHeader: View {
     let onEditLayout: () -> Void
     let onOpenUpdate: () -> Void
     let onOpenSettings: () -> Void
+    let onRestart: () -> Void
     let onQuit: () -> Void
 
     var panels: [MenuBarPanelDefinition] = MenuBarPanelDefinition.defaults
@@ -1777,6 +1779,7 @@ struct MenuBarPanelHeader: View {
                         availableUpdateVersion: availableUpdateVersion,
                         onEditLayout: onEditLayout,
                         onOpenUpdate: onOpenUpdate,
+                        onRestart: onRestart,
                         onQuit: onQuit
                     )
                 }
@@ -1969,6 +1972,7 @@ struct MenuBarPanelOverflowMenu: View {
     let availableUpdateVersion: String?
     let onEditLayout: () -> Void
     let onOpenUpdate: () -> Void
+    let onRestart: () -> Void
     let onQuit: () -> Void
     @State private var isHovered = false
     @Environment(\.menuBarPanelTheme) private var theme
@@ -2015,6 +2019,9 @@ struct MenuBarPanelOverflowMenu: View {
             identifier: "panel.update.check", action: onOpenUpdate)
         update.setAccessibilityLabel(updateAccessibilityTitle)
         menu.addItem(update)
+        menu.addItem(MenuBarPanelMenuItem(AppL10n.settings("app.restart", defaultValue: "重启"),
+            image: NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: nil),
+            identifier: "panel.restart", action: onRestart))
         menu.addItem(MenuBarPanelMenuItem(AppL10n.settings("app.quit", defaultValue: "退出"),
             image: NSImage(systemSymbolName: "rectangle.portrait.and.arrow.right", accessibilityDescription: nil),
             identifier: "panel.quit", action: onQuit))

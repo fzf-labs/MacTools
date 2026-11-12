@@ -1,0 +1,15 @@
+core:
+  dependencies:
+    - target: MacToolsFileSystem
+      link: false
+bundle:
+  dependencies:
+    - target: MacToolsFileSystem
+      link: true
+settings:
+  base:
+    OTHER_LDFLAGS: -framework ImageIO -framework CoreGraphics -framework CoreText -framework UniformTypeIdentifiers
+tests:
+  settings:
+    base:
+      OTHER_LDFLAGS: -framework PDFKit

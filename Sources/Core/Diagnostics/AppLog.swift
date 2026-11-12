@@ -10,6 +10,7 @@ enum AppLog {
     static let actionGrid = Logger(subsystem: subsystem, category: "ActionGrid")
     static let actionExecution = Logger(subsystem: subsystem, category: "ActionExecution")
     static let appIntents = Logger(subsystem: subsystem, category: "AppIntents")
+    static let appLifecycle = Logger(subsystem: subsystem, category: "AppLifecycle")
     static let applicationActivity = Logger(subsystem: subsystem, category: "ApplicationActivity")
     static let appURLRouter = Logger(subsystem: subsystem, category: "AppURLRouter")
     static let cliInstallation = Logger(subsystem: subsystem, category: "CLIInstallation")

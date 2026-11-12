@@ -1,0 +1,74 @@
+{
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "metadata.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "ادمج الفواتير الصينية واستخرجها وأعد تسميتها ونظمها محليًا من PDF وOFD وXML." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Chinesische Rechnungen aus PDF, OFD und XML lokal zusammenführen, auslesen, umbenennen und sortieren." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Merge, extract, rename, and sort Chinese invoices locally from PDF, OFD, and XML." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Combina, extrae, renombra y organiza facturas chinas en PDF, OFD y XML en este Mac." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Fusionnez, extrayez, renommez et classez localement des factures chinoises PDF, OFD et XML." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "PDF、OFD、XML の中国語請求書を、この Mac 上で結合、抽出、名前変更、整理します。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "PDF, OFD, XML 중국어 세금계산서를 이 Mac에서 병합, 추출, 이름 변경, 정리합니다." } },
+        "pt": { "stringUnit": { "state": "translated", "value": "Una, extraia, renomeie e organize faturas chinesas em PDF, OFD e XML neste Mac." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Локально объединяйте, извлекайте, переименовывайте и сортируйте китайские счета из PDF, OFD и XML." } },
+        "tr": { "stringUnit": { "state": "translated", "value": "PDF, OFD ve XML Çin faturalarını bu Mac’te birleştirin, ayıklayın, yeniden adlandırın ve düzenleyin." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "在本地合并打印、提取信息、重命名并整理发票，支持 PDF、OFD 与 XML。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "在本地合併列印、擷取資訊、重新命名並整理發票，支援 PDF、OFD 與 XML。" } }
+      }
+    },
+    "metadata.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "مساعد الفواتير" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Rechnungsassistent" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Invoice Assistant" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Asistente de facturas" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Assistant factures" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "請求書アシスタント" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "세금계산서 도우미" } },
+        "pt": { "stringUnit": { "state": "translated", "value": "Assistente de faturas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Помощник по счетам" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "Fatura Yardımcısı" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "发票助手" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "發票助手" } }
+      }
+    },
+    "panel.button.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "فتح" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Öffnen" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Open" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Abrir" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Ouvrir" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "開く" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "열기" } },
+        "pt": { "stringUnit": { "state": "translated", "value": "Abrir" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Открыть" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "Aç" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "打开" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "打開" } }
+      }
+    },
+    "panel.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "دمج الفواتير واستخراجها وإعادة تسميتها وتنظيمها" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Rechnungen zusammenführen, auslesen, umbenennen und sortieren" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Merge, extract, rename, and sort invoices" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Combinar, extraer, renombrar y organizar facturas" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Fusionner, extraire, renommer et classer des factures" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "請求書の結合、抽出、名前変更、整理" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "세금계산서 병합, 추출, 이름 변경 및 정리" } },
+        "pt": { "stringUnit": { "state": "translated", "value": "Unir, extrair, renomear e organizar faturas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Объединение, извлечение, переименование и сортировка счетов" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "Faturaları birleştirin, ayıklayın, yeniden adlandırın ve düzenleyin" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "合并打印、提取、重命名和整理发票" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "合併列印、擷取、重新命名和整理發票" } }
+      }
+    }
+  },
+  "version": "1.0"
+}
