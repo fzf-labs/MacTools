@@ -695,7 +695,7 @@ final class TranslatorPlugin:
             return localization.string("settings.error.sameLanguages", defaultValue: "两种偏好语言不能相同。")
         }
 
-        for profile in profiles where profile.isEnabled || Self.normalizedAPIKey(apiKeys[profile.id]) != nil {
+        for profile in profiles where profile.isEnabled {
             if let validationError = profile.validationError {
                 let title = profile.normalizedName.isEmpty
                     ? localization.string("settings.provider.fallbackName", defaultValue: "翻译服务")
@@ -725,7 +725,7 @@ final class TranslatorPlugin:
             let removedIDs = providerProfiles.map(\.id).filter { !retainedIDs.contains($0) }
             var replacements: [PortableCredentialAuthorization.Replacement] = []
             var endpoints: [String: String] = [:]
-            for profile in profiles {
+            for profile in profiles where profile.isEnabled {
                 guard let key = Self.normalizedAPIKey(apiKeys[profile.id]) else { continue }
                 endpoints[profile.id] = profile.baseURL
                 replacements.append(.init(profileIDs: [profile.id],

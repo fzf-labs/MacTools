@@ -136,6 +136,7 @@ Fallback plugin packaging compiles reuse a locked internal compiler cache, while
 For copy and catalog changes, run `make validate-localization` to check English resources, complete coverage of all 11 supported languages, and translation format contracts. `make script-tests` includes this audit and fails when a translation is missing. To inspect per-key findings, run `python3 scripts/audit-localization.py --require-complete --json`. Follow the [plugin localization rules](docs/plugins/development-guidelines.md#protocols-and-ownership), and manually check language switching and affected UI layout. Action-symbol changes must keep manifests and runtime definitions consistent; verify them with `make test TEST_FILTER=PluginRuntimeActionSnapshotTests`.
 
 When changing [Translator entry points](docs/plugins/translator.md), test manual input without capture permissions and use injected text, OCR, and service results for translation checks.
+When changing Apple Translation, verify the local provider with an installed language pair and check that older macOS versions can still load the plugin with the Apple option disabled.
 
 | Change | Verification scope |
 | --- | --- |

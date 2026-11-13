@@ -1,6 +1,10 @@
 # Translator
 
-Enable an OpenAI-compatible translation service in Translator settings. You can enable several profiles to compare translations in the same window. Each configured service receives the submitted text and language choices. Screen capture and text recognition run locally, and the screenshot itself is not sent to the translation service.
+In **Translation Services**, enable Apple Translation or add OpenAI-compatible profiles. Give each compatible service its own address, model, and API key, then save the list. Enable several services to compare their results in one window. Each enabled remote service receives the submitted text and language choices.
+
+Apple Translation requires macOS 26 or later and runs on the device without an API key. Choose the two languages under **Preferred Languages**, enable Apple Translation, and click **Download Preferred Languages**. Once the language packs are installed, the corresponding translations work offline.
+
+Under **Screenshot Text Recognition**, keep automatic language detection or choose a language supported by the built-in Vision engine. Turn off language correction for text such as code or identifiers. OCR runs on the device. Translation services receive the recognized text and do not receive the screenshot.
 
 | Action | Default shortcut | What it does |
 | --- | --- | --- |

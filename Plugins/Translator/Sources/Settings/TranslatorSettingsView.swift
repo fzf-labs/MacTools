@@ -142,6 +142,7 @@ struct TranslatorSettingsView: View {
                         SecureField("sk-...", text: apiKeyBinding(profileID: profiles[index].id))
                             .textFieldStyle(.roundedBorder)
                             .frame(minWidth: 280, idealWidth: 320, maxWidth: 420)
+                            .disabled(!profiles[index].isEnabled)
                     }
 
                     PluginSettingsListDivider()
@@ -410,7 +411,8 @@ struct TranslatorSettingsView: View {
             message = errorMessage
             messageIsError = true
         } else {
-            apiKeys = [:]
+            let enabledIDs = Set(profiles.filter(\.isEnabled).map(\.id))
+            apiKeys = apiKeys.filter { !enabledIDs.contains($0.key) }
             message = localization.string("settings.message.saved", defaultValue: "已保存")
             messageIsError = false
         }

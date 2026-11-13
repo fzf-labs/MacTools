@@ -25403,7 +25403,7 @@
           "networkDomains": [
             "api.openai.com"
           ],
-          "networkUse": "required",
+          "networkUse": "optional",
           "processesSensitiveUserContent": true,
           "retention": {
             "policy": "user-controlled"

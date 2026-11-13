@@ -215,7 +215,7 @@
     "retention": {
       "policy": "user-controlled"
     },
-    "networkUse": "required",
+    "networkUse": "optional",
     "networkDomains": [
       "api.openai.com"
     ],

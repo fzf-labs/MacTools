@@ -6,6 +6,34 @@ import XCTest
 
 @MainActor
 final class TranslatorPluginTests: XCTestCase {
+    func testCoreSettingsRoundTripWithoutRemoteCredentials() throws {
+        let storage = TranslatorInMemoryPluginStorage()
+        let secrets = CountingTranslatorSecretStore(apiKey: nil)
+        let plugin = makePlugin(storage: storage, secretStore: secrets)
+        let keys = TranslatorConstants.StorageKey.self
+        let pair = TranslatorLanguagePair(first: .english, second: .japanese)
+        var remote = TranslatorProviderProfile.defaultProfile()
+        remote.isEnabled = false
+        XCTAssertNil(plugin.saveConfiguration(profiles: [remote], apiKeys: [:], languagePair: pair))
+
+        plugin.handleSettingsAction(.setSelection(controlID: keys.firstPreferredLanguage, optionID: "ja"))
+        plugin.handleSettingsAction(.setSelection(controlID: keys.ocrLanguage, optionID: "en"))
+        plugin.handleSettingsAction(.setBoolean(controlID: keys.ocrLanguageCorrection, value: false))
+        storage.set(true, forKey: keys.appleTranslationEnabled)
+
+        let backup = try XCTUnwrap(plugin.makePortablePreferencesBackup())
+        let destinationStorage = TranslatorInMemoryPluginStorage()
+        let destination = makePlugin(storage: destinationStorage, secretStore: secrets)
+        XCTAssertTrue(destination.restorePortablePreferencesReportingResult(from: backup))
+        XCTAssertEqual(LanguagePreferenceStore(storage: destinationStorage).loadPair(),
+                       TranslatorLanguagePair(first: .japanese, second: .english))
+        XCTAssertEqual(destinationStorage.string(forKey: keys.ocrLanguage), "en")
+        XCTAssertFalse(destinationStorage.bool(forKey: keys.ocrLanguageCorrection))
+        XCTAssertTrue(destinationStorage.bool(forKey: keys.appleTranslationEnabled))
+        XCTAssertFalse(TranslatorProviderProfileStore(storage: destinationStorage).loadProfiles()[0].isEnabled)
+        XCTAssertEqual(secrets.saveCount, 0)
+    }
+
     func testOmittedTextPreservesDestinationOnlyTemplateRegardlessOfExportOptIn() throws {
         let source = makePlugin()
         let payload = try XCTUnwrap(source.makePortablePreferencesBackup())
