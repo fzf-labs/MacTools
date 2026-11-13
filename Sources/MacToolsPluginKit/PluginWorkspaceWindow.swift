@@ -118,6 +118,7 @@ public final class PluginWorkspaceWindowPresenter {
     private let title: String
     private let contentSize: NSSize
     private let minimumSize: NSSize
+    private let usesIntegratedToolbar: Bool
     private let makeContent: () -> AnyView
     private let onPresent: (() -> Void)?
     private let onClose: (() -> Void)?
@@ -128,6 +129,7 @@ public final class PluginWorkspaceWindowPresenter {
         title: String,
         contentSize: NSSize = NSSize(width: 960, height: 680),
         minimumSize: NSSize = NSSize(width: 760, height: 520),
+        usesIntegratedToolbar: Bool = false,
         onPresent: (() -> Void)? = nil,
         onClose: (() -> Void)? = nil,
         content: @escaping () -> AnyView
@@ -135,6 +137,7 @@ public final class PluginWorkspaceWindowPresenter {
         self.title = title
         self.contentSize = contentSize
         self.minimumSize = minimumSize
+        self.usesIntegratedToolbar = usesIntegratedToolbar
         self.makeContent = content
         self.onPresent = onPresent
         self.onClose = onClose
@@ -159,6 +162,7 @@ public final class PluginWorkspaceWindowPresenter {
             title: title,
             contentSize: contentSize,
             minimumSize: minimumSize,
+            usesIntegratedToolbar: usesIntegratedToolbar,
             content: AnyView(navigation.pages { makeContent() })
         )
         if isNew {
@@ -216,15 +220,28 @@ private struct PluginWorkspaceContent: View {
 private final class PluginWorkspaceWindow: NSWindow {
     var onClose: (() -> Void)?
 
-    init(title: String, contentSize: NSSize, minimumSize: NSSize, content: AnyView) {
+    init(
+        title: String,
+        contentSize: NSSize,
+        minimumSize: NSSize,
+        usesIntegratedToolbar: Bool,
+        content: AnyView
+    ) {
+        var styleMask: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
+        if usesIntegratedToolbar { styleMask.insert(.fullSizeContentView) }
         super.init(
             contentRect: NSRect(origin: .zero, size: contentSize),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            styleMask: styleMask,
             backing: .buffered,
             defer: false
         )
         self.title = title
         self.minSize = minimumSize
+        if usesIntegratedToolbar {
+            toolbarStyle = .unified
+            titlebarAppearsTransparent = true
+            titlebarSeparatorStyle = .none
+        }
         isReleasedWhenClosed = false
         let hostingView = NSHostingView(rootView: PluginWorkspaceContent(content: content))
         hostingView.sizingOptions = []

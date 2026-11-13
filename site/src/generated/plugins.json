@@ -14138,6 +14138,244 @@
         ],
         "settings": "form"
       },
+      "category": "system",
+      "displayName": "Hosts",
+      "id": "hosts",
+      "localizedMetadata": {
+        "ar": {
+          "displayName": "Hosts",
+          "summary": "احتفظ بعدة مجموعات Hosts واكتب المفعّلة في ملف النظام."
+        },
+        "de": {
+          "displayName": "Hosts",
+          "summary": "Hosts-Gruppen verwalten und aktivierte Gruppen in die Systemdatei schreiben."
+        },
+        "en": {
+          "displayName": "Hosts",
+          "summary": "Keep hosts groups and write the enabled ones to the system file."
+        },
+        "es": {
+          "displayName": "Hosts",
+          "summary": "Guarda grupos de hosts y escribe los activados en el archivo del sistema."
+        },
+        "fr": {
+          "displayName": "Hosts",
+          "summary": "Gardez des groupes hosts et écrivez ceux qui sont activés dans le fichier système."
+        },
+        "ja": {
+          "displayName": "Hosts",
+          "summary": "複数の Hosts グループを管理し、有効なものだけをシステムファイルへ書き込みます。"
+        },
+        "ko": {
+          "displayName": "Hosts",
+          "summary": "여러 Hosts 그룹을 관리하고 켠 그룹만 시스템 파일에 기록합니다."
+        },
+        "pt": {
+          "displayName": "Hosts",
+          "summary": "Guarde grupos de hosts e grave os ativados no arquivo do sistema."
+        },
+        "ru": {
+          "displayName": "Hosts",
+          "summary": "Храните группы hosts и записывайте включённые в системный файл."
+        },
+        "tr": {
+          "displayName": "Hosts",
+          "summary": "Hosts gruplarını saklayın ve etkin olanları sistem dosyasına yazın."
+        },
+        "zh-Hans": {
+          "displayName": "Hosts",
+          "summary": "管理多组 Hosts，并把启用的方案写入系统文件"
+        },
+        "zh-Hant": {
+          "displayName": "Hosts",
+          "summary": "管理多組 Hosts，並把啟用的方案寫入系統檔案"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/hosts",
+      "product": {
+        "actions": null,
+        "discovery": {
+          "alternativePluginIDs": [],
+          "goalCategories": [
+            "system"
+          ],
+          "keywords": [
+            "hosts",
+            "dns",
+            "localhost",
+            "switch hosts"
+          ],
+          "localizedSynonyms": {
+            "ar": [
+              "ملف hosts",
+              "تبديل hosts"
+            ],
+            "de": [
+              "Hosts-Datei",
+              "Hosts umschalten"
+            ],
+            "en": [
+              "Hosts file",
+              "Switch hosts"
+            ],
+            "es": [
+              "Archivo hosts",
+              "Cambiar hosts"
+            ],
+            "fr": [
+              "Fichier hosts",
+              "Basculer hosts"
+            ],
+            "ja": [
+              "hosts ファイル",
+              "hosts 切り替え"
+            ],
+            "ko": [
+              "hosts 파일",
+              "hosts 전환"
+            ],
+            "pt": [
+              "Arquivo hosts",
+              "Alternar hosts"
+            ],
+            "ru": [
+              "Файл hosts",
+              "Переключение hosts"
+            ],
+            "tr": [
+              "hosts dosyası",
+              "hosts değiştir"
+            ],
+            "zh-Hans": [
+              "hosts 切换",
+              "系统 hosts"
+            ],
+            "zh-Hant": [
+              "hosts 切換",
+              "系統 hosts"
+            ]
+          },
+          "relatedPluginIDs": [
+            "ip-overview"
+          ],
+          "useCases": [
+            {
+              "id": "switch-hosts",
+              "title": {
+                "ar": "Hosts",
+                "de": "Hosts",
+                "en": "Hosts",
+                "es": "Hosts",
+                "fr": "Hosts",
+                "ja": "Hosts",
+                "ko": "Hosts",
+                "pt": "Hosts",
+                "ru": "Hosts",
+                "tr": "Hosts",
+                "zh-Hans": "Hosts",
+                "zh-Hant": "Hosts"
+              }
+            }
+          ]
+        },
+        "presentation": {
+          "documentationURL": "https://github.com/ggbond268/MacTools/blob/main/docs/plugins/hosts.md",
+          "examples": [
+            {
+              "id": "switch-hosts",
+              "text": {
+                "ar": "احتفظ بعدة مجموعات Hosts واكتب المفعّلة في ملف النظام.",
+                "de": "Hosts-Gruppen verwalten und aktivierte Gruppen in die Systemdatei schreiben.",
+                "en": "Keep hosts groups and write the enabled ones to the system file.",
+                "es": "Guarda grupos de hosts y escribe los activados en el archivo del sistema.",
+                "fr": "Gardez des groupes hosts et écrivez ceux qui sont activés dans le fichier système.",
+                "ja": "複数の Hosts グループを管理し、有効なものだけをシステムファイルへ書き込みます。",
+                "ko": "여러 Hosts 그룹을 관리하고 켠 그룹만 시스템 파일에 기록합니다.",
+                "pt": "Guarde grupos de hosts e grave os ativados no arquivo do sistema.",
+                "ru": "Храните группы hosts и записывайте включённые в системный файл.",
+                "tr": "Hosts gruplarını saklayın ve etkin olanları sistem dosyasına yazın.",
+                "zh-Hans": "管理多组 Hosts，并把启用的方案写入系统文件",
+                "zh-Hant": "管理多組 Hosts，並把啟用的方案寫入系統檔案"
+              }
+            }
+          ],
+          "license": "GPL-3.0-only",
+          "longDescription": {
+            "ar": "احتفظ بعدة مجموعات Hosts واكتب المفعّلة في ملف النظام.",
+            "de": "Hosts-Gruppen verwalten und aktivierte Gruppen in die Systemdatei schreiben.",
+            "en": "Keep hosts groups and write the enabled ones to the system file.",
+            "es": "Guarda grupos de hosts y escribe los activados en el archivo del sistema.",
+            "fr": "Gardez des groupes hosts et écrivez ceux qui sont activés dans le fichier système.",
+            "ja": "複数の Hosts グループを管理し、有効なものだけをシステムファイルへ書き込みます。",
+            "ko": "여러 Hosts 그룹을 관리하고 켠 그룹만 시스템 파일에 기록합니다.",
+            "pt": "Guarde grupos de hosts e grave os ativados no arquivo do sistema.",
+            "ru": "Храните группы hosts и записывайте включённые в системный файл.",
+            "tr": "Hosts gruplarını saklayın ve etkin olanları sistem dosyasına yazın.",
+            "zh-Hans": "管理多组 Hosts，并把启用的方案写入系统文件",
+            "zh-Hant": "管理多組 Hosts，並把啟用的方案寫入系統檔案"
+          },
+          "publisher": "MacTools",
+          "screenshots": [],
+          "supportURL": "https://github.com/ggbond268/MacTools/issues"
+        },
+        "privacy": {
+          "allowsUserConfiguredDomains": false,
+          "dataObserved": [
+            "system-hosts"
+          ],
+          "dataPersisted": [
+            "hosts-schemes"
+          ],
+          "diagnosticExportsContainUserData": false,
+          "networkDomains": [],
+          "networkUse": "none",
+          "processesSensitiveUserContent": true,
+          "retention": {
+            "policy": "user-controlled"
+          },
+          "telemetry": "none"
+        },
+        "relationships": {
+          "includedPackIDs": [],
+          "relatedPluginIDs": [
+            "ip-overview"
+          ],
+          "suggestedRecipeIDs": [],
+          "supersedesPluginIDs": []
+        },
+        "requirements": {
+          "applications": [],
+          "architectures": [
+            "arm64",
+            "x86_64"
+          ],
+          "executables": [],
+          "hardware": [],
+          "minimumMacOSVersion": "14.0",
+          "permissionIDs": [],
+          "requiresRelaunch": false,
+          "setupComplexity": "simple"
+        },
+        "setup": {
+          "optionalSurfaces": [
+            "global-shortcut"
+          ],
+          "steps": []
+        }
+      },
+      "releaseChannel": null,
+      "releaseNotesURL": null,
+      "route": "/plugins/hosts/",
+      "summary": "管理多组 Hosts，并把启用的方案写入系统文件",
+      "version": "1.0.0"
+    },
+    {
+      "capabilities": {
+        "panelItems": [
+          "row"
+        ],
+        "settings": "form"
+      },
       "category": "productivity",
       "displayName": "图片处理",
       "id": "image-batch",

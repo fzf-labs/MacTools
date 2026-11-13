@@ -6,7 +6,7 @@ Run `python3 scripts/plugins/generate-preferences-backup-inventory.py` after cha
 Declarations describe supported field boundaries. Runtime availability and export/restore failures are reported separately.
 See [the backup contract](preferences-backup.md) for exclusions and recovery limits.
 
-localOnly: 7; none: 19; partial: 36; portable: 8; unsupported: 1.
+localOnly: 8; none: 19; partial: 36; portable: 8; unsupported: 1.
 
 | Plugin | ID | Coverage | Exclusion codes |
 | --- | --- | --- | --- |
@@ -42,6 +42,7 @@ localOnly: 7; none: 19; partial: 36; portable: 8; unsupported: 1.
 | [Fix Damaged Apps](../../Plugins/FixDamagedApp) | `fix-damaged-app` | portable | — |
 | [Hide Notch](../../Plugins/HideNotch) | `hide-notch` | partial | device-state |
 | [Homebrew Manager](../../Plugins/Homebrew) | `homebrew` | none | — |
+| [Hosts](../../Plugins/Hosts) | `hosts` | localOnly | private-content |
 | [IP Check](../../Plugins/IPOverview) | `ip-overview` | partial | history, local-policy |
 | [Image Processor](../../Plugins/ImageBatch) | `image-batch` | localOnly | — |
 | [Custom Shortcuts: Keyboard, Trackpad, Mouse](../../Plugins/InputRemapping) | `input-remapping` | partial | external-authorization |

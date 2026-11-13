@@ -1,0 +1,150 @@
+{
+  "id": "hosts",
+  "displayName": "Hosts",
+  "summary": "管理多组 Hosts，并把启用的方案写入系统文件",
+  "localizedMetadata": {
+    "ar": {
+      "displayName": "Hosts",
+      "summary": "احتفظ بعدة مجموعات Hosts واكتب المفعّلة في ملف النظام."
+    },
+    "de": {
+      "displayName": "Hosts",
+      "summary": "Hosts-Gruppen verwalten und aktivierte Gruppen in die Systemdatei schreiben."
+    },
+    "en": {
+      "displayName": "Hosts",
+      "summary": "Keep hosts groups and write the enabled ones to the system file."
+    },
+    "es": {
+      "displayName": "Hosts",
+      "summary": "Guarda grupos de hosts y escribe los activados en el archivo del sistema."
+    },
+    "fr": {
+      "displayName": "Hosts",
+      "summary": "Gardez des groupes hosts et écrivez ceux qui sont activés dans le fichier système."
+    },
+    "ja": {
+      "displayName": "Hosts",
+      "summary": "複数の Hosts グループを管理し、有効なものだけをシステムファイルへ書き込みます。"
+    },
+    "ko": {
+      "displayName": "Hosts",
+      "summary": "여러 Hosts 그룹을 관리하고 켠 그룹만 시스템 파일에 기록합니다."
+    },
+    "pt": {
+      "displayName": "Hosts",
+      "summary": "Guarde grupos de hosts e grave os ativados no arquivo do sistema."
+    },
+    "ru": {
+      "displayName": "Hosts",
+      "summary": "Храните группы hosts и записывайте включённые в системный файл."
+    },
+    "tr": {
+      "displayName": "Hosts",
+      "summary": "Hosts gruplarını saklayın ve etkin olanları sistem dosyasına yazın."
+    },
+    "zh-Hans": {
+      "displayName": "Hosts",
+      "summary": "管理多组 Hosts，并把启用的方案写入系统文件"
+    },
+    "zh-Hant": {
+      "displayName": "Hosts",
+      "summary": "管理多組 Hosts，並把啟用的方案寫入系統檔案"
+    }
+  },
+  "productStrings": {
+    "display-name": "@displayName",
+    "summary": "@summary"
+  },
+  "version": "1.0.0",
+  "minHostVersion": "2.2.1",
+  "pluginKitVersion": 7,
+  "bundleRelativePath": "Hosts.bundle",
+  "factoryClass": "HostsPlugin.HostsPluginFactory",
+  "build": {
+    "project": "../../MacTools.xcodeproj",
+    "scheme": "HostsPlugin"
+  },
+  "capabilities": {
+    "panelItems": ["row"],
+    "settings": "form"
+  },
+  "permissions": [],
+  "uninstallDataPolicy": "preserve",
+  "category": "system",
+  "presentation": {
+    "longDescription": "@productStrings.summary",
+    "examples": [
+      {
+        "id": "switch-hosts",
+        "text": "@productStrings.summary"
+      }
+    ],
+    "screenshots": [],
+    "documentationURL": "https://github.com/ggbond268/MacTools/blob/main/docs/plugins/hosts.md",
+    "supportURL": "https://github.com/ggbond268/MacTools/issues",
+    "publisher": "MacTools",
+    "license": "GPL-3.0-only"
+  },
+  "discovery": {
+    "keywords": ["hosts", "dns", "localhost", "switch hosts"],
+    "localizedSynonyms": {
+      "ar": ["ملف hosts", "تبديل hosts"],
+      "de": ["Hosts-Datei", "Hosts umschalten"],
+      "en": ["Hosts file", "Switch hosts"],
+      "es": ["Archivo hosts", "Cambiar hosts"],
+      "fr": ["Fichier hosts", "Basculer hosts"],
+      "ja": ["hosts ファイル", "hosts 切り替え"],
+      "ko": ["hosts 파일", "hosts 전환"],
+      "pt": ["Arquivo hosts", "Alternar hosts"],
+      "ru": ["Файл hosts", "Переключение hosts"],
+      "tr": ["hosts dosyası", "hosts değiştir"],
+      "zh-Hans": ["hosts 切换", "系统 hosts"],
+      "zh-Hant": ["hosts 切換", "系統 hosts"]
+    },
+    "useCases": [
+      {
+        "id": "switch-hosts",
+        "title": "@productStrings.display-name"
+      }
+    ],
+    "goalCategories": ["system"],
+    "relatedPluginIDs": ["ip-overview"],
+    "alternativePluginIDs": []
+  },
+  "requirements": {
+    "minimumMacOSVersion": "14.0",
+    "architectures": ["arm64", "x86_64"],
+    "hardware": [],
+    "applications": [],
+    "executables": [],
+    "permissionIDs": [],
+    "setupComplexity": "simple",
+    "requiresRelaunch": false
+  },
+  "privacy": {
+    "dataObserved": ["system-hosts"],
+    "dataPersisted": ["hosts-schemes"],
+    "retention": { "policy": "user-controlled" },
+    "networkUse": "none",
+    "networkDomains": [],
+    "allowsUserConfiguredDomains": false,
+    "telemetry": "none",
+    "processesSensitiveUserContent": true,
+    "diagnosticExportsContainUserData": false
+  },
+  "setup": {
+    "steps": [],
+    "optionalSurfaces": ["global-shortcut"]
+  },
+  "relationships": {
+    "relatedPluginIDs": ["ip-overview"],
+    "includedPackIDs": [],
+    "suggestedRecipeIDs": [],
+    "supersedesPluginIDs": []
+  },
+  "preferencesBackup": {
+    "status": "localOnly",
+    "exclusions": ["private-content"]
+  }
+}
