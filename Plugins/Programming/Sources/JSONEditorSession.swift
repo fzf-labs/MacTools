@@ -103,13 +103,16 @@ final class JSONEditorSession: ObservableObject {
 
     func format(pretty: Bool) {
         runOperation(failure: .inputTooLarge) { try $0.rendered(pretty: pretty) } apply: {
+            if !pretty { $0.copy($1) }
             $0.replaceEditorText?($1)
         }
     }
 
     func convert(to outputFormat: JSONConversions.Output) {
-        runOperation(failure: .conversionFailed) { try outputFormat.render($0) } apply: {
-            $0.output = Output(text: $1, canReplaceSource: outputFormat == .escaped || outputFormat == .unescaped)
+        runOperation(failure: .conversionFailed) { try outputFormat.render($0) } apply: { session, result in
+            session.copy(result)
+            let canReplaceSource = outputFormat == .escaped || outputFormat == .unescaped
+            session.output = Output(text: result, canReplaceSource: canReplaceSource)
         }
     }
 
