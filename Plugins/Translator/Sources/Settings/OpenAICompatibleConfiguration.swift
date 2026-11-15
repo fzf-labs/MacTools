@@ -21,6 +21,7 @@ struct OpenAICompatibleConfiguration: Equatable, Sendable {
     var baseURL: String
     var model: String
     var promptTemplate: String
+    var apiFormat: TranslatorModelAPIFormat
 
     var normalizedBaseURL: String {
         baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -33,11 +34,13 @@ struct OpenAICompatibleConfiguration: Equatable, Sendable {
     init(
         baseURL: String = Self.defaultBaseURL,
         model: String = Self.defaultModel,
-        promptTemplate: String = Self.defaultPromptTemplate
+        promptTemplate: String = Self.defaultPromptTemplate,
+        apiFormat: TranslatorModelAPIFormat = .chatCompletions
     ) {
         self.baseURL = baseURL
         self.model = model
         self.promptTemplate = promptTemplate
+        self.apiFormat = apiFormat
     }
 
     @MainActor
@@ -61,13 +64,22 @@ struct OpenAICompatibleConfiguration: Equatable, Sendable {
         guard let components = URLComponents(string: normalizedBaseURL),
               let host = components.host,
               !host.isEmpty,
-              Self.isAllowedScheme(components.scheme, host: host)
+              Self.isAllowedScheme(components.scheme, host: host),
+              components.user == nil, components.password == nil, components.fragment == nil
         else {
             return .invalidBaseURL
         }
 
         if normalizedModel.isEmpty {
             return .blankModel
+        }
+
+        if apiFormat == .geminiGenerateContent && geminiModelID == nil {
+            return .invalidGeminiModel
+        }
+
+        if let explicitFormat = Self.explicitFormat(in: components), explicitFormat != apiFormat {
+            return .endpointFormatMismatch
         }
 
         if !promptTemplate.contains("{{text}}") {
@@ -100,23 +112,58 @@ struct OpenAICompatibleConfiguration: Equatable, Sendable {
         let basePath = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         let pathComponents = basePath.isEmpty ? [] : basePath.split(separator: "/").map(String.init)
         let lowercasedPathComponents = pathComponents.map { $0.lowercased() }
-        let completionPathComponents: [String]
-
-        if Array(lowercasedPathComponents.suffix(2)) == ["chat", "completions"] {
-            completionPathComponents = pathComponents
-        } else if lowercasedPathComponents.last == "v1" {
-            completionPathComponents = pathComponents + ["chat", "completions"]
-        } else {
-            completionPathComponents = pathComponents + ["v1", "chat", "completions"]
+        var prefix = pathComponents
+        if Self.explicitFormat(in: components) != nil {
+            if apiFormat != .geminiGenerateContent {
+                components.path = "/" + pathComponents.joined(separator: "/")
+                guard let url = components.url else { throw OpenAICompatibleConfigurationError.invalidBaseURL }
+                return url
+            }
+            prefix.removeLast(2)
         }
 
-        components.path = "/" + completionPathComponents.joined(separator: "/")
+        let version = apiFormat == .geminiGenerateContent ? "v1beta" : "v1"
+        let hasExplicitEndpoint = prefix.count != pathComponents.count
+        if !hasExplicitEndpoint,
+           lowercasedPathComponents.last != "v1",
+           !(apiFormat == .geminiGenerateContent && lowercasedPathComponents.last == "v1beta") {
+            prefix.append(version)
+        }
+        switch apiFormat {
+        case .chatCompletions: prefix += ["chat", "completions"]
+        case .responses: prefix.append("responses")
+        case .claudeMessages: prefix.append("messages")
+        case .geminiGenerateContent:
+            guard let model = geminiModelID else { throw OpenAICompatibleConfigurationError.invalidGeminiModel }
+            prefix += ["models", "\(model):generateContent"]
+        }
+        components.path = "/" + prefix.joined(separator: "/")
 
         guard let url = components.url else {
             throw OpenAICompatibleConfigurationError.invalidBaseURL
         }
 
         return url
+    }
+
+    private var geminiModelID: String? {
+        let model = normalizedModel.hasPrefix("models/") ? String(normalizedModel.dropFirst(7)) : normalizedModel
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.")
+        guard !model.isEmpty, model != ".", model != "..", model.unicodeScalars.allSatisfy(allowed.contains) else {
+            return nil
+        }
+        return model
+    }
+
+    private static func explicitFormat(in components: URLComponents) -> TranslatorModelAPIFormat? {
+        let path = components.path.lowercased().split(separator: "/")
+        if path.suffix(2).elementsEqual(["chat", "completions"]) { return .chatCompletions }
+        if path.last == "responses" { return .responses }
+        if path.last == "messages" { return .claudeMessages }
+        if path.dropLast().last == "models", path.last?.hasSuffix(":generatecontent") == true {
+            return .geminiGenerateContent
+        }
+        return nil
     }
 
     private static func isAllowedScheme(_ scheme: String?, host: String) -> Bool {
@@ -168,6 +215,8 @@ enum OpenAICompatibleConfigurationError: Error, Equatable, Sendable {
     case blankBaseURL
     case invalidBaseURL
     case blankModel
+    case invalidGeminiModel
+    case endpointFormatMismatch
 }
 
 extension OpenAICompatibleConfigurationError: LocalizedError {
@@ -188,6 +237,10 @@ extension OpenAICompatibleConfigurationError: LocalizedError {
             return localization.string("openAIConfiguration.error.invalidBaseURL", defaultValue: "Base URL 无效。")
         case .blankModel:
             return localization.string("openAIConfiguration.error.blankModel", defaultValue: "模型不能为空。")
+        case .invalidGeminiModel:
+            return localization.string("settings.model.error.invalidGeminiModel", defaultValue: "请输入有效的 Gemini 模型 ID。")
+        case .endpointFormatMismatch:
+            return localization.string("settings.model.error.endpointFormatMismatch", defaultValue: "服务地址与所选接口格式不匹配。")
         }
     }
 }

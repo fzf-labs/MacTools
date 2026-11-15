@@ -44,7 +44,6 @@ enum TranslatorPanelPhase: Equatable, Sendable {
 }
 
 enum TranslatorPanelError: Equatable, Sendable {
-    case missingSelection
     case missingOCRText
     case missingConfiguration
     case permissionRequired
@@ -60,8 +59,6 @@ enum TranslatorPanelError: Equatable, Sendable {
 
     func message(localization: PluginLocalization = PluginLocalization(bundle: .main)) -> String {
         switch self {
-        case .missingSelection:
-            return localization.string("panelError.missingSelection", defaultValue: "未找到选中文本")
         case .missingOCRText:
             return localization.string("panelError.missingOCRText", defaultValue: "截图中没有识别到文字")
         case .missingConfiguration:
@@ -109,7 +106,6 @@ enum TranslatorPanelAction: Equatable, Sendable {
     case submit(String, source: TranslatorLanguage?, target: TranslatorLanguage?)
     case retry
     case close
-    case copySource(String)
     case copyTranslation
     case copyProviderTranslation(String)
     case speakSource(String, language: TranslatorLanguage?)

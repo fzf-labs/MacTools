@@ -111,19 +111,25 @@ final class TranslatorCoordinator {
         }
     }
 
-    func startInputTranslation() {
+    func startInputTranslation(text: String? = nil) {
         sessionID = UUID()
         queryID = sessionID
         activeTask?.cancel()
         activeTask = nil
-        lastSourceText = nil
+        lastSourceText = text
         lastQuerySource = .input
         sourceOverride = nil
         targetOverride = nil
         var initial = TranslatorPanelSnapshot.idle
         initial.querySource = .input
+        initial.sourceText = text
         snapshot = initial
         panelController?.show(snapshot: snapshot)
+        if let text {
+            activeTask = Task { [weak self] in
+                await self?.runRetry(sourceText: text)
+            }
+        }
     }
 
     private func runSelectTranslation() async {
@@ -137,14 +143,12 @@ final class TranslatorCoordinator {
         targetOverride = nil
         let frontmostApplication = NSWorkspace.shared.frontmostApplication
         panelController?.close()
-        let providerBuildResult = providerFactory()
-        let initialProviderResults = providerBuildResult.waitingProviderResults(localization: localization)
         snapshot = TranslatorPanelSnapshot(
             phase: .capturing,
             sourceText: nil,
             languageSelection: nil,
             translation: nil,
-            providerResults: initialProviderResults,
+            providerResults: [],
             errorMessage: nil,
             querySource: .selectedText,
             captureStage: .selectedText
@@ -166,30 +170,25 @@ final class TranslatorCoordinator {
                     .permissionRequired,
                     sourceText: nil,
                     languageSelection: nil,
-                    providerResults: initialProviderResults
+                    providerResults: []
                 )
                 panelController?.show(snapshot: snapshot)
                 return
             }
 
-            setError(
-                .missingSelection,
-                sourceText: nil,
-                languageSelection: nil,
-                providerResults: initialProviderResults
-            )
-            panelController?.show(snapshot: snapshot)
+            snapshot = .idle
             return
         }
 
         lastSourceText = sourceText
         lastQuerySource = .selectedText
 
+        let providerBuildResult = providerFactory()
         await translateOrShowConfigurationError(
             sourceText: sourceText,
             querySource: .selectedText,
             providerBuildResult: providerBuildResult,
-            providerResults: initialProviderResults,
+            providerResults: providerBuildResult.waitingProviderResults(localization: localization),
             sessionID: currentSessionID
         )
     }
@@ -310,8 +309,6 @@ final class TranslatorCoordinator {
             retry()
         case .close:
             close()
-        case let .copySource(text):
-            copy(text)
         case .copyTranslation:
             copy(snapshot.translation?.text)
         case let .copyProviderTranslation(providerID):
@@ -645,6 +642,9 @@ final class TranslatorCoordinator {
             return error.errorDescription(localization: localization)
         }
         if let error = error as? TranslatorProviderProfileValidationError {
+            return error.errorDescription(localization: localization)
+        }
+        if let error = error as? MachineTranslationClientError {
             return error.errorDescription(localization: localization)
         }
         return error.localizedDescription

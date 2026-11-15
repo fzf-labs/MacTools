@@ -275,6 +275,51 @@ final class LauncherLifecycleTests: XCTestCase {
         XCTAssertNil(model.preferences.usage[row.id])
     }
 
+    func testPastedTextOffersTranslationAndPassesOriginalLineBreaks() async throws {
+        let defaults = try defaults()
+        let plugin = PastedTranslationTestPlugin()
+        let host = host([plugin], defaults: defaults)
+        let model = LauncherModel(host: host, defaults: defaults, systemSettings: { [] })
+        model.present()
+        defer { model.reset() }
+
+        model.query = "Bonjour"
+        await waitForContentMatch()
+        XCTAssertTrue(model.results.isEmpty)
+
+        let paste = "Good morning\n你好"
+        model.query = try XCTUnwrap(model.preparePastedQuery(paste))
+        await waitForContentMatch()
+        let row = try XCTUnwrap(model.selected)
+        guard case let .content(reference, text) = row.target else { return XCTFail("Expected a content action") }
+        XCTAssertEqual(reference.key.actionID, "input-translation")
+        XCTAssertEqual(text, paste)
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertEqual(plugin.executions, 0)
+
+        model.activate()
+        for _ in 0..<50 where model.isBusy { await Task.yield() }
+        XCTAssertEqual(plugin.accepted, paste)
+        XCTAssertEqual(plugin.executions, 1)
+        model.query = "Edited search"
+        XCTAssertTrue(model.results.isEmpty)
+
+        let ambiguous = "Tool"
+        model.query = try XCTUnwrap(model.preparePastedQuery(ambiguous))
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertEqual(plugin.executions, 1)
+        XCTAssertGreaterThan(model.results.count, 1)
+        guard case .content = model.results.first?.target else {
+            return XCTFail("Expected the translation recommendation to stay first")
+        }
+        let action = try XCTUnwrap(model.results.first { if case .action = $0.target { return true }; return false })
+        model.selectedID = action.id
+        model.activate()
+        for _ in 0..<50 where plugin.executions < 2 { await Task.yield() }
+        XCTAssertEqual(plugin.accepted, ambiguous)
+        XCTAssertEqual(plugin.executions, 2)
+    }
+
     func testContentClaimSkipsInvalidReferencesAndKeepsKeywordResultsImmediate() async throws {
         let defaults = try defaults()
         let first = ContentClaimTestPlugin()
@@ -379,6 +424,21 @@ private final class ContentClaimTestPlugin: DeclaredLauncherTestPlugin, PluginLa
         queries.append(query)
         return claim
     }
+    func acceptLauncherContent(_ text: String, for reference: ActionReference) {
+        accepted = text.isEmpty ? nil : text
+    }
+}
+
+@MainActor
+private final class PastedTranslationTestPlugin: LegacyLauncherTestPlugin, PluginLauncherActionProviding, PluginLauncherContentMatching {
+    var accepted: String?
+
+    init() { super.init(id: "translator", actionID: "input-translation") }
+
+    func launcherRole(for reference: ActionReference) -> LauncherActionRole? { .pluginFeature }
+
+    func launcherContentMatch(for query: String) -> ActionReference? { nil }
+
     func acceptLauncherContent(_ text: String, for reference: ActionReference) {
         accepted = text.isEmpty ? nil : text
     }

@@ -47,6 +47,7 @@ final class LauncherModel: ObservableObject {
     @Published var query = "" {
         didSet {
             guard query != oldValue, !isComposing else { return }
+            if query != pastedQuery?.display { pastedQuery = nil }
             rank(resetSelection: true)
             scheduleContentMatch()
         }
@@ -74,6 +75,7 @@ final class LauncherModel: ObservableObject {
     private var contentMatchGeneration: UInt = 0
     private var contentMatchTask: Task<Void, Never>?
     private var contentMatchCache: (query: String, reference: ActionReference?)?
+    private var pastedQuery: (display: String, text: String)?
     private var pendingResetSelection = false
     private var profiles: [String: (String, LauncherSearchProfile)] = [:]
     private var subscriptions: Set<AnyCancellable> = []
@@ -154,6 +156,7 @@ final class LauncherModel: ObservableObject {
             contentMatchGeneration &+= 1
         }
         guard ended, isPresented else { return }
+        if query != pastedQuery?.display { pastedQuery = nil }
         rank(resetSelection: true)
         scheduleContentMatch()
     }
@@ -162,6 +165,7 @@ final class LauncherModel: ObservableObject {
         contentMatchTask?.cancel()
         contentMatchTask = nil
         contentMatchCache = nil
+        pastedQuery = nil
         isPresented = false
         isComposing = false
         rankGeneration &+= 1
@@ -343,22 +347,47 @@ final class LauncherModel: ObservableObject {
         }
     }
 
+    func preparePastedQuery(_ paste: String) -> String? {
+        let text = LauncherContentQuery.normalized(paste)
+        guard !text.isEmpty, text.utf8.count <= LauncherContentQuery.maximumUTF8Bytes else { return nil }
+        let display = CommandPaletteSearchField.normalizedSingleLineText(text)
+        pastedQuery = (display, text)
+        if display == query { rank(resetSelection: true) }
+        return display
+    }
+
     private func contentSuggestion(personalization: LauncherPersonalization) -> LauncherResult? {
         let text = LauncherContentQuery.normalized(query)
-        guard !text.isEmpty, contentMatchCache?.query == text, let reference = contentMatchCache?.reference else { return nil }
+        let paste = pastedQuery.flatMap { $0.display == query ? $0.text : nil }
+        let hasMatched = contentMatchCache?.query == text
+        guard hasMatched || !LauncherContentQuery.canConsultPlugins(text) else { return nil }
+        let matchedReference = hasMatched ? contentMatchCache?.reference : nil
+        guard let reference = matchedReference ?? paste.flatMap({ host.launcherTranslationMatch(forPastedText: $0) }) else {
+            return nil
+        }
         guard !personalization.disabledSources.contains(LauncherCategory.pluginFeatures.rawValue),
               !personalization.disabledSources.contains(reference.key.providerID),
               let definition = host.actionRegistry.definition(for: reference.key),
               host.launcherRole(for: reference) == .pluginFeature,
               host.launcherPluginTitle(reference.key.providerID) != nil else { return nil }
+        let submitted = matchedReference == nil ? (paste ?? text) : text
         let id = "launcher-content:\(reference.key.providerID):\(reference.key.actionID)"
         let actionIdentity = LauncherIdentity.action(reference)
         guard !personalization.hidden.contains(id), !personalization.hidden.contains(actionIdentity) else { return nil }
+        let subtitle = host.isLauncherInputTranslation(reference)
+            ? Self.pastedTranslationPreview(submitted) : definition.description
         return LauncherResult(
-            id: id, title: definition.title, subtitle: definition.description,
+            id: id, title: definition.title, subtitle: subtitle,
             systemImage: definition.systemImage, keywords: [], category: .pluginFeatures,
-            pluginID: reference.key.providerID, target: .content(reference, text: text)
+            pluginID: reference.key.providerID, target: .content(reference, text: submitted)
         )
+    }
+
+    private static func pastedTranslationPreview(_ text: String) -> String {
+        let line = CommandPaletteSearchField.normalizedSingleLineText(text)
+        let maxCount = 80
+        guard line.count > maxCount else { return line }
+        return String(line.prefix(maxCount)).trimmingCharacters(in: .whitespaces) + "…"
     }
     func activate(actionID: String? = nil) {
         guard !isBusy, aliasEntry == nil, let selected,
@@ -389,6 +418,10 @@ final class LauncherModel: ObservableObject {
             case let .action(reference):
                 guard host.launcherRole(for: reference) != nil else { rebuild(); return }
                 prepared = .init(reference: reference)
+                if let pasted = pastedQuery, pasted.display == query,
+                   host.launcherTranslationMatch(forPastedText: pasted.text) == reference {
+                    contentText = pasted.text
+                }
             case let .application(app):
                 prepared = host.launcherOperations.prepare {
                     guard ApplicationScanner.isValidAppBundle(at: app.url.path) else { return .failed(message: LauncherText.unavailable) }
@@ -439,7 +472,6 @@ final class LauncherModel: ObservableObject {
     private func execute(_ prepared: LauncherPreparedAction, identity: String?, content: String?, revision: UUID) async {
         guard case let .success(action) = host.actionRegistry.registeredAction(for: prepared.reference),
               let mode = ActionSurfaceExecutionSupport.preferredMode(for: action.definition) else {
-            if let content { host.acceptLauncherContent("", for: prepared.reference) }
             prepared.release(); feedback = LauncherText.unavailable; return
         }
         hideForHandoff()
@@ -450,8 +482,10 @@ final class LauncherModel: ObservableObject {
                 prepared.release()
                 if case .completed(.succeeded) = outcome, let identity { self?.preferences.record(identity) }
             })
-        if let content, case .started = start.outcome {} else if content != nil {
-            host.acceptLauncherContent("", for: prepared.reference)
+        if content != nil {
+            if case .started = start.outcome {} else {
+                host.acceptLauncherContent("", for: prepared.reference)
+            }
         }
         guard revision == lifetime else {
             if case .started = start.outcome {} else { prepared.release() }

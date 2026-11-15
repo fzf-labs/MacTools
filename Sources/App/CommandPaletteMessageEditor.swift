@@ -56,7 +56,13 @@ struct CommandPaletteMessageEditor: NSViewRepresentable {
     @MainActor
     final class CompositionTextView: NSTextView {
         var onInputStateChange: ((CompositionTextView) -> Void)?
+        var onPaste: ((CompositionTextView) -> Bool)?
         private var inputOperationDepth = 0
+
+        override func paste(_ sender: Any?) {
+            if onPaste?(self) == true { return }
+            super.paste(sender)
+        }
 
         override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
             inputOperationDepth += 1

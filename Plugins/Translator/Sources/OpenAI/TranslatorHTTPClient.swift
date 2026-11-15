@@ -41,7 +41,7 @@ final class TranslatorRedirectDelegate: NSObject, URLSessionTaskDelegate {
         }
         // URL loading can strip authentication even on a same-origin redirect.
         var redirect = request
-        for header in ["Authorization", "api-key"] {
+        for header in ["Authorization", "api-key", "x-api-key", "anthropic-version", "x-goog-api-key"] {
             redirect.setValue(original.value(forHTTPHeaderField: header), forHTTPHeaderField: header)
         }
         completionHandler(redirect)

@@ -53,6 +53,62 @@ final class TranslatorPluginTests: XCTestCase {
         }
     }
 
+    func testCloudProfilesRoundTripWithoutExportingOrAuthorizingKeys() throws {
+        let storage = TranslatorInMemoryPluginStorage()
+        let secrets = ValidationScopedTranslatorSecrets(legacy: nil, scoped: [:])
+        let source = makePlugin(storage: storage, secretStore: secrets)
+        var azure = TranslatorProviderPreset.azureTranslator.makeProfile(existingProfiles: [])
+        azure.azureRegion = " EastUS "
+        azure.isEnabled = true
+        var google = TranslatorProviderPreset.googleCloud.makeProfile(existingProfiles: [azure])
+        google.isEnabled = true
+        let pair = TranslatorLanguagePair(first: .english, second: .simplifiedChinese)
+        XCTAssertNil(source.saveConfiguration(
+            profiles: [azure, google], apiKeys: [azure.id: "azure-secret", google.id: "google-secret"], languagePair: pair
+        ))
+        let backup = try XCTUnwrap(source.makePortablePreferencesBackup())
+        let exported = String(decoding: backup, as: UTF8.self)
+        XCTAssertFalse(exported.contains("azure-secret"))
+        XCTAssertFalse(exported.contains("google-secret"))
+
+        let destinationStorage = TranslatorInMemoryPluginStorage()
+        let destination = makePlugin(storage: destinationStorage)
+        XCTAssertTrue(destination.restorePortablePreferencesReportingResult(from: backup))
+        let restored = TranslatorProviderProfileStore(storage: destinationStorage).loadProfiles()
+        XCTAssertEqual(restored, [azure.normalized(), google.normalized()])
+        XCTAssertEqual(restored.first?.azureRegion, "eastus")
+        let authorization = PortableCredentialAuthorization(storage: destinationStorage)
+        XCTAssertFalse(authorization.allows(profileID: azure.id, baseURL: azure.baseURL))
+        XCTAssertFalse(authorization.allows(profileID: google.id, baseURL: google.baseURL))
+    }
+
+    func testModelFormatsRoundTripAlongsideLegacyChatCompletions() throws {
+        let storage = TranslatorInMemoryPluginStorage()
+        let source = makePlugin(storage: storage, secretStore: ValidationScopedTranslatorSecrets(legacy: nil, scoped: [:]))
+        var profiles = [TranslatorProviderPreset.openAI, .openAIResponses, .claude, .gemini].map {
+            $0.makeProfile(existingProfiles: [])
+        }
+        for index in profiles.indices { profiles[index].isEnabled = true }
+        let keys = Dictionary(uniqueKeysWithValues: profiles.map { ($0.id, "private-test-key") })
+        XCTAssertNil(source.saveConfiguration(
+            profiles: profiles, apiKeys: keys, languagePair: .init(first: .english, second: .simplifiedChinese)
+        ))
+        XCTAssertEqual(TranslatorProviderProfileStore(storage: storage).loadProfiles(), profiles)
+
+        let backup = try XCTUnwrap(source.makePortablePreferencesBackup())
+        XCTAssertFalse(String(decoding: backup, as: UTF8.self).contains("private-test-key"))
+        let destinationStorage = TranslatorInMemoryPluginStorage()
+        let destination = makePlugin(storage: destinationStorage)
+        XCTAssertTrue(destination.restorePortablePreferencesReportingResult(from: backup))
+        XCTAssertEqual(TranslatorProviderProfileStore(storage: destinationStorage).loadProfiles(), profiles)
+
+        let authorization = PortableCredentialAuthorization(storage: storage)
+        var switched = profiles[1]
+        switched.apiFormat = .chatCompletions
+        XCTAssertTrue(authorization.allows(profileID: profiles[1].id, baseURL: profiles[1].credentialDestination))
+        XCTAssertFalse(authorization.allows(profileID: switched.id, baseURL: switched.credentialDestination))
+    }
+
     func testPortableRestoreRejectsInvalidEnabledMergedTemplateWithoutMutation() throws {
         let storage = TranslatorInMemoryPluginStorage()
         let secret = CountingTranslatorSecretStore(apiKey: "local-key")
@@ -147,6 +203,62 @@ final class TranslatorPluginTests: XCTestCase {
         XCTAssertNil(message)
         XCTAssertEqual(secretStore.saveCount, 0)
         XCTAssertEqual(plugin.rowState.subtitle, "按 ⌥D 划词，⌥S 截图")
+    }
+
+    func testClearingStoredAPIKeyRejectsEnabledProfileAndDeletesDisabledProfile() throws {
+        let storage = TranslatorInMemoryPluginStorage()
+        var enabled = TranslatorProviderProfile.defaultProfile()
+        let disabled = TranslatorProviderProfile(
+            id: "draft",
+            name: "Draft",
+            isEnabled: false,
+            baseURL: "https://gateway.example/v1"
+        )
+        let secret = ValidationScopedTranslatorSecrets(
+            legacy: "legacy-key",
+            scoped: [enabled.id: "stored-key", disabled.id: "draft-key"]
+        )
+        storage.set(try JSONEncoder().encode([enabled, disabled]), forKey: TranslatorConstants.StorageKey.providerProfiles)
+        let plugin = makePlugin(storage: storage, secretStore: secret)
+        let pair = TranslatorLanguagePair(first: .english, second: .simplifiedChinese)
+
+        let rejected = plugin.persistProviderSettings(
+            profiles: [enabled, disabled],
+            apiKeys: [:],
+            languagePair: pair,
+            clearedAPIKeyProfileIDs: [enabled.id]
+        )
+        XCTAssertEqual(rejected?.profileID, enabled.id)
+        XCTAssertEqual(rejected?.field, .apiKey)
+        XCTAssertEqual(try secret.loadAPIKey(forProfileID: enabled.id), "stored-key")
+        XCTAssertEqual(try secret.loadAPIKey(forProfileID: disabled.id), "draft-key")
+
+        XCTAssertNil(plugin.saveConfiguration(
+            profiles: [enabled, disabled],
+            apiKeys: [enabled.id: "replacement-key"],
+            languagePair: pair,
+            clearedAPIKeyProfileIDs: [enabled.id]
+        ))
+        XCTAssertEqual(try secret.loadAPIKey(forProfileID: enabled.id), "replacement-key")
+
+        enabled.isEnabled = false
+        XCTAssertNil(plugin.saveConfiguration(
+            profiles: [enabled, disabled],
+            apiKeys: [:],
+            languagePair: pair,
+            clearedAPIKeyProfileIDs: [disabled.id]
+        ))
+        XCTAssertNil(try secret.loadAPIKey(forProfileID: disabled.id))
+        XCTAssertEqual(try secret.loadAPIKey(forProfileID: enabled.id), "replacement-key")
+
+        XCTAssertNil(plugin.saveConfiguration(
+            profiles: [enabled, disabled],
+            apiKeys: [:],
+            languagePair: pair,
+            clearedAPIKeyProfileIDs: [enabled.id]
+        ))
+        XCTAssertNil(try secret.loadAPIKey())
+        XCTAssertNil(try secret.loadAPIKey(forProfileID: enabled.id))
     }
 
     func testCredentialUpgradePreservesActiveServiceBesideIncompleteDisabledDraft() throws {
@@ -299,6 +411,25 @@ final class TranslatorPluginTests: XCTestCase {
         panel.onAction?(.retry)
         await fulfillment(of: [retried], timeout: 5)
         XCTAssertEqual(panel.snapshot.languageSelection, pair)
+
+        let pasted = "Hello\nGood morning"
+        XCTAssertNil(plugin.launcherContentMatch(for: pasted))
+        let pastedTranslation = expectation(description: "Launcher text translates immediately")
+        var sawOriginalBeforeSuccess = false
+        panel.onSnapshot = { snapshot in
+            if snapshot.phase == .idle, snapshot.sourceText == pasted { sawOriginalBeforeSuccess = true }
+            if snapshot.phase == .success { pastedTranslation.fulfill() }
+        }
+        plugin.acceptLauncherContent(pasted, for: input)
+        _ = try plugin.beginAction(.init(reference: input, source: .manual, mode: .foreground))
+        XCTAssertTrue(sawOriginalBeforeSuccess)
+        await fulfillment(of: [pastedTranslation], timeout: 5)
+        XCTAssertEqual(panel.snapshot.sourceText, pasted)
+        XCTAssertEqual(panel.snapshot.providerResults.compactMap(\.text), ["One: \(pasted)", "Two: \(pasted)"])
+
+        _ = try plugin.beginAction(.init(reference: input, source: .manual, mode: .foreground))
+        XCTAssertEqual(panel.snapshot.phase, .idle)
+        XCTAssertNil(panel.snapshot.sourceText)
     }
 
     func testImportedEndpointRemainsQuarantinedWithoutChangingLocalConsentOrKeys() throws {
@@ -345,6 +476,28 @@ final class TranslatorPluginTests: XCTestCase {
             XCTAssertEqual(reloaded.saveConfiguration(profiles: [profile], apiKeys: [:],
                 languagePair: .init(first: .english, second: .simplifiedChinese)) == nil, preservesAccess)
         }
+    }
+
+    func testSavingOfficialServiceAuthorizesItsActualEndpoint() throws {
+        let storage = TranslatorInMemoryPluginStorage()
+        let secret = ValidationScopedTranslatorSecrets(legacy: nil, scoped: [:])
+        let plugin = makePlugin(storage: storage, secretStore: secret)
+        var draft = TranslatorProviderPreset.baidu.makeProfile(existingProfiles: [])
+        draft.isEnabled = true
+        draft.applicationID = "test-app-id"
+        draft.baseURL = "https://old.example"
+        let pair = TranslatorLanguagePair(first: .english, second: .simplifiedChinese)
+
+        XCTAssertNil(plugin.saveConfiguration(profiles: [draft], apiKeys: [draft.id: "test-key"], languagePair: pair))
+        let saved = try XCTUnwrap(TranslatorProviderProfileStore(storage: storage).loadProfiles().first)
+        let authorization = PortableCredentialAuthorization(storage: storage)
+        XCTAssertEqual(saved.baseURL, MachineTranslationEndpoint.baidu)
+        XCTAssertTrue(authorization.allows(profileID: saved.id, baseURL: saved.baseURL))
+        XCTAssertFalse(authorization.allows(profileID: saved.id, baseURL: draft.baseURL))
+
+        let reloaded = makePlugin(storage: storage, secretStore: secret)
+        XCTAssertNil(reloaded.saveConfiguration(profiles: [saved], apiKeys: [:], languagePair: pair))
+        XCTAssertEqual(secret.scopedWriteCount, 1)
     }
 
     func testDisabledImportedProfileCannotAuthorizeUnsavedReplacementKey() throws {
@@ -436,6 +589,57 @@ final class TranslatorPluginTests: XCTestCase {
             XCTAssertEqual(retryError != nil, !allowed)
 
         }
+    }
+
+    func testMachineTranslationProfileRestoresWithoutItsSecret() throws {
+        let secrets = CountingTranslatorSecretStore(apiKey: nil)
+        let source = makePlugin(secretStore: secrets)
+        var profile = TranslatorProviderPreset.baidu.makeProfile(existingProfiles: [])
+        profile.id = "baidu-main"
+        profile.isEnabled = true
+        profile.applicationID = "baidu-app"
+        let secret = "baidu-secret-value"
+        XCTAssertNil(source.saveConfiguration(
+            profiles: [profile],
+            apiKeys: [profile.id: secret],
+            languagePair: .init(first: .english, second: .simplifiedChinese)
+        ))
+
+        let backup = try XCTUnwrap(source.makePortablePreferencesBackup())
+        let json = try XCTUnwrap(String(data: backup, encoding: .utf8))
+        XCTAssertFalse(json.contains(secret))
+        XCTAssertTrue(json.contains("baidu-app"))
+
+        let destinationStorage = TranslatorInMemoryPluginStorage()
+        let destinationSecrets = CountingTranslatorSecretStore(apiKey: nil)
+        let destination = makePlugin(storage: destinationStorage, secretStore: destinationSecrets)
+        XCTAssertTrue(destination.restorePortablePreferencesReportingResult(from: backup))
+        let restored = try XCTUnwrap(
+            TranslatorProviderProfileStore(storage: destinationStorage).loadProfiles().first { $0.id == "baidu-main" }
+        )
+        XCTAssertEqual(restored.kind, .baidu)
+        XCTAssertEqual(restored.applicationID, "baidu-app")
+        XCTAssertEqual(restored.baseURL, MachineTranslationEndpoint.baidu)
+        XCTAssertEqual(destinationSecrets.saveCount, 0)
+    }
+
+    func testPortableRestoreRejectsMachineTranslationProfileOnUntrustedHost() throws {
+        let source = makePlugin()
+        var profile = TranslatorProviderPreset.deepL.makeProfile(existingProfiles: [])
+        profile.id = "deepl-main"
+        profile.isEnabled = true
+        XCTAssertNil(source.saveConfiguration(
+            profiles: [profile],
+            apiKeys: [profile.id: "deepl-secret"],
+            languagePair: .init(first: .english, second: .simplifiedChinese)
+        ))
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(source.makePortablePreferencesBackup())) as? [String: Any])
+        var profiles = try XCTUnwrap(object["profiles"] as? [[String: Any]])
+        profiles[0]["baseURL"] = "https://evil.example"
+        object["profiles"] = profiles
+        let tampered = try JSONSerialization.data(withJSONObject: object)
+
+        XCTAssertFalse(makePlugin().restorePortablePreferencesReportingResult(from: tampered))
     }
 
     private func makePlugin(

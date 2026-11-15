@@ -85,6 +85,60 @@ final class OpenAICompatibleClientTests: XCTestCase {
         XCTAssertEqual(body.model, "gpt-trimmed")
     }
 
+    func testResponsesUsesStatelessRequestAndReadsOnlyOutputText() async throws {
+        let payload = #"{"status":"completed","output":[{"type":"reasoning"},{"type":"message","content":[{"type":"output_text","text":"Bonjour"}]}]}"#
+        let (translation, request) = try await translate(.openAIResponses, response: payload)
+
+        XCTAssertEqual(translation, "Bonjour")
+        XCTAssertEqual(request.url?.absoluteString, "https://api.openai.com/v1/responses")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test-key")
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: Any])
+        XCTAssertEqual(body["store"] as? Bool, false)
+        XCTAssertEqual(body["input"] as? String, "Translate Hello")
+    }
+
+    func testClaudeMessagesSendsVersionAndExtractsTextBlocks() async throws {
+        let payload = #"{"stop_reason":"end_turn","content":[{"type":"thinking","thinking":"Internal"},{"type":"text","text":"Bonjour"}]}"#
+        let (translation, request) = try await translate(.claude, response: payload)
+
+        XCTAssertEqual(translation, "Bonjour")
+        XCTAssertEqual(request.url?.absoluteString, "https://api.anthropic.com/v1/messages")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test-key")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "anthropic-version"), "2026-10-21")
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: Any])
+        XCTAssertGreaterThan(body["max_tokens"] as? Int ?? 0, 0)
+        XCTAssertEqual((body["messages"] as? [[String: String]])?.first?["content"], "Translate Hello")
+    }
+
+    func testGeminiUsesModelPathAndSkipsThoughtParts() async throws {
+        let payload = #"{"candidates":[{"finishReason":"STOP","content":{"parts":[{"thought":true,"text":"Internal"},{"text":"Bonjour"}]}}]}"#
+        let (translation, request) = try await translate(.gemini, response: payload)
+
+        XCTAssertEqual(translation, "Bonjour")
+        XCTAssertEqual(request.url?.path, "/v1beta/models/gemini-3.1-flash-lite:generateContent")
+        XCTAssertNil(request.url?.query)
+        XCTAssertEqual(request.value(forHTTPHeaderField: "x-goog-api-key"), "test-key")
+        let body = try JSONDecoder().decode([String: [[String: [[String: String]]]]].self, from: XCTUnwrap(request.httpBody))
+        XCTAssertEqual(body["contents"]?.first?["parts"]?.first?["text"], "Translate Hello")
+    }
+
+    private func translate(_ preset: TranslatorProviderPreset, response: String) async throws -> (String, URLRequest) {
+        let recorder = RequestRecorder()
+        let client = OpenAICompatibleClient(httpClient: StubTranslatorHTTPClient(
+            recorder: recorder, result: .success((Data(response.utf8), Self.httpResponse(statusCode: 200)))
+        ))
+        let configuration = OpenAICompatibleConfiguration(
+            baseURL: preset.baseURL, model: try XCTUnwrap(preset.suggestedModels.first),
+            promptTemplate: "Translate {{text}}", apiFormat: preset.apiFormat
+        )
+        let result = try await client.translate(
+            text: "Hello", languageSelection: .init(source: .english, target: .french),
+            configuration: configuration, apiKey: "test-key"
+        )
+        let requests = await recorder.requests
+        return (result.text, try XCTUnwrap(requests.first))
+    }
+
     func testSuccessResponseDoesNotRequireAssistantRole() async throws {
         let client = OpenAICompatibleClient(
             httpClient: StubTranslatorHTTPClient(

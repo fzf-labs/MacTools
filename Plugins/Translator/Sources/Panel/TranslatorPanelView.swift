@@ -39,7 +39,6 @@ struct TranslatorPanelHostView: View {
 struct TranslatorPanelView: View {
     @Environment(\.locale) private var locale
     @State private var draft = ""
-    @State private var showsEditor = true
     @State private var editorFocusID: UUID?
     @State private var sourceLanguage: TranslatorLanguage?
     @State private var targetLanguage: TranslatorLanguage?
@@ -73,7 +72,7 @@ struct TranslatorPanelView: View {
         VStack(spacing: 8) {
             VStack(spacing: 8) {
                 windowToolbar
-                if showsEditor { sourceEditor }
+                sourceEditor
                 languageRow
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -98,7 +97,6 @@ struct TranslatorPanelView: View {
             targetLanguage = nil
             expandedProviders.removeAll()
             lookupTerm = nil
-            showsEditor = true
             editorFocusID = snapshot.querySource == .input ? snapshot.queryID : nil
         }
         .onChange(of: draft) { _, text in
@@ -131,31 +129,11 @@ struct TranslatorPanelView: View {
             ) { onAction(.togglePin) }
                 .keyboardShortcut("p", modifiers: .command)
             Spacer(minLength: 0)
-            if !showsEditor {
-                toolbarButton(
-                    "arrow.turn.down.left", title: localization.string("panel.translate", defaultValue: "翻译"),
-                    shortcut: "⌘R", isDisabled: !canSubmit, action: submit
-                )
-                .keyboardShortcut("r", modifiers: .command)
-            }
             toolbarButton(
                 "viewfinder",
                 title: localization.string("shortcut.screenshotTranslation.title", defaultValue: "截图翻译"),
                 isDisabled: snapshot.phase == .capturing
             ) { onAction(.captureScreenshot) }
-            toolbarButton(
-                "clipboard", title: localization.string("panel.clipboard", defaultValue: "剪贴板翻译"),
-                isDisabled: snapshot.phase == .capturing, action: translateClipboard
-            )
-            toolbarButton(
-                showsEditor ? "rectangle.tophalf.inset.filled" : "rectangle",
-                title: showsEditor
-                    ? localization.string("panel.editor.hide", defaultValue: "隐藏输入框")
-                    : localization.string("panel.editor.show", defaultValue: "显示输入框")
-            ) {
-                showsEditor.toggle()
-                if showsEditor { editorFocusID = UUID() }
-            }
             toolbarButton("gearshape", title: localization.string("panel.settingsHelp", defaultValue: "设置")) {
                 onAction(.openSettings)
             }
@@ -178,18 +156,6 @@ struct TranslatorPanelView: View {
         symbolButton(systemName, title: title, action: action)
             .disabled(isDisabled)
             .modifier(TranslatorToolbarHelp(title: title, shortcut: shortcut, alignment: alignment))
-    }
-
-    private func translateClipboard() {
-        guard !isComposingText else { return }
-        guard let text = NSPasteboard.general.string(forType: .string),
-              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            NSSound.beep()
-            return
-        }
-        showsEditor = true
-        draft = text
-        submit()
     }
 
     private var sourceEditor: some View {
@@ -220,12 +186,6 @@ struct TranslatorPanelView: View {
                     "speaker.wave.2",
                     help: localization.string("panel.source.speakHelp", defaultValue: "朗读原文"),
                     action: .speakSource(draft, language: sourceLanguage),
-                    isDisabled: !canSubmit
-                )
-                sourceIconButton(
-                    "doc.on.doc",
-                    help: localization.string("panel.source.copyHelp", defaultValue: "复制原文"),
-                    action: .copySource(draft),
                     isDisabled: !canSubmit
                 )
                 iconButton("book", help: dictionaryTitle, action: lookUp)

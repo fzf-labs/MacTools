@@ -421,6 +421,9 @@ final class PluginHost: ObservableObject {
         return role.map { _ in .pluginFeature }
     }
 
+    private static let launcherTranslationProviderID = "translator"
+    private static let launcherTranslationActionID = "input-translation"
+
     /// Asks enabled plugins whether the launcher query is one of their existing actions.
     /// The first reference that belongs to the answering plugin and is launchable wins.
     func launcherContentMatch(for query: String) -> ActionReference? {
@@ -448,6 +451,25 @@ final class PluginHost: ObservableObject {
             matcher.acceptLauncherContent(text, for: reference)
         }
     }
+
+    func launcherTranslationMatch(forPastedText text: String) -> ActionReference? {
+        let reference = ActionReference(key: .init(
+            providerID: Self.launcherTranslationProviderID,
+            actionID: Self.launcherTranslationActionID
+        ))
+        guard let plugin = corePlugin(for: Self.launcherTranslationProviderID), !isPluginIsolated(plugin),
+              plugin is any PluginLauncherContentMatching,
+              text.unicodeScalars.contains(where: CharacterSet.letters.contains),
+              launcherRole(for: reference) == .pluginFeature,
+              case .available = actionRegistry.availability(for: reference) else { return nil }
+        return reference
+    }
+
+    func isLauncherInputTranslation(_ reference: ActionReference) -> Bool {
+        reference.key.providerID == Self.launcherTranslationProviderID
+            && reference.key.actionID == Self.launcherTranslationActionID
+    }
+
     /// Plugins that host their task UI in their own window. Launcher entries
     /// derive from the optional declaration instead of a hard-coded allowlist,
     /// so every migrated workspace plugin is reachable without a policy edit.

@@ -91,16 +91,7 @@ struct TranslatorPanelPresentation: Equatable {
 
         let title = localization.string("panel.tip.title", defaultValue: "提示")
         let actionTitle = localization.string("panel.tip.actionTitle", defaultValue: "如何解决")
-        let message: String
-        switch error {
-        case .missingSelection:
-            message = localization.string(
-                "panel.tip.missingSelection",
-                defaultValue: "划词翻译没有获取到文本"
-            )
-        default:
-            message = snapshot.errorMessage ?? error.message(localization: localization)
-        }
+        let message = snapshot.errorMessage ?? error.message(localization: localization)
 
         return Tip(
             title: title,

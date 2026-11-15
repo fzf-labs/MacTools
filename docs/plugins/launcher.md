@@ -22,6 +22,8 @@ The host reads existing canonical catalog entries. It does not ask plugins for l
 
 An enabled plugin may adopt `PluginLauncherContentMatching` to claim the current launcher query. The host does not interpret that text. It trims the query, skips empty text, text larger than 256 KiB, and short name-like queries, then asks claiming plugins on the next main-actor turn. Keyword results stay immediate. A claim must return one of that plugin's existing launcher actions. The first valid claim is shown above the keyword results. Choosing it gives the plugin the query text and then runs that action. The query is not stored. Changing the query cancels an in-flight claim, and refreshing the catalog does not match the same query again.
 
+When no plugin claims the query, an explicit paste can recommend Input Translation above the other results, including for text shorter than the general claim threshold. Choosing that result translates the pasted text with its original line breaks. Typing a query does not trigger this recommendation.
+
 Official older packages use the reviewed compatibility inventory in `LauncherActionPolicy`. Unknown providers default to excluded until they adopt the protocol. The explicit protocol takes precedence, including a `nil` result. A provider's enabled/isolated state is checked during discovery and again immediately before execution. Newly added official actions require an explicit review before becoming searchable; never infer intent from localized names or action-ID substrings.
 
 ## Functionality versus configuration
@@ -44,7 +46,7 @@ Only settings extensions with navigation support are included. Known internal pa
 
 Read failure uses installed common pages as an uncached fallback. Seven explicit privacy links require their parent Privacy & Security pane. Opening revalidates the extension identity and relevant hardware, and failure offers System Settings home. Discovery refreshes on app activation, wake, locale, and directory changes. Opening the launcher reuses the current snapshot and applies a background refresh only when the installed pages change. Launcher Settings also offers manual refresh. Search and discovery never open apps or change settings.
 
-Portable personalization uses the existing backup system. Application paths, additional search scopes, and usage stay local. Unavailable favorites and removed draft-tool entries remain stored but are absent from the launcher. No plugin data is deleted. Ordinary text paste edits the query; images and file drops do not invoke content processing.
+Portable personalization uses the existing backup system. Application paths, additional search scopes, and usage stay local. Unavailable favorites and removed draft-tool entries remain stored but are absent from the launcher. No plugin data is deleted. Ordinary text paste edits the query and can recommend Input Translation. Images and file drops do not invoke content processing.
 
 ## Compatibility and validation
 

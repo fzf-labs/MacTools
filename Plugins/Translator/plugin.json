@@ -122,7 +122,10 @@
       "translator",
       "productivity",
       "speak translation",
-      "OpenAI translation"
+      "OpenAI translation",
+      "DeepL",
+      "Baidu Translate",
+      "Youdao"
     ],
     "localizedSynonyms": {
       "ar": [
@@ -158,7 +161,10 @@
       "zh-Hans": [
         "翻译",
         "朗读译文",
-        "OpenAI 翻译"
+        "OpenAI 翻译",
+        "DeepL",
+        "百度翻译",
+        "有道翻译"
       ],
       "zh-Hant": [
         "翻譯"

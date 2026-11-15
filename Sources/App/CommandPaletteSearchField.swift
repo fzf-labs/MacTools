@@ -16,6 +16,7 @@ struct CommandPaletteSearchField: NSViewRepresentable {
     private let completion: () -> String?
     private let inputState: CommandPaletteSearchInputState?
     private let onTrailingRightArrow: (() -> Bool)?
+    private let onPaste: ((String) -> String?)?
 
     init(
         text: Binding<String>,
@@ -29,7 +30,8 @@ struct CommandPaletteSearchField: NSViewRepresentable {
         onMarkedTextChange: @escaping (Bool) -> Void,
         completion: @escaping () -> String? = { nil },
         inputState: CommandPaletteSearchInputState? = nil,
-        onTrailingRightArrow: (() -> Bool)? = nil
+        onTrailingRightArrow: (() -> Bool)? = nil,
+        onPaste: ((String) -> String?)? = nil
     ) {
         _text = text
         self.placeholder = placeholder
@@ -43,6 +45,7 @@ struct CommandPaletteSearchField: NSViewRepresentable {
         self.completion = completion
         self.inputState = inputState
         self.onTrailingRightArrow = onTrailingRightArrow
+        self.onPaste = onPaste
     }
 
     func makeCoordinator() -> Coordinator {
@@ -54,6 +57,11 @@ struct CommandPaletteSearchField: NSViewRepresentable {
         field.inputEditor.onInputStateChange = { [weak field, weak coordinator = context.coordinator] editor in
             guard let field else { return }
             coordinator?.inputStateDidChange(field, editor: editor)
+        }
+        field.inputEditor.onPaste = { [weak field, weak coordinator = context.coordinator] editor in
+            guard let field, let coordinator else { return false }
+            guard field.currentEditor() === editor else { return false }
+            return coordinator.pasteIntoSearchField(editor)
         }
         inputState?.editor = field.inputEditor
         field.onAlternateSubmit = { [weak coordinator = context.coordinator] in
@@ -91,6 +99,7 @@ struct CommandPaletteSearchField: NSViewRepresentable {
     static func dismantleNSView(_ field: NSTextField, coordinator: Coordinator) {
         coordinator.cancelPendingFocus()
         (field as? SearchTextField)?.inputEditor.onInputStateChange = nil
+        (field as? SearchTextField)?.inputEditor.onPaste = nil
         field.delegate = nil
     }
 
@@ -263,6 +272,18 @@ struct CommandPaletteSearchField: NSViewRepresentable {
             editor.setSelectedRange(normalizedSelection)
             parent.text = normalizedText
             isNormalizingText = false
+        }
+
+        func pasteIntoSearchField(_ editor: NSTextView) -> Bool {
+            guard let onPaste = parent.onPaste, !editor.hasMarkedText(),
+                  let text = NSPasteboard.general.string(forType: .string) else { return false }
+            let fullRange = NSRange(location: 0, length: editor.string.utf16.count)
+            // A partial edit stays a normal search paste. Replacing the whole field, including
+            // an empty field whose caret is not a full-range selection, can carry the original text.
+            guard editor.string.isEmpty || editor.selectedRange() == fullRange else { return false }
+            guard let display = onPaste(text) else { return false }
+            editor.insertText(display, replacementRange: fullRange)
+            return true
         }
 
         private func updateComposition(_ marked: Bool) {

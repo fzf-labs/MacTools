@@ -25463,7 +25463,10 @@
             "translator",
             "productivity",
             "speak translation",
-            "OpenAI translation"
+            "OpenAI translation",
+            "DeepL",
+            "Baidu Translate",
+            "Youdao"
           ],
           "localizedSynonyms": {
             "ar": [
@@ -25550,6 +25553,9 @@
               "翻译",
               "朗读译文",
               "OpenAI 翻译",
+              "DeepL",
+              "百度翻译",
+              "有道翻译",
               "划词翻译",
               "截图翻译",
               "输入翻译"

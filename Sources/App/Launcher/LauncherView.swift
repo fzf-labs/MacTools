@@ -45,7 +45,7 @@ struct LauncherRootView: View {
                         case .cancel: model.back()
                         }
                     }, preservesText: { _ in false }, onMarkedTextChange: { model.setSearchComposing($0) },
-                    onTrailingRightArrow: { model.openActions() })
+                    onTrailingRightArrow: { model.openActions() }, onPaste: model.preparePastedQuery)
                 if model.isBusy { ProgressView().controlSize(.small) }
             }
             .padding(.horizontal, PluginPaletteMetrics.searchHorizontalPadding)

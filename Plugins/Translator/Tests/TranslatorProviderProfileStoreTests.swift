@@ -92,6 +92,38 @@ final class TranslatorProviderProfileStoreTests: XCTestCase {
         XCTAssertFalse(profile.isEnabled)
     }
 
+    func testLegacyProfileJSONRemainsOpenAICompatible() throws {
+        let json = """
+        [{"id":"openai","name":"OpenAI","isEnabled":true,"baseURL":"https://api.openai.com","model":"gpt-5.4-mini","promptTemplate":"{{text}}"}]
+        """
+        let profile = try XCTUnwrap(JSONDecoder().decode([TranslatorProviderProfile].self, from: Data(json.utf8)).first)
+
+        XCTAssertEqual(profile.kind, .openAICompatible)
+        XCTAssertEqual(profile.applicationID, "")
+        XCTAssertNil(profile.validationError)
+    }
+
+    func testMachineTranslationProfilesValidateTheirOwnCredentials() {
+        let deepL = TranslatorProviderPreset.deepL.makeProfile(existingProfiles: [])
+        XCTAssertEqual(deepL.kind, .deepL)
+        XCTAssertTrue(deepL.model.isEmpty)
+        XCTAssertNil(deepL.validationError)
+
+        var foreignDeepL = deepL
+        foreignDeepL.baseURL = "https://evil.example"
+        XCTAssertEqual(foreignDeepL.validationError, .invalidServiceAddress)
+
+        var baidu = TranslatorProviderPreset.baidu.makeProfile(existingProfiles: [])
+        baidu.isEnabled = true
+        XCTAssertEqual(baidu.validationError, .blankApplicationID)
+        baidu.applicationID = "  app-id  "
+        baidu.baseURL = "https://evil.example"
+        XCTAssertNil(baidu.validationError)
+        XCTAssertEqual(baidu.normalized().applicationID, "app-id")
+        XCTAssertEqual(baidu.normalized().baseURL, MachineTranslationEndpoint.baidu)
+        XCTAssertEqual(TranslatorProviderPreset.youdao.makeProfile(existingProfiles: []).kind, .youdao)
+    }
+
     func testProfileScopedSecretAccountNameIsStable() {
         XCTAssertEqual(
             OpenAICompatibleSecretStore.account(profileID: "deepseek"),

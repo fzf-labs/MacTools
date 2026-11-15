@@ -29,15 +29,6 @@ struct OpenAICompatibleClient: Sendable {
             sourceLanguageName: sourceLanguageName,
             targetLanguageName: targetLanguageName
         )
-        let requestBody = OpenAIChatCompletionsRequest(
-            model: configuration.normalizedModel,
-            messages: [
-                OpenAIChatCompletionsRequest.Message(role: "user", content: prompt),
-            ],
-            temperature: 0.2,
-            stream: false
-        )
-
         var request = URLRequest(
             url: try configuration.endpointURL(),
             cachePolicy: .reloadIgnoringLocalCacheData,
@@ -45,9 +36,8 @@ struct OpenAICompatibleClient: Sendable {
         )
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        request.setValue(apiKey, forHTTPHeaderField: "api-key")
-        request.httpBody = try JSONEncoder().encode(requestBody)
+        try ModelTranslationExchange.configure(&request, format: configuration.apiFormat,
+                                               model: configuration.normalizedModel, prompt: prompt, apiKey: apiKey)
 
         let data: Data
         let response: HTTPURLResponse
@@ -72,7 +62,7 @@ struct OpenAICompatibleClient: Sendable {
             throw OpenAICompatibleClientError.requestFailed
         }
 
-        let content = try decodeContent(from: data)
+        let content = try ModelTranslationExchange.text(from: data, format: configuration.apiFormat)
 
         return TranslationResult(
             providerTitle: localization.string("openAIClient.providerTitle", defaultValue: "OpenAI 翻译"),
@@ -82,26 +72,6 @@ struct OpenAICompatibleClient: Sendable {
         )
     }
 
-    private func decodeContent(from data: Data) throws -> String {
-        let response: OpenAIChatCompletionsResponse
-
-        do {
-            response = try JSONDecoder().decode(OpenAIChatCompletionsResponse.self, from: data)
-        } catch {
-            throw OpenAICompatibleClientError.parseFailed
-        }
-
-        guard let content = response.choices.first?.message.content else {
-            throw OpenAICompatibleClientError.parseFailed
-        }
-
-        let trimmedContent = content.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedContent.isEmpty else {
-            throw OpenAICompatibleClientError.emptyResponse
-        }
-
-        return trimmedContent
-    }
 }
 
 enum OpenAICompatibleClientError: Error, Equatable, Sendable {
@@ -131,7 +101,7 @@ extension OpenAICompatibleClientError: LocalizedError {
     }
 }
 
-private struct OpenAIChatCompletionsRequest: Encodable {
+struct OpenAIChatCompletionsRequest: Encodable {
     struct Message: Encodable {
         let role: String
         let content: String
@@ -143,7 +113,7 @@ private struct OpenAIChatCompletionsRequest: Encodable {
     let stream: Bool
 }
 
-private struct OpenAIChatCompletionsResponse: Decodable {
+struct OpenAIChatCompletionsResponse: Decodable {
     struct Message: Decodable {
         let content: String
     }

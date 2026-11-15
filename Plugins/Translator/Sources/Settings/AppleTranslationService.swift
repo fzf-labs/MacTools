@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MacToolsPluginKit
 import SwiftUI
@@ -7,6 +8,14 @@ enum AppleTranslationAvailability {
     static var isAvailable: Bool {
         if #available(macOS 26.0, *) { return true }
         return false
+    }
+
+    @available(macOS 26.0, *)
+    static func languageAvailability() -> LanguageAvailability {
+        if #available(macOS 26.4, *) {
+            return LanguageAvailability(preferredStrategy: .lowLatency)
+        }
+        return LanguageAvailability()
     }
 }
 
@@ -27,22 +36,23 @@ struct AppleTranslationService: TranslationProviding {
 
         let sourceLocale = Locale.Language(identifier: source.rawValue)
         let targetLocale = Locale.Language(identifier: target.rawValue)
-        let availability: LanguageAvailability
         let session: TranslationSession
         if #available(macOS 26.4, *) {
-            availability = LanguageAvailability(preferredStrategy: .lowLatency)
             session = TranslationSession(installedSource: sourceLocale, target: targetLocale, preferredStrategy: .lowLatency)
         } else {
-            availability = LanguageAvailability()
             session = TranslationSession(installedSource: sourceLocale, target: targetLocale)
         }
-        switch await availability.status(from: sourceLocale, to: targetLocale) {
+        switch await AppleTranslationAvailability.languageAvailability().status(from: sourceLocale, to: targetLocale) {
         case .installed:
             try Task.checkCancellation()
             let response = try await session.translate(text)
             return TranslationResult(providerTitle: title, text: response.targetText, sourceText: text, languageSelection: languageSelection)
         case .supported:
-            throw Failure(message: localization.string("appleTranslation.error.download", defaultValue: "请将这两种语言设为偏好语言，再下载语种。"))
+            throw Failure(message: localization.format(
+                "appleTranslation.error.download",
+                defaultValue: "尚未安装「%1$@ → %2$@」的离线语言包。请在系统设置的「翻译语言」中下载。",
+                source.displayName(localization: localization), target.displayName(localization: localization)
+            ))
         case .unsupported:
             throw Failure(message: localization.string("appleTranslation.error.unsupported", defaultValue: "Apple 翻译不支持此语言组合。"))
         @unknown default:
@@ -57,58 +67,63 @@ struct AppleTranslationService: TranslationProviding {
 }
 
 @available(macOS 26.0, *)
-struct AppleTranslationDownloadControl: View {
+struct AppleTranslationLanguagePackStatus: View {
+    private static let languageSettingsURL = URL(string: "x-apple.systempreferences:com.apple.Localization-Settings.extension")!
+
     let pair: TranslatorLanguagePair
     let localization: PluginLocalization
-    @State private var configuration: TranslationSession.Configuration?
-    @State private var isPreparing = false
-    @State private var message: String?
+    @State private var statusRefreshID = UUID()
+    @State private var availabilityStatus: LanguageAvailability.Status?
 
     var body: some View {
         VStack(alignment: .trailing, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-            Button(localization.string("settings.appleTranslation.download", defaultValue: "下载偏好语种")) {
-                isPreparing = true
-                message = nil
-                if configuration != nil {
-                    configuration?.invalidate()
-                } else {
-                    let source = Locale.Language(identifier: pair.first.rawValue)
-                    let target = Locale.Language(identifier: pair.second.rawValue)
-                    if #available(macOS 26.4, *) {
-                        configuration = .init(source: source, target: target, preferredStrategy: .lowLatency)
-                    } else {
-                        configuration = .init(source: source, target: target)
-                    }
+            if availabilityStatus == .supported {
+                Link(destination: Self.languageSettingsURL) {
+                    Text(localization.string("settings.appleTranslation.openLanguageSettings", defaultValue: "前往系统设置"))
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .fixedSize()
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .disabled(isPreparing)
-
-            if isPreparing {
-                ProgressView().controlSize(.small)
-            } else if let message {
-                Text(message)
+            if let statusText {
+                Text(statusText)
                     .font(PluginSettingsTheme.Typography.rowDescription)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.trailing)
+            } else {
+                ProgressView().controlSize(.small)
             }
         }
-        .translationTask(configuration) { @Sendable session in
-            let feedback: String?
-            do {
-                try await session.prepareTranslation()
-                feedback = localization.string("settings.appleTranslation.ready", defaultValue: "语种已就绪")
-            } catch is CancellationError {
-                feedback = nil
-            } catch {
-                feedback = error.localizedDescription
-            }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            statusRefreshID = UUID()
+        }
+        .task(id: statusRefreshID) {
+            let source = Locale.Language(identifier: pair.first.rawValue)
+            let target = Locale.Language(identifier: pair.second.rawValue)
+            let availability = AppleTranslationAvailability.languageAvailability()
+            let forward = await availability.status(from: source, to: target)
+            let reverse = await availability.status(from: target, to: source)
             guard !Task.isCancelled else { return }
-            await MainActor.run {
-                message = feedback
-                isPreparing = false
+            if forward == .installed && reverse == .installed {
+                availabilityStatus = .installed
+            } else if forward == .supported || reverse == .supported {
+                availabilityStatus = forward == .unsupported || reverse == .unsupported ? .unsupported : .supported
+            } else {
+                availabilityStatus = .unsupported
             }
+        }
+    }
+
+    private var statusText: String? {
+        switch availabilityStatus {
+        case .installed:
+            return localization.string("settings.appleTranslation.ready", defaultValue: "语种已就绪")
+        case .supported:
+            return localization.string("settings.appleTranslation.notInstalled", defaultValue: "语言包尚未安装")
+        case .unsupported:
+            return localization.string("appleTranslation.error.unsupported", defaultValue: "Apple 翻译不支持此语言组合。")
+        default:
+            return nil
         }
     }
 }
