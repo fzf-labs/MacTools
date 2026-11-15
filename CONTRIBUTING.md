@@ -76,7 +76,7 @@ Stable plugin publication reuses one aggregate `Release` build for package signi
 
 Ordinary plugins do not need root `project.yml` edits. Put necessary build overrides in the plugin's own `project.yml`; app extensions such as Finder Sync must be embedded by the host.
 
-[Programming](docs/plugins/programming.md) provides JSON editing and field extraction, JWT encoding, text processing, string codecs, SQL formatting, time conversion, and Cron parsing. Each top-level tool opens its own Launcher window; JSON queries, JSON comparison, and URL parameter editing extend the existing tools. Build its Debug package with `make build-plugin PLUGIN=Programming`.
+[Programming](docs/plugins/programming.md) provides JSON editing and field extraction, JWT encoding, text processing, string codecs, SQL formatting, mock data generation, time conversion, and Cron parsing. Each top-level tool opens its own Launcher window. JSON queries, JSON comparison, and URL parameter editing extend the existing tools. Build its Debug package with `make build-plugin PLUGIN=Programming`.
 
 [AI Prompts](docs/plugins/ai-prompts.md) keeps a local library and uses Accessibility for direct paste. Build its Debug package with `make build-plugin PLUGIN=AIPrompts`. Verify paste in a native text editor and a browser field because model tests use synthetic focus and clipboard state.
 

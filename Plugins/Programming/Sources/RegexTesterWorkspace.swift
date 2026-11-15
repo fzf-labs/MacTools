@@ -6,38 +6,27 @@ final class RegexTesterDraft: ObservableObject {
     @Published var pattern = ""
     @Published var subject = ""
     @Published var replacement = ""
+    @Published var previewsReplacement = false
     @Published var caseInsensitive = false
     @Published var dotMatchesLineSeparators = false
-    @Published private(set) var outcome: RegexOutcome = .emptyPattern
-    private var generation = 0
+
+    var request: RegexRequest {
+        RegexRequest(
+            pattern: pattern,
+            subject: subject,
+            replacement: previewsReplacement ? replacement : nil,
+            caseInsensitive: caseInsensitive,
+            dotMatchesLineSeparators: dotMatchesLineSeparators
+        )
+    }
 
     func discard() {
         pattern = ""
         subject = ""
         replacement = ""
+        previewsReplacement = false
         caseInsensitive = false
         dotMatchesLineSeparators = false
-        outcome = .emptyPattern
-        generation &+= 1
-    }
-
-    func schedule() {
-        generation &+= 1
-        let request = RegexRequest(
-            pattern: pattern,
-            subject: subject,
-            replacement: replacement.isEmpty ? nil : replacement,
-            caseInsensitive: caseInsensitive,
-            dotMatchesLineSeparators: dotMatchesLineSeparators
-        )
-        let token = generation
-        Task {
-            let evaluated = await Task.detached(priority: .userInitiated) {
-                RegexTester.evaluate(request)
-            }.value
-            guard token == generation else { return }
-            outcome = evaluated
-        }
     }
 }
 
@@ -45,27 +34,35 @@ final class RegexTesterDraft: ObservableObject {
 struct RegexTesterWorkspace: View {
     @ObservedObject var draft: RegexTesterDraft
     @FocusState private var patternFocused: Bool
+    @State private var completedRequest: RegexRequest?
+    @State private var completedOutcome: RegexOutcome?
     let localization: PluginLocalization
 
     var body: some View {
+        let request = draft.request
+        let outcome = completedRequest == request ? completedOutcome : nil
         VStack(spacing: 0) {
             patternBar
             Divider()
-            subjectEditor
+            subjectEditor(outcome)
             Divider()
-            result
+            replacementControls
+            result(outcome)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color(nsColor: .windowBackgroundColor))
-        .onAppear {
-            patternFocused = true
-            draft.schedule()
+        .onAppear { patternFocused = true }
+        .task(id: request) {
+            do {
+                try await Task.sleep(for: .milliseconds(180))
+                let outcome = try await ProgrammingWorker.run { RegexTester.evaluate(request) }
+                guard !Task.isCancelled else { return }
+                completedOutcome = outcome
+                completedRequest = request
+            } catch {
+                return
+            }
         }
-        .onChange(of: draft.pattern) { _, _ in draft.schedule() }
-        .onChange(of: draft.subject) { _, _ in draft.schedule() }
-        .onChange(of: draft.replacement) { _, _ in draft.schedule() }
-        .onChange(of: draft.caseInsensitive) { _, _ in draft.schedule() }
-        .onChange(of: draft.dotMatchesLineSeparators) { _, _ in draft.schedule() }
     }
 
     private var patternBar: some View {
@@ -108,8 +105,14 @@ struct RegexTesterWorkspace: View {
         .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
     }
 
-    private var subjectEditor: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
+    private func subjectEditor(_ outcome: RegexOutcome?) -> some View {
+        let ranges: [NSRange]
+        if case .value(let evaluation) = outcome {
+            ranges = evaluation.hits.map(\.range).filter { $0.length > 0 }
+        } else {
+            ranges = []
+        }
+        return VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
             Text(localization.string("regex.subject", defaultValue: "样例"))
                 .font(PluginTypography.sectionTitle.font)
             ZStack(alignment: .topLeading) {
@@ -122,7 +125,8 @@ struct RegexTesterWorkspace: View {
                 }
                 ProgrammingPlainEditor(
                     text: $draft.subject,
-                    accessibilityLabel: localization.string("regex.subject.placeholder", defaultValue: "输入要匹配的文本")
+                    accessibilityLabel: localization.string("regex.subject.placeholder", defaultValue: "输入要匹配的文本"),
+                    highlightedRanges: ranges
                 )
             }
             .frame(minHeight: 120, maxHeight: .infinity)
@@ -134,8 +138,12 @@ struct RegexTesterWorkspace: View {
     }
 
     @ViewBuilder
-    private var result: some View {
-        switch draft.outcome {
+    private func result(_ outcome: RegexOutcome?) -> some View {
+        switch outcome {
+        case nil:
+            ProgressView()
+                .controlSize(.small)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .emptyPattern:
             note(localization.string("regex.empty.pattern", defaultValue: "先输入正则表达式"))
         case .emptySubject:
@@ -161,15 +169,30 @@ struct RegexTesterWorkspace: View {
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
 
+                if let preview = evaluation.replacement {
+                    if preview.isEmpty {
+                        Text(localization.string("regex.replacement.empty", defaultValue: "替换结果为空"))
+                            .font(PluginTypography.body.font)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text(preview)
+                            .font(PluginTypography.code.font)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(PluginSettingsTheme.Spacing.rowVertical)
+                            .pluginSettingsCardBackground(.recessed)
+                    }
+                }
+
                 if evaluation.hits.isEmpty {
                     Text(localization.string("regex.noMatch", defaultValue: "没有匹配"))
                         .font(PluginTypography.body.font)
                         .foregroundStyle(.secondary)
                 } else {
-                    VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
+                    LazyVStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
                         ForEach(evaluation.hits) { hit in
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(hit.text)
+                                Text(matchLabel(hit))
                                     .font(PluginTypography.code.font)
                                     .textSelection(.enabled)
                                     .lineLimit(3)
@@ -195,8 +218,6 @@ struct RegexTesterWorkspace: View {
                     .font(PluginTypography.caption.font)
                     .foregroundStyle(.secondary)
                 }
-
-                replacementField(evaluation.replacement)
             }
             .padding(PluginSettingsTheme.Spacing.rowHorizontal)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -204,10 +225,18 @@ struct RegexTesterWorkspace: View {
         .frame(maxHeight: .infinity)
     }
 
-    private func replacementField(_ preview: String?) -> some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
-            Text(localization.string("regex.replacement.title", defaultValue: "替换"))
-                .font(PluginTypography.sectionTitle.font)
+    private func matchLabel(_ hit: RegexHit) -> String {
+        if hit.range.length == 0 {
+            return localization.string("regex.match.zeroWidth", defaultValue: "零宽匹配")
+        }
+        return hit.text
+    }
+
+    private var replacementControls: some View {
+        HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
+            Toggle(localization.string("regex.replacement.title", defaultValue: "替换"), isOn: $draft.previewsReplacement)
+                .toggleStyle(.switch)
+                .controlSize(.small)
             TextField(
                 "",
                 text: $draft.replacement,
@@ -218,6 +247,7 @@ struct RegexTesterWorkspace: View {
             .textFieldStyle(.plain)
             .font(PluginTypography.code.font)
             .autocorrectionDisabled()
+            .disabled(!draft.previewsReplacement)
             .padding(.horizontal, PluginSettingsTheme.Spacing.rowVertical)
             .padding(.vertical, PluginSettingsTheme.Spacing.controlCluster)
             .background(PluginSettingsTheme.Palette.fieldBackground, in: RoundedRectangle(cornerRadius: PluginSettingsTheme.Radius.control))
@@ -226,15 +256,9 @@ struct RegexTesterWorkspace: View {
                     .strokeBorder(PluginSettingsTheme.Palette.cardBorder, lineWidth: PluginSettingsTheme.Stroke.hairline)
             }
             .accessibilityLabel(localization.string("regex.replacement.placeholder", defaultValue: "用 $1 引用捕获组"))
-            if let preview {
-                Text(preview)
-                    .font(PluginTypography.code.font)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(PluginSettingsTheme.Spacing.rowVertical)
-                    .pluginSettingsCardBackground(.recessed)
-            }
         }
+        .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
+        .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
     }
 
     private func captureLabel(_ capture: RegexCapture) -> String {

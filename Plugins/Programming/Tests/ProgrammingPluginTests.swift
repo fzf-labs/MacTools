@@ -25,7 +25,7 @@ final class ProgrammingPluginTests: XCTestCase {
         }
         XCTAssertEqual(actionIDs, [
             "json", "jwt", "url", "time", "cron", "hash", "uuid", "qr",
-            "base64", "radix", "case", "diff", "regex", "random", "text", "string", "sql",
+            "base64", "radix", "case", "diff", "regex", "random", "mock-data", "text", "string", "sql",
         ])
         XCTAssertTrue(results.contains { $0.title.localizedCaseInsensitiveContains("json") })
         XCTAssertTrue(results.contains { $0.title.localizedCaseInsensitiveContains("jwt") })

@@ -31,6 +31,28 @@ final class RegexTesterTests: XCTestCase {
         XCTAssertNil(evaluation.replacement)
     }
 
+    @MainActor
+    func testMatchRangesAndEmptyReplacementPreview() {
+        let draft = RegexTesterDraft()
+        draft.pattern = #"(?=😀)|cafe\u0301"#
+        draft.subject = "😀 café cafe\u{301}"
+
+        let matching = draft.request
+        draft.previewsReplacement = true
+        let replacing = draft.request
+        guard case .value(let matches) = RegexTester.evaluate(matching),
+              case .value(let preview) = RegexTester.evaluate(replacing) else {
+            return XCTFail("Expected matches and a replacement preview")
+        }
+
+        XCTAssertEqual(matches.hits.map(\.range), [NSRange(location: 0, length: 0), NSRange(location: 8, length: 5)])
+        XCTAssertNil(matches.replacement)
+        XCTAssertEqual(preview.replacement, "😀 café ")
+
+        draft.subject = "😀 café café"
+        XCTAssertNotEqual(draft.request, replacing)
+    }
+
     func testOptionsEmptyInputAndInvalidPatterns() {
         XCTAssertEqual(RegexTester.evaluate(RegexRequest(pattern: "", subject: "a", replacement: nil)), .emptyPattern)
         XCTAssertEqual(RegexTester.evaluate(RegexRequest(pattern: "a", subject: "", replacement: nil)), .emptySubject)

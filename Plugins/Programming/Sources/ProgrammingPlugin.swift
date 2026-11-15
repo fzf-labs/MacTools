@@ -315,6 +315,19 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
                 content: { AnyView(RandomTokenWorkspace(draft: randomDraft, localization: localization)) }
             ),
             ProgrammingToolWindow(
+                id: "mock-data",
+                localization: localization,
+                titleKey: "tool.mock-data.title",
+                titleDefault: "模拟数据",
+                summaryKey: "tool.mock-data.summary",
+                summaryDefault: "组合字段，在本地批量生成 JSON 或 CSV 测试数据。",
+                systemImage: "tablecells.badge.ellipsis",
+                keywords: ["mock data", "fake data", "faker", "test data", "模拟数据", "随机数据", "虚假数据", "测试数据"],
+                contentSize: CGSize(width: 880, height: 580),
+                minimumSize: CGSize(width: 720, height: 460),
+                content: { AnyView(MockDataWorkspace(localization: localization)) }
+            ),
+            ProgrammingToolWindow(
                 id: "text",
                 localization: localization,
                 titleKey: "tool.text.title",

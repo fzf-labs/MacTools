@@ -1,6 +1,6 @@
 # Programming
 
-Install and enable Programming, then search for **JSON**, **JWT**, **URL**, **Base64**, **Time**, **Cron**, **Hash**, **UUID**, **Number Base**, **Identifier Case**, **Text Diff**, **Regular Expression**, **Random String**, **Text Utilities**, **String Codec**, **SQL Formatter**, or **QR** in the MacTools Launcher. Each tool opens its own window, and further programming tools are added the same way. Placing a JWT, JSON value, URL, Cron expression, Unix timestamp, or Base64 text in the launcher can offer the matching tool. Choosing that result opens the tool with the launcher text filled in.
+Install and enable Programming, then search for **JSON**, **JWT**, **URL**, **Base64**, **Time**, **Cron**, **Hash**, **UUID**, **Number Base**, **Identifier Case**, **Text Diff**, **Regular Expression**, **Random String**, **Mock Data**, **Text Utilities**, **String Codec**, **SQL Formatter**, or **QR** in the MacTools Launcher. Each tool opens its own window, and further programming tools are added the same way. Placing a JWT, JSON value, URL, Cron expression, Unix timestamp, or Base64 text in the launcher can offer the matching tool. Choosing that result opens the tool with the launcher text filled in.
 
 ## JSON
 
@@ -76,11 +76,17 @@ Comparison stays on the device and is discarded when the window closes.
 
 ## Regular Expression
 
-Search for Regular Expression or 正则测试 in the Launcher. Enter a pattern and a sample. The window lists each match and its capture groups. An empty replacement field leaves the sample unchanged; a replacement such as `$1` previews the substituted text. Ignore Case and Dot Matches Newlines are optional. The sample is limited to 64 KB. After 100 matches, further matches are omitted and the replacement is not previewed. Matching stays on the device and is discarded when the window closes.
+Search for Regular Expression or 正则测试 in the Launcher. Enter a pattern and a sample. The editor highlights matches in the sample, and the results list shows capture groups and zero-width matches. Turn on Replace to preview the result. Use `$1` to insert a capture group or leave the field blank to remove matches. Ignore Case and Dot Matches Newlines are optional. The sample is limited to 64 KB. After 100 matches, further matches are omitted and the replacement preview is unavailable. Matching stays on the device and the draft is discarded when the window closes.
 
 ## Random String
 
 Search for Random String or 随机串 in the Launcher. Choose hexadecimal, Base64, URL-safe Base64, or letters and numbers. Length is the number of characters in each result, from 1 to 128, and the window can show up to 20 values. Click a result to copy it, or copy the list. Command-R generates a new batch. The values are created on this Mac and discarded when the window closes.
+
+## Mock Data
+
+Search for **Mock Data** or **模拟数据** in the Launcher. The window starts with one field of each type. Rename, remove, or add fields, then generate up to 500 records. Switch between JSON and CSV to view the same batch and press Command-Return to copy it.
+
+Each record uses a Chinese name with a matching pinyin email address at `example.test`. Addresses and school names use the same mainland Chinese district as the identity number, with invented street and school names. Identity numbers follow GB 11643 with a district code, calendar date, sequence number, and checksum. Generation runs locally. Random phone and identity numbers can coincide with assigned numbers.
 
 ## UUID
 

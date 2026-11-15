@@ -7,6 +7,7 @@ struct RegexCapture: Equatable, Sendable {
 
 struct RegexHit: Equatable, Identifiable, Sendable {
     let id: Int
+    let range: NSRange
     let text: String
     let captures: [RegexCapture]
 }
@@ -31,6 +32,18 @@ struct RegexRequest: Equatable, Sendable {
     var replacement: String?
     var caseInsensitive = false
     var dotMatchesLineSeparators = false
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        // Canonically equivalent strings can have different regex matches and UTF-16 ranges.
+        guard lhs.caseInsensitive == rhs.caseInsensitive,
+              lhs.dotMatchesLineSeparators == rhs.dotMatchesLineSeparators,
+              lhs.pattern.utf8.elementsEqual(rhs.pattern.utf8),
+              lhs.subject.utf8.elementsEqual(rhs.subject.utf8) else { return false }
+        if let left = lhs.replacement, let right = rhs.replacement {
+            return left.utf8.elementsEqual(right.utf8)
+        }
+        return lhs.replacement == nil && rhs.replacement == nil
+    }
 }
 
 enum RegexTester {
@@ -58,7 +71,11 @@ enum RegexTester {
         let full = NSRange(location: 0, length: subject.length)
         var hits: [RegexHit] = []
         var truncated = false
-        expression.enumerateMatches(in: request.subject, range: full) { result, _, stop in
+        expression.enumerateMatches(in: request.subject, options: .reportProgress, range: full) { result, _, stop in
+            if Task.isCancelled {
+                stop.pointee = true
+                return
+            }
             guard let result else { return }
             if hits.count >= maximumMatches {
                 truncated = true
@@ -73,11 +90,16 @@ enum RegexTester {
                     captures.append(RegexCapture(index: index, text: text))
                 }
             }
-            hits.append(RegexHit(id: hits.count, text: subject.substring(with: result.range), captures: captures))
+            hits.append(RegexHit(
+                id: hits.count,
+                range: result.range,
+                text: subject.substring(with: result.range),
+                captures: captures
+            ))
         }
 
         let replacement: String?
-        if let template = request.replacement, !truncated {
+        if let template = request.replacement, !truncated, !Task.isCancelled {
             replacement = expression.stringByReplacingMatches(
                 in: request.subject,
                 range: full,

@@ -6,13 +6,14 @@ struct ProgrammingPlainEditor: NSViewRepresentable {
     @Binding var text: String
     var isEditable = true
     let accessibilityLabel: String
+    var highlightedRanges: [NSRange]?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(text: $text)
     }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let editor = NSTextView()
+        let editor = highlightedRanges == nil ? NSTextView() : NSTextView(usingTextLayoutManager: false)
         editor.isRichText = false
         editor.isEditable = isEditable
         editor.isSelectable = true
@@ -62,15 +63,22 @@ struct ProgrammingPlainEditor: NSViewRepresentable {
             editor.font = font
         }
         editor.typingAttributes = [.font: font, .foregroundColor: NSColor.textColor]
-        guard !editor.hasMarkedText(), editor.string != text else { return }
-        context.coordinator.isUpdating = true
-        editor.string = text
-        context.coordinator.isUpdating = false
+        guard !editor.hasMarkedText() else { return }
+        let unchanged = highlightedRanges == nil ? editor.string == text : editor.string.utf16.elementsEqual(text.utf16)
+        if !unchanged {
+            context.coordinator.setHighlights([], in: editor)
+            context.coordinator.isUpdating = true
+            editor.string = text
+            context.coordinator.isUpdating = false
+        }
+        context.coordinator.setHighlights(highlightedRanges ?? [], in: editor)
     }
 
+    @MainActor
     final class Coordinator: NSObject, NSTextViewDelegate {
         var text: Binding<String>
         var isUpdating = false
+        private var highlights: [NSRange] = []
 
         init(text: Binding<String>) {
             self.text = text
@@ -78,7 +86,24 @@ struct ProgrammingPlainEditor: NSViewRepresentable {
 
         func textDidChange(_ notification: Notification) {
             guard !isUpdating, let editor = notification.object as? NSTextView else { return }
+            setHighlights([], in: editor)
             text.wrappedValue = editor.string
+        }
+
+        func setHighlights(_ ranges: [NSRange], in editor: NSTextView) {
+            guard ranges != highlights, let layout = editor.layoutManager, let storage = editor.textStorage else { return }
+            let document = NSRange(location: 0, length: storage.length)
+            if !highlights.isEmpty, document.length > 0 {
+                layout.removeTemporaryAttribute(.backgroundColor, forCharacterRange: document)
+            }
+            highlights = ranges.filter { $0.length > 0 && NSMaxRange($0) <= document.length }
+            for range in highlights {
+                layout.addTemporaryAttribute(
+                    .backgroundColor,
+                    value: NSColor.findHighlightColor.withAlphaComponent(0.4),
+                    forCharacterRange: range
+                )
+            }
         }
     }
 }

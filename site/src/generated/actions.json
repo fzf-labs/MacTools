@@ -2473,6 +2473,65 @@
       "action": {
         "automaticEligible": false,
         "description": {
+          "ar": "ادمج الحقول وأنشئ دفعات من بيانات الاختبار محليًا بصيغة JSON أو CSV.",
+          "de": "Felder kombinieren und Testdaten lokal als JSON oder CSV erzeugen.",
+          "en": "Combine fields and generate batches of test data locally as JSON or CSV.",
+          "es": "Combina campos y genera lotes de datos de prueba en JSON o CSV de forma local.",
+          "fr": "Combinez des champs et générez localement des lots de données de test en JSON ou CSV.",
+          "ja": "項目を組み合わせ、JSON または CSV のテストデータをローカルで一括生成します。",
+          "ko": "필드를 조합해 로컬에서 JSON 또는 CSV 테스트 데이터를 일괄 생성합니다.",
+          "pt": "Combine campos e gere lotes de dados de teste em JSON ou CSV localmente.",
+          "ru": "Объединяйте поля и создавайте наборы тестовых данных в JSON или CSV локально.",
+          "tr": "Alanları birleştirip yerel olarak JSON veya CSV test verileri üretin.",
+          "zh-Hans": "组合字段，在本地批量生成 JSON 或 CSV 测试数据。",
+          "zh-Hant": "組合欄位，在本機批次產生 JSON 或 CSV 測試資料。"
+        },
+        "externalInvocation": "unavailable",
+        "id": "mock-data",
+        "keywords": [
+          "mock data",
+          "fake data",
+          "faker",
+          "test data",
+          "模拟数据",
+          "随机数据",
+          "虚假数据",
+          "测试数据"
+        ],
+        "parameters": [],
+        "permissionIDs": [],
+        "risk": "safe",
+        "surfaces": [
+          "unified-search",
+          "global-shortcut",
+          "action-grid",
+          "manual"
+        ],
+        "systemImage": "tablecells.badge.ellipsis",
+        "title": {
+          "ar": "بيانات اختبار",
+          "de": "Testdaten",
+          "en": "Mock Data",
+          "es": "Datos de prueba",
+          "fr": "Données fictives",
+          "ja": "テストデータ",
+          "ko": "테스트 데이터",
+          "pt": "Dados de teste",
+          "ru": "Тестовые данные",
+          "tr": "Test Verileri",
+          "zh-Hans": "模拟数据",
+          "zh-Hant": "模擬資料"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/com.mactools.plugin.programming?provider=com.mactools.plugin.programming&action=mock-data",
+      "pluginID": "com.mactools.plugin.programming",
+      "providerID": "com.mactools.plugin.programming",
+      "route": "/plugins/com.mactools.plugin.programming/actions/com.mactools.plugin.programming/mock-data/"
+    },
+    {
+      "action": {
+        "automaticEligible": false,
+        "description": {
           "ar": "أنشئ رمز QR من نص أو شبكة Wi-Fi، أو اقرأه من صورة.",
           "de": "Erstellen Sie einen QR-Code aus Text oder einem WLAN, oder lesen Sie einen aus einem Bild.",
           "en": "Make a QR code from text or Wi-Fi, or read one from a picture.",
