@@ -101,6 +101,18 @@ Preserve native keyboard navigation, focus indication, text selection and editin
 
 Respect the user's layout, appearance, accessibility, and system preferences. Compare changed controls with equivalent controls on existing settings and panel surfaces to catch unintended differences. Check the themes, keyboard/focus behavior, labels, and loading/error/empty states affected by the change. Visual-only changes normally use screenshots and manual verification; state transitions and actions need focused behavior coverage only where existing tests leave a gap. Keep copy brief and user-facing.
 
+### macOS System Settings layout for individual plugins
+
+Every plugin's own settings surface follows the macOS System Settings layout. This applies both to a dedicated settings window and to the settings page inside a plugin's work window. Use [Translator settings](../../Plugins/Translator/Sources/Settings/TranslatorSettingsView.swift) as the visual and interaction reference. The main MacTools Settings window already provides navigation for its host-managed plugin pages.
+
+- **Left sidebar.** Place the search field above a vertically scrolling list of settings categories. Use a narrow column with the system sidebar material, a solid system background when Reduce Transparency is on, and a subtle divider beside the detail column. Use concise labels, SF Symbols, optional group headings, and the system accent for the selected row. Select the first available category on initial open. For a plugin with a single category, use one real destination in the same layout.
+- **Right toolbar.** Place Back and Forward together at the leading edge of the detail column, followed by the current category title. Vertically center the controls in the toolbar band and align them with the title. Integrate that band with the native title bar in a dedicated window. Disable each history button when that direction has no destination. The action that returns to the plugin's work page remains distinct from settings history.
+- **Right content.** Show the selected category in an independently scrolling native grouped Form below the toolbar. Give the form consistent insets, group related rows under section labels, and align controls at the trailing edge. Use semantic system backgrounds and the shared typography and spacing roles in `PluginSettingsTheme`. Display the category title once in the toolbar.
+- **Actions.** Place actions next to the setting or item they affect. Keep item reordering and deletion with the selected item. When preferences require an explicit Save, put it in a stable footer below the detail form and follow the plugin's existing apply behavior.
+- **Window behavior.** Leave enough room for the active form and native window controls at the minimum supported size. Preserve keyboard navigation, selection, and focus. Verify the layout in light and dark appearances, with reduced transparency, and with long localized labels.
+
+Keep using `PluginSettingsPage.form` and the shared host and PluginKit components. Extend the shared presentation when another plugin needs the same layout behavior. Keep permissions, global shortcut editing, and Launcher discovery on the host-managed page as described in the [plugin settings contract](plugin-settings.md#plugin-settings-page).
+
 ## Performance and energy
 
 Separate **collection**, **presentation**, and **host metadata updates**. Low energy use must not silently reduce the accuracy of an enabled monitor.

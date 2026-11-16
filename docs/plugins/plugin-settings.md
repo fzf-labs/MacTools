@@ -67,9 +67,11 @@ A plugin with preferences has a settings page, even when it has only one prefere
 
 Open a work window from the Launcher or the plugin’s panel and action entry points. Open its preferences from the Settings control in that window or panel. Settings search may also navigate directly to a matching preference. An open floating work panel switches pages in place. Opening settings while a temporary tool panel is closed can use a native settings window without starting a tool session.
 
-For configuration-first plugins, such as Auto Input and Right Click, the standalone window is the settings surface. Open directly to the configuration controls. Group related controls in sections or tabs and omit a separate Settings button and Back page. Plugins without preferences omit the Settings entry.
+For configuration-first plugins, such as Auto Input and Right Click, the standalone window is the settings surface and opens directly to its first settings category. Plugins without preferences omit the Settings entry.
 
-Use the existing preference storage and apply behavior. The move must preserve saved values and function shortcut bindings. Render a scrollable grouped form with native controls. Keep window chrome, minimum size, keyboard focus, and accessibility consistent with other MacTools windows. Keep permissions and global shortcut editors on the host page. Use the Launcher for discovery preferences. A workflow may show a related binding as a read-only hint.
+Use the [macOS System Settings layout](development-guidelines.md#macos-system-settings-layout-for-individual-plugins) for every plugin's own settings surface. The left sidebar contains search and categories. The right column contains settings history, the current category title, and a scrollable grouped form. Keep the work-page Back action distinct from settings history.
+
+Use the existing preference storage and apply behavior. Preserve saved values and function shortcut bindings. Keep permissions and global shortcut editors on the host page. Use the Launcher for discovery preferences. A workflow may show a related binding as a read-only hint.
 
 Move persistent behavioral preferences, such as retention, privacy rules, default paths, and automatic refresh cadence, into the settings page. Keep task commands, session filters, previews, and the primary objects a plugin exists to edit in its work surface. For example, a saved scripts manager still edits scripts, and a wallpaper browser still chooses an image or changes the current wallpaper.
 
