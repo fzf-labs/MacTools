@@ -65,7 +65,7 @@ final class LaunchControlCanonicalActionTests: XCTestCase {
         let entry = try XCTUnwrap(plugin.actionCatalogEntries.first { $0.reference.key.actionID == "start-favorite" })
 
         let handle = try plugin.beginAction(
-            ActionInvocation(reference: entry.reference, source: .actionGrid, mode: .background)
+            ActionInvocation(reference: entry.reference, source: .manual, mode: .background)
         )
 
         let result = await handle.result()

@@ -2,7 +2,6 @@ import Foundation
 import MacToolsPluginKit
 import XCTest
 @testable import MacTools
-@testable import ActionGridPlugin
 
 @MainActor
 final class StarterPackControllerTests: XCTestCase {
@@ -43,7 +42,6 @@ final class StarterPackControllerTests: XCTestCase {
         first.selectPack(.windows, isSelected: true)
         first.updateDraft {
             $0.selectedPluginIDs.remove("keep-awake")
-            $0.seedGrid = true
             $0.addToPanel = false
             $0.panelID = MenuBarPanelDefinition.featuresID
         }
@@ -53,7 +51,6 @@ final class StarterPackControllerTests: XCTestCase {
         XCTAssertTrue(reopened.needsOnboarding)
         XCTAssertEqual(reopened.selectedPacks, [.everyday, .windows])
         XCTAssertFalse(reopened.selectedIDs.contains("keep-awake"))
-        XCTAssertTrue(reopened.draft.seedGrid)
         XCTAssertTrue(reopened.draft.addToPanel)
         XCTAssertNil(reopened.draft.panelID)
         reopened.deferOnboarding()
@@ -316,50 +313,13 @@ final class StarterPackControllerTests: XCTestCase {
         await controller.waitForInstallation()
     }
 
-    func testWindowPackPreservesGridAndShortcutAndRechecksChangesDuringInstall() async {
-        let fixture = Fixture()
-        fixture.grid = .occupied
-        fixture.shortcut = true
-        let controller = StarterPackController(defaults: defaults(), hasExistingSetup: true, services: fixture.services)
-        controller.clearSelection()
-        controller.selectPack(.windows, isSelected: true)
-        controller.updateDraft { $0.assignShortcut = true; $0.seedGrid = true }
-        controller.apply()
-        await controller.waitForInstallation()
-        XCTAssertTrue(fixture.seeded.isEmpty)
-        XCTAssertEqual(fixture.shortcutWrites, 0)
-        fixture.installed = []
-        fixture.grid = .empty
-        fixture.didInstall = { fixture.grid = .occupied }
-        controller.apply()
-        await controller.waitForInstallation()
-        XCTAssertTrue(fixture.seeded.isEmpty)
-    }
-
-    func testNewWindowGridRestoresThroughTheRealPluginFormatAndReportsShortcutConflict() async throws {
-        let fixture = Fixture()
-        fixture.shortcutError = "Shortcut is already assigned"
-        let controller = StarterPackController(defaults: defaults(), hasExistingSetup: false, services: fixture.services)
-        controller.clearSelection()
-        controller.selectPack(.windows, isSelected: true)
-        controller.updateDraft { $0.assignShortcut = true; $0.seedGrid = true }
-        controller.apply()
-        await controller.waitForInstallation()
-        let grid = ActionGridStore(storage: UserDefaultsPluginStorage(pluginID: "action-grid", userDefaults: defaults()))
-        let payload = try JSONEncoder().encode(StarterPackGridPreferences(references: fixture.seeded))
-        XCTAssertTrue(grid.restorePortableBackup(payload))
-        XCTAssertEqual(grid.entries.map(\.reference.key.actionID), ["left-half", "right-half", "maximize"])
-        XCTAssertEqual(controller.setupMessages, ["Shortcut is already assigned"])
-        XCTAssertFalse(fixture.shortcut)
-    }
-
     func testCombinedPacksInstallSharedPluginsOnceAndUseDefaultLocations() async {
         let fixture = Fixture()
         fixture.installed = ["keep-awake"]
         let controller = StarterPackController(defaults: defaults(), hasExistingSetup: true, services: fixture.services)
         controller.selectPack(.everyday, isSelected: true)
         controller.selectPack(.windows, isSelected: true)
-        XCTAssertEqual(controller.selectedIDs.count, 12)
+        XCTAssertEqual(controller.selectedIDs.count, 11)
         XCTAssertTrue(controller.draft.addToPanel)
         controller.updateDraft { $0.selectedPluginIDs.remove("night-shift") }
         controller.selectPack(.meetings, isSelected: true)
@@ -374,7 +334,6 @@ final class StarterPackControllerTests: XCTestCase {
         XCTAssertEqual(fixture.installs.count, Set(fixture.installs).count)
         XCTAssertEqual(controller.panelItemsByPanelID(showsAppliedSelection: true),
                        [MenuBarPanelDefinition.featuresID: StarterPack.windows.panelItems])
-        XCTAssertTrue(fixture.seeded.isEmpty)
     }
 
     func testLinksAreAdditiveAndRunningBatchKeepsItsReviewedSelection() async {
@@ -429,11 +388,6 @@ private final class Fixture {
     var unusable: Set<String> = []
     var catalogReady = true
     var layout = MenuBarPanelConfiguration()
-    var grid: StarterPackGridState = .empty
-    var seeded: [ActionReference] = []
-    var shortcut = false
-    var shortcutWrites = 0
-    var shortcutError: String?
     var didInstall: (() -> Void)?
 
     var services: StarterPackServices {
@@ -452,14 +406,6 @@ private final class Fixture {
                 guard self.layout.panels.contains(where: { $0.id == panel && !$0.isHidden }) else { return false }
                 self.layout.placementsByPanelID[panel, default: []].append(.init(item: item))
                 return true
-            },
-            gridState: { self.grid },
-            seedGrid: { self.seeded = $0; self.grid = .occupied; return true },
-            hasGridShortcut: { self.shortcut },
-            assignGridShortcut: {
-                self.shortcutWrites += 1
-                if self.shortcutError == nil { self.shortcut = true }
-                return self.shortcutError
             }
         )
     }

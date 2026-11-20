@@ -171,37 +171,7 @@ private struct AutomationRuleEnvelope: Codable {
     let rules: [AutomationRule]
 }
 
-private struct ActionGridFolder: Codable {
-    let systemImage: String
-    let entries: [ActionGridEntry]
-}
-
-private struct ActionGridEntry: Codable {
-    let id: UUID
-    let reference: ActionReference
-    let customTitle: String?
-    let folder: ActionGridFolder?
-
-    init(
-        id: UUID,
-        reference: ActionReference,
-        customTitle: String?,
-        folder: ActionGridFolder? = nil
-    ) {
-        self.id = id
-        self.reference = reference
-        self.customTitle = customTitle
-        self.folder = folder
-    }
-}
-
-private struct ActionGridEnvelope: Codable {
-    let formatVersion: Int
-    let entries: [ActionGridEntry]
-}
-
 private enum TrackpadGesture: String, Codable {
-    case fourFingerLongTouch
     case fiveFingerLongTouch
 }
 
@@ -246,7 +216,6 @@ private struct AuditReport: Codable {
     let valid: Bool
     let shortcutCount: Int
     let hasOpenSettingsShortcut: Bool
-    let hasActionGridShortcut: Bool
     let hasDashboardShortcut: Bool
     let hasWorkflowShortcut: Bool
     let workflowCount: Int
@@ -258,7 +227,6 @@ private struct AuditReport: Codable {
     let visualWorkflowName: String?
     let visualWorkflowStepCount: Int
     let visualWorkflowUsesSavedScript: Bool
-    let visualWorkflowShowsActionGrid: Bool
     let automationWorkflowName: String?
     let automationWorkflowStepCount: Int
     let automationWorkflowIsIdempotent: Bool
@@ -278,18 +246,9 @@ private struct AuditReport: Codable {
     let savedScriptRunsLocallyWithoutConfirmation: Bool
     let savedScriptRequiresExternalConfirmation: Bool
     let savedScriptIncludedInPortableBackup: Bool
-    let savedScriptIncludedInActionGrid: Bool
     let savedScriptIncludedInVisualWorkflow: Bool
-    let actionGridEntryCount: Int
-    let actionGridTotalEntryCount: Int
-    let actionGridFolderCount: Int
-    let actionGridMaximumFolderDepth: Int
-    let actionGridActionIDs: [String]
-    let actionGridReferences: [String]
-    let hasUnavailableGridEntry: Bool
     let trackpadMappingCount: Int
     let trackpadActionReferences: [String]
-    let hasTrackpadActionGridMapping: Bool
     let hasTrackpadWorkflowMapping: Bool
     let language: String?
     let appearance: String?
@@ -305,14 +264,13 @@ private struct AuditReport: Codable {
 }
 
 private enum Fixture {
-    static let version = 8
+    static let version = 9
     static let markerKey = "mactools.e2e.fixture-version"
     static let shortcutKey = "action-shortcuts.assignments"
     static let workflowKey = "automation.workflows.v1"
     static let ruleKey = "automation.rules.v1"
     static let historyKey = "automation.history.v1"
     static let savedScriptsKey = "plugin.saved-scripts.library.v1"
-    static let actionGridKey = "plugin.action-grid.layout.v1"
     static let trackpadGestureKey = "plugin.trackpad-gestures.mappings"
     static let languageKey = "app.languagePreference"
     static let appleLanguagesKey = "AppleLanguages"
@@ -340,18 +298,6 @@ private enum Fixture {
     static let toggleDashboard = ActionReference(
         providerID: "mactools",
         actionID: "app.toggle-dashboard"
-    )
-    static let toggleFeaturePanel = ActionReference(
-        providerID: "mactools",
-        actionID: "app.toggle-feature-panel"
-    )
-    static let showActionGrid = ActionReference(
-        providerID: "action-grid",
-        actionID: "show"
-    )
-    static let toggleLaunchpad = ActionReference(
-        providerID: "launchpad",
-        actionID: "toggleLaunchpad"
     )
     static let missingAction = ActionReference(
         providerID: "e2e-missing-provider",
@@ -385,11 +331,6 @@ private enum Fixture {
         id: UUID(uuidString: "00000000-0000-4000-8000-000000000250")!,
         reference: openSettings,
         binding: ShortcutBinding(keyCode: 20, modifiers: 3)
-    )
-    static let actionGridShortcut = ShortcutAssignment(
-        id: UUID(uuidString: "00000000-0000-4000-8000-000000000251")!,
-        reference: showActionGrid,
-        binding: ShortcutBinding(keyCode: 21, modifiers: 3)
     )
     static let dashboardShortcut = ShortcutAssignment(
         id: UUID(uuidString: "00000000-0000-4000-8000-000000000264")!,
@@ -592,8 +533,8 @@ private enum Fixture {
             ),
             WorkflowStep(
                 id: UUID(uuidString: "00000000-0000-4000-8000-000000000277")!,
-                reference: showActionGrid,
-                label: "Show Deterministic Action Grid",
+                reference: openSettings,
+                label: "Open Settings",
                 delaySeconds: 0.75,
                 errorPolicy: "stop"
             ),
@@ -660,149 +601,7 @@ private enum Fixture {
         updatedAt: timestamp
     )
 
-    static func folderEntry(
-        id: UUID,
-        title: String,
-        children: [ActionGridEntry]
-    ) -> ActionGridEntry {
-        ActionGridEntry(
-            id: id,
-            reference: ActionReference(
-                providerID: "action-grid.folder",
-                actionID: id.uuidString.lowercased()
-            ),
-            customTitle: title,
-            folder: ActionGridFolder(systemImage: "folder.fill", entries: children)
-        )
-    }
-
-    static let systemFolder = folderEntry(
-        id: UUID(uuidString: "00000000-0000-4000-8000-000000000310")!,
-        title: "System",
-        children: [
-            ActionGridEntry(
-                id: UUID(uuidString: "00000000-0000-4000-8000-000000000311")!,
-                reference: toggleDashboard,
-                customTitle: nil
-            ),
-            ActionGridEntry(
-                id: UUID(uuidString: "00000000-0000-4000-8000-000000000312")!,
-                reference: toggleFeaturePanel,
-                customTitle: nil
-            ),
-        ]
-    )
-
-    static let resilienceFolder = folderEntry(
-        id: UUID(uuidString: "00000000-0000-4000-8000-000000000320")!,
-        title: "Resilience",
-        children: [
-            ActionGridEntry(
-                id: UUID(uuidString: "00000000-0000-4000-8000-000000000321")!,
-                reference: workflowAction(continueWorkflowID),
-                customTitle: "Continue"
-            ),
-            ActionGridEntry(
-                id: UUID(uuidString: "00000000-0000-4000-8000-000000000322")!,
-                reference: workflowAction(stopWorkflowID),
-                customTitle: "Stop"
-            ),
-            ActionGridEntry(
-                id: UUID(uuidString: "00000000-0000-4000-8000-000000000323")!,
-                reference: workflowAction(delayWorkflowID),
-                customTitle: "Cancellable Delay"
-            ),
-        ]
-    )
-
-    static let automationFolder = folderEntry(
-        id: UUID(uuidString: "00000000-0000-4000-8000-000000000330")!,
-        title: "Automation",
-        children: [
-            ActionGridEntry(
-                id: UUID(uuidString: "00000000-0000-4000-8000-000000000331")!,
-                reference: workflowAction(workflowID),
-                customTitle: "Safe Workflow"
-            ),
-            ActionGridEntry(
-                id: UUID(uuidString: "00000000-0000-4000-8000-000000000332")!,
-                reference: workflowAction(automationWorkflowID),
-                customTitle: "Background Workflow"
-            ),
-            ActionGridEntry(
-                id: UUID(uuidString: "00000000-0000-4000-8000-000000000333")!,
-                reference: workflowAction(visualWorkflowID),
-                customTitle: "Visual Proof Workflow"
-            ),
-            ActionGridEntry(
-                id: UUID(uuidString: "00000000-0000-4000-8000-000000000334")!,
-                reference: savedScriptAction,
-                customTitle: "Privacy-Safe Script"
-            ),
-            resilienceFolder,
-        ]
-    )
-
-    static let utilitiesFolder = folderEntry(
-        id: UUID(uuidString: "00000000-0000-4000-8000-000000000340")!,
-        title: "Utilities",
-        children: [
-            ActionGridEntry(
-                id: UUID(uuidString: "00000000-0000-4000-8000-000000000341")!,
-                reference: openSettings,
-                customTitle: nil
-            ),
-            ActionGridEntry(
-                id: UUID(uuidString: "00000000-0000-4000-8000-000000000342")!,
-                reference: toggleLaunchpad,
-                customTitle: nil
-            ),
-        ]
-    )
-
-    static let actionGridEntries = [
-        ActionGridEntry(
-            id: UUID(uuidString: "00000000-0000-4000-8000-000000000255")!,
-            reference: openSettings,
-            customTitle: nil
-        ),
-        ActionGridEntry(
-            id: UUID(uuidString: "00000000-0000-4000-8000-000000000256")!,
-            reference: toggleLaunchpad,
-            customTitle: nil
-        ),
-        ActionGridEntry(
-            id: UUID(uuidString: "00000000-0000-4000-8000-000000000300")!,
-            reference: toggleDashboard,
-            customTitle: nil
-        ),
-        ActionGridEntry(
-            id: UUID(uuidString: "00000000-0000-4000-8000-000000000301")!,
-            reference: toggleFeaturePanel,
-            customTitle: nil
-        ),
-        ActionGridEntry(
-            id: UUID(uuidString: "00000000-0000-4000-8000-000000000302")!,
-            reference: workflowAction(workflowID),
-            customTitle: "Safe Workflow"
-        ),
-        ActionGridEntry(
-            id: UUID(uuidString: "00000000-0000-4000-8000-000000000306")!,
-            reference: missingAction,
-            customTitle: "Unavailable Action"
-        ),
-        systemFolder,
-        automationFolder,
-        utilitiesFolder,
-    ]
-
     static let trackpadGestureMappings = [
-        TrackpadGestureMapping(
-            id: UUID(uuidString: "00000000-0000-4000-8000-000000000350")!,
-            gesture: .fourFingerLongTouch,
-            action: .action(showActionGrid),
-            isEnabled: true
-        ),
         TrackpadGestureMapping(
             id: UUID(uuidString: "00000000-0000-4000-8000-000000000351")!,
             gesture: .fiveFingerLongTouch,
@@ -861,7 +660,6 @@ private func seed(bundleIdentifier: String, allowRealDomain: Bool) throws {
     var shortcuts = loadShortcutPayload(from: defaults).assignments
     let fixtureShortcuts = [
         Fixture.openSettingsShortcut,
-        Fixture.actionGridShortcut,
         Fixture.dashboardShortcut,
         Fixture.workflowShortcut,
     ]
@@ -902,10 +700,7 @@ private func seed(bundleIdentifier: String, allowRealDomain: Bool) throws {
         )),
         forKey: Fixture.ruleKey
     )
-    defaults.set(
-        try encode(ActionGridEnvelope(formatVersion: 2, entries: Fixture.actionGridEntries)),
-        forKey: Fixture.actionGridKey
-    )
+    defaults.removeObject(forKey: "plugin.action-grid.layout.v1")
     defaults.set(
         try encode(Fixture.trackpadGestureMappings),
         forKey: Fixture.trackpadGestureKey
@@ -931,15 +726,12 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
         .flatMap { try? decoder.decode(SavedScriptEnvelope.self, from: $0) }
     let ruleEnvelope = defaults.data(forKey: Fixture.ruleKey)
         .flatMap { try? decoder.decode(AutomationRuleEnvelope.self, from: $0) }
-    let actionGridEnvelope = defaults.data(forKey: Fixture.actionGridKey)
-        .flatMap { try? decoder.decode(ActionGridEnvelope.self, from: $0) }
     let trackpadMappings = defaults.data(forKey: Fixture.trackpadGestureKey)
         .flatMap { try? decoder.decode([TrackpadGestureMapping].self, from: $0) }
         ?? []
     let workflows = workflowEnvelope?.workflows ?? []
     let savedScripts = savedScriptEnvelope?.scripts ?? []
     let rules = ruleEnvelope?.rules ?? []
-    let actionGridEntries = actionGridEnvelope?.entries ?? []
     let historyRuns: [[String: Any]] = {
         guard let data = defaults.data(forKey: Fixture.historyKey),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -954,9 +746,6 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
     let hasOpenSettingsShortcut = shortcuts.contains {
         $0.reference == Fixture.openSettings && $0.binding == Fixture.openSettingsShortcut.binding
     }
-    let hasActionGridShortcut = shortcuts.contains {
-        $0.reference == Fixture.showActionGrid && $0.binding == Fixture.actionGridShortcut.binding
-    }
     let hasDashboardShortcut = shortcuts.contains {
         $0.reference == Fixture.toggleDashboard && $0.binding == Fixture.dashboardShortcut.binding
     }
@@ -968,8 +757,6 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
     let visualWorkflow = workflows.first { $0.id == Fixture.visualWorkflowID }
     let visualWorkflowUsesSavedScript = visualWorkflow?.steps.first?.reference
         == Fixture.savedScriptAction
-    let visualWorkflowShowsActionGrid = visualWorkflow?.steps.last?.reference
-        == Fixture.showActionGrid
     let automationWorkflow = workflows.first { $0.id == Fixture.automationWorkflowID }
     let automationStageManagerSetting: Bool? = {
         guard let value = automationWorkflow?.steps.first?.reference.parameters.first?.value,
@@ -1049,20 +836,6 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
     let savedScriptRunsLocallyWithoutConfirmation = savedScript?.confirmOutsideManager == false
     let savedScriptRequiresExternalConfirmation = savedScript?.allowExternalInvocation == true
     let savedScriptIncludedInPortableBackup = savedScript?.includeSourceInBackup == true
-    func flattenedGridEntries(
-        _ entries: [ActionGridEntry],
-        depth: Int = 0
-    ) -> [(entry: ActionGridEntry, depth: Int)] {
-        entries.flatMap { entry in
-            [(entry, depth)] + flattenedGridEntries(entry.folder?.entries ?? [], depth: depth + 1)
-        }
-    }
-    let flattenedGrid = flattenedGridEntries(actionGridEntries)
-    let actionEntries = flattenedGrid.map(\.entry).filter { $0.folder == nil }
-    let actionIDs = actionEntries.map { $0.reference.key.actionID }
-    let actionGridReferences = actionEntries.map {
-        "\($0.reference.key.providerID)/\($0.reference.key.actionID)"
-    }
     let trackpadActionReferences = trackpadMappings.compactMap { mapping -> String? in
         guard case let .action(reference) = mapping.action else { return nil }
         return "\(reference.key.providerID)/\(reference.key.actionID)"
@@ -1097,27 +870,12 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
         && runLinkWorkflowIsIdempotent
         && visualWorkflow?.steps.count == 2
         && visualWorkflowUsesSavedScript
-        && visualWorkflowShowsActionGrid
+        && visualWorkflow?.steps.last?.reference == Fixture.openSettings
     let language = defaults.string(forKey: Fixture.languageKey)
     let appearance = defaults.string(forKey: Fixture.appearanceKey)
-    let expectedGridReferences = Fixture.actionGridEntries.map(\.reference)
-    let hasUnavailableGridEntry = actionEntries.contains {
-        $0.reference == Fixture.missingAction
-    }
-    let savedScriptIncludedInActionGrid = actionEntries.contains {
-        $0.reference == Fixture.savedScriptAction
-    }
     let savedScriptIncludedInVisualWorkflow = visualWorkflow?.steps.contains {
         $0.reference == Fixture.savedScriptAction
     } == true
-    let hasTrackpadActionGridMapping = trackpadMappings.contains { mapping in
-        guard mapping.gesture == .fourFingerLongTouch,
-              mapping.isEnabled,
-              case let .action(reference) = mapping.action else {
-            return false
-        }
-        return reference == Fixture.showActionGrid
-    }
     let hasTrackpadWorkflowMapping = trackpadMappings.contains { mapping in
         guard mapping.gesture == .fiveFingerLongTouch,
               mapping.isEnabled,
@@ -1128,7 +886,6 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
     }
     let valid = defaults.integer(forKey: Fixture.markerKey) == Fixture.version
         && hasOpenSettingsShortcut
-        && hasActionGridShortcut
         && hasDashboardShortcut
         && hasWorkflowShortcut
         && workflows.count == 7
@@ -1147,16 +904,8 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
         && savedScriptRunsLocallyWithoutConfirmation
         && savedScriptRequiresExternalConfirmation
         && savedScriptIncludedInPortableBackup
-        && savedScriptIncludedInActionGrid
         && savedScriptIncludedInVisualWorkflow
-        && actionGridEntries.map(\.reference) == expectedGridReferences
-        && actionGridEntries.count == 9
-        && flattenedGrid.count == 21
-        && flattenedGrid.filter({ $0.entry.folder != nil }).count == 4
-        && flattenedGrid.map(\.depth).max() == 2
-        && hasUnavailableGridEntry
-        && trackpadMappings.count == 2
-        && hasTrackpadActionGridMapping
+        && trackpadMappings.count == 1
         && hasTrackpadWorkflowMapping
         && language == "en"
         && appearance == "light"
@@ -1167,7 +916,6 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
         valid: valid,
         shortcutCount: shortcuts.count,
         hasOpenSettingsShortcut: hasOpenSettingsShortcut,
-        hasActionGridShortcut: hasActionGridShortcut,
         hasDashboardShortcut: hasDashboardShortcut,
         hasWorkflowShortcut: hasWorkflowShortcut,
         workflowCount: workflows.count,
@@ -1181,7 +929,6 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
         visualWorkflowName: visualWorkflow?.name,
         visualWorkflowStepCount: visualWorkflow?.steps.count ?? 0,
         visualWorkflowUsesSavedScript: visualWorkflowUsesSavedScript,
-        visualWorkflowShowsActionGrid: visualWorkflowShowsActionGrid,
         automationWorkflowName: automationWorkflow?.name,
         automationWorkflowStepCount: automationWorkflow?.steps.count ?? 0,
         automationWorkflowIsIdempotent: automationWorkflowIsIdempotent,
@@ -1201,18 +948,9 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
         savedScriptRunsLocallyWithoutConfirmation: savedScriptRunsLocallyWithoutConfirmation,
         savedScriptRequiresExternalConfirmation: savedScriptRequiresExternalConfirmation,
         savedScriptIncludedInPortableBackup: savedScriptIncludedInPortableBackup,
-        savedScriptIncludedInActionGrid: savedScriptIncludedInActionGrid,
         savedScriptIncludedInVisualWorkflow: savedScriptIncludedInVisualWorkflow,
-        actionGridEntryCount: actionGridEntries.count,
-        actionGridTotalEntryCount: flattenedGrid.count,
-        actionGridFolderCount: flattenedGrid.filter { $0.entry.folder != nil }.count,
-        actionGridMaximumFolderDepth: flattenedGrid.map(\.depth).max() ?? 0,
-        actionGridActionIDs: actionIDs,
-        actionGridReferences: actionGridReferences,
-        hasUnavailableGridEntry: hasUnavailableGridEntry,
         trackpadMappingCount: trackpadMappings.count,
         trackpadActionReferences: trackpadActionReferences,
-        hasTrackpadActionGridMapping: hasTrackpadActionGridMapping,
         hasTrackpadWorkflowMapping: hasTrackpadWorkflowMapping,
         language: language,
         appearance: appearance,

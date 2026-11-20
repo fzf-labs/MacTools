@@ -112,7 +112,7 @@ final class HomebrewPluginTests: XCTestCase {
         let handle = try plugin.beginAction(
             ActionInvocation(
                 reference: ActionReference(key: doctor.key),
-                source: .actionGrid,
+                source: .manual,
                 mode: .background
             )
         )

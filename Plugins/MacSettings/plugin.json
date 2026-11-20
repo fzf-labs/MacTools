@@ -435,8 +435,7 @@
       }
     ],
     "optionalSurfaces": [
-      "global-shortcut",
-      "action-grid"
+      "global-shortcut"
     ],
     "suggestedTestAction": {
       "providerID": "mac-settings",
@@ -480,7 +479,6 @@
               "global-shortcut",
               "run-link",
               "workflow",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],
@@ -505,7 +503,6 @@
               "global-shortcut",
               "run-link",
               "workflow",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],
@@ -537,7 +534,6 @@
               "global-shortcut",
               "run-link",
               "workflow",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],
@@ -569,7 +565,6 @@
               "global-shortcut",
               "run-link",
               "workflow",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],
@@ -601,7 +596,6 @@
               "global-shortcut",
               "run-link",
               "workflow",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],
@@ -639,7 +633,6 @@
               "global-shortcut",
               "run-link",
               "workflow",
-              "action-grid",
               "trackpad-gesture",
               "manual",
               "automatic-rule",
@@ -673,7 +666,6 @@
               "global-shortcut",
               "run-link",
               "workflow",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],
@@ -698,7 +690,6 @@
               "global-shortcut",
               "run-link",
               "workflow",
-              "action-grid",
               "trackpad-gesture",
               "manual",
               "automatic-rule",

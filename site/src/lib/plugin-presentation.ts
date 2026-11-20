@@ -104,7 +104,6 @@ const labels: Record<string, LocalizedText> = {
   "run-link": { zh: "运行链接", en: "Run Link" },
   workflow: { zh: "工作流", en: "Workflow" },
   "automatic-rule": { zh: "自动规则", en: "Automatic Rule" },
-  "action-grid": { zh: "操作面板", en: "Action Grid" },
   "trackpad-gesture": { zh: "触控板手势", en: "Trackpad Gesture" },
   "app-intent": { zh: "App Intent", en: "App Intent" },
   manual: { zh: "手动", en: "Manual" },

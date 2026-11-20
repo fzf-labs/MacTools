@@ -83,14 +83,12 @@ private func postLeftClick(at target: CGPoint) throws {
 
 private enum ShortcutName: String {
     case openSettings = "open-settings"
-    case actionGrid = "action-grid"
     case dashboard = "dashboard"
     case safeWorkflow = "safe-workflow"
 
     var keyCode: CGKeyCode {
         switch self {
         case .openSettings: 20
-        case .actionGrid: 21
         case .dashboard: 23
         case .safeWorkflow: 22
         }
@@ -333,7 +331,7 @@ do {
             throw NSError(
                 domain: "MacToolsE2EKeySender",
                 code: 2,
-                userInfo: [NSLocalizedDescriptionKey: "Expected open-settings, action-grid, dashboard, or safe-workflow."]
+                userInfo: [NSLocalizedDescriptionKey: "Expected open-settings, dashboard, or safe-workflow."]
             )
         }
         try describe(shortcut)
@@ -342,7 +340,7 @@ do {
             throw NSError(
                 domain: "MacToolsE2EKeySender",
                 code: 2,
-                userInfo: [NSLocalizedDescriptionKey: "Expected open-settings, action-grid, dashboard, or safe-workflow."]
+                userInfo: [NSLocalizedDescriptionKey: "Expected open-settings, dashboard, or safe-workflow."]
             )
         }
         try send(shortcut)

@@ -1,6 +1,6 @@
 # Window Layouts Plugin
 
-Window Layouts publishes focused-window commands as canonical MacTools actions. The host owns discovery, action-backed Run Links, Action Grid, Trackpad Gestures, workflow execution, availability, permissions, shortcut persistence, and conflicts. The plugin owns geometry, shortcut preset selection, and persistent custom commands.
+Window Layouts publishes focused-window commands as canonical MacTools actions. The host owns discovery, action-backed Run Links, Trackpad Gestures, workflow execution, availability, permissions, shortcut persistence, and conflicts. The plugin owns geometry, shortcut preset selection, and persistent custom commands.
 
 ## Product Scope
 
@@ -14,7 +14,7 @@ The supported product boundary is:
 - Explicit movement between displays
 - Optional modifier-key dragging of the window beneath the pointer
 - Optional centered alignment guides and release-time snapping for external windows
-- Shortcuts, Run Links, Unified Search, Action Grid, Trackpad Gestures, and manually started workflows
+- Shortcuts, Run Links, Unified Search, Trackpad Gestures, and manually started workflows
 
 Modifier Drag is opt-in and requires an exact modifier-key combination. Centered window guides are a separate opt-in feature for ordinary window dragging. macOS continues to own edge snapping. It does not continuously manage window positions or automatically apply layouts in response to app launches, window creation, focus changes, display topology, wake, or unlock.
 
@@ -75,7 +75,7 @@ Changing a custom command preserves its action identity, so existing surfaces an
 
 ## Window Eligibility
 
-The focused-window path captures an exact application target before MacTools opens a transient action surface. External applications use their focused window with a main-window fallback. When the ordinary MacTools Settings window is genuinely frontmost, its exact window number is captured and the same-process `NSWindow` is moved or resized directly; Unified Search, Action Grid, confirmation panels, and feedback HUDs are never selected as targets. This lets an action invoked over Settings affect Settings, while an action surface opened from another app continues to affect that app. External-window movement requires a settable Accessibility position, resizing requires a settable size, and native full screen requires a settable `AXFullScreen` attribute.
+The focused-window path captures an exact application target before MacTools opens a transient action surface. External applications use their focused window with a main-window fallback. When the ordinary MacTools Settings window is genuinely frontmost, its exact window number is captured and the same-process `NSWindow` is moved or resized directly; Unified Search, confirmation panels, and feedback HUDs are never selected as targets. This lets an action invoked over Settings affect Settings, while an action surface opened from another app continues to affect that app. External-window movement requires a settable Accessibility position, resizing requires a settable size, and native full screen requires a settable `AXFullScreen` attribute.
 
 Geometry uses Accessibility's global top-left coordinate space. The current display is selected by largest window-frame intersection, with nearest-display fallback for windows outside all displays. Adjacent displays are ordered deterministically by horizontal position, then vertical position. Display movement preserves relative size and available-travel position where possible, then clamps inside the destination safe frame. Placement reapplies size after position for applications that only accept expansion once a window has moved. It then allows up to 250 milliseconds for asynchronous Accessibility frame updates, with one bounded retry, before verifying the resulting frame. Geometry commands share a FIFO execution gate so rapid shortcuts cannot overwrite one another while an earlier frame is still settling. If an application still rejects the requested size, the command reports that result instead of claiming success.
 
@@ -88,7 +88,7 @@ Before release, verify:
 - Displays arranged left, right, above, and below the primary display
 - Mixed logical resolutions and scale factors
 - Full-screen, non-movable, non-resizable, closed-during-execution, and revoked-permission windows
-- MacTools Settings as the frontmost target, including commands invoked through Unified Search and Action Grid
+- MacTools Settings as the frontmost target, including commands invoked through Unified Search
 - An external window while MacTools Settings remains visible and a transient action surface is open
 - Optional success feedback enabled and disabled for global shortcuts and Trackpad Gestures, plus always-visible failure feedback
 - Modifier Drag with its indicator enabled and disabled: delayed arming, active pointer tracking, failure messages, and movement without a focus change

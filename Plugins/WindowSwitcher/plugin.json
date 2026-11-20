@@ -374,7 +374,6 @@
             "surfaces": [
               "unified-search",
               "global-shortcut",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],
@@ -399,7 +398,6 @@
             "surfaces": [
               "unified-search",
               "global-shortcut",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],
@@ -424,7 +422,6 @@
       "actionID": "switch"
     },
     "optionalSurfaces": [
-      "action-grid",
       "trackpad-gesture"
     ],
     "missingDependencyHelp": "@productStrings.setup-missing-dependency-help"

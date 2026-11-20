@@ -217,7 +217,7 @@ VALID_PERMISSION_IDS = {
 }
 VALID_SURFACES = {
     "unified-search", "global-shortcut", "run-link", "workflow", "automatic-rule",
-    "action-grid", "trackpad-gesture", "app-intent", "manual"
+    "trackpad-gesture", "app-intent", "manual"
 }
 VALID_RISKS = {"safe", "confirmationRequired"}
 VALID_EXTERNAL_POLICIES = {"unavailable", "allowed", "confirmAlways", "configurable"}

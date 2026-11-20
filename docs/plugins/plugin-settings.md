@@ -41,7 +41,7 @@ Show local search when the plugin has at least eight functions. A conflict summa
 
 Use the More menu at the trailing edge for execution, permission recovery, resetting shortcuts to their defaults, Launcher visibility, and run-link copy commands. Show commands only when the function supports them. For grouped functions, identify the target before executing an action or copying its run link.
 
-Function rows and Launcher results share favorites, search aliases, and visibility when they map to the same result. Hiding applies to Launcher results and can be reversed from the same function row or Launcher Settings. Both surfaces use the existing `LauncherResult.id` and preferences. Menu bar placement stays in the panel editor, and Action Grid placement stays in the grid.
+Function rows and Launcher results share favorites, search aliases, and visibility when they map to the same result. Hiding applies to Launcher results and can be reversed from the same function row or Launcher Settings. Both surfaces use the existing `LauncherResult.id` and preferences. Menu bar placement stays in the panel editor.
 
 ### Keyboard shortcuts
 

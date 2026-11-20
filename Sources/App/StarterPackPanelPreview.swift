@@ -77,10 +77,6 @@ struct StarterPackPanelPreview: View {
                 }
                 .foregroundStyle(.secondary)
             }
-            if controller.draft.seedGrid && controller.canSeedGrid {
-                Label(FeatureL10n.string("左半屏") + " · " + FeatureL10n.string("右半屏") + " · " + FeatureL10n.string("最大化"), systemImage: "square.grid.3x3")
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-            }
         }
         .onAppear {
             selectedPanelID = previewPanelID

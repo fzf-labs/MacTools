@@ -78,7 +78,7 @@ brew upgrade --cask --greedy mactools
 
 ## 快速找到并执行操作
 
-在**命令面板**中搜索操作、设置、工作流和插件。MacTools 内按 **⌘K**，或设置全局快捷键随时呼出。常用操作也能通过**操作网格**、键盘快捷键、鼠标映射和触控板手势执行，并与 Apple 快捷指令、已存脚本和 [Run Link](docs/url-scheme.md) 配合使用。
+在**命令面板**中搜索操作、设置、工作流和插件。MacTools 内按 **⌘K**，或设置全局快捷键随时呼出。常用操作也能通过**启动器**、键盘快捷键、鼠标映射和触控板手势执行，并与 Apple 快捷指令、已存脚本和 [Run Link](docs/url-scheme.md) 配合使用。
 
 <p align="center"><a href="docs/assets/screenshots/readme/search-zh-dark.png"><img src="docs/assets/screenshots/readme/search-zh-dark.png" width="640" alt="中文命令面板搜索窗口相关操作、设置和插件"></a></p>
 

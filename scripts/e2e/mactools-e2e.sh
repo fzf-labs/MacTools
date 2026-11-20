@@ -42,7 +42,7 @@ usage() {
     print -r -- "  rebuild <session-dir> [--dry-run]     Rebuild and replace the stable signed app"
     print -r -- "  audit <session-dir>                   Save and validate fixture state"
     print -r -- "  checkpoint <session-dir> <name> <pass|fail|pending> [detail]"
-    print -r -- "  shortcut <session-dir> <open-settings|action-grid|dashboard|safe-workflow> [--dry-run]"
+    print -r -- "  shortcut <session-dir> <open-settings|dashboard|safe-workflow> [--dry-run]"
     print -r -- "  pointer-click <session-dir> <reference-width> <reference-height> <x> <y> [--dry-run]"
     print -r -- "  input-select-all <session-dir> [--dry-run]"
     print -r -- "  input-text <session-dir> <text> [--dry-run]"
@@ -1754,7 +1754,6 @@ verify_code_session() {
         -only-testing:MacToolsTests/AutomationControllerTests \
         -only-testing:MacToolsTests/WorkflowRunnerTests \
         -only-testing:MacToolsTests/PluginHostActionRegistryTests \
-        -only-testing:MacToolsTests/ActionGridPluginTests \
         -only-testing:MacToolsTests/ActivityBarPluginTests \
         -only-testing:MacToolsTests/AIAssistantPluginTests \
         -only-testing:MacToolsTests/AppearancePluginTests \

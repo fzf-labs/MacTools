@@ -1,6 +1,6 @@
 # Actions and automation
 
-MacTools uses one action system for Unified Search, global shortcuts, workflows, Run Links, and Action Grid. Plugins declare actions; the host validates and executes them consistently across these surfaces.
+MacTools uses one action system for Unified Search, global shortcuts, workflows, and Run Links. Plugins declare actions; the host validates and executes them consistently across these surfaces.
 
 ## Choose a surface
 
@@ -11,10 +11,9 @@ MacTools uses one action system for Unified Search, global shortcuts, workflows,
 | Run several actions in order | Settings → Automation |
 | Run a workflow when an event occurs | Automation rules |
 | Open an action from another app or script | [Run Links](url-scheme.md#run-links) |
-| Arrange actions in a compact launcher | Action Grid; each folder holds up to nine entries |
 | Discover eligible actions from a local agent | [Command-line interface](cli/agent-usage.md) |
 
-Unavailable actions remain in saved shortcuts, workflows, presets, and Action Grid. Re-enabling or reinstalling a compatible provider can restore them without recreating the configuration.
+Unavailable actions remain in saved shortcuts, workflows, and presets. Re-enabling or reinstalling a compatible provider can restore them without recreating the configuration.
 
 ## Workflows
 
@@ -25,7 +24,7 @@ A workflow is an ordered list of action references. It can be created, renamed, 
 - Text and numeric edits are saved after a short debounce. Structural edits, such as moving or deleting a step, are saved immediately.
 - Manual runs ignore rule-specific conditions. Deleting a workflow cancels active runs and removes its attached rules.
 
-Enabled workflows publish stable `automation/workflow.<uuid>` actions. After validation and confirmation, Unified Search and Action Grid hand the run to Automation and close. The menu-bar running indicator, run history, and Stop control track progress. Ordinary actions keep their invoking surface open until they finish; nested workflow steps always await their child action.
+Enabled workflows publish stable `automation/workflow.<uuid>` actions. After validation and confirmation, Unified Search hands the run to Automation and closes. The menu-bar running indicator, run history, and Stop control track progress. Ordinary actions keep their invoking surface open until they finish; nested workflow steps always await their child action.
 
 ## Automatic rules
 
@@ -41,7 +40,7 @@ Trigger delivery is debounced and serialized per rule. Providers run only while 
 
 An action must explicitly declare the `.automatic` capability to run unattended; `.background` alone is insufficient. Calendar offsets, battery-threshold crossings, and network transitions use exact event identities so adjacent rules do not cross-fire. Positive calendar offsets retain ended events across provider refreshes.
 
-Skipped rules record a reason. Recursion and execution depth are bounded, and unfinished runs become interrupted history entries after restart. Branches, loops, variables, workflow folders, and application-specific Action Grid profiles are not supported.
+Skipped rules record a reason. Recursion and execution depth are bounded, and unfinished runs become interrupted history entries after restart. Branches, loops, variables, and workflow folders are not supported.
 
 ## Developer ownership
 
@@ -52,7 +51,6 @@ Skipped rules record a reason. Recursion and execution depth are bounded, and un
 | `ShortcutAssignmentService` | Ordinary action bindings, conflicts, migration, persistence, and Carbon registration |
 | Automation | Workflow and rule storage, serial step execution, progress, and bounded history |
 | `AppURLRouter` | Strict URL parsing and one bounded, ordered navigation/action queue |
-| Action Grid | Folder structure and positioned `ActionReference` values |
 
 All execution enters `ActionExecutor`. After confirmation it revalidates the approved request, provider, and availability. Overlapping invocations are rejected by default; providers may explicitly choose serialization or concurrency. Deadlines apply to every action, while provider cancellation requires the corresponding capability.
 
@@ -62,7 +60,7 @@ Run Link controls copy a direct URL for eligible parameterless actions. Paramete
 
 ## Backup and restoration
 
-Portable imports restore providers that define action identities before admitting their dependent references. Workflows restore before shortcuts, Run Links, Trackpad mappings, and Action Grid entries. Failed provider or workflow persistence produces a warning and removes the affected imported dependency chain.
+Portable imports restore providers that define action identities before admitting their dependent references. Workflows restore before shortcuts, Run Links, and Trackpad mappings. Failed provider or workflow persistence produces a warning and removes the affected imported dependency chain.
 
 An explicitly empty action-shortcut section in a current backup clears that section. Older backups migrate only the legacy assignments they contain and preserve unrelated destination bindings.
 

@@ -18,7 +18,7 @@ final class SidecarPluginTests: XCTestCase {
 
         let handle = try plugin.beginAction(ActionInvocation(
             reference: reference,
-            source: .actionGrid,
+            source: .manual,
             mode: .foreground
         ))
         let resultTask = Task { await handle.result() }
@@ -49,7 +49,7 @@ final class SidecarPluginTests: XCTestCase {
         )
         let handle = try plugin.beginAction(ActionInvocation(
             reference: reference,
-            source: .actionGrid,
+            source: .manual,
             mode: .foreground
         ))
         let resultTask = Task { await handle.result() }
@@ -84,7 +84,7 @@ final class SidecarPluginTests: XCTestCase {
 
         let result = try await plugin.beginAction(ActionInvocation(
             reference: reference,
-            source: .actionGrid,
+            source: .manual,
             mode: .foreground
         )).result()
 
@@ -133,7 +133,7 @@ final class SidecarPluginTests: XCTestCase {
         plugin.activate(context: context)
         let firstHandle = try plugin.beginAction(ActionInvocation(
             reference: reference,
-            source: .actionGrid,
+            source: .manual,
             mode: .foreground
         ))
         let firstResult = Task { await firstHandle.result() }
@@ -159,7 +159,7 @@ final class SidecarPluginTests: XCTestCase {
 
         let retryHandle = try plugin.beginAction(ActionInvocation(
             reference: reference,
-            source: .actionGrid,
+            source: .manual,
             mode: .foreground
         ))
         let retryResult = Task { await retryHandle.result() }

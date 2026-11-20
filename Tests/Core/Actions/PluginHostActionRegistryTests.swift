@@ -35,7 +35,7 @@ final class PluginHostActionRegistryTests: XCTestCase {
             reference: ActionReference(
                 key: ActionKey(providerID: plugin.metadata.id, actionID: script.actionID)
             ),
-            source: .actionGrid,
+            source: .manual,
             mode: .foreground
         ))
 

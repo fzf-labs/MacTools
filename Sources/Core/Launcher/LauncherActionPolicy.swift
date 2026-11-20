@@ -42,7 +42,6 @@ enum LauncherActionPolicy {
     ]
     static let featureActions: [String: Set<String>] = [
         "ai-assistant": ["translate", "summarize", "polish"],
-        "action-grid": ["show"],
         "app-hotkey": ["launch"],
         "app-volume": ["set-volume"],
         "apple-shortcuts": ["run-shortcut"],

@@ -246,7 +246,6 @@
               "unified-search",
               "global-shortcut",
               "workflow",
-              "action-grid",
               "automatic-rule",
               "trackpad-gesture",
               "app-intent",
@@ -275,7 +274,6 @@
               "unified-search",
               "global-shortcut",
               "workflow",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],
@@ -301,7 +299,6 @@
               "unified-search",
               "global-shortcut",
               "workflow",
-              "action-grid",
               "automatic-rule",
               "trackpad-gesture",
               "app-intent",
@@ -329,7 +326,6 @@
               "unified-search",
               "global-shortcut",
               "workflow",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],

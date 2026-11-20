@@ -230,7 +230,7 @@ final class SavedScriptsPluginTests: XCTestCase {
             reference: ActionReference(
                 key: ActionKey(providerID: plugin.metadata.id, actionID: script.actionID)
             ),
-            source: .actionGrid,
+            source: .manual,
             mode: .foreground
         ))
         let resultTask = Task { @MainActor in await handle.result() }

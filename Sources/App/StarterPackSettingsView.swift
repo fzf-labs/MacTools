@@ -206,9 +206,7 @@ struct StarterPackSettingsView: View {
             } else {
                 Text([
                     FeatureL10n.format("下载：%d", controller.missingIDs.count),
-                    controller.pendingPanelItems.isEmpty ? nil : FeatureL10n.format("添加到面板：%d", controller.pendingPanelItems.count),
-                    controller.canSeedGrid && controller.draft.seedGrid ? FeatureL10n.string("设置操作网格") : nil,
-                    controller.draft.assignShortcut && !controller.hasGridShortcut ? FeatureL10n.string("设置网格快捷键") : nil
+                    controller.pendingPanelItems.isEmpty ? nil : FeatureL10n.format("添加到面板：%d", controller.pendingPanelItems.count)
                 ].compactMap { $0 }.joined(separator: " · "))
             }
         }
@@ -227,11 +225,6 @@ struct StarterPackSettingsView: View {
                 }
             }
             .pluginSettingsCardBackground(.standard)
-            if controller.candidateIDs.contains("action-grid") {
-                gridOptions
-                    .padding(PluginSettingsTheme.Spacing.rowHorizontal)
-                    .pluginSettingsCardBackground(.standard)
-            }
             if !controller.selectedIDs.isEmpty {
                 Label(FeatureL10n.string("权限要求"), systemImage: "checkmark.shield")
                     .font(PluginSettingsTheme.Typography.sectionTitle).foregroundStyle(.secondary)
@@ -310,9 +303,6 @@ struct StarterPackSettingsView: View {
                             host.menuBarPanelPresentationHandler?(controller.resultPanelID, false)
                         }
                         .settingsPointingHandCursor()
-                    } else if controller.appliedPacks.contains(.windows), host.hasPluginSettings(pluginID: "action-grid") {
-                        Button(FeatureL10n.string("打开操作网格设置")) { openSettings(.plugins(.configuration("action-grid"))) }
-                            .settingsPointingHandCursor()
                     }
                     Button(FeatureL10n.string("完成")) {
                         controller.showsProgress = false
@@ -483,28 +473,6 @@ private extension StarterPackSettingsView {
         }
         .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
         .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
-    }
-
-    private var gridOptions: some View {
-        DisclosureGroup(FeatureL10n.string("操作网格选项")) {
-            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
-                if controller.canSeedGrid {
-                    Toggle(FeatureL10n.string("为操作网格添加左半屏、右半屏和最大化"), isOn: draftBinding(\.seedGrid))
-                        .toggleStyle(SettingsSelectionToggleStyle())
-                } else {
-                    Text(FeatureL10n.string("保留现有操作网格。选择窗口布局和操作网格后，可为全新网格添加常用操作。"))
-                        .font(PluginSettingsTheme.Typography.rowDescription).foregroundStyle(.secondary)
-                }
-                if controller.draft.selectedPluginIDs.contains("action-grid"), !controller.hasGridShortcut {
-                    Toggle(FeatureL10n.string("使用 ⌃⌥Space 打开操作网格"), isOn: draftBinding(\.assignShortcut))
-                        .toggleStyle(SettingsSelectionToggleStyle())
-                    Text(FeatureL10n.string("如快捷键已被占用，将保留原绑定并提示你重新选择。"))
-                        .font(PluginSettingsTheme.Typography.rowDescription).foregroundStyle(.secondary)
-                }
-            }
-            .padding(.top, PluginSettingsTheme.Spacing.sectionHeaderContent)
-        }
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     var setupActions: some View {

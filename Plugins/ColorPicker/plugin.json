@@ -177,7 +177,6 @@
             "surfaces": [
               "unified-search",
               "global-shortcut",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],

@@ -1457,12 +1457,12 @@ private final class BackupPreferenceDefinedActionPlugin: MacToolsPlugin, PluginA
 @MainActor
 private final class BackupActionSurfacePlugin: MacToolsPlugin, PluginPortablePreferencesProviding,
     PluginPortablePreferencesRestorationReporting,
-    PluginPortablePreferencesActionReferencesProviding, ActionGridHostContextConsuming
+    PluginPortablePreferencesActionReferencesProviding, TrackpadActionHostContextConsuming
 {
     let metadata = PluginMetadata(
         id: "backup-action-surface",
         title: "Backup Action Surface",
-        iconName: "square.grid.3x3",
+        iconName: "hand.point.up.left",
         iconTint: .blue,
         order: 2,
         defaultDescription: "Action-surface backup tests"
@@ -1470,24 +1470,24 @@ private final class BackupActionSurfacePlugin: MacToolsPlugin, PluginPortablePre
     var onStateChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
     var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
-    var actionGridHostContext: ActionGridHostContext?
+    var trackpadActionHostContext: TrackpadActionHostContext?
     var references: [ActionReference] = []
 
     func makePortablePreferencesBackup() -> Data? {
         try? JSONEncoder().encode(references.filter {
-            actionGridHostContext?.canExport($0) ?? false
+            trackpadActionHostContext?.canExport($0) ?? false
         })
     }
 
     func restorePortablePreferences(from data: Data) {
         references = ((try? JSONDecoder().decode([ActionReference].self, from: data)) ?? []).filter {
-            actionGridHostContext?.canRestore($0) ?? false
+            trackpadActionHostContext?.canRestore($0) ?? false
         }
     }
 
     func restorePortablePreferencesReportingResult(from data: Data) -> Bool {
         guard let decoded = try? JSONDecoder().decode([ActionReference].self, from: data),
-              decoded.allSatisfy({ actionGridHostContext?.canRestore($0) ?? false }) else {
+              decoded.allSatisfy({ trackpadActionHostContext?.canRestore($0) ?? false }) else {
             return false
         }
         references = decoded

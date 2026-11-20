@@ -730,7 +730,7 @@ private struct WorkflowDetailView: View {
                         .controlSize(.small)
                     }
                 }
-                Text(FeatureL10n.string("手势与操作网格由各自的功能页面管理。"))
+                Text(FeatureL10n.string("手势由触控板手势页面管理。"))
                     .font(PluginSettingsTheme.Typography.rowDescription)
                     .foregroundStyle(.secondary)
             }
@@ -2063,7 +2063,6 @@ enum WorkflowRunPresentation {
             switch actionSource {
             case .globalShortcut: FeatureL10n.string("全局快捷键")
             case .runLink: FeatureL10n.string("运行链接")
-            case .actionGrid: FeatureL10n.string("操作网格")
             case .trackpadGesture: FeatureL10n.string("触控板手势")
             case .unifiedSearch: FeatureL10n.string("统一搜索")
             case .workflow: FeatureL10n.string("工作流")

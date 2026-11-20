@@ -307,7 +307,6 @@
               "run-link",
               "workflow",
               "automatic-rule",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],
@@ -332,7 +331,6 @@
               "run-link",
               "workflow",
               "automatic-rule",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],
@@ -357,7 +355,6 @@
               "run-link",
               "workflow",
               "automatic-rule",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],
@@ -389,7 +386,6 @@
               "run-link",
               "workflow",
               "automatic-rule",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],
@@ -427,7 +423,6 @@
               "run-link",
               "workflow",
               "automatic-rule",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],
@@ -443,8 +438,7 @@
     "steps": [],
     "optionalSurfaces": [
       "global-shortcut",
-      "workflow",
-      "action-grid"
+      "workflow"
     ]
   },
   "relationships": {

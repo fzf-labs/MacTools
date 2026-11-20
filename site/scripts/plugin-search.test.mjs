@@ -60,7 +60,6 @@ test('implemented capabilities and device names discover their owners without in
     ['Целевые обороты', 'fan-control'],
     ['Lire la traduction', 'translator'],
     ['barkod', 'screenshot'],
-    ['iç içe klasörler', 'action-grid'],
     ['istem şablonu', 'ai-assistant'],
     ['imleci izle', 'display-volume'],
     ['izleme dörtgeni hareketi', 'input-remapping'],

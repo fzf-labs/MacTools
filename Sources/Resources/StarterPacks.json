@@ -149,14 +149,24 @@
         }
       },
       "setup": {
-        "zh": "可为全新操作网格添加左半屏、右半屏和最大化，并选择网格快捷键。现有网格和快捷键保持不变。",
-        "en": "Optionally add Left Half, Right Half, and Maximize to an empty Action Grid and choose a grid shortcut. Existing grids and shortcuts are kept.",
-        "zhHant": "可為全新操作網格加入左半螢幕、右半螢幕和最大化，並選擇網格快捷鍵。現有網格和快捷鍵保持不變。"
+        "zh": "组合中的面板项目会添加到各自的默认位置，已有项目和快捷键保持不变。",
+        "en": "Panel items in this set are added to their default locations. Existing items and shortcuts stay put.",
+        "zhHant": "組合中的面板項目會加入各自的預設位置，已有項目和快速鍵保持不變。",
+        "translations": {
+          "de": "Die Elemente dieses Sets werden an ihren Standardpositionen hinzugefügt. Vorhandene Elemente und Kurzbefehle bleiben erhalten.",
+          "es": "Los elementos de este conjunto se añaden en sus ubicaciones predeterminadas. Los elementos y atajos existentes se conservan.",
+          "fr": "Les éléments de cet ensemble sont ajoutés à leurs emplacements par défaut. Les éléments et raccourcis existants sont conservés.",
+          "pt": "Os itens deste conjunto são adicionados aos locais padrão. Itens e atalhos existentes são mantidos.",
+          "ru": "Элементы этого набора добавляются в расположения по умолчанию. Существующие элементы и сочетания клавиш сохраняются.",
+          "ja": "このセットのパネル項目は既定の位置に追加されます。既存の項目とショートカットはそのままです。",
+          "ko": "이 세트의 패널 항목은 기본 위치에 추가됩니다. 기존 항목과 단축키는 유지됩니다.",
+          "ar": "تُضاف عناصر هذه المجموعة إلى مواضعها الافتراضية. تبقى العناصر والاختصارات الحالية كما هي.",
+          "tr": "Bu setteki panel öğeleri varsayılan konumlarına eklenir. Mevcut öğeler ve kısayollar korunur."
+        }
       },
       "pluginIDs": [
         "window-layouts",
         "window-switcher",
-        "action-grid",
         "app-hotkey",
         "stage-manager",
         "auto-hide-dock",
@@ -771,26 +781,6 @@
         "accessibility"
       ],
       "symbol": "rectangle.2.swap"
-    },
-    "action-grid": {
-      "title": {
-        "zh": "操作网格",
-        "en": "Action Grid",
-        "zhHant": "操作網格",
-        "translations": {
-          "de": "Aktionsraster",
-          "es": "Cuadrícula de acciones",
-          "fr": "Grille d’actions",
-          "pt": "Grade de ações",
-          "ru": "Сетка действий",
-          "ja": "アクショングリッド",
-          "ko": "동작 그리드",
-          "ar": "شبكة الإجراءات",
-          "tr": "Eylem Izgarası"
-        }
-      },
-      "permissionIDs": [],
-      "symbol": "square.grid.3x3"
     },
     "app-hotkey": {
       "title": {

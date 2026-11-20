@@ -396,7 +396,6 @@
               "global-shortcut",
               "workflow",
               "automatic-rule",
-              "action-grid",
               "trackpad-gesture",
               "manual"
             ],
@@ -418,8 +417,7 @@
     "optionalSurfaces": [
       "global-shortcut",
       "workflow",
-      "automatic-rule",
-      "action-grid"
+      "automatic-rule"
     ]
   },
   "relationships": {

@@ -84,7 +84,7 @@ Try development features with `MacTools-Nightly.dmg` from a [`nightly-*` prerele
 
 ## Get to any action quickly
 
-Search actions, settings, workflows, and plugins from the **Command Palette**. Press **⌘K** within MacTools, or assign a global shortcut to open it from anywhere. Use **Action Grid**, keyboard shortcuts, mouse mappings, or trackpad gestures for frequent actions; connect Apple Shortcuts, saved scripts, and [Run Links](docs/url-scheme.md) to your setup.
+Search actions, settings, workflows, and plugins from the **Command Palette**. Press **⌘K** within MacTools, or assign a global shortcut to open it from anywhere. Use the Launcher, keyboard shortcuts, mouse mappings, or trackpad gestures for frequent actions; connect Apple Shortcuts, saved scripts, and [Run Links](docs/url-scheme.md) to your setup.
 
 Window Switcher keeps the compact toolbar in Cycle and Direct Key modes. Search Select uses that same toolbar with its inline search field expanded and focused. Cycle switches on shortcut release until you type or press **⌘F**, which opens search and keeps the chooser visible. All Windows sits beside the display filter and expands when an app scope is available; Search, More, and the grid/list control align to the right. Click the mode indicator to cycle through Search Select, Cycle, and Direct Key; the selection is saved, and the open chooser stays available for Enter or Escape. Window-key assignments reserve **⌘F** for search. Close Search clears the query and restores the previous mode while keeping scope and display filters.
 

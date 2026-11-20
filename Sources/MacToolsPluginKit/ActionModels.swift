@@ -449,7 +449,6 @@ public enum ActionExecutionSource: String, Hashable, Codable, Sendable {
     case runLink
     case workflow
     case automaticRule
-    case actionGrid
     case trackpadGesture
     case appIntent
     case cli

@@ -445,7 +445,7 @@ final class TrackpadGesturesPluginTests: XCTestCase {
     func testMacToolsActionUsesSharedHostExecutorAndConsumesTipTapClick() {
         let fixture = makePlugin()
         let reference = ActionReference(
-            key: ActionKey(providerID: "action-grid", actionID: "show")
+            key: ActionKey(providerID: "window-layouts", actionID: "maximize")
         )
         var executed: [ActionReference] = []
         fixture.plugin.trackpadActionHostContext = TrackpadActionHostContext(

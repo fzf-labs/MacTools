@@ -230,7 +230,7 @@ final class MiddleClickPluginTests: XCTestCase {
 
         let enable = try plugin.beginAction(ActionInvocation(
             reference: reference,
-            source: .actionGrid,
+            source: .manual,
             mode: .foreground
         ))
         let enableResult = await enable.result()

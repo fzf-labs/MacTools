@@ -80,12 +80,6 @@ struct StarterPackDraft: Codable {
     var selectedPluginIDs: Set<String>
     var addToPanel = true
     var panelID: String?
-    var seedGrid = false
-    var assignShortcut = false
-}
-
-enum StarterPackGridState: Equatable {
-    case empty, occupied, unavailable
 }
 
 /// Dependencies are closures so batch outcomes can be checked without downloads or system actions.
@@ -97,10 +91,6 @@ struct StarterPackServices {
     var install: (String) async throws -> Void
     var layout: () -> MenuBarPanelConfiguration
     var addPlacement: (PluginPanelItemKey, String) -> Bool
-    var gridState: () -> StarterPackGridState
-    var seedGrid: ([ActionReference]) -> Bool
-    var hasGridShortcut: () -> Bool
-    var assignGridShortcut: () -> String?
     var readinessMessage: (String) -> String = { _ in StarterPackError.notReady.localizedDescription }
     var canBeginSetup: () -> Bool = { true }
 }
@@ -191,8 +181,6 @@ final class StarterPackController: ObservableObject {
     var didApplyPanelLayout: Bool { appliedDraft?.addToPanel == true }
     var missingIDs: [String] { selectedIDs.filter { !services.installedIDs().contains($0) } }
     var needsCatalogLoad: Bool { !missingIDs.isEmpty && !services.isCatalogReady() }
-    var gridState: StarterPackGridState { services.gridState() }
-    var hasGridShortcut: Bool { services.hasGridShortcut() }
     var hasResults: Bool { !results.isEmpty }
     var installedCount: Int { results.filter { $0.outcome == .installed || $0.outcome == .ready }.count }
     var failedCount: Int { results.filter { if case .failed = $0.outcome { true } else { false } }.count }
@@ -337,15 +325,8 @@ final class StarterPackController: ObservableObject {
         return recommendedPanelItems.filter { !placed.contains($0) }
     }
 
-    var canSeedGrid: Bool {
-        draft.selectedPluginIDs.contains("action-grid")
-            && draft.selectedPluginIDs.contains("window-layouts") && gridState == .empty
-    }
-
     var hasChanges: Bool {
-        !selectedIDs.isEmpty && (!missingIDs.isEmpty || !pendingPanelItems.isEmpty
-            || (canSeedGrid && draft.seedGrid)
-            || (selectedIDs.contains("action-grid") && draft.assignShortcut && !hasGridShortcut))
+        !selectedIDs.isEmpty && (!missingIDs.isEmpty || !pendingPanelItems.isEmpty)
     }
 
     var canApply: Bool {
@@ -395,19 +376,6 @@ final class StarterPackController: ObservableObject {
                     setResult(id, .failed(error.localizedDescription))
                 }
             }
-            if reviewedDraft.seedGrid,
-               selected.contains("action-grid"), selected.contains("window-layouts"),
-               succeeded("action-grid"), succeeded("window-layouts"), services.gridState() == .empty {
-                let references = ["left-half", "right-half", "maximize"].map {
-                    ActionReference(key: .init(providerID: "window-layouts", actionID: $0))
-                }
-                if !services.seedGrid(references) {
-                    setupMessages.append(FeatureL10n.string("未能设置操作网格，请打开插件设置。"))
-                }
-            }
-            if selected.contains("action-grid"), succeeded("action-grid"),
-               reviewedDraft.assignShortcut, !services.hasGridShortcut(),
-               let error = services.assignGridShortcut() { setupMessages.append(error) }
             let appliedItems = panelItemsByPanelID(showsAppliedSelection: true)
             if let panel = services.layout().panels.first(where: { !$0.isHidden && appliedItems[$0.id]?.isEmpty == false }) {
                 resultPanelID = panel.id
@@ -448,20 +416,5 @@ enum StarterPackError: LocalizedError {
         case let .unavailable(message):
             message
         }
-    }
-}
-
-/// Uses Action Grid's portable preference format; restoration stays with the plugin.
-struct StarterPackGridPreferences: Encodable {
-    struct Entry: Encodable {
-        let id = UUID()
-        let reference: ActionReference
-        let slot: Int
-    }
-    let formatVersion = 3
-    let entries: [Entry]
-
-    init(references: [ActionReference]) {
-        entries = references.enumerated().map { Entry(reference: $0.element, slot: $0.offset) }
     }
 }

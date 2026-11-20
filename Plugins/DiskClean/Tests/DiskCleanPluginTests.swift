@@ -35,7 +35,7 @@ final class DiskCleanPluginTests: XCTestCase {
         let handle = try plugin.beginAction(
             ActionInvocation(
                 reference: ActionReference(key: definition.key),
-                source: .actionGrid,
+                source: .manual,
                 mode: .foreground
             )
         )

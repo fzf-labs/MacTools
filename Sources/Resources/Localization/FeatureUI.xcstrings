@@ -15468,82 +15468,6 @@
         }
       }
     },
-    "在操作网格设置中添加操作。": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أضف إجراءات في إعدادات شبكة الإجراءات."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Füge Aktionen in den Action-Grid-Einstellungen hinzu."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add actions in Action Grid settings."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añade acciones en los ajustes de la cuadrícula de acciones."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajoutez des actions dans les réglages de la grille d’actions."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アクショングリッド設定でアクションを追加します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "동작 그리드 설정에서 동작을 추가하십시오."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adicione ações nos ajustes da Grade de Ações."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Добавьте действия в настройках сетки действий."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eylemleri Eylem Izgarası ayarlarından ekleyin."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在操作网格设置中添加操作。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在操作網格設定中加入操作。"
-          }
-        }
-      }
-    },
     "已关闭": {
       "localizations": {
         "ar": {
@@ -17503,83 +17427,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "操作提供者已變更，請再試一次。"
-          }
-        }
-      }
-    },
-    "操作网格": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "شبكة الإجراءات"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktionsraster"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Grid"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuadrícula de acciones"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grille d’actions"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アクショングリッド"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "동작 그리드"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grade de ações"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сетка действий"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eylem Izgarası"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "操作网格"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "操作網格"
           }
         }
       }
@@ -26127,83 +25974,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "所需权限：%@"
-          }
-        }
-      }
-    },
-    "手势与操作网格由各自的功能页面管理。": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تتم إدارة شبكات الإيماءات والتشغيل من خلال صفحات الوظائف الخاصة بها."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gesten- und Bedienraster werden über die jeweiligen Funktionsseiten verwaltet."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Manage gestures and Action Grid from their feature pages."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las cuadrículas de gestos y operaciones se gestionan mediante sus respectivas páginas de funciones."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les grilles de gestes et d'opérations sont gérées par leurs pages de fonctions respectives."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ジェスチャーグリッドと操作グリッドは、それぞれの機能ページで管理されます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "제스처 및 작업 그리드는 해당 기능 페이지에서 관리됩니다."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "As grades de gestos e operações são gerenciadas por suas respectivas páginas de funções."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сетки жестов и операций управляются соответствующими функциональными страницами."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hareketler ve Eylem Izgarası kendi özellik sayfalarından yönetilir."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手势与操作网格由各自的功能页面管理。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手勢與操作網格由各自的功能頁面管理。"
           }
         }
       }
@@ -39452,83 +39222,6 @@
         }
       }
     },
-    "设置操作网格": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "设置操作网格"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set up Action Grid"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "設定操作網格"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Grid einrichten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurar Action Grid"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurer Action Grid"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurar Action Grid"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Настроить Action Grid"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Gridを設定"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Grid 설정"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إعداد Action Grid"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Grid’i ayarla"
-          }
-        }
-      }
-    },
     "设置网格快捷键": {
       "extractionState": "manual",
       "localizations": {
@@ -40684,83 +40377,6 @@
         }
       }
     },
-    "未能设置操作网格，请打开插件设置。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未能设置操作网格，请打开插件设置。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Could not set up Action Grid. Open its settings."
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未能設定操作網格，請打開外掛模組設定。"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Grid konnte nicht eingerichtet werden. Öffne die zugehörigen Einstellungen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo configurar Action Grid. Abre sus ajustes."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de configurer Action Grid. Ouvrez ses réglages."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível configurar Action Grid. Abra os ajustes."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось настроить Action Grid. Откройте его настройки."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Gridを設定できませんでした。プラグインの設定を開いてください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Grid를 설정하지 못했습니다. 해당 설정을 여세요."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تعذر إعداد Action Grid. افتح إعداداته."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Grid ayarlanamadı. Ayarlarını açın."
-          }
-        }
-      }
-    },
     "插件尚未就绪。请打开详情查看兼容性、加载状态或重启要求。": {
       "extractionState": "manual",
       "localizations": {
@@ -41296,237 +40912,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kurulumu incele…"
-          }
-        }
-      }
-    },
-    "为操作网格添加左半屏、右半屏和最大化": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "为操作网格添加左半屏、右半屏和最大化"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add Left Half, Right Half, and Maximize to Action Grid"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "為操作網格加入左半螢幕、右半螢幕和最大化"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Linke Hälfte, rechte Hälfte und Maximieren zu Action Grid hinzufügen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir Mitad izquierda, Mitad derecha y Maximizar a Action Grid"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter Moitié gauche, Moitié droite et Agrandir à Action Grid"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adicionar Metade esquerda, Metade direita e Maximizar ao Action Grid"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Добавить левую половину, правую половину и разворачивание в Action Grid"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Gridに左半分、右半分、最大化を追加"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Grid에 왼쪽 절반, 오른쪽 절반 및 최대화 추가"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إضافة النصف الأيسر والنصف الأيمن والتكبير إلى Action Grid"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Grid’e Sol Yarı, Sağ Yarı ve Büyüt eylemlerini ekle"
-          }
-        }
-      }
-    },
-    "保留现有操作网格。选择窗口布局和操作网格后，可为全新网格添加常用操作。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保留现有操作网格。选择窗口布局和操作网格后，可为全新网格添加常用操作。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep your existing grid. Select Window Layouts and Action Grid to populate an empty grid."
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保留現有操作網格。選擇視窗佈局和操作網格後，可為全新網格加入常用操作。"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das vorhandene Raster bleibt erhalten. Wähle Window Layouts und Action Grid, um ein leeres Raster zu füllen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conserva tu cuadrícula actual. Selecciona Window Layouts y Action Grid para completar una cuadrícula vacía."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conservez votre grille actuelle. Sélectionnez Window Layouts et Action Grid pour remplir une grille vide."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mantenha sua grade atual. Selecione Window Layouts e Action Grid para preencher uma grade vazia."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Текущая сетка сохраняется. Выберите Window Layouts и Action Grid, чтобы заполнить пустую сетку."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "既存のグリッドを保持します。空のグリッドに追加するには、Window LayoutsとAction Gridを選択してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "기존 그리드를 유지합니다. 빈 그리드를 채우려면 Window Layouts와 Action Grid를 선택하세요."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "احتفظ بشبكتك الحالية. حدد Window Layouts وAction Grid لملء شبكة فارغة."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mevcut ızgaranızı koruyun. Boş bir ızgarayı doldurmak için Window Layouts ve Action Grid’i seçin."
-          }
-        }
-      }
-    },
-    "使用 ⌃⌥Space 打开操作网格": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用 ⌃⌥Space 打开操作网格"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Action Grid with ⌃⌥Space"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用 ⌃⌥Space 打開操作網格"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Grid mit ⌃⌥Space öffnen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir Action Grid con ⌃⌥Space"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir Action Grid avec ⌃⌥Space"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir Action Grid com ⌃⌥Space"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Открывать Action Grid сочетанием ⌃⌥Space"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⌃⌥SpaceでAction Gridを開く"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⌃⌥Space로 Action Grid 열기"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فتح Action Grid باستخدام ⌃⌥Space"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Grid’i ⌃⌥Space ile aç"
           }
         }
       }
@@ -42220,83 +41605,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paneli aç"
-          }
-        }
-      }
-    },
-    "打开操作网格设置": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开操作网格设置"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Action Grid settings"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打開操作網格設定"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Grid-Einstellungen öffnen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir ajustes de Action Grid"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir les réglages d’Action Grid"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir ajustes do Action Grid"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Открыть настройки Action Grid"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Gridの設定を開く"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Grid 설정 열기"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فتح إعدادات Action Grid"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Grid ayarlarını aç"
           }
         }
       }
@@ -46209,83 +45517,6 @@
         }
       }
     },
-    "操作网格选项": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "操作网格选项"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action Grid options"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "操作網格選項"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optionen für das Aktionsraster"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opciones de la cuadrícula de acciones"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Options de la grille d’actions"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opções da grade de ações"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Параметры сетки действий"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アクショングリッドのオプション"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "액션 그리드 옵션"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خيارات شبكة الإجراءات"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eylem ızgarası seçenekleri"
-          }
-        }
-      }
-    },
     "编辑选择": {
       "extractionState": "manual",
       "localizations": {
@@ -48284,6 +47515,83 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ uygulamasını aç veya uygulamaya geç"
+          }
+        }
+      }
+    },
+    "手势由触控板手势页面管理。": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمكن إدارة الإيماءات من صفحة إيماءات لوحة التعقب."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesten werden auf der Seite „Trackpad-Gesten“ verwaltet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage gestures from the Trackpad Gestures page."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestiona los gestos desde la página Gestos del trackpad."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gérez les gestes depuis la page Gestes du trackpad."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ジェスチャはトラックパッドジェスチャのページで管理します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제스처는 트랙패드 제스처 페이지에서 관리합니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerencie os gestos na página Gestos do trackpad."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жесты настраиваются на странице «Жесты трекпада»."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jestleri Trackpad Hareketleri sayfasından yönetin."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手势由触控板手势页面管理。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手勢由觸控板手勢頁面管理。"
           }
         }
       }

@@ -2086,73 +2086,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تطلب Run Links التأكيد دائمًا. يمكن للاختصارات والإيماءات وشبكة الإجراءات ومهام سير العمل استخدام هذا البرنامج النصي حتى عند إيقاف Run Links."
+            "value": "تطلب Run Links التأكيد دائمًا. يمكن للاختصارات والإيماءات ومهام سير العمل استخدام هذا البرنامج النصي حتى عند إيقاف Run Links."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Run Links verlangen immer eine Bestätigung. Kurzbefehle, Gesten, das Aktionsraster und Workflows können dieses Skript auch bei deaktivierten Run Links verwenden."
+            "value": "Run Links verlangen immer eine Bestätigung. Kurzbefehle, Gesten und Workflows können dieses Skript auch bei deaktivierten Run Links verwenden."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Run Links always ask for confirmation. Shortcuts, gestures, Action Grid, and workflows can still use this script when Run Links are off."
+            "value": "Run Links always ask for confirmation. Shortcuts, gestures, and workflows can still use this script when Run Links are off."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los Run Links siempre piden confirmación. Los atajos, gestos, la Cuadrícula de acciones y los flujos de trabajo pueden usar este script aunque los Run Links estén desactivados."
+            "value": "Los Run Links siempre piden confirmación. Los atajos, gestos y los flujos de trabajo pueden usar este script aunque los Run Links estén desactivados."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les Run Links demandent toujours une confirmation. Les raccourcis, gestes, la Grille d’actions et les workflows peuvent utiliser ce script même si les Run Links sont désactivés."
+            "value": "Les Run Links demandent toujours une confirmation. Les raccourcis, gestes et les workflows peuvent utiliser ce script même si les Run Links sont désactivés."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Run Link は常に確認を求めます。Run Link がオフでも、ショートカット、ジェスチャ、アクショングリッド、ワークフローからこのスクリプトを使用できます。"
+            "value": "Run Link は常に確認を求めます。Run Link がオフでも、ショートカット、ジェスチャ、ワークフローからこのスクリプトを使用できます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Run Link는 항상 확인을 요청합니다. Run Link가 꺼져 있어도 단축키, 제스처, 동작 그리드 및 워크플로에서 이 스크립트를 사용할 수 있습니다."
+            "value": "Run Link는 항상 확인을 요청합니다. Run Link가 꺼져 있어도 단축키, 제스처 및 워크플로에서 이 스크립트를 사용할 수 있습니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Run Links sempre pedem confirmação. Atalhos, gestos, a Grade de ações e fluxos de trabalho ainda podem usar este script quando os Run Links estão desativados."
+            "value": "Run Links sempre pedem confirmação. Atalhos, gestos e fluxos de trabalho ainda podem usar este script quando os Run Links estão desativados."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Run Links всегда запрашивают подтверждение. Сочетания клавиш, жесты, Сетка действий и процессы могут использовать этот скрипт и при выключенных Run Links."
+            "value": "Run Links всегда запрашивают подтверждение. Сочетания клавиш, жесты и процессы могут использовать этот скрипт и при выключенных Run Links."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Run Link'ler her zaman onay ister. Run Link'ler kapalıyken kısayollar, hareketler, Eylem Izgarası ve iş akışları bu betiği yine kullanabilir."
+            "value": "Run Link'ler her zaman onay ister. Run Link'ler kapalıyken kısayollar, hareketler ve iş akışları bu betiği yine kullanabilir."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Run Link 始终显示确认；关闭时，快捷键、手势、操作网格和工作流仍可使用此脚本。"
+            "value": "Run Link 始终显示确认；关闭时，快捷键、手势和工作流仍可使用此脚本。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Run Link 一律顯示確認；關閉時，快速鍵、手勢、操作網格和工作流程仍可使用此腳本。"
+            "value": "Run Link 一律顯示確認；關閉時，快速鍵、手勢和工作流程仍可使用此腳本。"
           }
         }
       }
@@ -4242,49 +4242,49 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "ستصبح الاختصارات والإيماءات وخلايا شبكة الإجراءات ومهام سير العمل التي تستخدم هذا البرنامج النصي غير متاحة."
+            "value": "ستصبح الاختصارات والإيماءات ومهام سير العمل التي تستخدم هذا البرنامج النصي غير متاحة."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehle, Gesten, Aktionsraster-Felder und Workflows, die dieses Skript verwenden, sind anschließend nicht mehr verfügbar."
+            "value": "Kurzbefehle, Gesten und Workflows, die dieses Skript verwenden, sind anschließend nicht mehr verfügbar."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shortcuts, gestures, Action Grid cells, and workflows that use this script will become unavailable."
+            "value": "Shortcuts, gestures, and workflows that use this script will become unavailable."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los atajos, gestos, celdas de la Cuadrícula de acciones y flujos de trabajo que usan este script dejarán de estar disponibles."
+            "value": "Los atajos, gestos y flujos de trabajo que usan este script dejarán de estar disponibles."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les raccourcis, gestes, cellules de la Grille d’actions et workflows utilisant ce script deviendront indisponibles."
+            "value": "Les raccourcis, gestes et workflows utilisant ce script deviendront indisponibles."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このスクリプトを使用するショートカット、ジェスチャ、アクショングリッドのセル、ワークフローは利用できなくなります。"
+            "value": "このスクリプトを使用するショートカット、ジェスチャ、ワークフローは利用できなくなります。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 스크립트를 사용하는 단축키, 제스처, 동작 그리드 셀 및 워크플로를 사용할 수 없게 됩니다."
+            "value": "이 스크립트를 사용하는 단축키, 제스처 및 워크플로를 사용할 수 없게 됩니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atalhos, gestos, células da Grade de ações e fluxos de trabalho que usam este script ficarão indisponíveis."
+            "value": "Atalhos, gestos e fluxos de trabalho que usam este script ficarão indisponíveis."
           }
         },
         "ru": {
@@ -4296,19 +4296,19 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu betiği kullanan kısayollar, hareketler, Eylem Izgarası hücreleri ve iş akışları kullanılamaz hale gelir."
+            "value": "Bu betiği kullanan kısayollar, hareketler ve iş akışları kullanılamaz hale gelir."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用此脚本的快捷键、手势、操作网格和工作流将变为不可用。"
+            "value": "使用此脚本的快捷键、手势和工作流将变为不可用。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用此腳本的快速鍵、手勢、操作網格和工作流程將無法使用。"
+            "value": "使用此腳本的快速鍵、手勢和工作流程將無法使用。"
           }
         }
       }
@@ -6398,49 +6398,49 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "عند إيقافه، يُشغّل البرنامج النصي فورًا من شبكة الإجراءات وإيماءات لوحة التعقب والاختصارات ومهام سير العمل."
+            "value": "عند إيقافه، يُشغّل البرنامج النصي فورًا من إيماءات لوحة التعقب والاختصارات ومهام سير العمل."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn deaktiviert, wird das Skript über Aktionsraster, Trackpad-Gesten, Kurzbefehle und Workflows sofort ausgeführt."
+            "value": "Wenn deaktiviert, wird das Skript über Trackpad-Gesten, Kurzbefehle und Workflows sofort ausgeführt."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turn this off to run immediately from Action Grid, trackpad gestures, shortcuts, and workflows."
+            "value": "Turn this off to run immediately from trackpad gestures, shortcuts, and workflows."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desactívalo para ejecutar inmediatamente desde la Cuadrícula de acciones, los gestos del trackpad, los atajos y los flujos de trabajo."
+            "value": "Desactívalo para ejecutar inmediatamente desde los gestos del trackpad, los atajos y los flujos de trabajo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désactivez cette option pour exécuter immédiatement depuis la Grille d’actions, les gestes du trackpad, les raccourcis et les workflows."
+            "value": "Désactivez cette option pour exécuter immédiatement depuis les gestes du trackpad, les raccourcis et les workflows."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "オフにすると、アクショングリッド、トラックパッドジェスチャ、ショートカット、ワークフローからすぐに実行します。"
+            "value": "オフにすると、トラックパッドジェスチャ、ショートカット、ワークフローからすぐに実行します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "끄면 동작 그리드, 트랙패드 제스처, 단축키 및 워크플로에서 즉시 실행합니다."
+            "value": "끄면 트랙패드 제스처, 단축키 및 워크플로에서 즉시 실행합니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desative para executar imediatamente pela Grade de ações, gestos do trackpad, atalhos e fluxos de trabalho."
+            "value": "Desative para executar imediatamente pelos gestos do trackpad, atalhos e fluxos de trabalho."
           }
         },
         "ru": {
@@ -6452,19 +6452,19 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eylem Izgarası, Trackpad hareketleri, kısayollar ve iş akışlarından doğrudan çalıştırmak için kapatın."
+            "value": "Trackpad hareketleri, kısayollar ve iş akışlarından doğrudan çalıştırmak için kapatın."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "关闭后，从操作网格、触控板手势、快捷键和工作流运行时会立即执行。"
+            "value": "关闭后，从触控板手势、快捷键和工作流运行时会立即执行。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "關閉後，從操作網格、觸控板手勢、快捷鍵和工作流程執行時會立即執行。"
+            "value": "關閉後，從觸控板手勢、快捷鍵和工作流程執行時會立即執行。"
           }
         }
       }

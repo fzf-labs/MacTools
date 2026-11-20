@@ -47,7 +47,7 @@ struct SavedScriptsSettingsView: View {
                 )),
                 message: Text(plugin.localized(
                     "settings.delete.message",
-                    defaultValue: "使用此脚本的快捷键、手势、操作网格和工作流将变为不可用。"
+                    defaultValue: "使用此脚本的快捷键、手势和工作流将变为不可用。"
                 )),
                 primaryButton: .destructive(Text(plugin.localized(
                     "common.delete",
@@ -527,7 +527,7 @@ private struct SavedScriptEditorSheet: View {
                             ))
                             Text(plugin.localized(
                                 "editor.confirm.description",
-                                defaultValue: "关闭后，从操作网格、触控板手势、快捷键和工作流运行时会立即执行。"
+                                defaultValue: "关闭后，从触控板手势、快捷键和工作流运行时会立即执行。"
                             ))
                             .font(PluginSettingsTheme.Typography.rowDescription)
                             .foregroundStyle(.secondary)
@@ -539,7 +539,7 @@ private struct SavedScriptEditorSheet: View {
                     )))
                     .accessibilityHint(Text(plugin.localized(
                         "editor.confirm.description",
-                        defaultValue: "关闭后，从操作网格、触控板手势、快捷键和工作流运行时会立即执行。"
+                        defaultValue: "关闭后，从触控板手势、快捷键和工作流运行时会立即执行。"
                     )))
                     Toggle(
                         plugin.localized("editor.runLink.title", defaultValue: "允许 Run Link"),
@@ -547,7 +547,7 @@ private struct SavedScriptEditorSheet: View {
                     )
                     Text(plugin.localized(
                         "editor.runLink.description",
-                        defaultValue: "Run Link 始终显示确认；关闭时，快捷键、手势、操作网格和工作流仍可使用此脚本。"
+                        defaultValue: "Run Link 始终显示确认；关闭时，快捷键、手势和工作流仍可使用此脚本。"
                     ))
                     .font(PluginSettingsTheme.Typography.rowDescription)
                     .foregroundStyle(.secondary)

@@ -2,7 +2,6 @@ import Foundation
 import XCTest
 @testable import MacTools
 import MacToolsPluginKit
-import ActionGridPlugin
 import ActivityBarPlugin
 import AIAssistantPlugin
 import AppHotkeyPlugin
@@ -286,7 +285,6 @@ final class PluginRuntimeActionSnapshotTests: XCTestCase {
     }
 
     private static let registrations: [Registration] = [
-        .init(pluginID: "action-grid", makeProvider: ActionGridPluginFactory.makeProvider),
         .init(pluginID: "activity-bar", makeProvider: ActivityBarPluginFactory.makeProvider),
         .init(pluginID: "ai-assistant", makeProvider: AIAssistantPluginFactory.makeProvider),
         .init(pluginID: "app-hotkey", makeProvider: AppHotkeyPluginFactory.makeProvider),

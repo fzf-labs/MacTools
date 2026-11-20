@@ -18,7 +18,7 @@ Source of truth: yes
 - MacTools demande l’autorisation Accessibilité si elle manque.
 - Le curseur est retenu quelques points avant les bords inférieurs exposés des écrans qui n’affichent pas le Dock.
 - L’utilisateur désactive le commutateur pour restaurer le comportement macOS.
-- L’utilisateur peut aussi ajouter les actions bascule, activation et désactivation à Action Grid ou à un workflow ; les actions déterministes prennent en charge les Run Links.
+- L’utilisateur peut aussi ajouter les actions bascule, activation et désactivation à un workflow ; les actions déterministes prennent en charge les Run Links.
 
 ## Règles métier
 

@@ -1,6 +1,6 @@
 # Actions and Automation E2E Evidence
 
-This opt-in local harness prepares deterministic, non-destructive examples for the plugin Functions region, Automation, Run Link, and Action Grid features from issues #247, #249, #250, and #251. It uses the stable signed Debug app at `~/Applications/MacTools Dev.app` and never runs from Derived Data.
+This opt-in local harness prepares deterministic, non-destructive examples for the plugin Functions region, Automation, and Run Link features from issues #247, #249, #250, and #251. It uses the stable signed Debug app at `~/Applications/MacTools Dev.app` and never runs from Derived Data.
 
 The harness is not part of the normal build, test, CI, release, or production launch flow.
 
@@ -10,12 +10,11 @@ The harness is not part of the normal build, test, CI, release, or production la
 
 The fixture preserves unrelated action shortcut assignments and creates:
 
-- four shortcuts: Control-Command-3 for Open Settings, Control-Command-4 for Action Grid, Control-Command-5 for Dashboard, and Control-Command-6 for the safe workflow;
+- three shortcuts: Control-Command-3 for Open Settings, Control-Command-5 for Dashboard, and Control-Command-6 for the safe workflow;
 - seven workflows covering local success, externally safe Run Link execution, background execution, continue-on-error, stop-on-error, cancellation during delay, and a deliberately visible privacy-safe run;
 - three application-activation rules that target two session-local helper apps instead of opening apps that can restore private user content;
 - one Saved Script with a stable ID, local confirmation disabled, external Run Link confirmation required, portable backup enabled, captured output, and a long enough runtime to expose progress indicators;
-- nine top-level Action Grid entries plus nested System, Automation, Resilience, and Utilities folders spanning host commands, plugin actions, workflows, and one deliberately unavailable action;
-- two Trackpad Gestures examples that dispatch Action Grid and the safe workflow through the shared action catalog;
+- one Trackpad Gestures example that dispatches the safe workflow through the shared action catalog;
 - English and the light appearance for deterministic starting evidence.
 
 The background workflow reads the current Stage Manager value and writes the same value back. Fixture workflows never contain a retired plugin action or another side-effecting confirmation action: workflow invocations are not external Run Links and therefore do not apply `confirmAlways`. Confirmation is tested separately at the Run Link boundary and must always be cancelled. Display brightness remains a functional action test, not screencast evidence, because screen capture and display processing can make the real brightness change invisible in the encoded video.
@@ -110,17 +109,15 @@ scripts/e2e/mactools-e2e.sh checkpoint "$E2E_SESSION" marketplace-visible pass
 3. Open Automation; assert all seven workflows, their expected step counts, and all three rules are visible.
 4. Run `E2E Safe Workflow`; assert its three steps and overall run succeed and the app remains responsive.
 5. Run `E2E Run Link Workflow` through its Run Link; assert its idempotent Stage Manager step and overall run succeed with persisted source `publishedAction.runLink`, without changing the current Stage Manager state.
-6. Open `mactools-dev://app/actions/action-grid/show`; assert nine accessible grid controls, then dismiss with Escape.
-7. In the plugin page Functions region, assert the Launchpad action is available. Do not open Launchpad in a recorded session because its contents reflect the user's installed applications.
-8. Launch the primary session helper with `scripts/e2e/mactools-e2e.sh privacy-helper "$E2E_SESSION" primary`; assert `E2E Privacy Helper Activation` succeeds, `E2E Privacy Helper Condition Skip` records a condition skip, and fixture audit still reports `stageManagerStatePreserved: true`.
-9. Close Settings, send Control-Command-3, and assert General Settings appears. Send Control-Command-4 and assert one Action Grid overlay appears.
-10. Quit and relaunch the stable app; assert the four shortcuts, seven workflows, one Saved Script, three rules, nine top-level grid entries with their nested folders, two Trackpad action mappings, and recent history persist.
+6. In the plugin page Functions region, assert the Launchpad action is available. Do not open Launchpad in a recorded session because its contents reflect the user's installed applications.
+7. Launch the primary session helper with `scripts/e2e/mactools-e2e.sh privacy-helper "$E2E_SESSION" primary`; assert `E2E Privacy Helper Activation` succeeds, `E2E Privacy Helper Condition Skip` records a condition skip, and fixture audit still reports `stageManagerStatePreserved: true`.
+8. Close Settings, send Control-Command-3, and assert General Settings appears.
+9. Quit and relaunch the stable app; assert the shortcuts, seven workflows, one Saved Script, three rules, the Trackpad workflow mapping, and recent history persist.
 
 The shortcut driver refuses to request permission or post an event when access is absent. Its mappings can always be checked safely:
 
 ```bash
 scripts/e2e/mactools-e2e.sh shortcut "$E2E_SESSION" open-settings --dry-run
-scripts/e2e/mactools-e2e.sh shortcut "$E2E_SESSION" action-grid --dry-run
 scripts/e2e/mactools-e2e.sh shortcut "$E2E_SESSION" dashboard --dry-run
 scripts/e2e/mactools-e2e.sh shortcut "$E2E_SESSION" safe-workflow --dry-run
 ```
@@ -155,8 +152,7 @@ Reseed, select `E2E Visual Proof Workflow`, and begin recording the `visual-auto
 1. Automation shows a running state for `Show Privacy-Safe Helper`.
 2. The primary helper covers the recorded region with its fixed shield window for about three seconds.
 3. MacTools returns directly to Automation without showing another user's files or app state, and the fixture waits for that navigation to settle before advancing.
-4. The deterministic Action Grid appears for the second workflow step.
-5. After dismissing the grid, Recent Runs reports success and includes both steps.
+4. Recent Runs reports success and includes both steps.
 
 This is the visual proof workflow. Do not substitute display brightness: brightness can be verified through action tests and backend state, but it is not reliable visual evidence in a screencast.
 
@@ -164,7 +160,7 @@ This is the visual proof workflow. Do not substitute display brightness: brightn
 
 Reseed and open Saved Scripts. Assert the seeded `E2E Privacy-Safe Visual Proof` script has a stable action ID, a 15-second timeout, local confirmation disabled, Run Links enabled with mandatory external confirmation, and portable source backup enabled. Run it directly from the manager and from the menu-bar panel; assert the running indicator remains visible during its three-second delay and the captured output contains only the two deterministic status lines.
 
-In the Saved Scripts plugin page Functions region, search for the script and assert it is a canonical action. In the root Action Grid editor, search for the script and assert it appears even though the fixture also assigns it inside the nested Automation folder. Run that grid entry and assert no local confirmation appears. Open its Run Link and cancel the mandatory external confirmation. Finally audit, reseed, and audit again; the action ID must remain `run.00000000-0000-4000-8000-000000000290`. Portable backup/restore coverage must preserve the same ID so scripts that call the URL do not break.
+In the Saved Scripts plugin page Functions region, search for the script and assert it is a canonical action. Run it from that row and assert no local confirmation appears. Open its Run Link and cancel the mandatory external confirmation. Finally audit, reseed, and audit again; the action ID must remain `run.00000000-0000-4000-8000-000000000290`. Portable backup/restore coverage must preserve the same ID so scripts that call the URL do not break.
 
 ### Run Link security and lifecycle
 
@@ -179,10 +175,6 @@ open -a "$HOME/Applications/MacTools Dev.app" 'mactools-dev://app/actions/mactoo
 
 Assert visible rejection or matching diagnostics and no side effect. Finally quit the app, submit a navigation link followed immediately by the distinct `E2E Run Link Workflow` and `E2E Background Workflow` links, and assert the cold-launch queue runs each idempotent action once and in submission order without changing the current Stage Manager state. Reseed afterward.
 
-### Action Grid interactions
-
-Reseed and verify the 3-by-3 nine-entry root layout. Open the System, Automation, and nested Resilience folders in the same overlay; assert the breadcrumb/back behavior and Escape return one level before dismissal. In settings, drag an entry to reorder it, add or replace an entry in place, rename a folder, clear an entry, and assert the overlay mirrors each change. Invoke the safe workflow entry and verify its history source. Invoke the unavailable entry and assert the grid stays open with an accessible error. Exercise arrow navigation, Return, numeric selection, Escape, outside-click dismissal, and rapid repeated invocation; assert focus is correct and at most one overlay exists. Reseed afterward.
-
 ### Localization and host commands
 
 Start from the English fixture and capture the main feature pages. Switch to Simplified Chinese and assert host and plugin copy localize without truncation. Switch to Arabic and assert right-to-left layout and readable mixed identifiers; this is a layout assertion, not a translation-completeness waiver.
@@ -191,13 +183,13 @@ Use Command-K to change appearance and restore it, then hide and restore one plu
 
 ### Stability and migration
 
-Open Dashboard repeatedly with Control-Command-5 while Bluetooth state refreshes; assert the UI remains responsive and exactly one stable app process exists. Repeat mixed Dashboard, Feature Panel, Settings, and Action Grid presentation enough times to expose duplicate-window or stale-state failures.
+Open Dashboard repeatedly with Control-Command-5 while Bluetooth state refreshes; assert the UI remains responsive and exactly one stable app process exists. Repeat mixed Dashboard, Feature Panel, and Settings presentation enough times to expose duplicate-window or stale-state failures.
 
 Run the isolated plugin-catalog and migration tests and only mark `plugin-migration-isolated-tests` after they pass. These prove that legacy built-in records do not hide, uninstall, or corrupt the dynamically packaged replacements.
 
 ### Trackpad automated coverage
 
-Open Trackpad Gestures settings and assert all gesture editors, enablement state, validation, and permission guidance are accessible. Verify the fixture exposes a four-finger long touch mapped directly to Action Grid and a five-finger long touch mapped directly to the safe workflow. Run the Trackpad Gestures XCTest classes, which inject gesture events and cover recognition, persistence, assignment, migration, portable backup, validation, and shared action dispatch without physical input. Do not claim raw hardware verification from these tests.
+Open Trackpad Gestures settings and assert all gesture editors, enablement state, validation, and permission guidance are accessible. Verify the fixture exposes a five-finger long touch mapped directly to the safe workflow. Run the Trackpad Gestures XCTest classes, which inject gesture events and cover recognition, persistence, assignment, migration, portable backup, validation, and shared action dispatch without physical input. Do not claim raw hardware verification from these tests.
 
 Run all three code-verification groups immediately after prepare or upgrade, before collecting UI evidence, and record their checkpoints automatically with:
 

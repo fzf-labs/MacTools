@@ -310,7 +310,7 @@ final class ActionExecutorTests: XCTestCase {
         let outcome = await ActionExecutor(registry: registry).execute(
             ActionInvocation(
                 reference: ActionReference(key: definition.key),
-                source: .actionGrid,
+                source: .manual,
                 mode: .foreground
             )
         )
@@ -398,7 +398,7 @@ final class ActionExecutorTests: XCTestCase {
         let executor = ActionExecutor(registry: registry)
         let invocation = ActionInvocation(
             reference: ActionReference(key: definition.key),
-            source: .actionGrid,
+            source: .manual,
             mode: .foreground
         )
 

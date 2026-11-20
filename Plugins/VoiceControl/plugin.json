@@ -333,7 +333,6 @@
             "surfaces": [
               "unified-search",
               "global-shortcut",
-              "action-grid",
               "manual"
             ],
             "automaticEligible": false,
@@ -356,7 +355,6 @@
             "surfaces": [
               "unified-search",
               "global-shortcut",
-              "action-grid",
               "manual"
             ],
             "automaticEligible": false,

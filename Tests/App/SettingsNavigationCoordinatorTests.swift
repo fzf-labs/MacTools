@@ -83,8 +83,7 @@ final class SettingsNavigationCoordinatorTests: XCTestCase {
         let controller = StarterPackController(defaults: defaults, hasExistingSetup: false, services: StarterPackServices(
             installedIDs: { installed }, isUsable: { installed.contains($0) }, isCatalogReady: { true },
             install: { installed.insert($0) }, layout: { MenuBarPanelConfiguration() },
-            addPlacement: { _, _ in true }, gridState: { .empty }, seedGrid: { _ in true },
-            hasGridShortcut: { false }, assignGridShortcut: { nil }
+            addPlacement: { _, _ in true }
         ))
         host.starterPacks = controller
         let settings = SettingsNavigationCoordinator(pluginHost: host)

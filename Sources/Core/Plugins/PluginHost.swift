@@ -597,10 +597,6 @@ final class PluginHost: ObservableObject {
     private let actionPresetStore: ActionInvocationPresetStore
     let actionRunLinkService: ActionRunLinkService
     let automationController: AutomationController
-    private var actionGridPresentationHandler: ((
-        [ActionGridPresentationEntry],
-        ActionExecutionSource
-    ) -> Bool)?
     @TaskLocal private static var actionShortcutAncestry: Set<ActionReference> = []
     private var actionShortcutBursts: [ActionReference: ActionShortcutBurstState] = [:]
 #if DEBUG
@@ -1147,7 +1143,7 @@ final class PluginHost: ObservableObject {
 
     /// Refreshes only providers whose live presentation is about to be shown.
     /// Stateful action surfaces use this to avoid stale external system state
-    /// without turning Action Grid presentation into a full plugin refresh.
+    /// without turning one presentation into a full plugin refresh.
     func refreshActionPresentations(providerIDs: Set<String>) {
         guard !providerIDs.isEmpty else { return }
 
@@ -1548,10 +1544,7 @@ final class PluginHost: ObservableObject {
         }
 
         let actionSurfacePluginIDs = Set(activePlugins.compactMap { plugin in
-            plugin is any ActionGridHostContextConsuming
-                || plugin is any TrackpadActionHostContextConsuming
-                ? plugin.metadata.id
-                : nil
+            plugin is any TrackpadActionHostContextConsuming ? plugin.metadata.id : nil
         })
         var deferredPluginPreferenceIDs = Set<String>()
         for (id, data) in restoredPluginPreferences where dynamicPluginManager?.isInstalledPlugin(id) == true
@@ -2446,13 +2439,6 @@ final class PluginHost: ObservableObject {
               let presenter = plugin as? any PluginPreferencesPagePresenting else { return nil }
         return guardedOptionalValue(for: plugin, operation: "open workspace preferences",
             presenter.openPluginPreferencesNavigation())
-    }
-
-    func installActionGridPresenter(
-        _ presenter: @escaping ([ActionGridPresentationEntry], ActionExecutionSource) -> Bool
-    ) {
-        actionGridPresentationHandler = presenter
-        actionRegistry.invalidateAvailability()
     }
 
     func installFocusedHostWindowProvider(_ provider: @escaping () -> NSWindow?) {
@@ -3496,7 +3482,7 @@ final class PluginHost: ObservableObject {
         var references: [String: [ActionReference]] = [:]
         var outcomes: [PreferencesPluginBackupDiagnostic] = []
         func usesActionContext(_ id: String) -> Bool {
-            active[id] is any ActionGridHostContextConsuming || active[id] is any TrackpadActionHostContextConsuming
+            active[id] is any TrackpadActionHostContextConsuming
         }
         let allIDs = Set(candidates.map(\.pluginID)).union(selectedIDs).sorted {
             if usesActionContext($0) != usesActionContext($1) { return !usesActionContext($0) }
@@ -3679,17 +3665,6 @@ final class PluginHost: ObservableObject {
             },
             layout: { [weak self] in self?.menuBarPanelStore.configuration ?? .init() },
             addPlacement: { [weak self] in self?.addPanelItem($0, to: $1) ?? false },
-            gridState: { [weak self] in self?.starterPackGridState ?? .unavailable },
-            seedGrid: { [weak self] in self?.seedStarterPackGrid($0) ?? false },
-            hasGridShortcut: { [weak self] in
-                self?.shortcutAssignmentService.assignment(for: Self.starterGridReference) != nil
-            },
-            assignGridShortcut: { [weak self] in
-                self?.setActionShortcutBindingAndReturnError(
-                    ShortcutBinding(keyCode: 49, modifiers: [.control, .option]),
-                    for: Self.starterGridReference
-                ) ?? nil
-            },
             readinessMessage: { [weak self] id in
                 guard let item = self?.pluginManagementItems.first(where: { $0.id == id }) else {
                     return StarterPackError.notReady.localizedDescription
@@ -3706,35 +3681,6 @@ final class PluginHost: ObservableObject {
                     && !self.isPreparingPlugins
             }
         )
-    }
-
-    private static var starterGridReference: ActionReference {
-        .init(key: .init(providerID: "action-grid", actionID: "show"))
-    }
-
-    /// Inspect the persisted grid as well as portable preferences: a portable
-    /// export may omit local-only entries, which must still be preserved.
-    private var starterPackGridState: StarterPackGridState {
-        let storage = UserDefaultsPluginStorage(pluginID: "action-grid", userDefaults: shortcutStore.userDefaults)
-        guard let value = storage.object(forKey: "layout.v1") else { return .empty }
-        guard let data = value as? Data,
-              let envelope = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let version = envelope["formatVersion"] as? Int, (1...3).contains(version),
-              let entries = envelope["entries"] as? [[String: Any]] else { return .unavailable }
-        return entries.isEmpty ? .empty : .occupied
-    }
-
-    private func seedStarterPackGrid(_ references: [ActionReference]) -> Bool {
-        guard starterPackGridState == .empty,
-              let plugin = corePlugin(for: "action-grid"),
-              let preferences = plugin as? any PluginPortablePreferencesProviding,
-              let current = guardedOptionalValue(for: plugin, operation: "inspect starter grid", preferences.makePortablePreferencesBackup()),
-              let object = try? JSONSerialization.jsonObject(with: current) as? [String: Any],
-              let entries = object["entries"] as? [[String: Any]], entries.isEmpty,
-              references.allSatisfy({ actionRegistry.definition(for: $0.key) != nil }),
-              let data = try? JSONEncoder().encode(StarterPackGridPreferences(references: references))
-        else { return false }
-        return restorePortablePluginPreferences(["action-grid": data]).contains("action-grid")
     }
 
     private func configureCallbacks(for plugins: [any MacToolsPlugin]) {
@@ -3890,9 +3836,6 @@ final class PluginHost: ObservableObject {
                 appIconVisibility.requestAppMenuBarIconVisibility = { [weak self] isVisible in
                     self?.setAppMenuBarIconVisibility(isVisible, for: pluginID)
                 }
-            }
-            if let actionGridConsumer = plugin as? any ActionGridHostContextConsuming {
-                actionGridConsumer.actionGridHostContext = makeActionGridHostContext()
             }
             configureTrackpadInput(for: plugin)
             if let trackpadActionConsumer = plugin as? any TrackpadActionHostContextConsuming {
@@ -4566,12 +4509,10 @@ final class PluginHost: ObservableObject {
             actionCatalogEntries = actionRegistry.catalogEntries
         }
         for plugin in activePlugins {
-            if plugin is any ActionGridHostContextConsuming
-                || plugin is any TrackpadActionHostContextConsuming
+            if plugin is any TrackpadActionHostContextConsuming
                 || plugin is any PluginActionExecutionHostContextConsuming {
                 derivedStateReadCache.invalidate(pluginID: plugin.metadata.id)
             }
-            (plugin as? any ActionGridHostContextConsuming)?.actionSurfaceCatalogDidChange()
             (plugin as? any TrackpadActionHostContextConsuming)?.trackpadActionCatalogDidChange()
             (plugin as? any PluginActionExecutionHostContextConsuming)?.actionExecutionCatalogDidChange()
         }
@@ -4617,39 +4558,6 @@ final class PluginHost: ObservableObject {
                     reference: reference,
                     source: .trackpadGesture
                 )
-            }
-        )
-    }
-
-    private func makeActionGridHostContext() -> ActionGridHostContext {
-        ActionGridHostContext(
-            catalog: { [weak self] in self?.actionSurfaceCatalogItems() ?? [] },
-            item: { [weak self] reference in self?.actionSurfaceItem(for: reference) },
-            migrate: { [weak self] reference in
-                guard let self,
-                      case let .success(migrated) = self.actionRegistry.migrate(reference) else {
-                    return nil
-                }
-                return migrated
-            },
-            openOwner: { [weak self] reference in
-                self?.presentActionOwner(for: reference) ?? false
-            },
-            canExport: { [weak self] reference in
-                self?.currentActionReferenceBackupPortability(reference) == .portable
-            },
-            canRestore: { [weak self] reference in
-                self?.actionReferenceRestorePortability(reference) != .knownNonPortable
-            },
-            canPresent: { [weak self] in self?.actionGridPresentationHandler != nil },
-            present: { [weak self] entries, source in
-                guard let self,
-                      (1 ... 9).contains(entries.count),
-                      Set(entries.map(\.id)).count == entries.count,
-                      Self.validateActionGridPresentationEntries(entries) else {
-                    return false
-                }
-                return self.actionGridPresentationHandler?(entries, source) ?? false
             }
         )
     }
@@ -4706,31 +4614,6 @@ final class PluginHost: ObservableObject {
                 }
             }
         )
-    }
-
-    private static func validateActionGridPresentationEntries(
-        _ entries: [ActionGridPresentationEntry],
-        depth: Int = 0
-    ) -> Bool {
-        let resolvedSlots = entries.enumerated().map { offset, entry in
-            entry.slotIndex ?? offset
-        }
-        guard depth <= ActionGridPresentationLimits.maximumFolderDepth,
-              entries.count <= ActionGridPresentationLimits.maximumEntriesPerGrid,
-              Set(entries.map(\.id)).count == entries.count,
-              resolvedSlots.allSatisfy({
-                  (0 ..< ActionGridPresentationLimits.maximumEntriesPerGrid).contains($0)
-              }),
-              Set(resolvedSlots).count == resolvedSlots.count else {
-            return false
-        }
-        return entries.allSatisfy { entry in
-            if let children = entry.children {
-                return entry.customTitle?.isEmpty == false
-                    && validateActionGridPresentationEntries(children, depth: depth + 1)
-            }
-            return entry.reference.key != ActionKey(providerID: "action-grid", actionID: "show")
-        }
     }
 
     private func actionSurfaceCatalogItems() -> [ActionSurfaceCatalogItem] {
@@ -5320,7 +5203,6 @@ final class PluginHost: ObservableObject {
         (plugin as? any PluginAppMenuBarIconVisibilityControlling)?
             .requestAppMenuBarIconVisibility = nil
         clearAppMenuBarIconVisibilityRequest(for: pluginID)
-        (plugin as? any ActionGridHostContextConsuming)?.actionGridHostContext = nil
         (plugin as? any TrackpadActionHostContextConsuming)?.trackpadActionHostContext = nil
         (plugin as? any PluginActionExecutionHostContextConsuming)?.actionExecutionHostContext = nil
         voiceControlRouter.revoke(owner: pluginID)

@@ -21,7 +21,6 @@ final class MacToolsAppRuntime {
     private let pluginAutomaticUpdateVersionStore = PluginAutomaticUpdateVersionStore()
     private var windowRouter: AppWindowRouter?
     private var statusItemController: MenuBarStatusItemController?
-    private var actionGridOverlayController: ActionGridOverlayController?
     private var appIntentCatalogCancellable: AnyCancellable?
     private var cliBrokerActivationCancellable: AnyCancellable?
     private lazy var cliDiscovery = CLIActionDiscovery(
@@ -105,12 +104,6 @@ final class MacToolsAppRuntime {
         pluginHost.actionConfirmationService.setHandler { request in
             await actionConfirmationService.confirm(request)
         }
-        let actionGridOverlayController = ActionGridOverlayController(pluginHost: pluginHost)
-        self.actionGridOverlayController = actionGridOverlayController
-        pluginHost.installActionGridPresenter { [weak self, weak actionGridOverlayController] entries, source in
-            self?.pluginHost.captureCurrentFocusedWindowTarget()
-            return actionGridOverlayController?.present(entries: entries, source: source) ?? false
-        }
         statusItemController = MenuBarStatusItemController(
             pluginHost: pluginHost,
             windowRouter: windowRouter,
@@ -144,7 +137,6 @@ final class MacToolsAppRuntime {
         cliHostBridge.stop()
         pluginHost.flushAutomaticPreferencesBackupBeforeTermination()
         pluginHost.automationController.stopAutomaticRules()
-        actionGridOverlayController?.close(restoringFocus: false)
         statusItemController?.dismissPanels()
         pluginHost.deactivateAllPlugins()
     }

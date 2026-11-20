@@ -58,7 +58,7 @@ Use `PluginWorkspaceSectionHeader` for task sections, `PluginWorkspaceNavigation
 
 Floating panels such as Clipboard History and Window Switcher keep their specialized containers and the [palette appearance contract](palette-appearance.md). They do not adopt the work-window page. A shared appearance does not require replacing their focus, paste, or dismissal behavior.
 
-Action Grid and Notch Hover are different: the host presents the shared panel near the pointer, so neither plugin owns that window. Action Grid's grid editor now runs in its own plugin window, opened from its settings row.
+Notch Hover is different: the host presents the shared panel near the pointer, so the plugin does not own that window.
 
 ## Pick one primary surface
 

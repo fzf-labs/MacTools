@@ -14,7 +14,6 @@ Every enabled feature also has a setup/review entry through the host. Opening th
 | --- | ---: | --- | --- |
 | AI Assistant | 3 | — | — |
 | AI Usage | — | — | — |
-| Action Grid | 1 | — | — |
 | Activity Stats | 2 | — | — |
 | App Hotkeys | — | Yes | — |
 | App Volume | — | Yes | — |

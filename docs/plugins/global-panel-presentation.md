@@ -33,7 +33,6 @@ These APIs require host 1.3.1. The current host uses PluginKit v7; plugins must 
 | Surface | Policy |
 | --- | --- |
 | Global command palette | Shared nonactivating presentation and dismissal; recording and confirmation protection |
-| Action Grid | Shared presentation and dismissal; retains pointer debounce and grid-owned confirmation |
 | Window Switcher | Shared presentation in all modes; explicit preview click retains gesture activation compatibility; selection owns target activation |
 | Clipboard History | Nonactivating persistent workspace; keeps original paste target and nested action palette; losing key focus invalidates filters; keyword expansion excludes typing owned by host panels |
 | Menu-bar popover | Native anchored popover without application activation on opening; explicit native menu requests acquire activation before tracking, with sibling-window and editing dismissal coordinated by the host |

@@ -202,15 +202,9 @@ If an action executes mutable provider-owned content that is not represented by 
 
 Treat action execution capabilities as explicit safety contracts. Add `.automatic` only when the action can run unattended without confirmation or foreground UI; `.background` alone does not permit automatic rules. Choose an `ActionConcurrencyPolicy` for overlap-sensitive actions (`.rejectWhileRunning` is the safe default, `.serialize` queues, and `.allowConcurrent` is opt-in). `beginAction` must validate and return an `ActionExecutionHandle` promptly; move substantive work into the handle operation. Every action has a host-enforced deadline, while `.cancellable` additionally authorizes the host to invoke the provider cancellation callback.
 
-Ordinary action shortcuts are owned by the host's `ShortcutAssignmentService`. A plugin may declare or migrate a default binding, but it must not persist or register a second binding for the same action. Workflows, Run Links, and Action Grid also retain `ActionReference` values and invoke through the host executor. See [Actions, Automation, Run Links, and Action Grid](../actions-automation.md) for the ownership and verification contract.
+Ordinary action shortcuts are owned by the host's `ShortcutAssignmentService`. A plugin may declare or migrate a default binding, but it must not persist or register a second binding for the same action. Workflows and Run Links also retain `ActionReference` values and invoke through the host executor. See [Actions and automation](../actions-automation.md) for the ownership and verification contract.
 
-The current migration coverage, intentional exclusions, and design-first backlog are tracked in [Canonical action provider coverage](action-provider-coverage.md). Consult that inventory before adding a new plugin-only command or shortcut so reusable operations remain available consistently across shortcuts, gestures, Action Grid, Automation, Unified Search, and eligible Run Links.
-
-Action Grid is the reference implementation for an optional action surface. Its package can be built independently with:
-
-```bash
-make build-plugin PLUGIN=ActionGrid
-```
+The current migration coverage, intentional exclusions, and design-first backlog are tracked in [Canonical action provider coverage](action-provider-coverage.md). Consult that inventory before adding a new plugin-only command or shortcut so reusable operations remain available consistently across shortcuts, gestures, Automation, Unified Search, and eligible Run Links.
 
 ## Install Location
 

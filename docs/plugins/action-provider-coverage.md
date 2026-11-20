@@ -1,6 +1,6 @@
 # Canonical action provider coverage
 
-`PluginActionProviding` is the default integration point for a reusable plugin operation. A canonical action can appear in plugin Functions regions, Unified Search, Trackpad Gestures, Action Grid, and Automation. It may also support Run Links when its parameters and safety model are suitable for external invocation.
+`PluginActionProviding` is the default integration point for a reusable plugin operation. A canonical action can appear in plugin Functions regions, Unified Search, Trackpad Gestures, and Automation. It may also support Run Links when its parameters and safety model are suitable for external invocation.
 
 Plugins that publish or consume this action surface require MacTools 1.2.0 or later because the shared action contracts are part of that host ABI. Keep `plugin.json.minHostVersion` at or above the first host version that exports every PluginKit type used by the plugin.
 
@@ -10,7 +10,7 @@ This inventory records the current migration boundary. It prevents a plugin from
 
 The following plugin source directories publish canonical actions:
 
-- Core action surfaces: `ActionGrid`, `SavedScripts`, `Siri`.
+- Core action surfaces: `SavedScripts`, `Siri`.
 - App and input control: `AppHotkey`, `AppVolume`, `AutoInput`, `MiddleClick`, `WindowSwitcher`.
 - Display and workspace control: `Appearance`, `DisplayBrightness`, `DisplayResolution`, `DisplayTrueColor`, `DisplayVolume`, `DockLock`, `HideNotch`, `NightShift`, `Sidecar`, `StageManager`.
 - Menu bar and Dock control: `AutoHideDock`, `AutoHideMenuBar`, `MenuBarHidden`.

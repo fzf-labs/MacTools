@@ -16,7 +16,6 @@
         "workflow-visible",
         "workflow-run-succeeded",
         "run-link-executed",
-        "action-grid-visible",
         "privacy-helper-automation-triggered",
         "shortcut-control-command-3",
         "shortcut-control-command-4",
@@ -36,7 +35,6 @@
         "visual-workflow-running",
         "privacy-helper-window-visible",
         "visual-workflow-returned-to-automation",
-        "visual-workflow-action-grid-visible",
         "visual-workflow-succeeded"
       ]
     },
@@ -124,27 +122,6 @@
       ]
     },
     {
-      "id": "action-grid-interactions",
-      "title": "Nine-entry Action Grid configuration and input",
-      "recordingStartRoute": "settings/plugins/action-grid",
-      "phase": "pre-permission",
-      "required": true,
-      "recordingRequired": false,
-      "issues": [250],
-      "checkpoints": [
-        "grid-nine-entry-layout",
-        "grid-nested-folder-navigation",
-        "grid-drag-drop-reorder",
-        "grid-configuration-lifecycle",
-        "grid-workflow-executed",
-        "grid-unavailable-kept-open",
-        "grid-keyboard-navigation",
-        "grid-number-selection",
-        "grid-outside-dismissal",
-        "grid-repeated-invocation-single-overlay"
-      ]
-    },
-    {
       "id": "localization-host-commands",
       "title": "Localization and merged Command-K host commands",
       "recordingStartRoute": "settings/general",
@@ -186,7 +163,6 @@
       "checkpoints": [
         "trackpad-settings-visible",
         "trackpad-canonical-action-visible",
-        "trackpad-action-grid-dispatch",
         "trackpad-workflow-dispatch",
         "trackpad-automated-tests"
       ]

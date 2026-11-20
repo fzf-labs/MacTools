@@ -245,7 +245,6 @@
               "run-link",
               "workflow",
               "automatic-rule",
-              "action-grid",
               "trackpad-gesture",
               "app-intent",
               "manual"
@@ -283,7 +282,6 @@
               "run-link",
               "workflow",
               "automatic-rule",
-              "action-grid",
               "trackpad-gesture",
               "app-intent",
               "manual"
@@ -322,7 +320,6 @@
               "unified-search",
               "global-shortcut",
               "workflow",
-              "action-grid",
               "automatic-rule",
               "trackpad-gesture",
               "manual"
