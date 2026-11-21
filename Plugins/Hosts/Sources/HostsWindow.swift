@@ -1,8 +1,10 @@
+import AppKit
 import MacToolsPluginKit
 import SwiftUI
 
 struct HostsWindow: View {
     @ObservedObject var session: HostsSession
+    @State private var showsConflicts = false
 
     var body: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
@@ -24,10 +26,7 @@ struct HostsWindow: View {
             Button(text("window.delete.confirm", "删除"), role: .destructive) { session.delete(id) }
             Button(text("window.cancel", "取消"), role: .cancel) {}
         } message: { _ in
-            Text(text("window.delete.message", "只从列表中删除，不会立即修改系统 Hosts。"))
-        }
-        .sheet(isPresented: applyPresented) {
-            HostsApplySheet(session: session)
+            Text(text("window.delete.message", "从列表中删除。正在启用的方案会同时从系统 Hosts 里去掉。"))
         }
         .sheet(isPresented: restorePresented) {
             HostsRestoreSheet(session: session)
@@ -37,19 +36,39 @@ struct HostsWindow: View {
 
     private var sidebar: some View {
         List(selection: selection) {
-            Section(text("window.section.system", "系统")) {
+            Section {
                 systemRow
                     .tag(HostsSelection.system)
+            } header: {
+                sidebarSectionHeader(text("window.section.system", "系统"))
             }
-            Section(text("window.section.schemes", "方案")) {
+            Section {
                 ForEach(session.schemes) { scheme in
                     schemeRow(scheme).tag(HostsSelection.scheme(scheme.id))
                 }
                 .onMove { session.move(from: $0, to: $1) }
+            } header: {
+                sidebarSectionHeader(text("window.section.schemes", "方案")) {
+                    conflictButton
+                }
             }
         }
         .listStyle(.sidebar)
+        .background(HostsSidebarSelectionStyle())
         .safeAreaInset(edge: .bottom, spacing: 0) { sidebarFooter }
+    }
+
+    private func sidebarSectionHeader<Trailing: View>(
+        _ title: String,
+        @ViewBuilder trailing: () -> Trailing = { EmptyView() }
+    ) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(PluginTypography.sectionTitle.font)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            trailing()
+        }
     }
 
     private var systemRow: some View {
@@ -66,6 +85,7 @@ struct HostsWindow: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 2)
+        .listRowBackground(sidebarSelectionBackground(selected: session.selection == .system))
     }
 
     private func schemeRow(_ scheme: HostScheme) -> some View {
@@ -93,9 +113,10 @@ struct HostsWindow: View {
             .toggleStyle(.switch)
             .controlSize(.mini)
             .labelsHidden()
-            .disabled(session.isApplying || isApplyPresented)
+            .disabled(session.isApplying)
         }
         .padding(.vertical, 2)
+        .listRowBackground(sidebarSelectionBackground(selected: session.selection == .scheme(scheme.id)))
         .contextMenu { schemeMenu(scheme) }
     }
 
@@ -108,6 +129,10 @@ struct HostsWindow: View {
             .disabled(!session.canMoveDown(scheme.id))
         Divider()
         Button(text("window.deleteScheme", "删除方案"), role: .destructive) { session.askDelete(scheme.id) }
+    }
+
+    private func sidebarSelectionBackground(selected: Bool) -> Color {
+        selected ? Color.primary.opacity(0.10) : Color.clear
     }
 
     private func sidebarSymbol(_ systemName: String, tint: some ShapeStyle) -> some View {
@@ -157,7 +182,6 @@ struct HostsWindow: View {
                     .font(PluginTypography.body.font.weight(.semibold))
                     .lineLimit(1)
                 Spacer(minLength: 12)
-                saveButton
             }
             Text(text(
                 "window.system.explanation",
@@ -185,7 +209,6 @@ struct HostsWindow: View {
                 .fixedSize(horizontal: true, vertical: false)
                 .labelsHidden()
                 Spacer(minLength: 8)
-                saveButton
             }
             .controlSize(.small)
         }
@@ -339,26 +362,103 @@ struct HostsWindow: View {
         }
     }
 
-    private var saveButton: some View {
-        Button(saveButtonTitle, systemImage: "square.and.arrow.down") {
-            session.askApply()
+    @ViewBuilder
+    private var conflictButton: some View {
+        if !session.configuredConflicts.isEmpty {
+            Button {
+                showsConflicts = true
+            } label: {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(PluginTypography.caption.font)
+                    .foregroundStyle(Color(nsColor: .systemRed))
+            }
+            .buttonStyle(.borderless)
+            .help(text("window.conflicts.button", "重复主机名"))
+            .accessibilityLabel(text("window.conflicts.button", "重复主机名"))
+            .popover(isPresented: $showsConflicts, arrowEdge: .leading) {
+                conflictPopover
+            }
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.small)
-        .disabled(!session.canApply || isApplyPresented)
-        .keyboardShortcut("s", modifiers: .command)
-        .help(text(
-            "window.apply.message",
-            "将用已启用的方案更新系统 Hosts。管理区域之外的内容会保留，macOS 会要求管理员密码。"
-        ))
-        .accessibilityLabel(saveButtonTitle)
     }
 
-    private var saveButtonTitle: String {
-        if session.isApplying {
-            return text("window.saving", "正在保存…")
+    private var conflictPopover: some View {
+        let issues = session.configuredConflicts
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(text(
+                    "window.conflicts.acrossSchemes",
+                    "这些主机名在多个方案里地址不同。同时启用时，按先出现的地址生效。"
+                ))
+                .font(PluginTypography.caption.font)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                ForEach(Array(issues.prefix(8))) { issue in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(issue.name)
+                            .font(PluginTypography.body.font.weight(.semibold))
+                            .lineLimit(1)
+                        conflictHit(issue.effective, issue: issue, isEffective: true)
+                        ForEach(Array(issue.later.prefix(4).enumerated()), id: \.offset) { _, hit in
+                            conflictHit(hit, issue: issue, isEffective: false)
+                        }
+                    }
+                }
+                if issues.count > 8 {
+                    Text(format("window.conflicts.more", "还有 %d 个", issues.count - 8))
+                        .font(PluginTypography.caption.font)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(16)
+            .frame(width: 440, alignment: .leading)
         }
-        return text("window.save", "保存")
+        .frame(maxHeight: 360)
+    }
+
+    private func conflictHit(_ hit: HostsNameHit, issue: HostsNameIssue, isEffective: Bool) -> some View {
+        HStack(spacing: 8) {
+            Text(conflictLabel(hit, isEffective: isEffective, addressesDiffer: issue.addressesDiffer))
+                .font(PluginTypography.caption.font.weight(.medium))
+                .foregroundStyle(conflictTint(hit, isEffective: isEffective))
+                .frame(width: 52, alignment: .leading)
+            Text(hit.address)
+                .font(PluginTypography.code.font)
+                .lineLimit(1)
+                .frame(width: 148, alignment: .leading)
+            Text(conflictOrigin(hit))
+                .font(PluginTypography.caption.font)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+    }
+
+    private func conflictLabel(_ hit: HostsNameHit, isEffective: Bool, addressesDiffer: Bool) -> String {
+        if !hit.isActive {
+            return text("window.scheme.off", "未启用")
+        }
+        if isEffective {
+            return text("window.conflicts.effective", "生效")
+        }
+        return addressesDiffer
+            ? text("window.conflicts.unused", "不生效")
+            : text("window.conflicts.duplicate", "重复")
+    }
+
+    private func conflictTint(_ hit: HostsNameHit, isEffective: Bool) -> Color {
+        if !hit.isActive { return .secondary }
+        return isEffective ? Color(nsColor: .systemGreen) : Color(nsColor: .systemOrange)
+    }
+
+    private func conflictOrigin(_ hit: HostsNameHit) -> String {
+        switch hit.place {
+        case .beforeMarkers:
+            return text("window.conflicts.before", "系统 Hosts（前面）")
+        case .afterMarkers:
+            return text("window.conflicts.after", "系统 Hosts（后面）")
+        case .scheme:
+            let name = hit.schemeName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return name.isEmpty ? text("window.scheme.placeholder", "未命名方案") : name
+        }
     }
 
     private func sourceText(_ value: String) -> some View {
@@ -438,18 +538,6 @@ struct HostsWindow: View {
         Binding(
             get: { deleteIdentifier != nil },
             set: { if !$0, deleteIdentifier != nil { session.dialog = nil } }
-        )
-    }
-
-    private var isApplyPresented: Bool {
-        if case .apply = session.dialog { return true }
-        return false
-    }
-
-    private var applyPresented: Binding<Bool> {
-        Binding(
-            get: { isApplyPresented },
-            set: { if !$0 { session.cancelApply() } }
         )
     }
 
@@ -536,192 +624,6 @@ private func hostsFailureMessage(
     }
 }
 
-private struct HostsApplySheet: View {
-    @ObservedObject var session: HostsSession
-    @State private var preview: HostsApplyPreview
-
-    init(session: HostsSession) {
-        self.session = session
-        let initial: HostsApplyPreview
-        if case .apply(let value) = session.dialog {
-            initial = value
-        } else {
-            initial = HostsApplyPreview(issues: [], edits: [], omittedEditCount: 0)
-        }
-        _preview = State(initialValue: initial)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(text("window.apply.title", "写入系统 Hosts？"))
-                    .font(PluginTypography.sectionTitle.font)
-                Text(text(
-                    "window.apply.message",
-                    "将用已启用的方案更新系统 Hosts。管理区域之外的内容会保留，macOS 会要求管理员密码。"
-                ))
-                .font(PluginTypography.detail.font)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(20)
-
-            if let failure = session.failure {
-                HostsFailureBanner(
-                    failure: failure,
-                    message: hostsFailureMessage(failure, text: text) { key, fallback, first, second in
-                        format(key, fallback, first, second)
-                    }
-                )
-                Divider()
-            }
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    issueSection(
-                        preview.issues.filter(\.addressesDiffer),
-                        title: text("window.conflicts.different", "这些主机名会按先出现的地址生效"),
-                        tint: Color(nsColor: .systemOrange)
-                    )
-                    issueSection(
-                        preview.issues.filter { !$0.addressesDiffer },
-                        title: text("window.conflicts.same", "这些主机名重复出现，地址相同"),
-                        tint: Color.secondary
-                    )
-                    changeSection
-                }
-                .padding(20)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            Divider()
-            HStack {
-                Spacer()
-                Button(text("window.cancel", "取消"), role: .cancel) { session.cancelApply() }
-                    .disabled(session.isApplying)
-                Button {
-                    Task { await session.apply() }
-                } label: {
-                    if session.isApplying {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Text(text("window.apply.confirm", "写入"))
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(session.isApplying)
-            }
-            .padding(16)
-        }
-        .frame(width: 640, height: 560)
-        .interactiveDismissDisabled(session.isApplying)
-    }
-
-    @ViewBuilder
-    private func issueSection(_ issues: [HostsNameIssue], title: String, tint: Color) -> some View {
-        if !issues.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Label(title, systemImage: "exclamationmark.triangle")
-                    .font(PluginTypography.body.font.weight(.semibold))
-                    .foregroundStyle(tint)
-                ForEach(Array(issues.prefix(12).enumerated()), id: \.element.id) { index, issue in
-                    if index > 0 { Divider() }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(issue.name)
-                            .font(PluginTypography.body.font.weight(.semibold))
-                            .lineLimit(1)
-                        hitRow(text("window.conflicts.effective", "生效"), issue.effective, tint: Color(nsColor: .systemGreen))
-                        ForEach(Array(issue.later.prefix(6).enumerated()), id: \.offset) { _, hit in
-                            hitRow(
-                                issue.addressesDiffer
-                                    ? text("window.conflicts.unused", "不生效")
-                                    : text("window.conflicts.duplicate", "重复"),
-                                hit,
-                                tint: tint
-                            )
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-        }
-    }
-
-    private func hitRow(_ title: String, _ hit: HostsNameHit, tint: Color) -> some View {
-        HStack(spacing: 8) {
-            Text(title)
-                .font(PluginTypography.caption.font.weight(.medium))
-                .foregroundStyle(tint)
-                .frame(width: 52, alignment: .leading)
-            Text(hit.address)
-                .font(PluginTypography.code.font)
-                .lineLimit(1)
-                .frame(width: 168, alignment: .leading)
-            Text(origin(hit))
-                .font(PluginTypography.caption.font)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-        }
-    }
-
-    private func origin(_ hit: HostsNameHit) -> String {
-        switch hit.place {
-        case .beforeMarkers:
-            return text("window.conflicts.before", "系统 Hosts（前面）")
-        case .afterMarkers:
-            return text("window.conflicts.after", "系统 Hosts（后面）")
-        case .scheme:
-            let name = hit.schemeName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return name.isEmpty ? text("window.scheme.placeholder", "未命名方案") : name
-        }
-    }
-
-    private var changeSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(text("window.preview.changes", "将写入的变更"))
-                .font(PluginTypography.body.font.weight(.semibold))
-                .foregroundStyle(.secondary)
-            if preview.edits.isEmpty {
-                Text(text("window.preview.none", "没有可显示的行变更。"))
-                    .font(PluginTypography.detail.font)
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(Array(preview.edits.enumerated()), id: \.offset) { _, edit in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(edit.kind == .added ? "+" : "−")
-                            .font(PluginTypography.code.font.weight(.semibold))
-                            .foregroundStyle(edit.kind == .added ? Color(nsColor: .systemGreen) : Color(nsColor: .systemRed))
-                            .frame(width: 12)
-                        Text(edit.text.isEmpty ? text("window.preview.blank", "空行") : edit.text)
-                            .font(PluginTypography.code.font)
-                            .foregroundStyle(edit.text.isEmpty ? Color.secondary : Color.primary)
-                            .lineLimit(2)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-            }
-            if preview.omittedEditCount > 0 {
-                Text(format("window.preview.more", "还有 %d 处变更未显示。", preview.omittedEditCount))
-                    .font(PluginTypography.caption.font)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 4)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func text(_ key: String, _ fallback: String) -> String {
-        session.localization.string(key, defaultValue: fallback)
-    }
-
-    private func format(_ key: String, _ fallback: String, _ value: Int) -> String {
-        session.localization.format(key, defaultValue: fallback, value)
-    }
-
-    private func format(_ key: String, _ fallback: String, _ first: Int, _ second: Int) -> String {
-        session.localization.format(key, defaultValue: fallback, first, second)
-    }
-}
-
 private struct HostsRestoreSheet: View {
     @ObservedObject var session: HostsSession
 
@@ -732,7 +634,7 @@ private struct HostsRestoreSheet: View {
                     .font(PluginTypography.sectionTitle.font)
                 Text(text(
                     "window.restore.detail",
-                    "恢复会替换整个系统 Hosts。方案列表不会改变，macOS 会要求管理员密码。"
+                    "恢复会替换整个系统 Hosts。方案列表不会改变。当前用户还不能写入时，macOS 会要求一次管理员密码。"
                 ))
                 .font(PluginTypography.detail.font)
                 .foregroundStyle(.secondary)
@@ -908,5 +810,52 @@ private struct HostsEntryRow: View {
         let value = record.names.trimmingCharacters(in: .whitespaces)
         if value.isEmpty || HostsDocument.namesAreValid(value) { return .primary }
         return Color(nsColor: .systemRed)
+    }
+}
+
+private struct HostsSidebarSelectionStyle: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let view = HostsSidebarSelectionView()
+        view.apply()
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        (nsView as? HostsSidebarSelectionView)?.apply()
+    }
+}
+
+private final class HostsSidebarSelectionView: NSView {
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        apply()
+    }
+
+    override func layout() {
+        super.layout()
+        apply()
+    }
+
+    func apply() {
+        var ancestor = superview
+        var depth = 0
+        while let current = ancestor, depth < 8 {
+            if let table = Self.table(in: current) {
+                if table.selectionHighlightStyle != .none {
+                    table.selectionHighlightStyle = .none
+                }
+                return
+            }
+            ancestor = current.superview
+            depth += 1
+        }
+    }
+
+    private static func table(in view: NSView) -> NSTableView? {
+        if let table = view as? NSTableView { return table }
+        for child in view.subviews {
+            if let table = table(in: child) { return table }
+        }
+        return nil
     }
 }

@@ -42,6 +42,7 @@ struct HostsNameHit: Equatable, Sendable {
     var address: String
     var place: Place
     var schemeName: String?
+    var isActive = true
 }
 
 struct HostsNameIssue: Equatable, Sendable, Identifiable {
@@ -88,6 +89,17 @@ enum HostsFileError: Error, Equatable, Sendable {
 enum HostsDocument {
     static let beginMarker = "# === MacTools Hosts Begin ==="
     static let endMarker = "# === MacTools Hosts End ==="
+    static let baseline = """
+    ##
+    # Host Database
+    #
+    # localhost is used to configure the loopback interface
+    # when the system is booting.  Do not change this entry.
+    ##
+    127.0.0.1	localhost
+    255.255.255.255	broadcasthost
+    ::1             localhost
+    """
     static let maxSchemeBytes = 256 * 1024
     static let maxFileBytes = 1024 * 1024
     static let maxNameLength = 80
@@ -125,7 +137,11 @@ enum HostsDocument {
     static func compose(region: HostsRegion, schemes: [HostScheme]) throws -> String {
         let enabled = schemes.filter(\.isEnabled)
         if enabled.isEmpty {
-            return normalize(region.prefix + region.suffix)
+            let outside = normalize(region.prefix + region.suffix)
+            if outside.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return normalize(baseline)
+            }
+            return outside
         }
         for scheme in enabled {
             try validate(scheme)
@@ -198,44 +214,58 @@ enum HostsDocument {
         logicalLines(content).map(tidyLine)
     }
 
-    static func nameIssues(region: HostsRegion, schemes: [HostScheme]) -> [HostsNameIssue] {
-        var seen: [String: HostsNameHit] = [:]
-        var later: [String: [HostsNameHit]] = [:]
+    static func nameIssues(
+        region: HostsRegion,
+        schemes: [HostScheme],
+        includeDisabledSchemes: Bool = false
+    ) -> [HostsNameIssue] {
+        var grouped: [String: [HostsNameHit]] = [:]
         var displayName: [String: String] = [:]
         var order: [String] = []
 
-        func record(_ lines: [String], place: HostsNameHit.Place, schemeName: String?) {
+        func record(_ lines: [String], place: HostsNameHit.Place, schemeName: String?, isActive: Bool) {
             for line in lines {
                 guard let entry = parseRecord(line), entry.isEnabled else { continue }
                 let names = entry.names.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
                 for name in names {
                     let key = canonicalName(name)
-                    let hit = HostsNameHit(address: entry.address, place: place, schemeName: schemeName)
-                    if seen[key] == nil {
-                        seen[key] = hit
+                    if grouped[key] == nil {
                         displayName[key] = name
                         order.append(key)
-                    } else {
-                        later[key, default: []].append(hit)
                     }
+                    grouped[key, default: []].append(
+                        HostsNameHit(
+                            address: entry.address,
+                            place: place,
+                            schemeName: schemeName,
+                            isActive: isActive
+                        )
+                    )
                 }
             }
         }
 
-        record(logicalLines(region.prefix), place: .beforeMarkers, schemeName: nil)
-        for scheme in schemes where scheme.isEnabled {
-            record(logicalLines(scheme.content), place: .scheme(scheme.id), schemeName: scheme.name)
+        record(logicalLines(region.prefix), place: .beforeMarkers, schemeName: nil, isActive: true)
+        for scheme in schemes where scheme.isEnabled || includeDisabledSchemes {
+            record(
+                logicalLines(scheme.content),
+                place: .scheme(scheme.id),
+                schemeName: scheme.name,
+                isActive: scheme.isEnabled
+            )
         }
-        record(logicalLines(region.suffix), place: .afterMarkers, schemeName: nil)
+        record(logicalLines(region.suffix), place: .afterMarkers, schemeName: nil, isActive: true)
 
         return order.compactMap { key in
-            guard let effective = seen[key], let shadows = later[key], !shadows.isEmpty else { return nil }
+            guard var group = grouped[key], group.count > 1 else { return nil }
+            let index = group.firstIndex(where: \.isActive) ?? 0
+            let effective = group.remove(at: index)
             return HostsNameIssue(
                 key: key,
                 name: displayName[key] ?? key,
                 effective: effective,
-                later: shadows,
-                addressesDiffer: shadows.contains { !sameAddress($0.address, effective.address) }
+                later: group,
+                addressesDiffer: group.contains { !sameAddress($0.address, effective.address) }
             )
         }
     }

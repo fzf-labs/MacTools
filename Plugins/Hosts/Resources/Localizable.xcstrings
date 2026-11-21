@@ -3331,7 +3331,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saving…"
+            "value": "Writing…"
           }
         },
         "es": {
@@ -3379,13 +3379,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在保存…"
+            "value": "正在写入…"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在儲存…"
+            "value": "正在寫入…"
           }
         }
       }
@@ -4012,73 +4012,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تُحذف من القائمة فقط، ولا يتغير ملف النظام إلا عند الكتابة."
+            "value": "تُحذف المجموعة من القائمة. تُزال المجموعة المفعّلة أيضًا من ملف النظام."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entfernt sie nur aus der Liste. Die Systemdatei ändert sich erst beim Schreiben."
+            "value": "Entfernt die Gruppe aus der Liste. Eine aktivierte Gruppe wird auch aus der Systemdatei entfernt."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This removes it from the list and does not change the system hosts file until you write."
+            "value": "This removes the group from the list. An enabled group is also removed from the system hosts file."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo la quita de la lista. El archivo del sistema no cambia hasta que escribas."
+            "value": "La quita de la lista. Un grupo activado también se quita del archivo del sistema."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cela la retire seulement de la liste. Le fichier système ne change qu’à l’écriture."
+            "value": "Cela la retire de la liste. Un groupe activé est aussi retiré du fichier système."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "一覧から削除するだけで、書き込むまでシステムファイルは変わりません。"
+            "value": "一覧から削除します。有効なグループはシステムファイルからも取り除きます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "목록에서만 제거하며, 기록하기 전에는 시스템 파일이 바뀌지 않습니다."
+            "value": "목록에서 제거합니다. 켜져 있는 그룹은 시스템 파일에서도 제거됩니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove apenas da lista. O arquivo do sistema só muda quando você gravar."
+            "value": "Remove o grupo da lista. Um grupo ativado também sai do arquivo do sistema."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Группа удаляется только из списка. Системный файл изменится при записи."
+            "value": "Группа удаляется из списка. Включённая группа также убирается из системного файла."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yalnızca listeden kaldırır. Sistem dosyası yazana kadar değişmez."
+            "value": "Grubu listeden kaldırır. Etkin bir grup sistem dosyasından da kaldırılır."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只从列表中删除，不会立即修改系统 Hosts。"
+            "value": "从列表中删除。正在启用的方案会同时从系统 Hosts 里去掉。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "只從列表中刪除，不會立即修改系統 Hosts。"
+            "value": "從列表中刪除。正在啟用的方案會同時從系統 Hosts 裡去掉。"
           }
         }
       }
@@ -4320,73 +4320,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تستبدل المجموعات المفعّلة القسم المُدار. تبقى الأسطر خارجه، ويطلب macOS كلمة سر المسؤول."
+            "value": "تستبدل المجموعات المفعّلة القسم المُدار. تبقى الأسطر خارجه. يطلب macOS كلمة سر المسؤول مرة واحدة عندما لا يستطيع المستخدم الحالي الكتابة بعد."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktivierte Gruppen ersetzen den verwalteten Block. Zeilen außerhalb bleiben, und macOS fragt nach dem Administratorpasswort."
+            "value": "Aktivierte Gruppen ersetzen den verwalteten Block. Zeilen außerhalb bleiben. macOS fragt nach dem Administratorpasswort, solange der aktuelle Benutzer die Datei noch nicht schreiben kann."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enabled groups replace the managed block. Lines outside it stay, and macOS asks for an administrator password."
+            "value": "Enabled groups replace the managed block. Lines outside it stay. macOS asks for an administrator password once, until the current user can write the file."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los grupos activados sustituyen el bloque gestionado. Las líneas externas se conservan y macOS pide la contraseña de administrador."
+            "value": "Los grupos activados sustituyen el bloque gestionado. Las líneas externas se conservan. macOS pide la contraseña de administrador una vez, hasta que el usuario actual pueda escribir el archivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les groupes activés remplacent le bloc géré. Les lignes extérieures restent, et macOS demande le mot de passe administrateur."
+            "value": "Les groupes activés remplacent le bloc géré. Les lignes extérieures restent. macOS demande le mot de passe administrateur une fois, tant que l’utilisateur actuel ne peut pas encore écrire le fichier."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "有効なグループが管理範囲を置き換えます。外の行は残り、macOS が管理者パスワードを求めます。"
+            "value": "有効なグループが管理範囲を置き換えます。外の行は残ります。現在のユーザーがまだ書き込めないときだけ、macOS が管理者パスワードを一度求めます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "켠 그룹이 관리 구간을 바꿉니다. 밖의 줄은 남고 macOS가 관리자 암호를 요청합니다."
+            "value": "켠 그룹이 관리 구간을 바꿉니다. 밖의 줄은 남습니다. 현재 사용자가 아직 쓸 수 없을 때 macOS가 관리자 암호를 한 번 요청합니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Os grupos ativados substituem o bloco gerenciado. As linhas de fora permanecem, e o macOS pede a senha de administrador."
+            "value": "Os grupos ativados substituem o bloco gerenciado. As linhas de fora permanecem. O macOS pede a senha de administrador uma vez, até o usuário atual poder gravar o arquivo."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Включённые группы заменяют управляемый блок. Строки вне него сохраняются, а macOS запрашивает пароль администратора."
+            "value": "Включённые группы заменяют управляемый блок. Строки вне него сохраняются. macOS один раз запрашивает пароль администратора, пока текущий пользователь ещё не может записывать файл."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etkin gruplar yönetilen bloğun yerine geçer. Dışındaki satırlar kalır ve macOS yönetici parolası ister."
+            "value": "Etkin gruplar yönetilen bloğun yerine geçer. Dışındaki satırlar kalır. Geçerli kullanıcı henüz yazamıyorsa macOS bir kez yönetici parolası ister."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将用已启用的方案更新系统 Hosts。管理区域之外的内容会保留，macOS 会要求管理员密码。"
+            "value": "将用已启用的方案更新系统 Hosts。管理区域之外的内容会保留。当前用户还不能写入时，macOS 会要求一次管理员密码。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "將用已啟用的方案更新系統 Hosts。管理區域之外的內容會保留，macOS 會要求管理員密碼。"
+            "value": "將用已啟用的方案更新系統 Hosts。管理區域之外的內容會保留。目前使用者還不能寫入時，macOS 會要求一次管理員密碼。"
           }
         }
       }
@@ -5777,6 +5777,57 @@
         }
       }
     },
+    "window.conflicts.button": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "أسماء مضيفة مكررة" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Doppelte Hostnamen" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Duplicate hostnames" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Nombres de host repetidos" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Noms d’hôte en double" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "重複したホスト名" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "중복 호스트 이름" } },
+        "pt": { "stringUnit": { "state": "translated", "value": "Nomes repetidos" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Повторяющиеся имена" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "Yinelenen ana bilgisayar adları" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "重复主机名" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "重複主機名稱" } }
+      }
+    },
+    "window.conflicts.acrossSchemes": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "لهذه الأسماء عناوين مختلفة في أكثر من مجموعة. عند تفعيل المجموعات يُستخدم أول عنوان." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Diese Namen haben in mehreren Gruppen unterschiedliche Adressen. Sind sie aktiv, gilt die erste Adresse." } },
+        "en": { "stringUnit": { "state": "translated", "value": "These hostnames use different addresses in more than one group. When those groups are on, the earliest address is used." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Estos nombres tienen direcciones distintas en varios grupos. Si están activos, se usa la primera dirección." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Ces noms ont des adresses différentes dans plusieurs groupes. Quand ils sont activés, la première adresse est utilisée." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "これらのホスト名は複数のグループでアドレスが違います。同時に有効なときは、先に出てくるアドレスが使われます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "이 호스트 이름은 여러 그룹에서 주소가 다릅니다. 함께 켜면 먼저 나온 주소가 적용됩니다." } },
+        "pt": { "stringUnit": { "state": "translated", "value": "Estes nomes têm endereços diferentes em vários grupos. Com os grupos ativos, vale o primeiro endereço." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "У этих имён разные адреса в нескольких группах. Если группы включены, используется первый адрес." } },
+        "tr": { "stringUnit": { "state": "translated", "value": "Bu adların birden fazla grupta farklı adresleri var. Gruplar açıkken ilk adres kullanılır." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "这些主机名在多个方案里地址不同。同时启用时，按先出现的地址生效。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "這些主機名稱在多個方案裡位址不同。同時啟用時，會採用先出現的位址。" } }
+      }
+    },
+    "window.conflicts.more": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "%d أخرى" } },
+        "de": { "stringUnit": { "state": "translated", "value": "%d weitere" } },
+        "en": { "stringUnit": { "state": "translated", "value": "%d more" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%d más" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "%d de plus" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "ほか %d 件" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "%d개 더 있음" } },
+        "pt": { "stringUnit": { "state": "translated", "value": "mais %d" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "ещё %d" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "%d tane daha" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "还有 %d 个" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "還有 %d 個" } }
+      }
+    },
     "window.conflicts.different": {
       "extractionState": "manual",
       "localizations": {
@@ -6784,73 +6835,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تستبدل الاستعادة ملف Hosts بالكامل. تبقى المجموعات كما هي، ويطلب macOS كلمة سر المسؤول."
+            "value": "تستبدل الاستعادة ملف Hosts بالكامل. تبقى المجموعات كما هي. يطلب macOS كلمة سر المسؤول مرة واحدة عندما لا يستطيع المستخدم الحالي الكتابة بعد."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Wiederherstellung ersetzt die gesamte Hosts-Datei. Die Gruppen bleiben unverändert, und macOS fragt nach einem Administratorpasswort."
+            "value": "Die Wiederherstellung ersetzt die gesamte Hosts-Datei. Die Gruppen bleiben unverändert. macOS fragt nach dem Administratorpasswort, solange der aktuelle Benutzer die Datei noch nicht schreiben kann."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore replaces the entire system hosts file. Your groups stay as they are, and macOS asks for an administrator password."
+            "value": "Restore replaces the entire system hosts file. Your groups stay as they are. macOS asks for an administrator password once, until the current user can write the file."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La restauración sustituye todo el archivo hosts del sistema. Los grupos no cambian y macOS pide la contraseña de administrador."
+            "value": "La restauración sustituye todo el archivo hosts del sistema. Los grupos no cambian. macOS pide la contraseña de administrador una vez, hasta que el usuario actual pueda escribir el archivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La restauration remplace tout le fichier hosts du système. Les groupes restent inchangés et macOS demande un mot de passe administrateur."
+            "value": "La restauration remplace tout le fichier hosts du système. Les groupes restent inchangés. macOS demande le mot de passe administrateur une fois, tant que l’utilisateur actuel ne peut pas encore écrire le fichier."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "復元するとシステム Hosts 全体が置き換わります。グループはそのままで、macOS が管理者パスワードを求めます。"
+            "value": "復元するとシステム Hosts 全体が置き換わります。グループはそのままです。現在のユーザーがまだ書き込めないときだけ、macOS が管理者パスワードを一度求めます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "복원하면 시스템 Hosts 전체가 바뀝니다. 그룹은 그대로이며, macOS가 관리자 암호를 묻습니다."
+            "value": "복원하면 시스템 Hosts 전체가 바뀝니다. 그룹은 그대로입니다. 현재 사용자가 아직 쓸 수 없을 때 macOS가 관리자 암호를 한 번 묻습니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A restauração substitui todo o arquivo hosts do sistema. Os grupos permanecem e o macOS pede a senha de administrador."
+            "value": "A restauração substitui todo o arquivo hosts do sistema. Os grupos permanecem. O macOS pede a senha de administrador uma vez, até o usuário atual poder gravar o arquivo."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Восстановление заменяет весь системный файл hosts. Группы не меняются, а macOS запрашивает пароль администратора."
+            "value": "Восстановление заменяет весь системный файл hosts. Группы не меняются. macOS один раз запрашивает пароль администратора, пока текущий пользователь ещё не может записывать файл."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geri yükleme tüm sistem hosts dosyasını değiştirir. Gruplar aynı kalır ve macOS bir yönetici parolası ister."
+            "value": "Geri yükleme tüm sistem hosts dosyasını değiştirir. Gruplar aynı kalır. Geçerli kullanıcı henüz yazamıyorsa macOS bir kez yönetici parolası ister."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "恢复会替换整个系统 Hosts。方案列表不会改变，macOS 会要求管理员密码。"
+            "value": "恢复会替换整个系统 Hosts。方案列表不会改变。当前用户还不能写入时，macOS 会要求一次管理员密码。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "回復會取代整個系統 Hosts。方案列表不會改變，macOS 會要求管理者密碼。"
+            "value": "回復會取代整個系統 Hosts。方案列表不會改變。目前使用者還不能寫入時，macOS 會要求一次管理者密碼。"
           }
         }
       }

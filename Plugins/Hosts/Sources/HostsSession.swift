@@ -21,7 +21,6 @@ enum HostsFailure: Equatable {
 }
 
 enum HostsDialog: Equatable {
-    case apply(HostsApplyPreview)
     case delete(UUID)
 }
 
@@ -46,7 +45,10 @@ final class HostsSession: ObservableObject {
     @Published var selectedBackupName: String?
 
     let localization: PluginLocalization
-    private var revertEnabled: (id: UUID, wasEnabled: Bool)?
+    private var revertEnabled: (id: UUID, wasEnabled: Bool, generation: Int)?
+    private var writeTask: Task<Void, Never>?
+    private var writeGeneration = 0
+    private var writeAgain = false
     let hostsPath: String
 
     private let directory: URL
@@ -89,14 +91,10 @@ final class HostsSession: ObservableObject {
         return schemes.first { $0.id == id }
     }
 
-    var isPending: Bool {
-        guard let currentFile, let region else { return false }
-        guard let next = try? HostsDocument.compose(region: region, schemes: schemes) else { return true }
-        return next != currentFile
-    }
-
-    var canApply: Bool {
-        !isApplying && !isReading && region != nil && isPending
+    var configuredConflicts: [HostsNameIssue] {
+        guard let region else { return [] }
+        return HostsDocument.nameIssues(region: region, schemes: schemes, includeDisabledSchemes: true)
+            .filter(\.addressesDiffer)
     }
 
     func reloadSystem() async {
@@ -174,53 +172,51 @@ final class HostsSession: ObservableObject {
     }
 
     func setEnabled(_ id: UUID, _ isEnabled: Bool) {
-        guard !isApplying, dialog == nil else { return }
         guard let previous = schemes.first(where: { $0.id == id })?.isEnabled, previous != isEnabled else { return }
         update(id) { $0.isEnabled = isEnabled }
-        switch stageApply() {
-        case .ready:
-            revertEnabled = (id, previous)
-        case .unchanged:
-            revertEnabled = nil
-        case .failed:
-            let reason = failure
-            update(id) { $0.isEnabled = previous }
-            failure = reason
-            revertEnabled = nil
-        }
+        let generation = nextWriteGeneration()
+        revertEnabled = (id, previous, generation)
+        scheduleWrite(generation: generation, immediate: true)
     }
 
     func rename(_ id: UUID, to name: String) {
         update(id) { $0.name = limitedName(name) }
+        scheduleEnabledWrite(for: id)
     }
 
     func updateSource(_ content: String) {
         guard case .scheme(let id) = selection else { return }
+        guard content != schemes.first(where: { $0.id == id })?.content else { return }
         guard content.utf8.count <= HostsDocument.maxSchemeBytes else {
             failure = .tooLarge
             return
         }
-        update(id) { $0.content = content }
+        update(id, resetFailure: false) { $0.content = content }
         draftIsStale = true
         if content.contains(HostsDocument.beginMarker) || content.contains(HostsDocument.endMarker) {
             failure = .markerInScheme
+            return
         }
+        scheduleEnabledWrite(for: id)
     }
 
     func updateRecord(id: UUID, record: HostsRecord) {
         guard let index = draft.firstIndex(where: { $0.id == id }) else { return }
         draft[index].kind = .record(record)
         commitDraft()
+        scheduleSelectedWrite()
     }
 
     func addEntry() {
         draft.append(HostsLine(id: UUID(), kind: .record(HostsRecord(isEnabled: true, address: "", names: "", comment: ""))))
         commitDraft()
+        scheduleSelectedWrite()
     }
 
     func deleteEntry(id: UUID) {
         draft.removeAll { $0.id == id }
         commitDraft()
+        scheduleSelectedWrite()
     }
 
     func moveUp(_ id: UUID) {
@@ -228,6 +224,7 @@ final class HostsSession: ObservableObject {
         schemes.swapAt(index, index - 1)
         failure = nil
         persist()
+        scheduleWriteWhenEnabled()
     }
 
     func moveDown(_ id: UUID) {
@@ -235,12 +232,14 @@ final class HostsSession: ObservableObject {
         schemes.swapAt(index, index + 1)
         failure = nil
         persist()
+        scheduleWriteWhenEnabled()
     }
 
     func move(from source: IndexSet, to destination: Int) {
         schemes.move(fromOffsets: source, toOffset: destination)
         failure = nil
         persist()
+        scheduleWriteWhenEnabled()
     }
 
     func canMoveUp(_ id: UUID) -> Bool {
@@ -257,6 +256,7 @@ final class HostsSession: ObservableObject {
 
     func delete(_ id: UUID) {
         guard let index = schemes.firstIndex(where: { $0.id == id }) else { return }
+        let removedWasEnabled = schemes[index].isEnabled
         schemes.remove(at: index)
         if case .scheme(let selected) = selection, selected == id {
             if schemes.indices.contains(index) {
@@ -271,68 +271,101 @@ final class HostsSession: ObservableObject {
         dialog = nil
         failure = nil
         persist()
-    }
-
-    func askApply() {
-        guard dialog == nil else { return }
-        revertEnabled = nil
-        _ = stageApply()
-    }
-
-    func cancelApply() {
-        guard case .apply = dialog else { return }
-        if let revertEnabled {
-            let reason = failure
-            update(revertEnabled.id) { $0.isEnabled = revertEnabled.wasEnabled }
-            self.revertEnabled = nil
-            failure = reason
-        }
-        dialog = nil
-    }
-
-    func apply() async {
-        guard !isApplying, case .apply = dialog else { return }
-        isApplying = true
-        defer { isApplying = false }
-        do {
-            let text = try await coordinator.apply(schemes: schemes)
-            currentFile = text
-            region = try? HostsDocument.split(text)
-            failure = nil
-            revertEnabled = nil
-            dialog = nil
-        } catch {
-            present(error)
+        if removedWasEnabled {
+            scheduleWrite(generation: nextWriteGeneration(), immediate: true)
         }
     }
 
-    private enum ApplyStage {
-        case ready
-        case unchanged
-        case failed
+    private func scheduleSelectedWrite() {
+        guard case .scheme(let id) = selection else { return }
+        scheduleEnabledWrite(for: id)
     }
 
-    private func stageApply() -> ApplyStage {
-        guard !isApplying, !isReading, let region, let currentFile else { return .failed }
-        guard formatSchemesForWrite() else { return .failed }
+    private func scheduleEnabledWrite(for id: UUID) {
+        guard schemes.first(where: { $0.id == id })?.isEnabled == true else { return }
+        scheduleWrite(generation: nextWriteGeneration(), immediate: false)
+    }
+
+    private func scheduleWriteWhenEnabled() {
+        guard schemes.contains(where: \.isEnabled) else { return }
+        scheduleWrite(generation: nextWriteGeneration(), immediate: true)
+    }
+
+    private func nextWriteGeneration() -> Int {
+        writeGeneration += 1
+        return writeGeneration
+    }
+
+    func finishPendingWrite() async {
+        await writeTask?.value
+    }
+
+    private func scheduleWrite(generation: Int, immediate: Bool) {
+        writeTask?.cancel()
+        writeTask = Task { [weak self] in
+            if !immediate {
+                try? await Task.sleep(nanoseconds: 600_000_000)
+                guard !Task.isCancelled else { return }
+            }
+            await self?.performWrite(generation: generation)
+        }
+    }
+
+    private func performWrite(generation: Int) async {
+        guard generation == writeGeneration else { return }
+        if isApplying {
+            writeAgain = true
+            return
+        }
+        guard !isReading, let region, let currentFile else { return }
+        let shouldRevert = revertEnabled?.generation == generation
+        if !formatSchemesForWrite() {
+            if shouldRevert { restoreToggle() }
+            return
+        }
+        let snapshot = schemes
         do {
-            let next = try HostsDocument.compose(region: region, schemes: schemes)
-            guard next != currentFile else { return .unchanged }
+            let next = try HostsDocument.compose(region: region, schemes: snapshot)
+            guard next != currentFile else {
+                failure = nil
+                if revertEnabled?.generation == generation { revertEnabled = nil }
+                return
+            }
             guard !next.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 failure = .emptyResult
-                return .failed
+                if shouldRevert { restoreToggle() }
+                return
             }
-            let edits = HostsDocument.lineEdits(from: currentFile, to: next)
-            dialog = .apply(HostsApplyPreview(
-                issues: HostsDocument.nameIssues(region: region, schemes: schemes),
-                edits: edits.edits,
-                omittedEditCount: edits.omitted
-            ))
-            return .ready
+            isApplying = true
+            let text = try await coordinator.apply(schemes: snapshot)
+            isApplying = false
+            if generation != writeGeneration || writeAgain {
+                writeAgain = false
+                await performWrite(generation: writeGeneration)
+                return
+            }
+            self.currentFile = text
+            self.region = try? HostsDocument.split(text)
+            failure = nil
+            revertEnabled = nil
         } catch {
+            isApplying = false
+            if generation != writeGeneration || writeAgain {
+                writeAgain = false
+                await performWrite(generation: writeGeneration)
+                return
+            }
             present(error)
-            return .failed
+            if shouldRevert { restoreToggle() }
         }
+    }
+
+    private func restoreToggle() {
+        guard let revertEnabled else { return }
+        let reason = failure
+        self.revertEnabled = nil
+        update(revertEnabled.id) { $0.isEnabled = revertEnabled.wasEnabled }
+        failure = reason
     }
 
     private func formatSchemesForWrite() -> Bool {
@@ -348,9 +381,9 @@ final class HostsSession: ObservableObject {
             replacements.append((scheme.id, content))
         }
         for (id, content) in replacements {
-            update(id) { $0.content = content }
+            update(id, resetFailure: false) { $0.content = content }
         }
-        if !replacements.isEmpty, case .scheme = selection {
+        if !replacements.isEmpty, editorMode == .entries, case .scheme = selection {
             loadDraft()
         }
         return true
@@ -421,9 +454,11 @@ final class HostsSession: ObservableObject {
         return candidate
     }
 
-    private func update(_ id: UUID, _ body: (inout HostScheme) -> Void) {
+    private func update(_ id: UUID, resetFailure: Bool = true, _ body: (inout HostScheme) -> Void) {
         guard allowsSave, let index = schemes.firstIndex(where: { $0.id == id }) else { return }
-        failure = nil
+        if resetFailure {
+            failure = nil
+        }
         body(&schemes[index])
         persist()
     }

@@ -56,11 +56,11 @@ enum PrivilegedHostsWriter {
         category: "Hosts"
     )
 
-    static func script(copying source: String, to destination: String) -> String {
-        let sourceLiteral = appleScriptString(source)
-        let destinationLiteral = appleScriptString(destination)
+    static func grantScript(user: String, path: String) -> String {
+        let entryLiteral = appleScriptString("user:\(user) allow read,write,append")
+        let pathLiteral = appleScriptString(path)
         return """
-        do shell script "/bin/cp " & quoted form of \(sourceLiteral) & " " & quoted form of \(destinationLiteral) & " && /bin/chmod 644 " & quoted form of \(destinationLiteral) with administrator privileges
+        do shell script "/bin/chmod +a " & quoted form of \(entryLiteral) & " " & quoted form of \(pathLiteral) with administrator privileges
         """
     }
 
@@ -72,15 +72,43 @@ enum PrivilegedHostsWriter {
     }
 
     private static func perform(content: String, path: String) throws {
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("mactools-hosts-\(UUID().uuidString).tmp")
-        try Data(content.utf8).write(to: url, options: .atomic)
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
-        defer { try? FileManager.default.removeItem(at: url) }
+        guard !content.contains("\0") else { throw HostsFileError.tooLarge }
+        if !isWritable(path) {
+            let user = NSUserName()
+            guard !user.isEmpty, !user.contains(where: { $0.isNewline || $0 == "\0" }) else {
+                throw HostsFileError.writeFailed
+            }
+            try runAppleScript(grantScript(user: user, path: path))
+            guard isWritable(path) else { throw HostsFileError.writeFailed }
+        }
+        do {
+            try writeInPlace(content: content, to: path)
+        } catch {
+            throw HostsFileError.writeFailed
+        }
+    }
 
+    private static func isWritable(_ path: String) -> Bool {
+        access(path, W_OK) == 0
+    }
+
+    private static func writeInPlace(content: String, to path: String) throws {
+        let handle = try FileHandle(forWritingTo: URL(fileURLWithPath: path))
+        do {
+            try handle.truncate(atOffset: 0)
+            try handle.write(contentsOf: Data(content.utf8))
+            try handle.synchronize()
+            try handle.close()
+        } catch {
+            try? handle.close()
+            throw error
+        }
+    }
+
+    private static func runAppleScript(_ source: String) throws {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        process.arguments = ["-e", script(copying: url.path, to: path)]
+        process.arguments = ["-e", source]
         let output = Pipe()
         process.standardOutput = output
         process.standardError = output

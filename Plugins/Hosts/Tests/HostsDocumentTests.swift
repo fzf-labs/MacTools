@@ -94,9 +94,11 @@ final class HostsDocumentTests: XCTestCase {
         XCTAssertEqual(recorder.writes, 0)
         XCTAssertEqual(recorder.text, original)
 
-        await assertThrows(.emptyResult, coordinator: coordinator, schemes: [scheme("", enabled: false)])
-        XCTAssertEqual(recorder.writes, 0)
-        XCTAssertEqual(recorder.text, original)
+        let cleared = try await coordinator.apply(schemes: [scheme("", enabled: false)])
+        XCTAssertEqual(recorder.writes, 1)
+        XCTAssertEqual(cleared, HostsDocument.normalize(HostsDocument.baseline))
+        XCTAssertFalse(cleared.contains(HostsDocument.beginMarker))
+        XCTAssertTrue(cleared.contains("127.0.0.1\tlocalhost"))
     }
 
     func testSymlinkAndCancellationLeaveTheFileUntouched() async throws {
@@ -151,6 +153,7 @@ final class HostsDocumentTests: XCTestCase {
         session.select(.scheme(id))
         session.updateSource("not a hosts line")
         session.setEnabled(id, true)
+        await session.finishPendingWrite()
         XCTAssertNil(session.dialog)
         XCTAssertEqual(session.failure, .invalidLines(count: 1, example: 1))
         XCTAssertEqual(session.selectedScheme?.isEnabled, false)
@@ -158,19 +161,11 @@ final class HostsDocumentTests: XCTestCase {
 
         session.updateSource("10.4.5.6\tapp.local")
         session.setEnabled(id, true)
+        await session.finishPendingWrite()
         XCTAssertEqual(session.selectedScheme?.content, "10.4.5.6 app.local")
-        session.cancelApply()
         XCTAssertNil(session.dialog)
-        XCTAssertEqual(session.selectedScheme?.isEnabled, false)
-        XCTAssertEqual(try String(contentsOf: hosts, encoding: .utf8), original)
-        session.setEnabled(id, true)
-        guard case .apply(let preview) = session.dialog else {
-            return XCTFail("expected a write preview")
-        }
-        XCTAssertTrue(preview.edits.contains { $0.kind == .added && $0.text == "10.4.5.6 app.local" })
-        await session.apply()
         XCTAssertNil(session.failure)
-        XCTAssertFalse(session.isPending)
+        XCTAssertEqual(session.selectedScheme?.isEnabled, true)
         let written = try String(contentsOf: hosts, encoding: .utf8)
         XCTAssertTrue(written.contains("127.0.0.1 localhost"))
         XCTAssertTrue(written.contains("10.4.5.6 app.local"))
@@ -205,6 +200,13 @@ final class HostsDocumentTests: XCTestCase {
         XCTAssertEqual(dev?.effective.address, "10.0.0.8")
         XCTAssertEqual(dev?.later.map(\.address), ["10.1.1.1"])
         XCTAssertNil(issues.first { $0.key == "extra.local" || $0.key == "hidden.local" })
+
+        let configured = HostsDocument.nameIssues(region: region, schemes: [first, second, disabled], includeDisabledSchemes: true)
+        let configuredDev = configured.first { $0.key == "dev.local" }
+        XCTAssertEqual(configuredDev?.effective.address, "10.0.0.8")
+        XCTAssertEqual(configuredDev?.effective.isActive, true)
+        XCTAssertEqual(configuredDev?.later.map(\.address), ["10.1.1.1", "10.9.9.9"])
+        XCTAssertEqual(configuredDev?.later.last?.isActive, false)
     }
 
     func testAddressWithOnlyACommentRemainsAnEntry() {
@@ -290,9 +292,10 @@ final class HostsDocumentTests: XCTestCase {
     }
 
     func testPrivilegeCommandQuotesPathsAndRefusesOtherDestinations() async {
-        let script = PrivilegedHostsWriter.script(copying: #"/tmp/a b"c"#, to: "/etc/hosts")
-        XCTAssertTrue(script.contains(#""/tmp/a b\"c""#))
+        let script = PrivilegedHostsWriter.grantScript(user: #"a b"c"#, path: "/etc/hosts")
+        XCTAssertTrue(script.contains(#""user:a b\"c allow read,write,append""#))
         XCTAssertTrue(script.contains("quoted form of"))
+        XCTAssertTrue(script.contains("/bin/chmod +a"))
         XCTAssertTrue(script.hasSuffix("with administrator privileges"))
         do {
             try await PrivilegedHostsWriter.write(content: "127.0.0.1 localhost\n", to: "/tmp/not-hosts")
