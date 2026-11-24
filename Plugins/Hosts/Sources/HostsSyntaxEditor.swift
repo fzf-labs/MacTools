@@ -16,7 +16,7 @@ struct HostsSyntaxEditor: NSViewRepresentable {
     }
 
     static func dismantleNSView(_ nsView: NSScrollView, coordinator: Coordinator) {
-        coordinator.cancelPendingHighlighting()
+        coordinator.stopObservingScroll()
         coordinator.ruler?.stopObserving()
     }
 
@@ -55,6 +55,7 @@ struct HostsSyntaxEditor: NSViewRepresentable {
         textView.isAutomaticTextReplacementEnabled = false
         textView.font = PluginTypography.code.nsFont
         textView.typingAttributes = Self.baseAttributes
+        textView.layoutManager?.allowsNonContiguousLayout = true
         textView.string = text
 
         let ruler = HostsLineNumberRulerView(textView: textView)
@@ -64,8 +65,9 @@ struct HostsSyntaxEditor: NSViewRepresentable {
         ruler.startObserving(scrollView: scrollView)
         context.coordinator.ruler = ruler
         context.coordinator.lastApplied = text
+        context.coordinator.startObserving(scrollView: scrollView)
         ruler.noteTextChanged()
-        Self.applyHighlighting(to: textView)
+        context.coordinator.scheduleHighlighting(textView)
         return scrollView
     }
 
@@ -86,12 +88,14 @@ struct HostsSyntaxEditor: NSViewRepresentable {
         textView.selectedRanges = Self.clamped(ranges, length: (text as NSString).length)
         textView.typingAttributes = Self.baseAttributes
         context.coordinator.ruler?.noteTextChanged()
-        Self.applyHighlighting(to: textView)
+        context.coordinator.scheduleHighlighting(textView)
     }
 
     private func keepsEditorBuffer(_ textView: NSTextView, model: String) -> Bool {
-        textView.window?.firstResponder == textView
-            && HostsDocument.formatted(textView.string) == HostsDocument.formatted(model)
+        guard textView.window?.firstResponder == textView else { return false }
+        let editor = textView.string
+        guard editor.utf8.count < 8_192, model.utf8.count < 8_192 else { return false }
+        return HostsDocument.formatted(editor) == HostsDocument.formatted(model)
     }
 
     private static var baseAttributes: [NSAttributedString.Key: Any] {
@@ -109,44 +113,62 @@ struct HostsSyntaxEditor: NSViewRepresentable {
         options: .anchorsMatchLines
     )
 
-    static func applyHighlighting(to textView: NSTextView) {
-        guard let layoutManager = textView.layoutManager else { return }
-        let string = textView.string
-        let full = NSRange(location: 0, length: (string as NSString).length)
-        layoutManager.removeTemporaryAttribute(.foregroundColor, forCharacterRange: full)
-        layoutManager.removeTemporaryAttribute(.backgroundColor, forCharacterRange: full)
-        addressExpression?.enumerateMatches(in: string, range: full) { match, _, _ in
+    @MainActor
+    static func applyVisibleHighlighting(to textView: NSTextView) {
+        guard let layoutManager = textView.layoutManager,
+              let container = textView.textContainer else { return }
+        let nsString = textView.string as NSString
+        guard nsString.length > 0 else { return }
+        let glyphs = layoutManager.glyphRange(forBoundingRect: textView.visibleRect, in: container)
+        let range = visibleLineRange(in: nsString, layoutManager: layoutManager, glyphs: glyphs)
+        guard range.length > 0, NSMaxRange(range) <= nsString.length else { return }
+        layoutManager.removeTemporaryAttribute(.foregroundColor, forCharacterRange: range)
+        layoutManager.removeTemporaryAttribute(.backgroundColor, forCharacterRange: range)
+        let fragment = nsString.substring(with: range)
+        let fragmentRange = NSRange(location: 0, length: (fragment as NSString).length)
+        addressExpression?.enumerateMatches(in: fragment, range: fragmentRange) { match, _, _ in
             guard let match else { return }
-            layoutManager.addTemporaryAttribute(.foregroundColor, value: NSColor.systemBlue, forCharacterRange: match.range)
+            layoutManager.addTemporaryAttribute(
+                .foregroundColor,
+                value: NSColor.systemBlue,
+                forCharacterRange: NSRange(location: range.location + match.range.location, length: match.range.length)
+            )
         }
-        commentExpression?.enumerateMatches(in: string, range: full) { match, _, _ in
+        commentExpression?.enumerateMatches(in: fragment, range: fragmentRange) { match, _, _ in
             guard let match else { return }
             layoutManager.addTemporaryAttribute(
                 .foregroundColor,
                 value: NSColor.secondaryLabelColor,
-                forCharacterRange: match.range
+                forCharacterRange: NSRange(location: range.location + match.range.location, length: match.range.length)
             )
         }
-        let invalid = Set(HostsDocument.issueLines(in: string))
-        guard !invalid.isEmpty, full.length > 0 else { return }
-        let nsString = string as NSString
-        var line = 1
-        var index = 0
-        while index < nsString.length {
+        var index = range.location
+        let end = NSMaxRange(range)
+        while index < end {
             let lineRange = nsString.lineRange(for: NSRange(location: index, length: 0))
-            if invalid.contains(line) {
+            if !HostsDocument.isAcceptable(nsString.substring(with: lineRange)) {
                 layoutManager.addTemporaryAttribute(
                     .backgroundColor,
                     value: NSColor.systemOrange.withAlphaComponent(0.18),
-                    forCharacterRange: lineRange
+                    forCharacterRange: NSIntersectionRange(lineRange, range)
                 )
             }
             let next = NSMaxRange(lineRange)
             if next <= index { break }
             index = next
-            line += 1
         }
         textView.enclosingScrollView?.verticalRulerView?.needsDisplay = true
+    }
+
+    private static func visibleLineRange(in text: NSString, layoutManager: NSLayoutManager, glyphs: NSRange) -> NSRange {
+        if glyphs.length == 0 {
+            return text.lineRange(for: NSRange(location: 0, length: 0))
+        }
+        let chars = layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+        let lower = text.lineRange(for: NSRange(location: min(chars.location, text.length), length: 0)).location
+        let upperIndex = min(max(NSMaxRange(chars) - 1, 0), max(text.length - 1, 0))
+        let upper = NSMaxRange(text.lineRange(for: NSRange(location: upperIndex, length: 0)))
+        return NSRange(location: lower, length: max(0, upper - lower))
     }
 
     private static func clamped(_ ranges: [NSValue], length: Int) -> [NSValue] {
@@ -167,10 +189,35 @@ struct HostsSyntaxEditor: NSViewRepresentable {
         var parent: HostsSyntaxEditor
         var lastApplied = ""
         weak var ruler: HostsLineNumberRulerView?
-        private var pending: DispatchWorkItem?
+        private var highlightScheduled = false
+        private var isTornDown = false
+        private weak var observedContentView: NSClipView?
 
         init(_ parent: HostsSyntaxEditor) {
             self.parent = parent
+        }
+
+        func startObserving(scrollView: NSScrollView) {
+            observedContentView = scrollView.contentView
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(visibleBoundsChanged(_:)),
+                name: NSView.boundsDidChangeNotification,
+                object: scrollView.contentView
+            )
+        }
+
+        func stopObservingScroll() {
+            isTornDown = true
+            highlightScheduled = false
+            if let observedContentView {
+                NotificationCenter.default.removeObserver(
+                    self,
+                    name: NSView.boundsDidChangeNotification,
+                    object: observedContentView
+                )
+            }
+            observedContentView = nil
         }
 
         func textDidChange(_ notification: Notification) {
@@ -178,27 +225,31 @@ struct HostsSyntaxEditor: NSViewRepresentable {
             lastApplied = textView.string
             parent.text = textView.string
             ruler?.noteTextChanged()
-            pending?.cancel()
-            let work = DispatchWorkItem { [weak self, weak textView] in
-                guard let textView, !textView.hasMarkedText() else { return }
-                HostsSyntaxEditor.applyHighlighting(to: textView)
-                self?.ruler?.noteTextChanged()
-            }
-            pending = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08, execute: work)
+            scheduleHighlighting(textView)
         }
 
-        func cancelPendingHighlighting() {
-            pending?.cancel()
-            pending = nil
+        func scheduleHighlighting(_ textView: NSTextView) {
+            guard !isTornDown, !highlightScheduled else { return }
+            highlightScheduled = true
+            Task { @MainActor [weak self, weak textView] in
+                guard let self else { return }
+                self.highlightScheduled = false
+                guard !self.isTornDown, let textView, !textView.hasMarkedText() else { return }
+                HostsSyntaxEditor.applyVisibleHighlighting(to: textView)
+            }
+        }
+
+        @objc private func visibleBoundsChanged(_ notification: Notification) {
+            guard let textView = (notification.object as? NSClipView)?.documentView as? NSTextView else { return }
+            scheduleHighlighting(textView)
         }
     }
 }
 
 final class HostsLineNumberRulerView: NSRulerView {
     private weak var observedScrollView: NSScrollView?
-    private var invalidLines: Set<Int> = []
     private var lineStarts: [Int] = [0]
+    private var invalidCache: [Int: Bool] = [:]
 
     override var isFlipped: Bool { true }
 
@@ -232,7 +283,7 @@ final class HostsLineNumberRulerView: NSRulerView {
     func noteTextChanged() {
         guard let textView = clientView as? NSTextView else { return }
         let text = textView.string as NSString
-        invalidLines = Set(HostsDocument.issueLines(in: textView.string))
+        invalidCache.removeAll(keepingCapacity: true)
         lineStarts = Self.lineStarts(in: text)
         let digits = max(2, String(max(lineStarts.count, 1)).count)
         let sample = String(repeating: "8", count: digits) as NSString
@@ -283,10 +334,24 @@ final class HostsLineNumberRulerView: NSRulerView {
 
     private func draw(line: Int, y: CGFloat, lineHeight: CGFloat) {
         let label = "\(line)" as NSString
-        let attributes = numberAttributes(invalid: invalidLines.contains(line))
+        let attributes = numberAttributes(invalid: isInvalidLine(line))
         let size = label.size(withAttributes: attributes)
         let point = NSPoint(x: bounds.width - size.width - 10, y: y + (lineHeight - size.height) / 2)
         label.draw(at: point, withAttributes: attributes)
+    }
+
+    private func isInvalidLine(_ line: Int) -> Bool {
+        if let cached = invalidCache[line] { return cached }
+        guard let textView = clientView as? NSTextView else { return false }
+        let text = textView.string as NSString
+        guard line > 0, line <= lineStarts.count else { return false }
+        let start = lineStarts[line - 1]
+        guard start <= text.length else { return false }
+        let end = line < lineStarts.count ? min(lineStarts[line], text.length) : text.length
+        guard end >= start else { return false }
+        let invalid = !HostsDocument.isAcceptable(text.substring(with: NSRange(location: start, length: end - start)))
+        invalidCache[line] = invalid
+        return invalid
     }
 
     private func numberAttributes(invalid: Bool) -> [NSAttributedString.Key: Any] {

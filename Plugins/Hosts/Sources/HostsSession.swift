@@ -38,6 +38,7 @@ final class HostsSession: ObservableObject {
     @Published private(set) var isApplying = false
     @Published private(set) var failure: HostsFailure?
     @Published private(set) var draft: [HostsLine] = []
+    @Published private(set) var isLoadingDraft = false
     @Published private(set) var editorMode: HostsEditorMode = .entries
     @Published var dialog: HostsDialog?
     @Published var isChoosingBackup = false
@@ -55,7 +56,21 @@ final class HostsSession: ObservableObject {
     private let coordinator: HostsApplyCoordinator
     private var allowsSave = true
     private var draftIsStale = false
+    private var draftGeneration = 0
+    private var draftIndex: [UUID: Int] = [:]
+    private var parsedDrafts: [UUID: ParsedDraft] = [:]
+    private var parsedOrder: [UUID] = []
+    private var entryCounts: [UUID: Int] = [:]
+    private var conflictGeneration = 0
+    private var renderedConflictGeneration = -1
+    private var renderedConflicts: [HostsNameIssue] = []
     private var currentFile: String?
+
+    private struct ParsedDraft {
+        var content: String
+        var lines: [HostsLine]
+        var index: [UUID: Int]
+    }
 
     init(
         directory: URL,
@@ -83,6 +98,9 @@ final class HostsSession: ObservableObject {
             failure = .saveFailed
         }
         selection = schemes.first.map { .scheme($0.id) } ?? .system
+        for scheme in schemes {
+            entryCounts[scheme.id] = HostsDocument.contentLineCount(scheme.content)
+        }
         loadDraft()
     }
 
@@ -91,10 +109,27 @@ final class HostsSession: ObservableObject {
         return schemes.first { $0.id == id }
     }
 
+    func entryCount(for id: UUID) -> Int {
+        entryCounts[id] ?? 0
+    }
+
+    /// Cached until the library or the system file changes. Switching groups only reads this.
     var configuredConflicts: [HostsNameIssue] {
-        guard let region else { return [] }
-        return HostsDocument.nameIssues(region: region, schemes: schemes, includeDisabledSchemes: true)
-            .filter(\.addressesDiffer)
+        if renderedConflictGeneration != conflictGeneration {
+            renderedConflictGeneration = conflictGeneration
+            renderedConflicts = region.map {
+                HostsDocument.nameIssues(region: $0, schemes: schemes, includeDisabledSchemes: true)
+                    .filter(\.addressesDiffer)
+            } ?? []
+        }
+        return renderedConflicts
+    }
+
+    func record(for id: UUID) -> HostsRecord {
+        if let index = draftIndex[id], draft.indices.contains(index), case .record(let record) = draft[index].kind {
+            return record
+        }
+        return HostsRecord(isEnabled: true, address: "", names: "", comment: "")
     }
 
     func reloadSystem() async {
@@ -104,23 +139,23 @@ final class HostsSession: ObservableObject {
             let text = try await readSystemFile()
             guard text.utf8.count <= HostsDocument.maxFileBytes else {
                 currentFile = nil
-                region = nil
+                replaceRegion(nil)
                 failure = .tooLarge
                 return
             }
             let normalized = HostsDocument.normalize(text)
             currentFile = normalized
-            region = try HostsDocument.split(normalized)
+            replaceRegion(try HostsDocument.split(normalized))
             if failure == .unreadable || failure == .brokenMarkers || failure == .tooLarge {
                 failure = nil
             }
         } catch let error as HostsFileError {
             currentFile = nil
-            region = nil
+            replaceRegion(nil)
             present(error)
         } catch {
             currentFile = nil
-            region = nil
+            replaceRegion(nil)
             failure = .unreadable
         }
     }
@@ -128,14 +163,21 @@ final class HostsSession: ObservableObject {
     func select(_ next: HostsSelection) {
         guard next != selection else { return }
         selection = next
-        loadDraft()
+        showDraft(allowingAsync: true)
     }
 
     func setEditorMode(_ mode: HostsEditorMode) {
-        if mode == .entries, draftIsStale {
-            loadDraft()
-        }
         editorMode = mode
+        if mode == .entries {
+            if draftIsStale {
+                showDraft(allowingAsync: true)
+            }
+            return
+        }
+        guard isLoadingDraft else { return }
+        draftGeneration += 1
+        isLoadingDraft = false
+        draftIsStale = true
     }
 
     func addScheme() {
@@ -201,20 +243,24 @@ final class HostsSession: ObservableObject {
     }
 
     func updateRecord(id: UUID, record: HostsRecord) {
-        guard let index = draft.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = draftIndex[id], draft.indices.contains(index) else { return }
         draft[index].kind = .record(record)
         commitDraft()
         scheduleSelectedWrite()
     }
 
     func addEntry() {
-        draft.append(HostsLine(id: UUID(), kind: .record(HostsRecord(isEnabled: true, address: "", names: "", comment: ""))))
+        let line = HostsLine(id: UUID(), kind: .record(HostsRecord(isEnabled: true, address: "", names: "", comment: "")))
+        draft.append(line)
+        draftIndex[line.id] = draft.count - 1
         commitDraft()
         scheduleSelectedWrite()
     }
 
     func deleteEntry(id: UUID) {
+        guard draftIndex[id] != nil else { return }
         draft.removeAll { $0.id == id }
+        reindexDraft()
         commitDraft()
         scheduleSelectedWrite()
     }
@@ -258,6 +304,8 @@ final class HostsSession: ObservableObject {
         guard let index = schemes.firstIndex(where: { $0.id == id }) else { return }
         let removedWasEnabled = schemes[index].isEnabled
         schemes.remove(at: index)
+        entryCounts[id] = nil
+        forgetParsedDraft(id)
         if case .scheme(let selected) = selection, selected == id {
             if schemes.indices.contains(index) {
                 selection = .scheme(schemes[index].id)
@@ -345,7 +393,7 @@ final class HostsSession: ObservableObject {
                 return
             }
             self.currentFile = text
-            self.region = try? HostsDocument.split(text)
+            replaceRegion(try? HostsDocument.split(text))
             failure = nil
             revertEnabled = nil
         } catch {
@@ -422,7 +470,7 @@ final class HostsSession: ObservableObject {
         do {
             let text = try await coordinator.restore(fileName: name)
             currentFile = text
-            region = try? HostsDocument.split(text)
+            replaceRegion(try? HostsDocument.split(text))
             failure = nil
             isChoosingBackup = false
             backups = HostsBackupCatalog.entries(in: coordinator.backupDirectory)
@@ -459,7 +507,12 @@ final class HostsSession: ObservableObject {
         if resetFailure {
             failure = nil
         }
+        let previousContent = schemes[index].content
         body(&schemes[index])
+        if schemes[index].content != previousContent {
+            entryCounts[id] = HostsDocument.contentLineCount(schemes[index].content)
+            forgetParsedDraft(id)
+        }
         persist()
     }
 
@@ -472,14 +525,118 @@ final class HostsSession: ObservableObject {
         }
         update(id) { $0.content = content }
         draftIsStale = false
+        entryCounts[id] = entryCount(in: draft)
+        rememberParsedDraft(id: id, content: content, lines: draft, index: draftIndex)
     }
 
     private func loadDraft() {
-        draft = HostsDocument.lines(from: selectedScheme?.content ?? "")
+        showDraft(allowingAsync: false)
+    }
+
+    private func showDraft(allowingAsync: Bool) {
+        draftGeneration += 1
+        let generation = draftGeneration
+        guard editorMode == .entries else {
+            draftIsStale = true
+            isLoadingDraft = false
+            return
+        }
+        guard let scheme = selectedScheme else {
+            publishDraft([])
+            isLoadingDraft = false
+            return
+        }
+        if let cached = parsedDrafts[scheme.id], cached.content == scheme.content {
+            draft = cached.lines
+            draftIndex = cached.index
+            draftIsStale = false
+            isLoadingDraft = false
+            touchParsedDraft(scheme.id)
+            return
+        }
+        let content = scheme.content
+        let id = scheme.id
+        if !allowingAsync || content.utf8.count < 16_384 {
+            installDraft(id: id, content: content, lines: HostsDocument.lines(from: content), generation: generation)
+            return
+        }
+        publishDraft([])
+        draftIsStale = true
+        isLoadingDraft = true
+        Task { @MainActor in
+            let lines = await Task.detached(priority: .userInitiated) {
+                HostsDocument.lines(from: content)
+            }.value
+            self.installDraft(id: id, content: content, lines: lines, generation: generation)
+        }
+    }
+
+    private func installDraft(id: UUID, content: String, lines: [HostsLine], generation: Int) {
+        guard generation == draftGeneration else { return }
+        guard selectedScheme?.id == id, selectedScheme?.content == content else {
+            isLoadingDraft = false
+            return
+        }
+        let indexed = index(of: lines)
+        publishDraft(lines, index: indexed)
+        rememberParsedDraft(id: id, content: content, lines: lines, index: indexed)
+        entryCounts[id] = entryCount(in: lines)
+        isLoadingDraft = false
+    }
+
+    private func publishDraft(_ lines: [HostsLine], index: [UUID: Int]? = nil) {
+        draft = lines
+        draftIndex = index ?? self.index(of: lines)
         draftIsStale = false
     }
 
+    private func reindexDraft() {
+        draftIndex = index(of: draft)
+    }
+
+    private func index(of lines: [HostsLine]) -> [UUID: Int] {
+        Dictionary(uniqueKeysWithValues: lines.enumerated().map { ($1.id, $0) })
+    }
+
+    private func entryCount(in lines: [HostsLine]) -> Int {
+        lines.reduce(into: 0) { count, line in
+            if case .blank = line.kind { return }
+            count += 1
+        }
+    }
+
+    private func rememberParsedDraft(id: UUID, content: String, lines: [HostsLine], index: [UUID: Int]) {
+        parsedDrafts[id] = ParsedDraft(content: content, lines: lines, index: index)
+        touchParsedDraft(id)
+        while parsedOrder.count > 12 {
+            let removed = parsedOrder.removeFirst()
+            if removed != id {
+                parsedDrafts.removeValue(forKey: removed)
+            }
+        }
+    }
+
+    private func touchParsedDraft(_ id: UUID) {
+        parsedOrder.removeAll { $0 == id }
+        parsedOrder.append(id)
+    }
+
+    private func forgetParsedDraft(_ id: UUID) {
+        parsedDrafts.removeValue(forKey: id)
+        parsedOrder.removeAll { $0 == id }
+    }
+
+    private func replaceRegion(_ region: HostsRegion?) {
+        self.region = region
+        invalidateConflicts()
+    }
+
+    private func invalidateConflicts() {
+        conflictGeneration &+= 1
+    }
+
     private func persist() {
+        invalidateConflicts()
         guard allowsSave else { return }
         do {
             try HostsLibraryStore.save(HostsLibrary(version: 1, schemes: schemes), to: directory)

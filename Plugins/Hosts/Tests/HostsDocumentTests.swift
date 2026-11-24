@@ -291,6 +291,43 @@ final class HostsDocumentTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: hosts, encoding: .utf8), previous)
     }
 
+    func testSwitchingSchemesKeepsTheSelectedEntriesAndConflicts() async throws {
+        let root = try makeRoot()
+        let hosts = root.appendingPathComponent("hosts")
+        try "127.0.0.1 localhost\n".write(to: hosts, atomically: true, encoding: .utf8)
+        let session = HostsSession(
+            directory: root.appendingPathComponent("data"),
+            hostsPath: hosts.path,
+            fileIO: DirectHostsFileIO(),
+            localization: PluginLocalization(bundle: Bundle(for: HostsDocumentTests.self))
+        )
+        await session.reloadSystem()
+        let first = try XCTUnwrap(session.schemes.first?.id)
+        session.select(.scheme(first))
+        session.updateSource("10.0.0.1 one.local\n10.0.0.2 shared.local")
+        XCTAssertEqual(session.entryCount(for: first), 2)
+
+        session.addScheme()
+        let second = try XCTUnwrap(session.selectedScheme?.id)
+        session.updateSource("10.9.9.9 shared.local")
+        XCTAssertEqual(session.configuredConflicts.map(\.name), ["shared.local"])
+
+        session.setEditorMode(.source)
+        session.select(.scheme(first))
+        session.setEditorMode(.entries)
+        XCTAssertEqual(HostsDocument.render(session.draft), "10.0.0.1 one.local\n10.0.0.2 shared.local")
+        XCTAssertFalse(session.isLoadingDraft)
+
+        let conflicts = session.configuredConflicts
+        session.select(.scheme(second))
+        XCTAssertEqual(session.configuredConflicts, conflicts)
+        XCTAssertEqual(HostsDocument.render(session.draft), "10.9.9.9 shared.local")
+        XCTAssertEqual(session.entryCount(for: second), 1)
+
+        session.updateSource("10.0.0.2 shared.local")
+        XCTAssertTrue(session.configuredConflicts.isEmpty)
+    }
+
     func testPrivilegeCommandQuotesPathsAndRefusesOtherDestinations() async {
         let script = PrivilegedHostsWriter.grantScript(user: #"a b"c"#, path: "/etc/hosts")
         XCTAssertTrue(script.contains(#""user:a b\"c allow read,write,append""#))

@@ -291,7 +291,7 @@ enum HostsDocument {
         return parts
     }
 
-    private static func isAcceptable(_ line: String) -> Bool {
+    static func isAcceptable(_ line: String) -> Bool {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty || trimmed.hasPrefix("#") {
             return true

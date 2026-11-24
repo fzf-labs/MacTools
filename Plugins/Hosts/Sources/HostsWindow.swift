@@ -16,6 +16,7 @@ struct HostsWindow: View {
                 .toolbar(removing: .sidebarToggle)
         }
         .navigationSplitViewStyle(.balanced)
+        .animation(nil, value: session.selection)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task { await session.reloadSystem() }
         .alert(
@@ -280,7 +281,10 @@ struct HostsWindow: View {
                 Divider()
             }
             Group {
-                if session.editorMode == .entries {
+                if session.isLoadingDraft {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if session.editorMode == .entries {
                     entryTable
                 } else {
                     HostsSyntaxEditor(text: sourceBinding)
@@ -511,12 +515,7 @@ struct HostsWindow: View {
 
     private func recordBinding(_ id: UUID) -> Binding<HostsRecord> {
         Binding(
-            get: {
-                if case .record(let record) = session.draft.first(where: { $0.id == id })?.kind {
-                    return record
-                }
-                return HostsRecord(isEnabled: true, address: "", names: "", comment: "")
-            },
+            get: { session.record(for: id) },
             set: { session.updateRecord(id: id, record: $0) }
         )
     }
@@ -525,7 +524,7 @@ struct HostsWindow: View {
         let state = scheme.isEnabled
             ? text("window.scheme.on", "已启用")
             : text("window.scheme.off", "未启用")
-        let count = format("window.entryCount", "%d 条", HostsDocument.contentLineCount(scheme.content))
+        let count = format("window.entryCount", "%d 条", session.entryCount(for: scheme.id))
         return "\(state) · \(count)"
     }
 
@@ -826,8 +825,11 @@ private struct HostsSidebarSelectionStyle: NSViewRepresentable {
 }
 
 private final class HostsSidebarSelectionView: NSView {
+    private weak var tableView: NSTableView?
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        tableView = nil
         apply()
     }
 
@@ -837,18 +839,26 @@ private final class HostsSidebarSelectionView: NSView {
     }
 
     func apply() {
-        var ancestor = superview
+        if tableView == nil {
+            tableView = Self.findTable(from: self)
+        }
+        guard let table = tableView else { return }
+        if table.selectionHighlightStyle != .none {
+            table.selectionHighlightStyle = .none
+        }
+    }
+
+    private static func findTable(from view: NSView) -> NSTableView? {
+        var ancestor = view.superview
         var depth = 0
         while let current = ancestor, depth < 8 {
-            if let table = Self.table(in: current) {
-                if table.selectionHighlightStyle != .none {
-                    table.selectionHighlightStyle = .none
-                }
-                return
+            if let table = table(in: current) {
+                return table
             }
             ancestor = current.superview
             depth += 1
         }
+        return nil
     }
 
     private static func table(in view: NSView) -> NSTableView? {
