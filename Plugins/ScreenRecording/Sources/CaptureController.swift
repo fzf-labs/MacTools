@@ -6,7 +6,7 @@ public enum CaptureEntry: String, Sendable {
     case record
 }
 
-/// Acquires a fresh desktop before presenting any capture UI, without activating the host.
+/// Shows the mode bar on the live desktop, then the capture UI for the chosen target.
 @MainActor
 final class CaptureController {
     var onFinish: (() -> Void)?
@@ -75,6 +75,7 @@ final class CaptureController {
         }
         modePanel = panel
         PluginPresentationSafety.prepareForWindowOrdering(panel)
+        NSApp.activate()
         panel.orderFrontRegardless()
         panel.makeKey()
     }

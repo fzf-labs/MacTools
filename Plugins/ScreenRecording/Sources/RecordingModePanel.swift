@@ -25,27 +25,81 @@ final class RecordingModePanel: NSPanel {
         isMovable = false
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
-        animationBehavior = .utilityWindow
+        // A utility animation leaves a rectangular shadow in the rounded corners until the next click.
+        animationBehavior = .none
         acceptsMouseMovedEvents = true
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         sharingType = .none
         level = .statusBar
 
         let glass = Glass.wrap(bar, radius: RecordingModeMetrics.radius, blending: .behindWindow)
-        contentView = glass
+        glass.clipsToBounds = true
+        let clip = RoundedClipView(radius: RecordingModeMetrics.radius)
+        glass.translatesAutoresizingMaskIntoConstraints = false
+        clip.addSubview(glass)
+        NSLayoutConstraint.activate([
+            glass.leadingAnchor.constraint(equalTo: clip.leadingAnchor),
+            glass.trailingAnchor.constraint(equalTo: clip.trailingAnchor),
+            glass.topAnchor.constraint(equalTo: clip.topAnchor),
+            glass.bottomAnchor.constraint(equalTo: clip.bottomAnchor),
+        ])
+        contentView = clip
+        hasShadow = false
         bar.widthAnchor.constraint(equalToConstant: bar.intrinsicContentSize.width).isActive = true
         bar.heightAnchor.constraint(equalToConstant: bar.intrinsicContentSize.height).isActive = true
         wireActions()
-        glass.layoutSubtreeIfNeeded()
-        var size = glass.fittingSize
+        clip.layoutSubtreeIfNeeded()
+        var size = clip.fittingSize
         if size.width < 200 || size.height < 40 { size = bar.intrinsicContentSize }
         let visible = screen.visibleFrame
         let origin = NSPoint(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2)
         setFrame(NSRect(origin: origin, size: size), display: false)
+        settleShape()
+    }
+
+    /// Clicking the panel makes it key, and AppKit turns the rectangular shadow back on.
+    override var hasShadow: Bool {
+        get { super.hasShadow }
+        set { super.hasShadow = false }
+    }
+
+    override func orderFrontRegardless() {
+        settleShape()
+        super.orderFrontRegardless()
+        settleShape()
+        DispatchQueue.main.async { [weak self] in
+            self?.contentView?.displayIfNeeded()
+            self?.settleShape()
+        }
+    }
+
+    /// The first composite can keep a rectangular shadow in the transparent corners. Clear it before the bar is seen.
+    private func settleShape() {
+        hasShadow = false
+        contentView?.layoutSubtreeIfNeeded()
+        if isVisible { displayIfNeeded() }
+        invalidateShadow()
     }
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    override func becomeKey() {
+        super.becomeKey()
+        makeFirstResponder(bar)
+        settleShape()
+    }
+
+    override func sendEvent(_ event: NSEvent) {
+        super.sendEvent(event)
+        guard event.type == .leftMouseDown || event.type == .leftMouseUp else { return }
+        settleShape()
+        DispatchQueue.main.async { [weak self] in self?.settleShape() }
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if committed || !bar.handleKey(event) { super.keyDown(with: event) }
+    }
 
     override func cancelOperation(_ sender: Any?) {
         guard !committed else { return }
@@ -75,6 +129,30 @@ final class RecordingModePanel: NSPanel {
     private func closeChooser() {
         guard !committed else { return }
         onCancel?()
+    }
+}
+
+/// Keeps the glass inside the rounded shape so a click cannot reveal a square shadow in the corners.
+@MainActor
+private final class RoundedClipView: NSView {
+    private let radius: CGFloat
+
+    init(radius: CGFloat) {
+        self.radius = radius
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.backgroundColor = nil
+        layer?.masksToBounds = true
+        layer?.cornerRadius = radius
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layout() {
+        super.layout()
+        layer?.cornerRadius = radius
+        layer?.masksToBounds = true
     }
 }
 
@@ -127,12 +205,55 @@ private final class RecordingModeBar: NSView {
             button.onClick = { [weak self] in self?.onChoose?(kind) }
         }
         settings.onClick = { [weak self] in self?.onOpenSettings?() }
+        for (index, item) in items.enumerated() {
+            item.onPointerEntered = { [weak self] in self?.select(index) }
+        }
+        items[0].showsSelection = true
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override var intrinsicContentSize: NSSize { Self.preferredSize }
+    override var acceptsFirstResponder: Bool { true }
+
+    private var items: [HoverButton] { modes + [settings, close] }
+    private var selection = 0
+
+    /// Left and Right move the same highlight the pointer uses. Return and Space confirm it.
+    func handleKey(_ event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            .subtracting([.function, .numericPad])
+        guard modifiers.isEmpty else { return false }
+        switch event.specialKey {
+        case .leftArrow:
+            select(selection - 1)
+            return true
+        case .rightArrow:
+            select(selection + 1)
+            return true
+        case .carriageReturn, .enter:
+            items[selection].onClick?()
+            return true
+        default:
+            break
+        }
+        guard event.charactersIgnoringModifiers == " " else { return false }
+        items[selection].onClick?()
+        return true
+    }
+
+    private func select(_ index: Int) {
+        let next = min(max(index, 0), items.count - 1)
+        guard next != selection else { return }
+        items[selection].showsSelection = false
+        selection = next
+        items[next].showsSelection = true
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if !handleKey(event) { super.keyDown(with: event) }
+    }
 
     private static var preferredSize: NSSize {
         let count = 5
@@ -216,11 +337,20 @@ private final class ModeButton: HoverButton {
 @MainActor
 private class HoverButton: NSView {
     var onClick: (() -> Void)?
+    var onPointerEntered: (() -> Void)?
     var isEnabled = true
     var cornerRadius: CGFloat = RecordingModeMetrics.hoverRadius
     var hoverInsets = NSEdgeInsets(top: 6, left: 4, bottom: 6, right: 4)
+    var showsSelection = false {
+        didSet {
+            guard showsSelection != oldValue else { return }
+            setAccessibilitySelected(showsSelection)
+            refreshHighlight(animated: window != nil)
+        }
+    }
     private let hover = NSView()
     private var tracking: NSTrackingArea?
+    private var isPressed = false
 
     init() {
         super.init(frame: .zero)
@@ -254,18 +384,19 @@ private class HoverButton: NSView {
         tracking = area
     }
 
-    override func mouseEntered(with event: NSEvent) { setHover(true) }
-    override func mouseExited(with event: NSEvent) { setHover(false) }
+    override func mouseEntered(with event: NSEvent) {
+        onPointerEntered?()
+    }
 
     override func mouseDown(with event: NSEvent) {
-        hover.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.14).cgColor
-        hover.alphaValue = 1
+        isPressed = true
+        refreshHighlight(animated: false)
     }
 
     override func mouseUp(with event: NSEvent) {
-        hover.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.08).cgColor
+        isPressed = false
         let inside = bounds.contains(convert(event.locationInWindow, from: nil))
-        setHover(inside)
+        refreshHighlight(animated: true)
         guard isEnabled, inside else { return }
         onClick?()
     }
@@ -276,10 +407,17 @@ private class HoverButton: NSView {
         return true
     }
 
-    private func setHover(_ hovered: Bool) {
+    private func refreshHighlight(animated: Bool) {
+        let visible = isEnabled && (showsSelection || isPressed)
+        hover.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(isPressed ? 0.14 : 0.08).cgColor
+        let alpha: CGFloat = visible ? 1 : 0
+        guard animated else {
+            hover.alphaValue = alpha
+            return
+        }
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.12
-            hover.animator().alphaValue = hovered && isEnabled ? 1 : 0
+            hover.animator().alphaValue = alpha
         }
     }
 }
