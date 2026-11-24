@@ -2,46 +2,48 @@ import AppKit
 
 /// Serializes capture modes and invalidates pending startup work when the plugin is disabled.
 @MainActor
-final class ScreenshotCoordinator {
-    var onStateChange: (() -> Void)?
-    var onError: ((String) -> Void)?
-    var isBusy: Bool { controller != nil || recorder != nil || scrollSession != nil || exportTask != nil }
-    var isRecording: Bool { recorder != nil }
-    var isScrolling: Bool { scrollSession != nil }
-    var isPreparingCapture: Bool { controller != nil }
+public final class ScreenshotCoordinator {
+    public var onStateChange: (() -> Void)?
+    public var onError: ((String) -> Void)?
+    public var isBusy: Bool { controller != nil || scrollSession != nil || exportTask != nil }
+    public var isScrolling: Bool { scrollSession != nil }
+    public var isPreparingCapture: Bool { controller != nil }
 
     private let environment: ScreenshotEnvironment
     private let overlayPool: CaptureOverlayPool
     private var controller: CaptureController?
-    private var recorder: AnyObject?
-    /// A recorder whose capture has ended while its movie is processed. It does not block other modes.
-    private var processingRecorder: AnyObject?
     private var scrollSession: ScrollSession?
     private var exportTask: Task<Void, Never>?
     private var generation: UInt64 = 0
-    /// Changes only when the plugin cancels all work. A recording can finish while a later screenshot
-    /// is in progress, so its messages must not depend on `generation`.
-    private(set) var sessionToken: UInt64 = 0
+    private var holdsCaptureGate = false
+    private var occupiesCapture: Bool { controller != nil || scrollSession != nil }
 
-    init(environment: ScreenshotEnvironment) {
+    public init(environment: ScreenshotEnvironment) {
         self.environment = environment
         overlayPool = CaptureOverlayPool(environment: environment)
     }
 
-    func prepareCaptureSurfaces() { overlayPool.prepare() }
+    public func prepareCaptureSurfaces() { overlayPool.prepare() }
 
-    func refreshDisplayTopology() {
+    public func refreshDisplayTopology() {
         controller?.dismiss()
-        if #available(macOS 15, *), let recorder = recorder as? Recorder { recorder.displayTopologyChanged() }
         scrollSession?.displayTopologyChanged()
         overlayPool.prepare()
     }
 
-    func capture(entry: CaptureEntry) {
-        if #available(macOS 15, *), let recorder = recorder as? Recorder { recorder.stop(); return }
+    public func capture(entry: CaptureEntry) {
+        if !holdsCaptureGate {
+            guard acquireCaptureGate() else {
+                report(environment.string("capture.otherSession", "已有截图或录屏正在进行"))
+                return
+            }
+        }
         if let scrollSession { scrollSession.finish(); return }
         if let controller { controller.focus(); return }
-        guard !isBusy else { return }
+        guard !isBusy else {
+            releaseCaptureGateIfIdle()
+            return
+        }
         generation &+= 1
         let requestGeneration = generation
         let controller = CaptureController(entry: entry, environment: environment, pool: overlayPool)
@@ -49,15 +51,12 @@ final class ScreenshotCoordinator {
         controller.onFinish = { [weak self] in
             guard let self, generation == requestGeneration else { return }
             self.controller = nil
+            releaseCaptureGateIfIdle()
             onStateChange?()
         }
         controller.onError = { [weak self] message in
             guard let self, generation == requestGeneration else { return }
             report(message)
-        }
-        controller.onRecord = { [weak self] request in
-            guard let self, generation == requestGeneration else { return }
-            startRecording(request)
         }
         controller.onScroll = { [weak self] request in
             guard let self, generation == requestGeneration else { return }
@@ -67,95 +66,32 @@ final class ScreenshotCoordinator {
         controller.start()
     }
 
-    func cancel() {
+    public func cancel() {
         generation &+= 1
-        sessionToken &+= 1
         exportTask?.cancel()
         exportTask = nil
         controller?.onFinish = nil
         controller?.dismiss()
         controller = nil
         scrollSession?.cancel()
-        if #available(macOS 15, *) {
-            (recorder as? Recorder)?.cancel()
-            (processingRecorder as? Recorder)?.cancel()
-        }
         environment.closeAll()
         overlayPool.release()
+        releaseCaptureGateIfIdle()
         onStateChange?()
-    }
-
-    private func startRecording(_ request: RecordingRequest) {
-        guard #available(macOS 15, *) else {
-            report(environment.string("record.requiresNewerSystem", "录屏需要 macOS 15 或更高版本"))
-            return
-        }
-        guard processingRecorder == nil else {
-            report(environment.string("record.processingBusyMovie", "正在处理录屏，请稍后再录制"))
-            return
-        }
-        let requestSession = sessionToken
-        let session: Recorder
-        do { session = try Recorder(request: request, environment: environment) }
-        catch { report(environment.recordingErrorDescription(error)); return }
-        recorder = session
-        session.onProcessing = { [weak self, weak session] in
-            guard let self, let session, recorder === session else { return }
-            recorder = nil
-            processingRecorder = session
-            onStateChange?()
-        }
-        session.onFinish = { [weak self, weak session] result in
-            guard let self, let session else { return }
-            if recorder === session { recorder = nil }
-            else if processingRecorder === session { processingRecorder = nil }
-            else { return }
-            onStateChange?()
-            recordingFinished(result, session: requestSession)
-        }
-        onStateChange?()
-        session.start()
-    }
-
-    /// Reports a finished recording unless the plugin cancelled its session.
-    func recordingFinished(_ result: Result<URL, Error>, session: UInt64) {
-        guard session == sessionToken else { return }
-        switch result {
-        case .success(let url):
-            let folderName = FileManager.default.displayName(atPath: url.deletingLastPathComponent().path)
-            environment.showRecordingSaved(url, message: environment.format("record.saved", "录屏已保存到「%@」", folderName))
-        case .failure(let error as RecordingInterruptedError):
-            let message = environment.format("record.interrupted", "录屏已中断，已保留录像：%@", error.original.lastPathComponent)
-                + "\n" + environment.recordingErrorDescription(error.cause)
-            onError?(message)
-            environment.showRecordingSaved(error.original, message: message)
-        case .failure(let error as RecordingProcessingError):
-            let name = error.original.lastPathComponent
-            environment.showRecordingSaved(error.original, message: error.cause is CancellationError
-                ? environment.format("record.processingCancelled", "已保留原始录像：%@", name)
-                : environment.format("record.processingFailedMovie", "录屏处理失败，已保留原始录像：%@", name))
-        case .failure(let error):
-            guard !(error is CancellationError) else { return }
-            let message: String
-            switch error {
-            case is RecordingError:
-                message = environment.string("record.unsupportedResolution", "当前区域超出硬件编码能力，请缩小录制范围")
-            case is RecordingZoomError:
-                message = environment.string("record.pointerMonitorUnavailable", "无法读取鼠标操作，请重试或关闭自动缩放")
-            default:
-                message = environment.recordingErrorDescription(error)
-            }
-            report(environment.format("record.failed", "录屏失败：%@", message))
-        }
     }
 
     private func startScroll(_ request: CaptureRegion) {
+        guard acquireCaptureGate() else {
+            report(environment.string("capture.otherSession", "已有截图或录屏正在进行"))
+            return
+        }
         let requestGeneration = generation
         let session = ScrollSession(region: request, environment: environment)
         scrollSession = session
         session.onFinish = { [weak self, weak session] result in
             guard let self, let session, scrollSession === session else { return }
             scrollSession = nil
+            releaseCaptureGateIfIdle()
             guard generation == requestGeneration else { onStateChange?(); return }
             switch result {
             case .success(let image):
@@ -189,6 +125,19 @@ final class ScreenshotCoordinator {
             return environment.string("scroll.compositionFailed", "无法合成长截图，请缩小截图范围后重试")
         default: return environment.captureErrorDescription(error)
         }
+    }
+
+    private func acquireCaptureGate() -> Bool {
+        if holdsCaptureGate { return true }
+        guard CaptureSessionGate.tryBegin() else { return false }
+        holdsCaptureGate = true
+        return true
+    }
+
+    private func releaseCaptureGateIfIdle() {
+        guard holdsCaptureGate, !occupiesCapture else { return }
+        holdsCaptureGate = false
+        CaptureSessionGate.end()
     }
 
     private func report(_ message: String) {

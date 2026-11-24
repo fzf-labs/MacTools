@@ -7630,73 +7630,73 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recording; click again or use the screenshot shortcut to stop"
+            "value": "Recording; click again or use the recording shortcut to stop"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kayıt sürüyor; durdurmak için yeniden tıklayın veya ekran görüntüsü kısayolunu kullanın"
+            "value": "Kayıt sürüyor; durdurmak için yeniden tıklayın veya kayıt kısayolunu kullanın"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在录屏，再次点击或使用截图快捷键停止"
+            "value": "正在录屏，再次点击或使用录屏快捷键停止"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "التسجيل؛ انقر مرة أخرى أو استخدم اختصار لقطة الشاشة للتوقف"
+            "value": "التسجيل قيد التشغيل؛ انقر مرة أخرى أو استخدم اختصار التسجيل للإيقاف"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme läuft; erneut klicken oder Tastaturkürzel für Screenshots verwenden, um zu stoppen"
+            "value": "Aufnahme läuft; erneut klicken oder den Aufnahme-Kurzbefehl verwenden, um zu stoppen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grabando; haz clic de nuevo o usa el atajo de teclado de captura de pantalla para detener la grabación"
+            "value": "Grabando; haz clic de nuevo o usa el atajo de grabación para detener"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrement ; cliquez à nouveau ou utilisez le raccourci de capture d'écran pour arrêter"
+            "value": "Enregistrement en cours ; cliquez à nouveau ou utilisez le raccourci d’enregistrement pour arrêter"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "録画中です。もう一度クリックするか、スクリーンショットのショートカットで停止できます"
+            "value": "収録中です。もう一度クリックするか、画面収録のショートカットで停止します"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "녹화 중 · 다시 클릭하거나 스크린샷 단축키를 사용하여 중지하세요."
+            "value": "녹화 중입니다. 다시 클릭하거나 녹화 단축키로 중지하세요"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gravando; clique novamente ou use o atalho da captura de tela para parar"
+            "value": "Gravando; clique novamente ou use o atalho de gravação para parar"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Идет запись; нажмите еще раз или используйте сочетание клавиш снимка экрана, чтобы остановить"
+            "value": "Идет запись; нажмите еще раз или используйте сочетание клавиш записи, чтобы остановить"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在螢幕錄影，再按一下或使用截圖快速鍵停止"
+            "value": "正在螢幕錄製，再按一下或使用錄製快速鍵停止"
           }
         }
       }
@@ -7861,73 +7861,73 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Required for screenshots and screen recordings. Images and recognized content are processed on this Mac."
+            "value": "Required for screenshots. Images and recognized content are processed on this Mac."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ekran görüntüleri ve ekran kayıtları için gereklidir. Görseller ve tanınan içerik bu Mac'te işlenir."
+            "value": "Ekran görüntüleri için gereklidir. Görseller ve tanınan içerik bu Mac'te işlenir."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用于截取屏幕内容和录屏，图像与识别结果仅在本机处理。"
+            "value": "用于截取屏幕内容，图像与识别结果仅在本机处理。"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "مطلوب لالتقاط لقطات الشاشة وتسجيل الشاشة. تُعالج الصور والمحتوى المتعرّف عليه على جهاز Mac هذا."
+            "value": "مطلوب لالتقاط لقطات الشاشة. تُعالج الصور والمحتوى المتعرّف عليه على جهاز Mac هذا."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erforderlich für Screenshots und Bildschirmaufnahmen. Bilder und erkannte Inhalte werden auf diesem Mac verarbeitet."
+            "value": "Erforderlich für Screenshots. Bilder und erkannte Inhalte werden auf diesem Mac verarbeitet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Necesario para capturar y grabar la pantalla. Las imágenes y el contenido reconocido se procesan en este Mac."
+            "value": "Necesario para capturar la pantalla. Las imágenes y el contenido reconocido se procesan en este Mac."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requis pour les captures d'écran et les enregistrements d'écran. Les images et le contenu reconnu sont traités sur ce Mac."
+            "value": "Requis pour les captures d'écran. Les images et le contenu reconnu sont traités sur ce Mac."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "スクリーンショットと画面録画に必要です。画像と認識されたコンテンツはこの Mac で処理されます。"
+            "value": "スクリーンショットに必要です。画像と認識されたコンテンツはこの Mac で処理されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "스크린샷 및 화면 녹화에 필요합니다. 이미지와 인식된 콘텐츠는 이 Mac에서 처리됩니다."
+            "value": "스크린샷에 필요합니다. 이미지와 인식된 콘텐츠는 이 Mac에서 처리됩니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Necessária para capturas e gravações de tela. Imagens e conteúdo reconhecido são processados neste Mac."
+            "value": "Necessária para capturas de tela. Imagens e conteúdo reconhecido são processados neste Mac."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Требуется для снимков экрана и записей экрана. Изображения и распознанный контент обрабатываются на этом Mac."
+            "value": "Требуется для снимков экрана. Изображения и распознанный контент обрабатываются на этом Mac."
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "用於截取螢幕內容和螢幕錄影，圖像與辨識結果僅在本機處理。"
+            "value": "用於截取螢幕內容，圖像與辨識結果僅在本機處理。"
           }
         }
       }
@@ -9093,73 +9093,73 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick Capture copies to the clipboard; screenshots can be saved as PNG, and recordings save automatically as MOV."
+            "value": "Quick Capture copies to the clipboard; screenshots can be saved as PNG."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "快速截图复制到剪贴板；截图可保存为 PNG，录屏自动保存为 MOV。"
+            "value": "快速截图复制到剪贴板；截图可保存为 PNG。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "快速截圖複製到剪貼簿；截圖可儲存為 PNG，錄製自動儲存為 MOV。"
+            "value": "快速截圖複製到剪貼簿；截圖可儲存為 PNG。"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تنسخ اللقطة السريعة إلى الحافظة؛ يمكن حفظ اللقطات بصيغة PNG وتُحفظ التسجيلات تلقائيًا بصيغة MOV."
+            "value": "تنسخ اللقطة السريعة إلى الحافظة؛ يمكن حفظ اللقطات بصيغة PNG."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schnellaufnahme kopiert in die Zwischenablage; Screenshots als PNG speichern, Aufnahmen werden automatisch als MOV gespeichert."
+            "value": "Schnellaufnahme kopiert in die Zwischenablage; Screenshots können als PNG gespeichert werden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La captura rápida copia al portapapeles; las capturas se guardan como PNG y las grabaciones automáticamente como MOV."
+            "value": "La captura rápida copia al portapapeles; las capturas se pueden guardar como PNG."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La capture rapide copie dans le presse-papiers ; les captures peuvent être enregistrées en PNG, les vidéos sont enregistrées automatiquement en MOV."
+            "value": "La capture rapide copie dans le presse-papiers ; les captures peuvent être enregistrées en PNG."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "クイック撮影はクリップボードにコピーします。画像は PNG で保存でき、収録は MOV で自動保存されます。"
+            "value": "クイック撮影はクリップボードにコピーします。画像は PNG で保存できます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "빠른 캡처는 클립보드에 복사합니다. 스크린샷은 PNG로 저장할 수 있으며 녹화는 MOV로 자동 저장합니다."
+            "value": "빠른 캡처는 클립보드에 복사합니다. 스크린샷은 PNG로 저장할 수 있습니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A captura rápida copia para a área de transferência; capturas podem ser salvas como PNG e gravações são salvas automaticamente como MOV."
+            "value": "A captura rápida copia para a área de transferência; capturas podem ser salvas como PNG."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Быстрый снимок копируется в буфер обмена; снимки можно сохранить в PNG, записи автоматически сохраняются в MOV."
+            "value": "Быстрый снимок копируется в буфер обмена; снимки можно сохранить в PNG."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hızlı Yakalama panoya kopyalar; görüntüler PNG olarak kaydedilebilir, kayıtlar otomatik olarak MOV kaydedilir."
+            "value": "Hızlı Yakalama panoya kopyalar; görüntüler PNG olarak kaydedilebilir."
           }
         }
       }
@@ -9478,73 +9478,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "التقط مناطق أو نوافذ وأضف تعليقات واستخرج النصوص والرموز والتقط المحتوى القابل للتمرير وسجّل الشاشة."
+            "value": "التقط مناطق أو نوافذ وأضف تعليقات واستخرج النصوص والرموز والتقط المحتوى القابل للتمرير."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereiche oder Fenster aufnehmen, beschriften, Text und Codes erkennen, Scrollaufnahmen und Bildschirmvideos erstellen."
+            "value": "Bereiche oder Fenster aufnehmen, beschriften, Text und Codes erkennen und Scrollaufnahmen erstellen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture regions or windows, annotate, recognize text and codes, take scrolling screenshots, and record the screen."
+            "value": "Capture regions or windows, annotate, recognize text and codes, and take scrolling screenshots."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura regiones o ventanas, anota, reconoce texto y códigos, captura contenido desplazable y graba la pantalla."
+            "value": "Captura regiones o ventanas, anota, reconoce texto y códigos, y captura contenido desplazable."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturez des zones ou fenêtres, annotez, reconnaissez du texte et des codes, capturez le défilement et enregistrez l’écran."
+            "value": "Capturez des zones ou fenêtres, annotez, reconnaissez du texte et des codes, et capturez le défilement."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "範囲やウインドウの撮影、注釈、文字・コード認識、スクロール撮影、画面収録を行います。"
+            "value": "範囲やウインドウの撮影、注釈、文字・コード認識、スクロール撮影を行います。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "영역이나 창을 캡처하고 주석, 텍스트·코드 인식, 스크롤 캡처, 화면 녹화를 사용합니다."
+            "value": "영역이나 창을 캡처하고 주석, 텍스트·코드 인식, 스크롤 캡처를 사용합니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture áreas ou janelas, anote, reconheça textos e códigos, faça capturas com rolagem e grave a tela."
+            "value": "Capture áreas ou janelas, anote, reconheça textos e códigos e faça capturas com rolagem."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Снимайте области и окна, добавляйте пометки, распознавайте текст и коды, делайте снимки с прокруткой и записывайте экран."
+            "value": "Снимайте области и окна, добавляйте пометки, распознавайте текст и коды и делайте снимки с прокруткой."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alan veya pencere yakalayın, açıklama ekleyin, metin ve kodları tanıyın, kaydırmalı ekran görüntüsü alın ve ekranı kaydedin."
+            "value": "Alan veya pencere yakalayın, açıklama ekleyin, metin ve kodları tanıyın ve kaydırmalı ekran görüntüsü alın."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "区域和窗口截图、标注、文字与二维码识别、贴图、滚动截图和录屏。"
+            "value": "区域和窗口截图、标注、文字与二维码识别、贴图和滚动截图。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "區域和視窗截圖、標註、文字與 QR 碼辨識、釘選圖片、捲動截圖和螢幕錄製。"
+            "value": "區域和視窗截圖、標註、文字與 QR 碼辨識、釘選圖片和捲動截圖。"
           }
         }
       }
@@ -9632,73 +9632,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "حدد منطقة أو نافذة لإضافة تعليقات أو التعرّف على النصوص والرموز أو التقاط المحتوى القابل للتمرير أو التسجيل."
+            "value": "حدد منطقة أو نافذة لإضافة تعليقات أو التعرّف على النصوص والرموز أو التقاط المحتوى القابل للتمرير."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie einen Bereich oder ein Fenster zum Beschriften, zur Text- und Codeerkennung, für Scrollaufnahmen oder Videos."
+            "value": "Wählen Sie einen Bereich oder ein Fenster zum Beschriften, zur Text- und Codeerkennung oder für Scrollaufnahmen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Select a region or window to annotate, recognize text or codes, capture scrolling content, or record."
+            "value": "Select a region or window to annotate, recognize text or codes, or capture scrolling content."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selecciona una región o ventana para anotar, reconocer texto o códigos, capturar contenido desplazable o grabar."
+            "value": "Selecciona una región o ventana para anotar, reconocer texto o códigos, o capturar contenido desplazable."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sélectionnez une zone ou fenêtre pour annoter, reconnaître du texte ou des codes, capturer le défilement ou enregistrer."
+            "value": "Sélectionnez une zone ou fenêtre pour annoter, reconnaître du texte ou des codes, ou capturer le défilement."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "範囲やウインドウを選び、注釈、文字・コード認識、スクロール撮影、画面収録を行います。"
+            "value": "範囲やウインドウを選び、注釈、文字・コード認識、スクロール撮影を行います。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "영역이나 창을 선택해 주석, 텍스트·코드 인식, 스크롤 캡처 또는 녹화를 사용합니다."
+            "value": "영역이나 창을 선택해 주석, 텍스트·코드 인식 또는 스크롤 캡처를 사용합니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selecione uma área ou janela para anotar, reconhecer texto ou códigos, capturar conteúdo com rolagem ou gravar."
+            "value": "Selecione uma área ou janela para anotar, reconhecer texto ou códigos, ou capturar conteúdo com rolagem."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выберите область или окно для пометок, распознавания текста и кодов, снимка с прокруткой или записи."
+            "value": "Выберите область или окно для пометок, распознавания текста и кодов или снимка с прокруткой."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Açıklama eklemek, metin veya kod tanımak, kaydırmalı içerik yakalamak veya kaydetmek için bir alan veya pencere seçin."
+            "value": "Açıklama eklemek, metin veya kod tanımak veya kaydırmalı içerik yakalamak için bir alan veya pencere seçin."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "框选区域或窗口，标注、识别文字或二维码，也可滚动截图和录屏。"
+            "value": "框选区域或窗口，标注、识别文字或二维码，也可滚动截图。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "框選區域或視窗，標註、辨識文字或 QR 碼，也可捲動截圖和錄製螢幕。"
+            "value": "框選區域或視窗，標註、辨識文字或 QR 碼，也可捲動截圖。"
           }
         }
       }
@@ -12317,6 +12317,391 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yolu Kopyala"
+          }
+        }
+      }
+    },
+    "capture.otherSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A screenshot or screen recording is already in progress."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有截图或录屏正在进行"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有截圖或螢幕錄製正在進行"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリーンショットまたは画面収録が進行中です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스크린샷 또는 녹화가 이미 진행 중입니다"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Screenshot oder eine Bildschirmaufnahme läuft bereits."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une capture ou un enregistrement d’écran est déjà en cours."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya hay una captura o grabación de pantalla en curso."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já há uma captura ou gravação de tela em andamento."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снимок экрана или запись уже выполняются."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir ekran görüntüsü veya ekran kaydı zaten sürüyor."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هناك لقطة شاشة أو تسجيل شاشة قيد التقدم بالفعل."
+          }
+        }
+      }
+    },
+    "metadata.recording.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record a region, display, window, or app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录制区域、显示器、窗口或应用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄製區域、顯示器、視窗或 App"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "範囲、ディスプレイ、ウインドウ、アプリを収録します"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영역, 디스플레이, 윈도우 또는 앱을 녹화합니다"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereich, Bildschirm, Fenster oder App aufnehmen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrez une zone, un écran, une fenêtre ou une app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graba una región, pantalla, ventana o app."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grave uma área, tela, janela ou app."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запись области, дисплея, окна или приложения."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bölge, ekran, pencere veya uygulama kaydedin."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سجّل منطقة أو شاشة أو نافذة أو تطبيقًا."
+          }
+        }
+      }
+    },
+    "record.permission.purpose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Required to record the screen. Movies stay on this Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用于录制屏幕。录像只保存在本机。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用於錄製螢幕。影片只保存在這部 Mac。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面収録に必要です。映像はこの Mac に保存されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 녹화에 필요합니다. 영상은 이 Mac에만 저장됩니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erforderlich für Bildschirmaufnahmen. Filme bleiben auf diesem Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requis pour enregistrer l’écran. Les vidéos restent sur ce Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesario para grabar la pantalla. Los vídeos permanecen en este Mac."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necessária para gravar a tela. Os vídeos ficam neste Mac."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужно для записи экрана. Ролики остаются на этом Mac."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekranı kaydetmek için gerekir. Filmler bu Mac’te kalır."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مطلوب لتسجيل الشاشة. تبقى الأفلام على هذا الـ Mac."
+          }
+        }
+      }
+    },
+    "record.settings.output": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordings are saved automatically as MOV."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录像自动保存为 MOV。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄製會自動儲存為 MOV。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "収録は MOV で自動保存されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "녹화는 MOV로 자동 저장됩니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahmen werden automatisch als MOV gespeichert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les enregistrements sont sauvegardés automatiquement en MOV."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las grabaciones se guardan automáticamente como MOV."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As gravações são salvas automaticamente como MOV."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записи автоматически сохраняются в MOV."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlar otomatik olarak MOV kaydedilir."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُحفظ التسجيلات تلقائيًا بصيغة MOV."
+          }
+        }
+      }
+    },
+    "panel.recording.preparing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing to record…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在准备录屏…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在準備螢幕錄製…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "収録を準備しています…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "녹화를 준비하는 중…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme wird vorbereitet…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparation de l’enregistrement…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparando la grabación…"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparando a gravação…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подготовка записи…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıt hazırlanıyor…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ التحضير للتسجيل…"
           }
         }
       }

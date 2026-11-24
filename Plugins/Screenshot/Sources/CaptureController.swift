@@ -2,15 +2,14 @@ import AppKit
 import MacToolsPluginKit
 import QuartzCore
 
-enum CaptureEntry: String, CaseIterable, Sendable {
-    case capture, quickCapture = "quick-capture", text = "extract-text", scroll = "scrolling-capture", record = "record"
+public enum CaptureEntry: String, CaseIterable, Sendable {
+    case capture, quickCapture = "quick-capture", text = "extract-text", scroll = "scrolling-capture"
 
     var mode: Mode {
         switch self {
         case .capture, .quickCapture: .shot
         case .text: .ocr
         case .scroll: .scroll
-        case .record: .record
         }
     }
 }
@@ -20,7 +19,6 @@ enum CaptureEntry: String, CaseIterable, Sendable {
 final class CaptureController {
     var onFinish: (() -> Void)?
     var onError: ((String) -> Void)?
-    var onRecord: ((RecordingRequest) -> Void)?
     var onScroll: ((CaptureRegion) -> Void)?
 
     private let entry: CaptureEntry
@@ -32,7 +30,6 @@ final class CaptureController {
     private var cursorPushed = false
     private var finished = false
     private var suspended = false
-    private let recordingGate = RecordingStartGate()
 
     private nonisolated static let standardPanelLevels: Set<Int> = [
         Int(CGWindowLevelForKey(.normalWindow)),
@@ -60,7 +57,7 @@ final class CaptureController {
                 let images = try await CapturePipeline.capture(displays)
                 try Task.checkCancellation()
                 guard !finished else { return }
-                let (windows, recordingWindows) = await windowTask.value
+                let windows = await windowTask.value
                 try Task.checkCancellation()
                 guard displays == CaptureDisplay.current() else { throw CaptureFailure.displayChanged }
 
@@ -77,12 +74,6 @@ final class CaptureController {
                     overlay.prepare(screen: screen, frozen: image, windows: localWindows,
                                     quick: entry == .quickCapture, initialMode: entry.mode)
                     configure(overlay, display: display)
-                    (overlay.contentView as? OverlayView)?.recordingWindows = recordingWindows.compactMap { window in
-                        let rect = window.rect.offsetBy(dx: -display.frame.minX, dy: -display.frame.minY)
-                            .intersection(NSRect(origin: .zero, size: display.frame.size))
-                        guard !rect.isEmpty else { return nil }
-                        return RecordingWindowSelection(rect: rect, windowID: window.windowID, processID: window.processID)
-                    }
                     overlays.append(overlay)
                 }
 
@@ -131,26 +122,7 @@ final class CaptureController {
             }
             if !chosen, !finished { resume() }
         }
-        (overlay.contentView as? OverlayView)?.recordingDisplay = display
         overlay.onCancel = { [weak self] in self?.dismiss() }
-        overlay.onRecord = { [weak self, weak overlay] rect, kind in
-            guard let self, !finished, let region = makeRegion(rect, display: display) else { return }
-            let target: RecordingTarget
-            if kind == .window {
-                guard let window = (overlay?.contentView as? OverlayView)?.selectedRecordingWindow else { return }
-                target = .window(id: window.windowID, processID: window.processID, display: display)
-            } else if kind == .application {
-                guard let application = (overlay?.contentView as? OverlayView)?.selectedRecordingApplication else { return }
-                target = application
-            } else { target = kind == .display ? .display(display) : .region(region) }
-            beginRecording(RecordingRequest(target: target, audio: environment.recordingAudio,
-                                            autoZoom: environment.recordingAutoZoom), overlay: overlay)
-        }
-        overlay.onWindowSelection = { [weak self] in
-            guard let self, !finished else { return }
-            for overlay in overlays { (overlay.contentView as? OverlayView)?.beginWindowSelection() }
-        }
-        overlay.onRecordingFolder = { [weak self] in self?.chooseRecordingFolder() }
         overlay.onScroll = { [weak self] rect in
             guard let self, !finished else { return }
             guard let request = makeRegion(rect, display: display) else { return }
@@ -163,43 +135,6 @@ final class CaptureController {
             environment.pin(png, at: frame, bakedShadow: shadowed,
                             name: "\(environment.string("output.screenshotName", "截图")) \(environment.stamp()).png")
             environment.showToast(environment.string("pin.created", "已钉在屏幕上，双击或 Esc 关闭"))
-        }
-    }
-
-    private func beginRecording(_ request: RecordingRequest, overlay: OverlayWindow?) {
-        guard !finished, !recordingGate.isPreparing else { return }
-        suspend()
-        // The system permission prompt must not be covered by a screen-saver-level overlay.
-        recordingGate.start(request) { [weak self, weak overlay] result in
-            guard let self, !finished else { return }
-            switch result {
-            case .success(let request):
-                dismiss()
-                onRecord?(request)
-            case .failure(let error):
-                let message = environment.recordingErrorDescription(error)
-                (overlay?.contentView as? OverlayView)?.showRecordingError(message)
-                resume()
-            }
-        }
-    }
-
-    private func chooseRecordingFolder() {
-        guard !finished, !recordingGate.isPreparing, environment.savePanel == nil else { return }
-        suspend()
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.canCreateDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.directoryURL = environment.saveFolder
-        environment.savePanel = panel
-        PluginPresentationSafety.prepareForWindowOrdering(panel)
-        panel.begin { [weak self] response in
-            guard let self, !finished else { return }
-            environment.savePanel = nil
-            if response == .OK, let url = panel.url { environment.saveFolder = url }
-            resume()
         }
     }
 
@@ -234,7 +169,6 @@ final class CaptureController {
     func dismiss() {
         guard !finished else { return }
         finished = true
-        recordingGate.cancel()
         environment.savePanel?.cancel(nil)
         environment.savePanel = nil
         startTask?.cancel()
@@ -255,19 +189,11 @@ final class CaptureController {
         catch { onError?(environment.captureErrorDescription(error)); return nil }
     }
 
-    private nonisolated static func onScreenWindows() -> ([NSRect], [RecordingWindowSelection]) {
+    private nonisolated static func onScreenWindows() -> [NSRect] {
         let primaryHeight = CGDisplayBounds(CGMainDisplayID()).height
         let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
             as? [[String: Any]] ?? []
-        let ownPID = ProcessInfo.processInfo.processIdentifier
-        let recording = windows.compactMap { window -> RecordingWindowSelection? in
-            guard window[kCGWindowLayer as String] as? Int == 0,
-                  let pid = window[kCGWindowOwnerPID as String] as? pid_t, pid != ownPID,
-                  let id = window[kCGWindowNumber as String] as? CGWindowID,
-                  let rect = selectableWindowRects(from: [window], primaryHeight: primaryHeight).first else { return nil }
-            return RecordingWindowSelection(rect: rect, windowID: id, processID: pid)
-        }
-        return (selectableWindowRects(from: windows, primaryHeight: primaryHeight), recording)
+        return selectableWindowRects(from: windows, primaryHeight: primaryHeight)
     }
 
     nonisolated static func selectableWindowRects(from windows: [[String: Any]], primaryHeight: CGFloat) -> [NSRect] {

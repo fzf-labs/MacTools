@@ -257,6 +257,22 @@ final class PluginHostShortcutUpdateTests: XCTestCase {
         }
         withExtendedLifetime(subscription) {}
     }
+
+    func testScreenshotRecordingShortcutMovesToTheRecordingPlugin() {
+        let suite = "ScreenshotRecordShortcut-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = ActionShortcutAssignmentStore(userDefaults: defaults)
+        let binding = ShortcutBinding(keyCode: 15, modifiers: [.command, .shift])
+        let source = ActionReference(key: ActionKey(providerID: "screenshot", actionID: "record"))
+        let destination = ActionReference(key: ActionKey(providerID: "screen-recording", actionID: "record"))
+        store.replaceAll([ActionShortcutAssignmentRecord(reference: source, binding: binding)])
+
+        XCTAssertEqual(store.migrateScreenshotRecordingShortcut(legacyBinding: nil), .migrated)
+        XCTAssertNil(store.assignment(for: source))
+        XCTAssertEqual(store.assignment(for: destination)?.binding, binding)
+        XCTAssertEqual(store.migrateScreenshotRecordingShortcut(legacyBinding: binding), .alreadyMigrated)
+    }
 }
 
 @MainActor

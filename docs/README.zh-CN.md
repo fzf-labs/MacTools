@@ -12,7 +12,8 @@
 | 页面跳转与外部运行链接 | [URL API](url-scheme.md) |
 | 命令行安装 | [Nightly CLI](testing/cli-nightly-distribution.md#install-from-settings) |
 | 本地 AI Agent 集成 | [CLI 使用指南](cli/agent-usage.md) |
-| 截图、文字识别、滚动截图与录屏 | [截图](plugins/screenshot.md) |
+| 截图、文字识别与滚动截图 | [截图](plugins/screenshot.md) |
+| 录屏 | [录屏](plugins/screen-recording.md) |
 | 剪贴板备份与恢复 | [加密备份](plugins/clipboard-backup.md) |
 | 窗口导航与排列 | [窗口切换](plugins/window-switcher.md) · [窗口布局](plugins/window-layouts.md) |
 | 键盘、鼠标与手势映射 | [输入映射](plugins/input-remapping.md) |

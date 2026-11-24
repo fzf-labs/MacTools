@@ -1,114 +1,33 @@
 import AppKit
 import MacToolsPluginKit
 import XCTest
-@testable import ScreenshotPlugin
+@testable import ScreenRecordingPlugin
 
 @MainActor
 final class RecordingRequestTests: XCTestCase {
-    func testAudioRequiresHostOptInAndANonemptyMicrophonePurpose() {
-        XCTAssertFalse(RecordingAuthorization.supportsAudio(infoDictionary: nil))
-        XCTAssertFalse(RecordingAuthorization.supportsAudio(infoDictionary: [
-            "NSMicrophoneUsageDescription": "A microphone purpose",
-        ]))
-        for purpose in [nil, "", " \n"] as [String?] {
-            var info: [String: Any] = ["MTScreenshotAudioRecordingSupported": true]
-            info["NSMicrophoneUsageDescription"] = purpose
-            XCTAssertFalse(RecordingAuthorization.supportsAudio(infoDictionary: info))
-        }
-        XCTAssertTrue(RecordingAuthorization.supportsAudio(infoDictionary: [
-            "MTScreenshotAudioRecordingSupported": true,
-            "NSMicrophoneUsageDescription": "A microphone purpose",
-        ]))
-    }
-    func testDeniedMicrophoneCanRetryTheSameTargetWithoutMicrophone() async throws {
-        let gate = RecordingStartGate()
-        let region = try makeRegion()
-        let denied = expectation(description: "Microphone denial returned")
-        let request = RecordingRequest(target: .region(region), audio: .init(microphone: true))
-        gate.start(request, authorize: { false }, validate: { _ in XCTFail("Denied input must not proceed") }) { result in
-            guard case .failure(RecordingRequestError.microphoneDenied) = result else { return XCTFail("Expected denial") }
-            denied.fulfill()
-        }
-        await fulfillment(of: [denied], timeout: 2)
-        let started = expectation(description: "Same target starts without microphone")
-        let retry = RecordingRequest(target: request.target)
-        gate.start(retry, authorize: { XCTFail("Silent recording needs no microphone permission"); return false },
-                   validate: { XCTAssertFalse($0.microphone) }) { result in
-            XCTAssertEqual(try? result.get(), retry)
-            started.fulfill()
-        }
-        await fulfillment(of: [started], timeout: 2)
-    }
-
-    func testCancellationRejectsALateMicrophoneAuthorizationAndAllowsANewRequest() async throws {
-        let gate = RecordingStartGate()
-        let entered = expectation(description: "Authorization pending")
-        let returned = expectation(description: "Authorization returned")
-        var continuation: CheckedContinuation<Bool, Never>?
-        var completions = 0
-        let request = RecordingRequest(target: .region(try makeRegion()), audio: .init(microphone: true))
-        gate.start(request, authorize: {
-            let granted = await withCheckedContinuation { continuation = $0; entered.fulfill() }
-            returned.fulfill()
-            return granted
-        }, validate: { _ in XCTFail("Cancelled request must not validate") }) { _ in completions += 1 }
-        await fulfillment(of: [entered], timeout: 2)
-        gate.cancel()
-        continuation?.resume(returning: true)
-        await fulfillment(of: [returned], timeout: 2)
-        let restarted = expectation(description: "Next preparation starts")
-        gate.start(RecordingRequest(target: request.target), validate: { _ in }) { _ in restarted.fulfill() }
-        await fulfillment(of: [restarted], timeout: 2)
-        XCTAssertEqual(completions, 0)
-    }
-
-    func testRecordingToolbarStartsDirectlyAndPreferencesSurviveCancellation() {
+    func testRecordingToolbarStartsDirectlyAndZoomPreferenceSurvivesCancellation() {
         let storage = ScreenshotTestStorage()
-        let environment = ScreenshotEnvironment(context: PluginRuntimeContext(pluginID: "screenshot", storage: storage))
+        let environment = RecordingEnvironment(context: PluginRuntimeContext(pluginID: "screenshot", storage: storage))
+        environment.recordingAutoZoom = false
         let controls = RecordingControlsView(environment: environment)
         var starts = 0
         var cancellations = 0
         controls.onStart = { starts += 1 }
         controls.onCancel = { cancellations += 1 }
         controls.selectTarget(.region, canStart: true)
-        // The XCTest host has no audio capability; invoke the control action without requesting any hardware permission.
-        controls.systemAudio.state = .on
-        controls.systemAudio.sendAction(controls.systemAudio.action!, to: controls.systemAudio.target)
-        controls.microphone.state = .on
-        controls.microphone.sendAction(controls.microphone.action!, to: controls.microphone.target)
         controls.startButton.performClick(nil)
         XCTAssertEqual(starts, 1)
         controls.onCancel?()
         XCTAssertEqual(cancellations, 1)
-        let reopened = ScreenshotEnvironment(context: PluginRuntimeContext(pluginID: "screenshot", storage: storage))
-        XCTAssertTrue(reopened.recordingAudio.systemAudio)
-        XCTAssertTrue(reopened.recordingAudio.microphone)
+        let reopened = RecordingEnvironment(context: PluginRuntimeContext(pluginID: "screenshot", storage: storage))
+        XCTAssertFalse(reopened.recordingAutoZoom)
         controls.selectTarget(.region, canStart: false)
         controls.startButton.performClick(nil)
         XCTAssertEqual(starts, 1)
     }
 
-    func testMicrophoneCaptionFollowsTheSelectedDeviceWithoutEnablingRecording() throws {
-        let environment = ScreenshotEnvironment(context: PluginRuntimeContext(pluginID: "screenshot", storage: ScreenshotTestStorage()))
-        environment.recordingAudio = .init(microphoneID: "input-1")
-        let controls = RecordingControlsView(environment: environment, discoverMicrophones: {
-            .init(devices: [.init(id: "input-1", name: "Studio Input"), .init(id: "input-2", name: "USB Input")],
-                  defaultName: "Built-in Input")
-        })
-        controls.activate()
-        defer { controls.deactivate() }
-        XCTAssertEqual(controls.devices.itemTitle(at: 0), "Studio Input")
-        controls.menuWillOpen(try XCTUnwrap(controls.devices.menu))
-        let choice = try XCTUnwrap(controls.devices.itemArray.first { $0.representedObject as? String == "input-2" })
-        NSApp.sendAction(try XCTUnwrap(choice.action), to: choice.target, from: choice)
-        XCTAssertEqual(environment.recordingAudio.microphoneID, "input-2")
-        XCTAssertFalse(environment.recordingAudio.microphone)
-        XCTAssertEqual(controls.devices.itemTitle(at: 0), "USB Input")
-        XCTAssertEqual(controls.devices.toolTip, "USB Input")
-    }
-
     func testInlineApplicationSelectionStartsItsExactTargetAndRejectsAClosedApp() async throws {
-        let environment = ScreenshotEnvironment(context: PluginRuntimeContext(pluginID: "screenshot", storage: ScreenshotTestStorage()))
+        let environment = RecordingEnvironment(context: PluginRuntimeContext(pluginID: "screenshot", storage: ScreenshotTestStorage()))
         let display = try makeRegion().display
         let first = RecordingTarget.application(processID: 41, bundleID: "example.first", display: display)
         let second = RecordingTarget.application(processID: 42, bundleID: "example.second", display: display)
@@ -150,7 +69,7 @@ final class RecordingRequestTests: XCTestCase {
     }
 
     func testLeavingApplicationModeRejectsLateDiscovery() async throws {
-        let environment = ScreenshotEnvironment(context: PluginRuntimeContext(pluginID: "screenshot", storage: ScreenshotTestStorage()))
+        let environment = RecordingEnvironment(context: PluginRuntimeContext(pluginID: "screenshot", storage: ScreenshotTestStorage()))
         let display = try makeRegion().display
         let entered = expectation(description: "Application discovery pending")
         let returned = expectation(description: "Application discovery returned")
@@ -173,7 +92,7 @@ final class RecordingRequestTests: XCTestCase {
     }
 
     func testApplicationRefreshKeepsChangesThatArriveDuringDiscovery() async throws {
-        let environment = ScreenshotEnvironment(context: PluginRuntimeContext(pluginID: "screenshot", storage: ScreenshotTestStorage()))
+        let environment = RecordingEnvironment(context: PluginRuntimeContext(pluginID: "screenshot", storage: ScreenshotTestStorage()))
         let display = try makeRegion().display
         let entered = expectation(description: "First discovery pending")
         let updated = expectation(description: "Queued discovery completed")
@@ -194,6 +113,32 @@ final class RecordingRequestTests: XCTestCase {
         await fulfillment(of: [updated], timeout: 2)
         XCTAssertEqual(picker.collectionView.numberOfItems(inSection: 0), 0)
         XCTAssertNil(picker.selectedTarget)
+    }
+
+    func testCaptureOptionsScalePixelsAndRememberChoices() {
+        XCTAssertEqual(RecordingCaptureOptions.pixelSize(nativeWidth: 3024, nativeHeight: 1964, clarity: .standard).width, 1512)
+        XCTAssertEqual(RecordingCaptureOptions.pixelSize(nativeWidth: 3024, nativeHeight: 1964, clarity: .standard).height, 982)
+        XCTAssertEqual(RecordingCaptureOptions.pixelSize(nativeWidth: 3024, nativeHeight: 1964, clarity: .high).width, 2560)
+        XCTAssertEqual(RecordingCaptureOptions.pixelSize(nativeWidth: 1920, nativeHeight: 1080, clarity: .high).width, 1920)
+        XCTAssertEqual(RecordingCaptureOptions.pixelSize(nativeWidth: 3024, nativeHeight: 1964, clarity: .native).width, 3024)
+
+        let storage = ScreenshotTestStorage()
+        let environment = RecordingEnvironment(context: PluginRuntimeContext(pluginID: "screen-recording", storage: storage))
+        XCTAssertEqual(environment.recordingClarity, .high)
+        XCTAssertEqual(environment.recordingFrameRate, 60)
+        XCTAssertTrue(environment.recordingShowsCursor)
+        XCTAssertEqual(environment.recordingBackground, .white)
+        environment.recordingClarity = .standard
+        environment.recordingFrameRate = 30
+        environment.recordingShowsCursor = false
+        environment.recordingBackground = .black
+        let reopened = RecordingEnvironment(context: PluginRuntimeContext(pluginID: "screen-recording", storage: storage))
+        XCTAssertEqual(reopened.recordingClarity, .standard)
+        XCTAssertEqual(reopened.recordingFrameRate, 30)
+        XCTAssertFalse(reopened.recordingShowsCursor)
+        XCTAssertEqual(reopened.recordingBackground, .black)
+        reopened.recordingFrameRate = 120
+        XCTAssertEqual(reopened.recordingFrameRate, 60)
     }
 
     private func makeRegion() throws -> CaptureRegion {

@@ -36,6 +36,7 @@ import NightShiftPlugin
 import PhysicalCleanModePlugin
 import QuitAppsPlugin
 import SavedScriptsPlugin
+import ScreenRecordingPlugin
 import ScreenshotPlugin
 import SiriPlugin
 import SidecarPlugin
@@ -319,6 +320,7 @@ final class PluginRuntimeActionSnapshotTests: XCTestCase {
         .init(pluginID: "physical-clean-mode", makeProvider: PhysicalCleanModePluginFactory.makeProvider),
         .init(pluginID: "quit-apps", makeProvider: QuitAppsPluginFactory.makeProvider),
         .init(pluginID: "saved-scripts", makeProvider: SavedScriptsPluginFactory.makeProvider),
+        .init(pluginID: "screen-recording", makeProvider: ScreenRecordingPluginFactory.makeProvider),
         .init(pluginID: "screenshot", makeProvider: ScreenshotPluginFactory.makeProvider),
         .init(pluginID: "siri", makeProvider: SiriPluginFactory.makeProvider),
         .init(pluginID: "sidecar", makeProvider: SidecarPluginFactory.makeProvider),

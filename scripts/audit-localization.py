@@ -131,7 +131,7 @@ def references(path: str, source: str):
                 for field in ("whyMatched", "consequence", "regeneration"):
                     yield {"path": path, "line": source[:match.start()].count("\n") + 1,
                            "catalog": plugin_catalog, "key": literal(match[1]) + "." + field}
-        if parts[1] in {"AIUsage", "Screenshot", "DisplayBrightness", "WindowSwitcher", "StorageExplorer"}:
+        if parts[1] in {"AIUsage", "Screenshot", "ScreenRecording", "DisplayBrightness", "WindowSwitcher", "StorageExplorer"}:
             prefix = "storageExplorer." if parts[1] == "StorageExplorer" else ""
             yield from matches(r'\b(?:text|string|format)\(\s*' + LITERAL + r'(?=\s*,\s*")', plugin_catalog, prefix)
         if parts[1] == "MacSettings":

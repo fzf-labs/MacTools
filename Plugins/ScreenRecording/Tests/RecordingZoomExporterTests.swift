@@ -1,7 +1,7 @@
 import AppKit
 import AVFoundation
 import XCTest
-@testable import ScreenshotPlugin
+@testable import ScreenRecordingPlugin
 
 @available(macOS 15, *)
 final class RecordingZoomExporterTests: XCTestCase {

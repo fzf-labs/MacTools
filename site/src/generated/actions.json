@@ -5564,18 +5564,75 @@
       "action": {
         "automaticEligible": false,
         "description": {
-          "ar": "حدد منطقة أو نافذة لإضافة تعليقات أو التعرّف على النصوص والرموز أو التقاط المحتوى القابل للتمرير أو التسجيل.",
-          "de": "Wählen Sie einen Bereich oder ein Fenster zum Beschriften, zur Text- und Codeerkennung, für Scrollaufnahmen oder Videos.",
-          "en": "Select a region or window to annotate, recognize text or codes, capture scrolling content, or record.",
-          "es": "Selecciona una región o ventana para anotar, reconocer texto o códigos, capturar contenido desplazable o grabar.",
-          "fr": "Sélectionnez une zone ou fenêtre pour annoter, reconnaître du texte ou des codes, capturer le défilement ou enregistrer.",
-          "ja": "範囲やウインドウを選び、注釈、文字・コード認識、スクロール撮影、画面収録を行います。",
-          "ko": "영역이나 창을 선택해 주석, 텍스트·코드 인식, 스크롤 캡처 또는 녹화를 사용합니다.",
-          "pt": "Selecione uma área ou janela para anotar, reconhecer texto ou códigos, capturar conteúdo com rolagem ou gravar.",
-          "ru": "Выберите область или окно для пометок, распознавания текста и кодов, снимка с прокруткой или записи.",
-          "tr": "Açıklama eklemek, metin veya kod tanımak, kaydırmalı içerik yakalamak veya kaydetmek için bir alan veya pencere seçin.",
-          "zh-Hans": "框选区域或窗口，标注、识别文字或二维码，也可滚动截图和录屏。",
-          "zh-Hant": "框選區域或視窗，標註、辨識文字或 QR 碼，也可捲動截圖和錄製螢幕。"
+          "ar": "اختر الهدف والصوت، ثم ابدأ. نفّذ مرة أخرى أثناء التسجيل لإيقافه.",
+          "de": "Ziel und Audio wählen, dann starten. Während der Aufnahme erneut ausführen, um zu stoppen.",
+          "en": "Choose a target and audio, then start. Invoke again while recording to stop.",
+          "es": "Elige destino y audio e inicia. Vuelve a ejecutar durante la grabación para detenerla.",
+          "fr": "Choisissez la cible et le son, puis démarrez. Réexécutez pendant l’enregistrement pour arrêter.",
+          "ja": "対象と音声を選んで開始します。収録中にもう一度実行すると停止します。",
+          "ko": "대상과 오디오를 선택한 후 시작합니다. 녹화 중 다시 실행하면 중지합니다.",
+          "pt": "Escolha o alvo e o áudio e inicie. Execute novamente durante a gravação para parar.",
+          "ru": "Выберите источник и звук, затем начните. Повторный вызов во время записи остановит её.",
+          "tr": "Hedefi ve sesi seçip başlatın. Kayıt sırasında durdurmak için yeniden çalıştırın.",
+          "zh-Hans": "选择录制目标和声音后开始；录制中再次按下停止。",
+          "zh-Hant": "選擇錄製目標和聲音後開始；錄製中再次按下停止。"
+        },
+        "externalInvocation": "unavailable",
+        "id": "record",
+        "keywords": [
+          "record",
+          "video",
+          "screen recording"
+        ],
+        "parameters": [],
+        "permissionIDs": [
+          "screen-recording"
+        ],
+        "risk": "safe",
+        "surfaces": [
+          "unified-search",
+          "global-shortcut",
+          "workflow",
+          "trackpad-gesture",
+          "manual"
+        ],
+        "systemImage": "record.circle",
+        "title": {
+          "ar": "تسجيل",
+          "de": "Aufnahme",
+          "en": "Record",
+          "es": "Grabar",
+          "fr": "Enregistrer",
+          "ja": "録画",
+          "ko": "녹화",
+          "pt": "Gravar",
+          "ru": "Запись",
+          "tr": "Kayıt",
+          "zh-Hans": "录屏",
+          "zh-Hant": "螢幕錄影"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/screen-recording?provider=screen-recording&action=record",
+      "pluginID": "screen-recording",
+      "providerID": "screen-recording",
+      "route": "/plugins/screen-recording/actions/screen-recording/record/"
+    },
+    {
+      "action": {
+        "automaticEligible": false,
+        "description": {
+          "ar": "حدد منطقة أو نافذة لإضافة تعليقات أو التعرّف على النصوص والرموز أو التقاط المحتوى القابل للتمرير.",
+          "de": "Wählen Sie einen Bereich oder ein Fenster zum Beschriften, zur Text- und Codeerkennung oder für Scrollaufnahmen.",
+          "en": "Select a region or window to annotate, recognize text or codes, or capture scrolling content.",
+          "es": "Selecciona una región o ventana para anotar, reconocer texto o códigos, o capturar contenido desplazable.",
+          "fr": "Sélectionnez une zone ou fenêtre pour annoter, reconnaître du texte ou des codes, ou capturer le défilement.",
+          "ja": "範囲やウインドウを選び、注釈、文字・コード認識、スクロール撮影を行います。",
+          "ko": "영역이나 창을 선택해 주석, 텍스트·코드 인식 또는 스크롤 캡처를 사용합니다.",
+          "pt": "Selecione uma área ou janela para anotar, reconhecer texto ou códigos, ou capturar conteúdo com rolagem.",
+          "ru": "Выберите область или окно для пометок, распознавания текста и кодов или снимка с прокруткой.",
+          "tr": "Açıklama eklemek, metin veya kod tanımak veya kaydırmalı içerik yakalamak için bir alan veya pencere seçin.",
+          "zh-Hans": "框选区域或窗口，标注、识别文字或二维码，也可滚动截图。",
+          "zh-Hant": "框選區域或視窗，標註、辨識文字或 QR 碼，也可捲動截圖。"
         },
         "externalInvocation": "unavailable",
         "id": "capture",
@@ -5732,63 +5789,6 @@
       "pluginID": "screenshot",
       "providerID": "screenshot",
       "route": "/plugins/screenshot/actions/screenshot/quick-capture/"
-    },
-    {
-      "action": {
-        "automaticEligible": false,
-        "description": {
-          "ar": "اختر الهدف والصوت، ثم ابدأ. نفّذ مرة أخرى أثناء التسجيل لإيقافه.",
-          "de": "Ziel und Audio wählen, dann starten. Während der Aufnahme erneut ausführen, um zu stoppen.",
-          "en": "Choose a target and audio, then start. Invoke again while recording to stop.",
-          "es": "Elige destino y audio e inicia. Vuelve a ejecutar durante la grabación para detenerla.",
-          "fr": "Choisissez la cible et le son, puis démarrez. Réexécutez pendant l’enregistrement pour arrêter.",
-          "ja": "対象と音声を選んで開始します。収録中にもう一度実行すると停止します。",
-          "ko": "대상과 오디오를 선택한 후 시작합니다. 녹화 중 다시 실행하면 중지합니다.",
-          "pt": "Escolha o alvo e o áudio e inicie. Execute novamente durante a gravação para parar.",
-          "ru": "Выберите источник и звук, затем начните. Повторный вызов во время записи остановит её.",
-          "tr": "Hedefi ve sesi seçip başlatın. Kayıt sırasında durdurmak için yeniden çalıştırın.",
-          "zh-Hans": "选择录制目标和声音后开始；录制中再次按下停止。",
-          "zh-Hant": "選擇錄製目標和聲音後開始；錄製中再次按下停止。"
-        },
-        "externalInvocation": "unavailable",
-        "id": "record",
-        "keywords": [
-          "screenshot",
-          "record",
-          "video"
-        ],
-        "parameters": [],
-        "permissionIDs": [
-          "screen-recording"
-        ],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "workflow",
-          "trackpad-gesture",
-          "manual"
-        ],
-        "systemImage": "record.circle",
-        "title": {
-          "ar": "تسجيل",
-          "de": "Aufnahme",
-          "en": "Record",
-          "es": "Grabar",
-          "fr": "Enregistrer",
-          "ja": "録画",
-          "ko": "녹화",
-          "pt": "Gravar",
-          "ru": "Запись",
-          "tr": "Kayıt",
-          "zh-Hans": "录屏",
-          "zh-Hant": "螢幕錄影"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/screenshot?provider=screenshot&action=record",
-      "pluginID": "screenshot",
-      "providerID": "screenshot",
-      "route": "/plugins/screenshot/actions/screenshot/record/"
     },
     {
       "action": {

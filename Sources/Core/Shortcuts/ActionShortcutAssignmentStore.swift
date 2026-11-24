@@ -51,6 +51,7 @@ final class ActionShortcutAssignmentStore {
         static let legacyAppMigration = "action-shortcuts.migrated-app-shortcuts"
         static let legacyPluginMigrationPrefix = "action-shortcuts.migrated-plugin."
         static let initialDefaultPrefix = "action-shortcuts.adopted-default."
+        static let screenshotRecording = "action-shortcuts.migrated-screenshot-record"
     }
 
     static let maximumAssignmentCount = 512
@@ -224,6 +225,48 @@ final class ActionShortcutAssignmentStore {
 
     func hasMigratedLegacyPluginAssignments(pluginID: String) -> Bool {
         defaults.bool(forKey: DefaultsKey.legacyPluginMigrationPrefix + pluginID)
+    }
+
+    /// Moves the Screenshot recording shortcut onto the Screen Recording plugin once.
+    @discardableResult
+    func migrateScreenshotRecordingShortcut(
+        legacyBinding: ShortcutBinding?
+    ) -> ActionShortcutLegacyMigrationResult {
+        let marker = DefaultsKey.screenshotRecording
+        guard !defaults.bool(forKey: marker) else { return .alreadyMigrated }
+        var records = assignments()
+        guard loadError == nil else { return .rejected(rollbackSucceeded: true) }
+        let source = ActionKey(providerID: "screenshot", actionID: "record")
+        let destination = ActionKey(providerID: "screen-recording", actionID: "record")
+        var changed = false
+        if let index = records.firstIndex(where: { $0.reference.key == source }) {
+            let existing = records[index]
+            if records.contains(where: { $0.reference.key == destination }) {
+                records.remove(at: index)
+            } else {
+                records[index] = ActionShortcutAssignmentRecord(
+                    id: existing.id,
+                    reference: ActionReference(
+                        key: destination,
+                        schemaVersion: existing.reference.schemaVersion,
+                        parameters: existing.reference.parameters
+                    ),
+                    binding: existing.binding
+                )
+            }
+            changed = true
+        } else if let legacyBinding, !records.contains(where: { $0.reference.key == destination }) {
+            records.append(ActionShortcutAssignmentRecord(
+                reference: ActionReference(key: destination),
+                binding: legacyBinding
+            ))
+            changed = true
+        }
+        guard changed else {
+            defaults.set(true, forKey: marker)
+            return .alreadyMigrated
+        }
+        return migrate(records: records, markerKey: marker, didPersist: {})
     }
 
     func hasAdoptedInitialDefault(for key: ActionKey) -> Bool {

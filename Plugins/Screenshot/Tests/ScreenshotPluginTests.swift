@@ -6,16 +6,22 @@ import XCTest
 
 @MainActor
 final class ScreenshotPluginTests: XCTestCase {
-    func testPortableRecordingPreferenceKeepsDestinationFolder() throws {
+    func testPortableBackupDoesNotOwnRecordingPreferences() throws {
         let source = ScreenshotEnvironment(storage: ScreenshotTestStorage(), localization: PluginLocalization(bundle: .main))
-        source.recordingAutoZoom = false
         let storage = ScreenshotTestStorage()
         storage.set("/tmp/destination-captures", forKey: "saveFolder")
         let destination = ScreenshotEnvironment(storage: storage, localization: PluginLocalization(bundle: .main))
         XCTAssertTrue(destination.restorePortableBackup(try XCTUnwrap(source.portableBackup())))
-        XCTAssertFalse(destination.recordingAutoZoom)
         XCTAssertEqual(storage.string(forKey: "saveFolder"), "/tmp/destination-captures")
-        XCTAssertEqual(destination.presentationGeneration, 0)
+        XCTAssertNil(storage.object(forKey: "recordingAutoZoom"))
+    }
+
+    func testCaptureGateAllowsOnlyOneSession() {
+        XCTAssertTrue(CaptureSessionGate.tryBegin())
+        XCTAssertFalse(CaptureSessionGate.tryBegin())
+        CaptureSessionGate.end()
+        XCTAssertTrue(CaptureSessionGate.tryBegin())
+        CaptureSessionGate.end()
     }
 
     private var permissionGranted = true
@@ -25,10 +31,9 @@ final class ScreenshotPluginTests: XCTestCase {
         XCTAssertTrue(plugin.rowState.isEnabled)
         XCTAssertFalse(plugin.rowState.isOn)
         XCTAssertNil(plugin.rowState.errorMessage)
-        XCTAssertEqual(plugin.permissionRequirements.map(\.id),
-                       RecordingAuthorization.hostSupportsAudio ? ["screen-recording", "microphone"] : ["screen-recording"])
-        XCTAssertEqual(plugin.actionDefinitions.map(\.key.actionID), ["capture", "quick-capture", "extract-text", "scrolling-capture", "record"])
-        XCTAssertEqual(plugin.shortcutDefinitions.map(\.actionID), ["capture", "quick-capture", "extract-text", "scrolling-capture", "record"])
+        XCTAssertEqual(plugin.permissionRequirements.map(\.id), ["screen-recording"])
+        XCTAssertEqual(plugin.actionDefinitions.map(\.key.actionID), ["capture", "quick-capture", "extract-text", "scrolling-capture"])
+        XCTAssertEqual(plugin.shortcutDefinitions.map(\.actionID), ["capture", "quick-capture", "extract-text", "scrolling-capture"])
         XCTAssertTrue(plugin.shortcutDefinitions.allSatisfy { $0.scope == .global })
         for definition in plugin.actionDefinitions {
             XCTAssertEqual(definition.externalInvocationPolicy, .unavailable)
@@ -52,7 +57,7 @@ final class ScreenshotPluginTests: XCTestCase {
 
         XCTAssertEqual(
             plugin.actionShortcutSettingsConfiguration.actionIDs,
-            ["capture", "quick-capture", "extract-text", "scrolling-capture", "record"]
+            ["capture", "quick-capture", "extract-text", "scrolling-capture"]
         )
         XCTAssertEqual(
             Set(plugin.legacyActionShortcutAssignments),
@@ -103,10 +108,8 @@ final class ScreenshotPluginTests: XCTestCase {
         plugin.handleShortcutAction(id: "quick-capture")
         plugin.handleShortcutAction(id: "extract-text")
         plugin.handleShortcutAction(id: "scrolling-capture")
-        if #available(macOS 15, *) { plugin.handleShortcutAction(id: "record") }
-        var expected: [CaptureEntry] = [.capture, .capture, .quickCapture, .text, .scroll]
-        if #available(macOS 15, *) { expected.append(.record) }
-        XCTAssertEqual(modes, expected)
+        plugin.handleShortcutAction(id: "record")
+        XCTAssertEqual(modes, [.capture, .capture, .quickCapture, .text, .scroll])
     }
 
     func testDeniedPermissionRequestsHostGuidanceWithoutCapturing() {
@@ -154,8 +157,7 @@ final class ScreenshotPluginTests: XCTestCase {
     func testCanonicalActionRunsOnlyWhenHandleIsExecuted() async throws {
         var modes: [CaptureEntry] = []
         let plugin = makePlugin(capture: { modes.append($0) })
-        for entry in CaptureEntry.allCases {
-            if entry == .record, #unavailable(macOS 15) { continue }
+        for entry in [CaptureEntry.capture, .quickCapture, .text, .scroll] {
             let previous = modes
             let handle = try plugin.beginAction(invocation(actionID: entry.rawValue))
             XCTAssertEqual(modes, previous)

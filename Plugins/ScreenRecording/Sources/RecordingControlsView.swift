@@ -1,17 +1,5 @@
 import AppKit
-import AVFoundation
 import MacToolsPluginKit
-
-struct RecordingMicrophoneSnapshot {
-    struct Device { let id: String; let name: String }
-    let devices: [Device]
-    let defaultName: String?
-
-    @MainActor static func current() -> Self {
-        Self(devices: RecordingAuthorization.microphones().map { Device(id: $0.uniqueID, name: $0.localizedName) },
-             defaultName: AVCaptureDevice.default(for: .audio)?.localizedName)
-    }
-}
 
 /// Inline recording preparation controls for every capture target.
 @MainActor
@@ -23,34 +11,22 @@ final class RecordingControlsView: NSView, NSMenuDelegate {
     var onChooseFolder: (() -> Void)?
     var onLayoutChange: (() -> Void)?
     let applications: RecordingApplicationPicker
-    private let environment: ScreenshotEnvironment
-    private let discoverMicrophones: @MainActor () -> RecordingMicrophoneSnapshot
-    private var microphoneSnapshot = RecordingMicrophoneSnapshot(devices: [], defaultName: nil)
+    private let environment: RecordingEnvironment
     let targetPicker = NSPopUpButton()
-    let systemAudio = NSButton(checkboxWithTitle: "", target: nil, action: nil)
-    let microphone = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     let startButton = NSButton()
-    let devices = NSPopUpButton(frame: .zero, pullsDown: true)
     private let more = NSPopUpButton(frame: .zero, pullsDown: true)
     private let cancelButton = NSButton()
     private let sourceRow = NSStackView()
-    private let audioRow = NSStackView()
     private let actionRow = NSStackView()
     private let buttonRows = NSStackView()
     private var body: NSView!
     private let message = NSTextField(wrappingLabelWithString: "")
     private var canStart = false
-    private var active = false
-    private var observers: [NSObjectProtocol] = []
-    private var microphoneNames: [String: String] = [:]
-    private var defaultMicrophoneName: String?
     var targetKind: TargetKind { TargetKind(rawValue: targetPicker.indexOfSelectedItem) ?? .region }
 
-    init(environment: ScreenshotEnvironment,
-         discoverMicrophones: @escaping @MainActor () -> RecordingMicrophoneSnapshot = { .current() },
+    init(environment: RecordingEnvironment,
          discoverApplications: @escaping @MainActor () async throws -> RecordingApplicationCatalog = { try await .current() }) {
         self.environment = environment
-        self.discoverMicrophones = discoverMicrophones
         applications = RecordingApplicationPicker(environment: environment, discover: discoverApplications)
         super.init(frame: .zero)
         targetPicker.addItems(withTitles: [environment.string("record.target.region", "区域"),
@@ -60,20 +36,7 @@ final class RecordingControlsView: NSView, NSMenuDelegate {
         targetPicker.target = self
         targetPicker.action = #selector(changeTarget)
         targetPicker.setAccessibilityLabel(environment.string("record.target.title", "录制目标"))
-        targetPicker.setAccessibilityIdentifier("screenshot.record.target")
-        systemAudio.title = environment.string("record.audio.system", "系统声音")
-        microphone.title = environment.string("record.audio.microphone", "麦克风")
-        for (button, identifier) in [(systemAudio, "systemAudio"), (microphone, "microphone")] {
-            button.font = PluginTypography.body.nsFont
-            button.target = self
-            button.action = #selector(changeAudio)
-            button.setAccessibilityIdentifier("screenshot.record.\(identifier)")
-        }
-        devices.widthAnchor.constraint(equalToConstant: 200).isActive = true
-        devices.cell?.lineBreakMode = .byTruncatingMiddle
-        devices.setAccessibilityIdentifier("screenshot.record.microphoneDevice")
-        devices.menu?.autoenablesItems = false
-        devices.menu?.delegate = self
+        targetPicker.setAccessibilityIdentifier("screen-recording.record.target")
         more.menu?.delegate = self
         startButton.title = environment.string("overlay.record.start", "开始录制")
         startButton.image = NSImage(systemSymbolName: "record.circle", accessibilityDescription: nil)
@@ -83,19 +46,18 @@ final class RecordingControlsView: NSView, NSMenuDelegate {
         startButton.target = self
         startButton.action = #selector(start)
         startButton.setAccessibilityLabel(startButton.title)
-        startButton.setAccessibilityIdentifier("screenshot.record.start")
+        startButton.setAccessibilityIdentifier("screen-recording.record.start")
         cancelButton.title = environment.string("overlay.action.cancel", "取消")
         cancelButton.target = self
         cancelButton.action = #selector(cancel)
         cancelButton.keyEquivalent = "\u{1b}"
-        for button in [targetPicker, devices, more, startButton, cancelButton] {
+        for button in [targetPicker, more, startButton, cancelButton] {
             CaptureActionBar.configure(button, isPrimary: button === startButton)
         }
-        for view in [targetPicker, systemAudio, microphone] { sourceRow.addArrangedSubview(view) }
-        for view in [sourceRow, devices] { audioRow.addArrangedSubview(view) }
+        sourceRow.addArrangedSubview(targetPicker)
         for view in [startButton, more, cancelButton] { actionRow.addArrangedSubview(view) }
-        for view in [audioRow, actionRow] { buttonRows.addArrangedSubview(view) }
-        for row in [sourceRow, audioRow, actionRow, buttonRows] {
+        for view in [sourceRow, actionRow] { buttonRows.addArrangedSubview(view) }
+        for row in [sourceRow, actionRow, buttonRows] {
             row.orientation = .horizontal
             row.alignment = .centerY
             row.spacing = 8
@@ -137,14 +99,10 @@ final class RecordingControlsView: NSView, NSMenuDelegate {
     /// Wrap groups before allowing any ordinary control to leave the display.
     func constrain(to available: NSSize) {
         let width = max(260, available.width)
-        for row in [sourceRow, audioRow, actionRow, buttonRows] { row.orientation = .horizontal; row.alignment = .centerY }
+        for row in [sourceRow, actionRow, buttonRows] { row.orientation = .horizontal; row.alignment = .centerY }
         if body.fittingSize.width > width {
             buttonRows.orientation = .vertical
             buttonRows.alignment = .centerX
-            if audioRow.fittingSize.width > width - 20 {
-                audioRow.orientation = .vertical
-                audioRow.alignment = .centerX
-            }
             if actionRow.fittingSize.width > width - 20 {
                 actionRow.orientation = .vertical
                 actionRow.alignment = .centerX
@@ -168,7 +126,7 @@ final class RecordingControlsView: NSView, NSMenuDelegate {
     }
 
     private func configureKeyLoop() {
-        var views: [NSView] = [targetPicker, systemAudio, microphone, devices, startButton, more, cancelButton]
+        var views: [NSView] = [targetPicker, startButton, more, cancelButton]
         if targetKind == .application {
             views = [applications.displayPicker, applications.refreshButton, applications.collectionView] + views
         }
@@ -182,23 +140,10 @@ final class RecordingControlsView: NSView, NSMenuDelegate {
         onLayoutChange?()
     }
 
-    func activate() {
-        guard !active else { return }
-        active = true
-        refreshMicrophones()
-        for name in [AVCaptureDevice.wasConnectedNotification, AVCaptureDevice.wasDisconnectedNotification,
-                     NSApplication.didBecomeActiveNotification] {
-            observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.refreshMicrophones() }
-            })
-        }
-    }
+    func activate() {}
 
     func deactivate() {
-        active = false
         applications.stop()
-        for token in observers { NotificationCenter.default.removeObserver(token) }
-        observers.removeAll()
     }
 
     func showApplications(displayID: CGDirectDisplayID) {
@@ -206,21 +151,7 @@ final class RecordingControlsView: NSView, NSMenuDelegate {
         applications.activate(displayID: displayID)
     }
 
-    private func refreshMicrophones() {
-        microphoneSnapshot = discoverMicrophones()
-        microphoneNames = Dictionary(microphoneSnapshot.devices.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        defaultMicrophoneName = microphoneSnapshot.defaultName
-        refresh()
-        onLayoutChange?()
-    }
-
     func refresh() {
-        let audio = environment.recordingAudio
-        systemAudio.state = audio.systemAudio ? .on : .off
-        microphone.state = audio.microphone ? .on : .off
-        systemAudio.isEnabled = RecordingAuthorization.hostSupportsAudio || audio.systemAudio
-        microphone.isEnabled = RecordingAuthorization.hostSupportsAudio || audio.microphone
-        devices.isEnabled = RecordingAuthorization.hostSupportsAudio && audio.microphone
         startButton.isEnabled = targetKind == .application ? applications.selectedTarget != nil : canStart
         if startButton.isEnabled { startButton.toolTip = nil }
         else if targetKind == .application {
@@ -229,49 +160,12 @@ final class RecordingControlsView: NSView, NSMenuDelegate {
         } else {
             startButton.toolTip = environment.string("record.target.choose", "先选择录制区域或窗口")
         }
-        let name: String
-        if let id = audio.microphoneID {
-            name = microphoneNames[id] ?? environment.string("record.microphone.unavailable", "所选麦克风已断开，请重新选择")
-        } else {
-            let label = environment.string("record.audio.default", "系统默认")
-            name = defaultMicrophoneName.map { "\(label) · \($0)" } ?? label
-        }
-        // The first pull-down item is its visible caption, independent of microphone enablement.
-        if devices.numberOfItems == 0 { devices.addItem(withTitle: name) }
-        else { devices.item(at: 0)?.title = name }
-        devices.setAccessibilityLabel(environment.string("record.microphone.device", "选择麦克风"))
-        devices.setAccessibilityValue(name)
-        devices.toolTip = name
         rebuildMoreMenu()
         configureKeyLoop()
     }
 
     func menuWillOpen(_ menu: NSMenu) {
-        if menu === devices.menu {
-            refreshMicrophones()
-            let caption = devices.itemTitle(at: 0)
-            devices.removeAllItems()
-            devices.addItem(withTitle: caption)
-            let audio = environment.recordingAudio
-            let available = microphoneSnapshot.devices
-            let defaults = NSMenuItem(title: environment.string("record.audio.default", "系统默认"),
-                                      action: #selector(selectMicrophone(_:)), keyEquivalent: "")
-            defaults.target = self
-            defaults.state = audio.microphoneID == nil ? .on : .off
-            menu.addItem(defaults)
-            for device in available {
-                let item = NSMenuItem(title: device.name, action: #selector(selectMicrophone(_:)), keyEquivalent: "")
-                item.target = self
-                item.representedObject = device.id
-                item.state = audio.microphoneID == device.id ? .on : .off
-                menu.addItem(item)
-            }
-            if let id = audio.microphoneID, !available.contains(where: { $0.id == id }) {
-                let item = NSMenuItem(title: environment.string("record.microphone.unavailable", "所选麦克风已断开，请重新选择"), action: nil, keyEquivalent: "")
-                item.isEnabled = false
-                menu.addItem(item)
-            }
-        } else { rebuildMoreMenu() }
+        rebuildMoreMenu()
     }
 
     private func rebuildMoreMenu() {
@@ -293,22 +187,6 @@ final class RecordingControlsView: NSView, NSMenuDelegate {
     }
 
     @objc private func changeTarget() { onTargetChange?(targetKind) }
-    @objc private func changeAudio() {
-        var audio = environment.recordingAudio
-        audio.systemAudio = systemAudio.state == .on
-        audio.microphone = microphone.state == .on
-        environment.recordingAudio = audio
-        setError(nil)
-        refresh()
-    }
-    @objc private func selectMicrophone(_ item: NSMenuItem) {
-        var audio = environment.recordingAudio
-        audio.microphoneID = item.representedObject as? String
-        environment.recordingAudio = audio
-        setError(nil)
-        refresh()
-        onLayoutChange?()
-    }
     @objc private func toggleZoom() { environment.recordingAutoZoom.toggle() }
     @objc private func chooseFolder() { onChooseFolder?() }
     @objc private func start() { guard startButton.isEnabled else { return }; setError(nil); onStart?() }

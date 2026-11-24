@@ -102,7 +102,7 @@ Editing a direct shortcut highlights its key and shows a concise prompt beside D
 
 | Area | What you can do |
 | --- | --- |
-| Capture & clipboard | Annotate screenshots, use OCR and QR recognition, pin images, capture scrolling content, and record a region. Keep encrypted local clipboard history, snippets, and paste queues, with a default clipboard content limit of 30 MB per item. |
+| Capture & clipboard | Annotate screenshots, use OCR and QR recognition, pin images, and capture scrolling content. Record the screen with the separate Screen Recording plugin. Keep encrypted local clipboard history, snippets, and paste queues, with a default clipboard content limit of 30 MB per item. |
 | Windows & workspace | Switch and arrange windows, launch apps, manage Stage Manager, and customize Finder's right-click menu. |
 | Keyboard, mouse & trackpad | Remap inputs, assign gestures and app shortcuts, tune scrolling, add middle-click, and type text with Auto Input. Switch each app's input source and top-row behavior automatically. |
 | Displays & appearance | Adjust brightness and resolution, connect Sidecar, toggle True Tone and Night Shift, hide the notch, slide out the panel from the Dynamic Island, and organize menu bar icons and the Dock. |
@@ -123,7 +123,7 @@ The clipboard panel and action menu use neutral system gray selections. Native a
 
 Clipboard selection and scrolling respond immediately. Rapid navigation skips transient preview requests, and recent image and rich-text previews are reused within bounded caches. Large rich-text items use their saved text summaries for preview.
 
-Screenshots work on macOS 14+; region recording and per-app volume require macOS 15+. Hardware controls depend on device support. See the [feature guides](docs/README.md) for details.
+Screenshots work on macOS 14+; screen recording and per-app volume require macOS 15+. Hardware controls depend on device support. See the [feature guides](docs/README.md) for details.
 
 [Dynamic Island Hover Panel](docs/plugins/notch-hover-panel.md) slides out the MacTools panel when the pointer rests beside the Dynamic Island or moves up from directly below it; it requires a Mac display with a Dynamic Island. The plugin hides the MacTools menu-bar icon by default and can restore it in its settings.
 
@@ -133,7 +133,7 @@ Screenshot selection remains available on each display after switching desktops 
 
 Auto Input applies a fixed rule's input source and keyboard mode when its app comes to the front. Keyboard mode can follow the system, use standard F1–F12 keys, or keep the MacBook top-row shortcuts, and the top row returns to its previous behavior when you switch away.
 
-The screenshot toolbar includes **Spotlight** for keeping a detail clear while dimming the rest, and opaque **Fill** for rectangles and ellipses; shapes stay selectable, movable, and resizable after drawing. Region recordings can **auto zoom** toward clicks and scrolling in the saved video.
+The screenshot toolbar includes **Spotlight** for keeping a detail clear while dimming the rest, and opaque **Fill** for rectangles and ellipses; shapes stay selectable, movable, and resizable after drawing. Screen Recording can **auto zoom** toward clicks and scrolling in the saved video.
 
 **Take your setup with you:** export and import preferences, keep local backups, or sync supported settings through a cloud or shared folder. The app supports **12 languages** and follows your system language by default.
 

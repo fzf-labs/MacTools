@@ -1,7 +1,7 @@
 import AppKit
 import MacToolsPluginKit
 import XCTest
-@testable import ScreenshotPlugin
+@testable import ScreenRecordingPlugin
 
 @MainActor
 final class RecorderTests: XCTestCase {

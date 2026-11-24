@@ -1,6 +1,6 @@
 import CoreGraphics
 import XCTest
-@testable import ScreenshotPlugin
+@testable import ScreenRecordingPlugin
 
 final class RecordingZoomTests: XCTestCase {
     private let full = CGRect(x: 0, y: 0, width: 1, height: 1)

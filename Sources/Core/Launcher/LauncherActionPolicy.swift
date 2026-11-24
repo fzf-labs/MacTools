@@ -64,7 +64,7 @@ enum LauncherActionPolicy {
         "middle-click": ["toggle"],
         "physical-clean-mode": ["enter"],
         "saved-scripts": ["run-script"],
-        "screenshot": ["capture", "quick-capture", "extract-text", "scrolling-capture", "record"],
+        "screenshot": ["capture", "quick-capture", "extract-text", "scrolling-capture"],
         "sidecar": ["connect-first-available", "disconnect-all", "device"],
         "siri": ["ask-new-conversation"],
         "system-status": ["show-system-status"],

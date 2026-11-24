@@ -6,7 +6,7 @@ Run `python3 scripts/plugins/generate-preferences-backup-inventory.py` after cha
 Declarations describe supported field boundaries. Runtime availability and export/restore failures are reported separately.
 See [the backup contract](preferences-backup.md) for exclusions and recovery limits.
 
-localOnly: 8; none: 19; partial: 36; portable: 7; unsupported: 1.
+localOnly: 8; none: 19; partial: 37; portable: 7; unsupported: 1.
 
 | Plugin | ID | Coverage | Exclusion codes |
 | --- | --- | --- | --- |
@@ -64,6 +64,7 @@ localOnly: 8; none: 19; partial: 36; portable: 7; unsupported: 1.
 | [Quit Apps](../../Plugins/QuitApps) | `quit-apps` | none | — |
 | [Right Click](../../Plugins/RightClick) | `right-click` | partial | application-paths, local-activation |
 | [Saved Scripts](../../Plugins/SavedScripts) | `saved-scripts` | partial | private-content, external-authorization |
+| [Screen Recording](../../Plugins/ScreenRecording) | `screen-recording` | partial | private-content, device-state |
 | [Screenshot](../../Plugins/Screenshot) | `screenshot` | partial | private-content, device-state |
 | [Sidecar](../../Plugins/Sidecar) | `sidecar` | partial | device-state |
 | [Siri](../../Plugins/Siri) | `siri` | none | — |

@@ -1,0 +1,7 @@
+settings:
+  base:
+    OTHER_LDFLAGS: -framework ScreenCaptureKit -framework AVFoundation -framework CoreImage -framework QuartzCore -framework VideoToolbox -framework UniformTypeIdentifiers
+
+core:
+  sources:
+    - ../../Sources/PluginSupport/PortablePreferencesStore.swift

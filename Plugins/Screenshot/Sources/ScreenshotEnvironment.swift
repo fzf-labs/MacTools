@@ -3,29 +3,35 @@ import MacToolsPluginKit
 
 /// Owns preferences and auxiliary windows for one enabled plugin instance.
 @MainActor
-final class ScreenshotEnvironment: NSObject {
+public final class ScreenshotEnvironment: NSObject {
     let storage: any PluginStorage
     private let localization: PluginLocalization
     private var pins: [PinWindow] = []
     private var toast: NSPanel?
     private var toastTask: Task<Void, Never>?
-    private var toastFile: URL?
-    var savePanel: NSSavePanel?
-    var onPreferencesChange: (() -> Void)?
+    public var savePanel: NSSavePanel?
+    public var onPreferencesChange: (() -> Void)?
     private(set) var presentationGeneration: UInt64 = 0
 
-    convenience init(context: PluginRuntimeContext) {
+    private let defaultFolderName: String
+
+    public convenience init(context: PluginRuntimeContext) {
         self.init(storage: context.storage, localization: PluginLocalization(bundle: context.resourceBundle))
     }
 
-    init(storage: any PluginStorage, localization: PluginLocalization) {
+    init(
+        storage: any PluginStorage,
+        localization: PluginLocalization,
+        defaultFolderName: String = "screenshot"
+    ) {
         self.storage = storage
-        _ = Self.portableStore(storage: storage).recover()
         self.localization = localization
+        self.defaultFolderName = defaultFolderName
         super.init()
+        _ = portableStore.recover()
     }
 
-    var saveFolder: URL {
+    public var saveFolder: URL {
         get {
             if let path = storage.string(forKey: "saveFolder"), path.hasPrefix("/") {
                 return URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL
@@ -33,7 +39,7 @@ final class ScreenshotEnvironment: NSObject {
             let desktop = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
                 ?? FileManager.default.homeDirectoryForCurrentUser
                     .appendingPathComponent("Desktop", isDirectory: true)
-            return desktop.appendingPathComponent("screenshot", isDirectory: true)
+            return desktop.appendingPathComponent(defaultFolderName, isDirectory: true)
         }
         set {
             guard newValue.isFileURL else { return }
@@ -42,62 +48,18 @@ final class ScreenshotEnvironment: NSObject {
         }
     }
 
-    /// Recording auto zoom is on by default; the record bar and settings share this preference.
-    var recordingAutoZoom: Bool {
-        get { storage.object(forKey: "recordingAutoZoom") as? Bool ?? true }
-        set {
-            guard newValue != recordingAutoZoom,
-                  portableStore.commit(["recordingAutoZoom": .boolean(newValue)]) else { return }
-            onPreferencesChange?()
-            onPersistentPreferencesChange?()
-        }
+    public var onPersistentPreferencesChange: (() -> Void)?
+    private var portableStore: PortablePreferencesStore {
+        PortablePreferencesStore(storage: storage, fields: [:])
     }
-
-    var recordingAudio: RecordingAudioOptions {
-        get {
-            RecordingAudioOptions(systemAudio: storage.object(forKey: "recordingSystemAudio") as? Bool ?? false,
-                                  microphone: storage.object(forKey: "recordingMicrophone") as? Bool ?? false,
-                                  microphoneID: storage.string(forKey: "recordingMicrophoneID"))
-        }
-        set {
-            guard newValue != recordingAudio else { return }
-            storage.set(newValue.systemAudio, forKey: "recordingSystemAudio")
-            storage.set(newValue.microphone, forKey: "recordingMicrophone")
-            storage.set(newValue.microphoneID, forKey: "recordingMicrophoneID")
-            onPreferencesChange?()
-        }
-    }
-
-    func recordingErrorDescription(_ error: Error) -> String {
-        switch error {
-        case RecordingRequestError.targetUnavailable:
-            return string("record.target.unavailable", "录制目标已关闭或不可用，请重新选择")
-        case RecordingRequestError.microphoneDenied:
-            return string("record.microphone.denied", "请在系统设置 → 隐私与安全性 → 麦克风中允许 MacTools 访问，或关闭麦克风录制")
-        case RecordingRequestError.microphoneUnavailable:
-            return string("record.microphone.unavailable", "所选麦克风已断开，请重新选择")
-        case RecordingRequestError.hostUpdateRequired:
-            return string("record.audio.hostUpdate", "当前版本的 MacTools 不支持录音，请更新主程序后使用。仍可无声录屏。")
-        default: return captureErrorDescription(error)
-        }
-    }
-
-    var onPersistentPreferencesChange: (() -> Void)?
-    private static func portableStore(storage: any PluginStorage) -> PortablePreferencesStore {
-        PortablePreferencesStore(storage: storage, fields: ["recordingAutoZoom": .boolean(true)])
-    }
-    private var portableStore: PortablePreferencesStore { Self.portableStore(storage: storage) }
-    func portableBackup() -> Data? { portableStore.backup() }
-    func restorePortableBackup(_ data: Data) -> Bool {
-        let before = recordingAutoZoom
-        guard portableStore.restore(data) else { return false }
-        if recordingAutoZoom != before { onPersistentPreferencesChange?() }
-        return true
+    public func portableBackup() -> Data? { portableStore.backup() }
+    public func restorePortableBackup(_ data: Data) -> Bool {
+        portableStore.restore(data)
     }
 
     var saveFolderDisplayName: String { FileManager.default.displayName(atPath: saveFolder.path) }
 
-    func string(_ key: String, _ defaultValue: String) -> String {
+    public func string(_ key: String, _ defaultValue: String) -> String {
         localization.string(key, defaultValue: defaultValue)
     }
 
@@ -105,7 +67,7 @@ final class ScreenshotEnvironment: NSObject {
         String(format: string(key, defaultValue), locale: PluginRuntimeLocalization.locale, arguments: arguments)
     }
 
-    func captureErrorDescription(_ error: Error) -> String {
+    public func captureErrorDescription(_ error: Error) -> String {
         switch error {
         case CaptureFailure.unavailable:
             return string("capture.unavailable", "无法获取屏幕图像，请检查录屏权限后重试")
@@ -142,12 +104,7 @@ final class ScreenshotEnvironment: NSObject {
         window.makeKey()
     }
 
-    func showRecordingSaved(_ url: URL, message: String) {
-        showToast(message, file: url)
-    }
-
-    func showToast(_ message: String, file: URL? = nil) {
-        toastFile = file
+    public func showToast(_ message: String) {
         toastTask?.cancel()
         toast?.orderOut(nil)
         guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
@@ -165,11 +122,6 @@ final class ScreenshotEnvironment: NSObject {
         label.font = .systemFont(ofSize: 13, weight: .medium)
         label.textColor = .labelColor
         box.addArrangedSubview(label)
-        if file != nil {
-            let button = NSButton(title: string("record.showFile", "显示文件"), target: self, action: #selector(showToastFile))
-            CaptureActionBar.configure(button)
-            box.addArrangedSubview(button)
-        }
         let size = box.fittingSize
         let panel = NSPanel(contentRect: NSRect(origin: .zero, size: size),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -177,7 +129,7 @@ final class ScreenshotEnvironment: NSObject {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
-        panel.ignoresMouseEvents = file == nil
+        panel.ignoresMouseEvents = true
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = Glass.wrap(box, radius: size.height / 2, blending: .behindWindow)
@@ -187,24 +139,14 @@ final class ScreenshotEnvironment: NSObject {
         PluginPresentationSafety.prepareForWindowOrdering(panel)
         panel.orderFrontRegardless()
         toastTask = Task { [weak self, weak panel] in
-            do { try await Task.sleep(for: .seconds(file == nil ? 1.8 : 10)) }
+            do { try await Task.sleep(for: .seconds(1.8)) }
             catch { return }
             panel?.orderOut(nil)
             if self?.toast === panel { self?.toast = nil }
         }
     }
 
-    @objc private func showToastFile() {
-        guard let toastFile else { return }
-        NSWorkspace.shared.activateFileViewerSelecting([toastFile])
-        toast?.orderOut(nil)
-        toastTask?.cancel()
-        toast = nil
-        self.toastFile = nil
-    }
-
     func closeAll() {
-        toastFile = nil
         presentationGeneration &+= 1
         toastTask?.cancel()
         toastTask = nil

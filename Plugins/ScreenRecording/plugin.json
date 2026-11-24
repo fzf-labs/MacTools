@@ -1,0 +1,285 @@
+{
+  "id": "screen-recording",
+  "displayName": "录屏",
+  "summary": "录制区域、显示器、窗口或应用，可选自动缩放。",
+  "localizedMetadata": {
+    "ar": {
+      "displayName": "تسجيل الشاشة",
+      "summary": "سجّل منطقة أو شاشة أو نافذة أو تطبيقًا، مع التكبير التلقائي اختياريًا."
+    },
+    "de": {
+      "displayName": "Bildschirmaufnahme",
+      "summary": "Nehmen Sie einen Bereich, Bildschirm, ein Fenster oder eine App auf, optional mit Auto-Zoom."
+    },
+    "en": {
+      "displayName": "Screen Recording",
+      "summary": "Record a region, display, window, or app, with optional auto zoom."
+    },
+    "es": {
+      "displayName": "Grabación de pantalla",
+      "summary": "Graba una región, pantalla, ventana o app, con zoom automático opcional."
+    },
+    "fr": {
+      "displayName": "Enregistrement d’écran",
+      "summary": "Enregistrez une zone, un écran, une fenêtre ou une app, avec zoom automatique facultatif."
+    },
+    "ja": {
+      "displayName": "画面収録",
+      "summary": "範囲、ディスプレイ、ウインドウ、アプリを、自動ズームと共に収録できます。"
+    },
+    "ko": {
+      "displayName": "화면 기록",
+      "summary": "영역, 디스플레이, 윈도우 또는 앱을 자동 확대와 함께 녹화합니다."
+    },
+    "pt": {
+      "displayName": "Gravação de tela",
+      "summary": "Grave uma área, tela, janela ou app, com zoom automático opcional."
+    },
+    "ru": {
+      "displayName": "Запись экрана",
+      "summary": "Записывайте область, дисплей, окно или приложение, при необходимости с автозумом."
+    },
+    "tr": {
+      "displayName": "Ekran Kaydı",
+      "summary": "Bölge, ekran, pencere veya uygulamayı isteğe bağlı otomatik yakınlaştırma ile kaydedin."
+    },
+    "zh-Hans": {
+      "displayName": "录屏",
+      "summary": "录制区域、显示器、窗口或应用，可选自动缩放。"
+    },
+    "zh-Hant": {
+      "displayName": "螢幕錄製",
+      "summary": "錄製區域、顯示器、視窗或 App，可選自動縮放。"
+    }
+  },
+  "version": "1.0.0",
+  "minHostVersion": "2.2.1",
+  "pluginKitVersion": 7,
+  "bundleRelativePath": "ScreenRecording.bundle",
+  "factoryClass": "ScreenRecordingPlugin.ScreenRecordingPluginFactory",
+  "build": {
+    "project": "../../MacTools.xcodeproj",
+    "scheme": "ScreenRecordingPlugin"
+  },
+  "capabilities": {
+    "panelItems": [
+      "row"
+    ],
+    "settings": "form"
+  },
+  "permissions": [
+    "screen-recording"
+  ],
+  "uninstallDataPolicy": "removePrivateData",
+  "category": "productivity",
+  "productStrings": {
+    "record-title": "@localizable.overlay.mode.record",
+    "record-description": "@localizable.action.record.description",
+    "setup.requirements.title": "@standardSetup.requirements.title",
+    "setup.requirements.description": "@standardSetup.requirements.description",
+    "long-description": {
+      "en": "Record a region, display, window, or app on macOS 15 or later. Starts only through an explicit foreground action.",
+      "zh-Hans": "在 macOS 15 或更高版本录制区域、显示器、窗口或应用。仅由明确的前台操作启动。",
+      "zh-Hant": "在 macOS 15 或更新版本錄製區域、顯示器、視窗或 App。僅由明確的前景操作啟動。",
+      "ar": "سجّل منطقة أو شاشة أو نافذة أو تطبيقًا على macOS 15 أو أحدث. يبدأ فقط بإجراء صريح في المقدمة.",
+      "de": "Nehmen Sie ab macOS 15 einen Bereich, Bildschirm, ein Fenster oder eine App auf. Start nur durch eine ausdrückliche Vordergrundaktion.",
+      "es": "Graba una región, pantalla, ventana o app en macOS 15 o posterior. Solo se inicia con una acción explícita en primer plano.",
+      "fr": "Enregistrez une zone, un écran, une fenêtre ou une app sous macOS 15 ou ultérieur. Démarrage uniquement par une action explicite au premier plan.",
+      "ja": "macOS 15 以降で範囲、ディスプレイ、ウインドウ、アプリを収録します。明示的な前面操作でのみ開始します。",
+      "ko": "macOS 15 이상에서 영역, 디스플레이, 윈도우 또는 앱을 녹화합니다. 명시적인 전경 작업으로만 시작합니다.",
+      "pt": "Grave uma área, tela, janela ou app no macOS 15 ou posterior. Inicia apenas por uma ação explícita em primeiro plano.",
+      "ru": "Записывайте область, дисплей, окно или приложение в macOS 15 и новее. Запуск только явным действием на переднем плане.",
+      "tr": "macOS 15 veya sonrasında bölge, ekran, pencere veya uygulama kaydedin. Yalnızca açık bir ön plan eylemiyle başlar."
+    },
+    "retention": {
+      "en": "Exported movies remain under your control. Uninstall removes plugin-private data and settings, while user-exported files remain.",
+      "zh-Hans": "导出的录像由你管理。卸载会清除插件私有数据和设置，保留你导出的文件。",
+      "zh-Hant": "匯出的錄製由你管理。解除安裝會清除外掛程式私有資料與設定，保留你匯出的檔案。",
+      "ar": "تبقى الأفلام المصدّرة تحت تحكمك. تزيل إزالة التثبيت بيانات الإضافة الخاصة وإعداداتها، وتُبقي الملفات التي صدّرها المستخدم.",
+      "de": "Exportierte Filme bleiben unter Ihrer Kontrolle. Deinstallation entfernt private Plugin-Daten und Einstellungen, aber keine exportierten Dateien.",
+      "es": "Los vídeos exportados quedan bajo tu control. La desinstalación elimina datos privados y ajustes del plugin, pero conserva los archivos exportados.",
+      "fr": "Les vidéos exportées restent sous votre contrôle. La désinstallation supprime les données privées et réglages du module, mais conserve les fichiers exportés.",
+      "ja": "書き出した映像はユーザーが管理します。アンインストール時にプラグイン専用データと設定を削除しますが、書き出したファイルは残ります。",
+      "ko": "내보낸 영상은 사용자가 관리합니다. 제거 시 플러그인 전용 데이터와 설정이 삭제되지만 내보낸 파일은 유지됩니다.",
+      "pt": "Os vídeos exportados ficam sob seu controle. A desinstalação remove dados privados e ajustes do plugin, mas mantém os arquivos exportados.",
+      "ru": "Экспортированные ролики остаются под вашим контролем. Удаление плагина очищает его частные данные и настройки, но сохраняет экспортированные файлы.",
+      "tr": "Dışa aktarılan filmler denetiminiz altında kalır. Kaldırma işlemi eklentiye özel verileri ve ayarları siler; kullanıcı tarafından dışa aktarılan dosyalar kalır."
+    }
+  },
+  "presentation": {
+    "longDescription": "@productStrings.long-description",
+    "examples": [
+      {
+        "id": "record",
+        "text": "@productStrings.record-description"
+      }
+    ],
+    "screenshots": [],
+    "documentationURL": "https://github.com/ggbond268/MacTools/blob/main/docs/plugins/screen-recording.md",
+    "supportURL": "https://github.com/ggbond268/MacTools/issues",
+    "publisher": "MacTools",
+    "license": "GPL-3.0-only"
+  },
+  "discovery": {
+    "keywords": [
+      "screen recording",
+      "record",
+      "video"
+    ],
+    "localizedSynonyms": {
+      "ar": [
+        "تسجيل الشاشة"
+      ],
+      "de": [
+        "Bildschirmaufnahme"
+      ],
+      "en": [
+        "Screen Recording"
+      ],
+      "es": [
+        "Grabación de pantalla"
+      ],
+      "fr": [
+        "Enregistrement d’écran"
+      ],
+      "ja": [
+        "画面収録"
+      ],
+      "ko": [
+        "화면 기록"
+      ],
+      "pt": [
+        "Gravação de tela"
+      ],
+      "ru": [
+        "Запись экрана"
+      ],
+      "tr": [
+        "Ekran Kaydı"
+      ],
+      "zh-Hans": [
+        "录屏"
+      ],
+      "zh-Hant": [
+        "螢幕錄製"
+      ]
+    },
+    "useCases": [
+      {
+        "id": "record",
+        "title": "@productStrings.record-title"
+      }
+    ],
+    "goalCategories": [
+      "productivity"
+    ],
+    "relatedPluginIDs": [
+      "screenshot"
+    ],
+    "alternativePluginIDs": []
+  },
+  "requirements": {
+    "minimumMacOSVersion": "15.0",
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "hardware": [],
+    "applications": [],
+    "executables": [],
+    "permissionIDs": [
+      "screen-recording"
+    ],
+    "setupComplexity": "guided",
+    "requiresRelaunch": false
+  },
+  "privacy": {
+    "dataObserved": [
+      "screen-pixels",
+      "window-geometry",
+      "pointer-events",
+      "application-identity"
+    ],
+    "dataPersisted": [
+      "user-exported-recordings",
+      "plugin-configuration"
+    ],
+    "retention": {
+      "policy": "user-controlled",
+      "description": "@productStrings.retention"
+    },
+    "networkUse": "none",
+    "networkDomains": [],
+    "allowsUserConfiguredDomains": false,
+    "telemetry": "none",
+    "processesSensitiveUserContent": true,
+    "diagnosticExportsContainUserData": false
+  },
+  "setup": {
+    "steps": [
+      {
+        "id": "review-requirements",
+        "title": "@productStrings.setup.requirements.title",
+        "description": "@productStrings.setup.requirements.description"
+      }
+    ],
+    "suggestedTestAction": {
+      "providerID": "screen-recording",
+      "actionID": "record"
+    },
+    "optionalSurfaces": [
+      "global-shortcut"
+    ]
+  },
+  "relationships": {
+    "relatedPluginIDs": [
+      "screenshot"
+    ],
+    "includedPackIDs": [],
+    "suggestedRecipeIDs": [],
+    "supersedesPluginIDs": []
+  },
+  "actions": {
+    "providers": [
+      {
+        "id": "screen-recording",
+        "kind": "static",
+        "staticActions": [
+          {
+            "id": "record",
+            "title": "@productStrings.record-title",
+            "description": "@productStrings.record-description",
+            "keywords": [
+              "record",
+              "video",
+              "screen recording"
+            ],
+            "systemImage": "record.circle",
+            "parameters": [],
+            "permissionIDs": [
+              "screen-recording"
+            ],
+            "risk": "safe",
+            "surfaces": [
+              "unified-search",
+              "global-shortcut",
+              "workflow",
+              "trackpad-gesture",
+              "manual"
+            ],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          }
+        ],
+        "dynamicTemplates": []
+      }
+    ]
+  },
+  "preferencesBackup": {
+    "status": "partial",
+    "exclusions": [
+      "private-content",
+      "device-state"
+    ]
+  }
+}

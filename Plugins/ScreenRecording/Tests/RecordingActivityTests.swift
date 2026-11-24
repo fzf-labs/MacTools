@@ -1,6 +1,6 @@
 import AppKit
 import XCTest
-@testable import ScreenshotPlugin
+@testable import ScreenRecordingPlugin
 
 @MainActor
 final class RecordingActivityTests: XCTestCase {

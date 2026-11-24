@@ -1,5 +1,4 @@
 import AppKit
-import AVFoundation
 import MacToolsPluginKit
 import SwiftUI
 
@@ -19,7 +18,7 @@ private struct ScreenshotPluginProvider: PluginProvider {
 }
 
 @MainActor
-final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActionPermissionProviding, PluginActionShortcutSettingsProviding, PluginLegacyActionShortcutProviding, DisplayTopologyRefreshing {
+final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActionPermissionProviding, PluginActionShortcutSettingsProviding, PluginLegacyActionShortcutProviding, PluginRetiredActionShortcutProviding, DisplayTopologyRefreshing {
     var panelItems: [PluginPanelItem] {
         return [
             .row(id: "control", initialPlacement: .featurePanel,
@@ -35,8 +34,8 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
         static let shortcutPlacement = "shortcut-placement"
         static let execute = "execute"
         static let permission = "screen-recording"
-        static let microphonePermission = "microphone"
         static let folder = "save-folder"
+        static let actions: [CaptureEntry] = [.capture, .quickCapture, .text, .scroll]
     }
 
     var metadata: PluginMetadata {
@@ -46,7 +45,7 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
             iconName: "camera.viewfinder",
             iconTint: Color(nsColor: .systemBlue),
             order: 105,
-            defaultDescription: environment.string("metadata.summary", "截图、标注、提取文字与录屏")
+            defaultDescription: environment.string("metadata.summary", "截图、标注、提取文字与滚动截图")
         )
     }
     var onStateChange: (() -> Void)?
@@ -63,8 +62,6 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
     private var isGranted: Bool
     private var isActive = true
     private var lastError: String?
-    private var microphoneAuthorizationTask: Task<Void, Never>?
-
     init(
         context: PluginRuntimeContext = PluginRuntimeContext(pluginID: "screenshot"),
         screenAccess: @escaping @MainActor () -> Bool = { CGPreflightScreenCaptureAccess() },
@@ -100,11 +97,9 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
         PluginPanelRowDescriptor(
             controlStyle: .button,
             menuActionBehavior: .dismissBeforeHandling,
-            buttonTitle: coordinator.isRecording
-                ? environment.string("panel.stopRecording", "停止录屏")
-                : coordinator.isScrolling
-                    ? environment.string("panel.finishScrolling", "完成")
-                    : environment.string("action.capture.title", "截图")
+            buttonTitle: coordinator.isScrolling
+                ? environment.string("panel.finishScrolling", "完成")
+                : environment.string("action.capture.title", "截图")
         )
     }
 
@@ -120,21 +115,12 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
     }
 
     var permissionRequirements: [PluginPermissionRequirement] {
-        var requirements = [PluginPermissionRequirement(
+        [PluginPermissionRequirement(
             id: ID.permission,
             kind: .screenRecording,
-            title: environment.string("permission.screenRecording.title", "录屏权限"),
-            description: environment.string("permission.screenRecording.description", "用于截取屏幕内容和录屏，图像与识别结果仅在本机处理。")
+            title: environment.string("permission.screenRecording.title", "屏幕录制"),
+            description: environment.string("permission.screenRecording.description", "用于截取屏幕内容，图像与识别结果仅在本机处理。")
         )]
-        if RecordingAuthorization.hostSupportsAudio {
-            requirements.append(PluginPermissionRequirement(
-                id: ID.microphonePermission,
-                kind: .screenRecording,
-                title: environment.string("record.audio.microphone", "麦克风"),
-                description: environment.string("record.microphone.purpose", "仅在开启麦克风录制时收录讲解，并保存到录像。")
-            ))
-        }
-        return requirements
     }
 
     var actionDefinitions: [ActionDefinition] {
@@ -142,7 +128,7 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
             ActionDefinition(
                 key: ActionKey(providerID: ID.plugin, actionID: ID.capture),
                 title: environment.string("action.capture.title", "截图"),
-                description: environment.string("action.capture.description", "框选区域或窗口，标注、识别文字或二维码，也可滚动截图和录屏。"),
+                description: environment.string("action.capture.description", "框选区域或窗口，标注、识别文字或二维码，也可滚动截图。"),
                 keywords: [metadata.title, "screenshot", "OCR", "Snap"],
                 systemImage: "camera.viewfinder",
                 externalInvocationPolicy: .unavailable,
@@ -175,15 +161,6 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
                 externalInvocationPolicy: .unavailable,
                 capabilities: [.foregroundInteractive]
             ),
-            ActionDefinition(
-                key: ActionKey(providerID: ID.plugin, actionID: CaptureEntry.record.rawValue),
-                title: environment.string("overlay.mode.record", "录屏"),
-                description: environment.string("action.record.description", "选择录制目标和声音后开始；录制中再次按下停止。"),
-                keywords: [metadata.title, "record", "video"],
-                systemImage: "record.circle",
-                externalInvocationPolicy: .unavailable,
-                capabilities: [.foregroundInteractive]
-            ),
         ]
     }
 
@@ -210,7 +187,7 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
                 id: "output",
                 title: environment.string("settings.output.title", "保存"),
                 systemImage: "folder",
-                footer: environment.string("settings.output.description", "快速截图复制到剪贴板；截图可保存为 PNG，录屏自动保存为 MOV。")
+                footer: environment.string("settings.output.description", "快速截图复制到剪贴板；截图可保存为 PNG。")
             ) { [weak self, environment] _ in
                 ScreenshotSaveFolderView(
                     folder: environment.saveFolder,
@@ -229,7 +206,7 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
         PluginActionShortcutSettingsConfiguration(
             title: environment.string("settings.shortcuts.title", "快捷键"),
             description: environment.string("settings.shortcuts.description", "设置常用功能的全局快捷键，默认不绑定。"),
-            actionIDs: Set(CaptureEntry.allCases.map(\.rawValue)),
+            actionIDs: Set(ID.actions.map(\.rawValue)),
             placementAfterSectionID: ID.shortcutPlacement
         )
     }
@@ -275,20 +252,12 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
 
     func deactivate(reason: PluginDeactivationReason) {
         isActive = false
-        microphoneAuthorizationTask?.cancel()
-        microphoneAuthorizationTask = nil
         coordinator.cancel()
         lastError = nil
         onStateChange?()
     }
 
     func permissionState(for permissionID: String) -> PluginPermissionState {
-        if permissionID == ID.microphonePermission {
-            let granted = RecordingAuthorization.microphoneStatus == .authorized
-            return PluginPermissionState(isGranted: granted, footnote: nil,
-                                         statusText: granted ? nil : environment.string("record.permission.optional", "按需授权"),
-                                         statusTone: granted ? .positive : .neutral)
-        }
         return PluginPermissionState(
             isGranted: permissionID != ID.permission || isGranted,
             footnote: permissionID == ID.permission && !isGranted ? permissionGuidance : nil
@@ -296,20 +265,6 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
     }
 
     func handlePermissionAction(id: String) {
-        if id == ID.microphonePermission, RecordingAuthorization.hostSupportsAudio {
-            guard microphoneAuthorizationTask == nil else { return }
-            microphoneAuthorizationTask = Task { [weak self] in
-                let granted = await RecordingAuthorization.requestMicrophone()
-                guard let self else { return }
-                microphoneAuthorizationTask = nil
-                guard !Task.isCancelled, isActive else { return }
-                if !granted, let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
-                    NSWorkspace.shared.open(url)
-                }
-                onStateChange?()
-            }
-            return
-        }
         guard id == ID.permission else { return }
         requestScreenAccess()
         refresh()
@@ -322,9 +277,6 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
     func actionAvailability(for reference: ActionReference) -> ActionAvailability {
         guard isKnownAction(reference.key), reference.schemaVersion == 1, isActive else {
             return .unavailable(PluginKitLocalization.actionUnavailable)
-        }
-        if reference.key.actionID == CaptureEntry.record.rawValue, !supportsRecording {
-            return .unavailable(environment.string("record.requiresNewerSystem", "录屏需要 macOS 15 或更高版本"))
         }
         if canFinishSession || coordinator.isPreparingCapture { return .available }
         guard isGranted else { return .unavailable(permissionGuidance) }
@@ -354,7 +306,7 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
     }
 
     func handleShortcutAction(id: String) {
-        guard let entry = CaptureEntry(rawValue: id) else { return }
+        guard let entry = CaptureEntry(rawValue: id), ID.actions.contains(entry) else { return }
         beginCapture(entry: entry)
     }
 
@@ -371,19 +323,11 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
         catch { environment.showToast(environment.captureErrorDescription(error)) }
     }
 
-    private var supportsRecording: Bool {
-        if #available(macOS 15, *) { return true }
-        return false
-    }
+    var retiredActionShortcutIDs: Set<String> { ["record"] }
 
     @discardableResult
     private func beginCapture(entry: CaptureEntry) -> Bool {
-        guard isActive else { return false }
-        guard entry != .record || supportsRecording else {
-            lastError = environment.string("record.requiresNewerSystem", "录屏需要 macOS 15 或更高版本")
-            onStateChange?()
-            return false
-        }
+        guard isActive, ID.actions.contains(entry) else { return false }
         isGranted = screenAccess()
         guard isGranted || canFinishSession else {
             lastError = permissionGuidance
@@ -398,16 +342,13 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
         return true
     }
 
-    private var canFinishSession: Bool { coordinator.isRecording || coordinator.isScrolling }
+    private var canFinishSession: Bool { coordinator.isScrolling }
 
     private var permissionGuidance: String {
         environment.string("permission.screenRecording.guidance", "请在系统设置 → 隐私与安全性 → 录屏与系统录音（或录屏）中授权 MacTools。")
     }
 
     private var panelSubtitle: String {
-        if coordinator.isRecording {
-            return environment.string("panel.recording", "正在录屏，再次点击或使用截图快捷键停止")
-        }
         if coordinator.isScrolling {
             return environment.string("panel.scrolling", "滚动页面后点击完成，或使用截图快捷键完成")
         }
@@ -416,7 +357,7 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
     }
 
     private func isKnownAction(_ key: ActionKey) -> Bool {
-        key.providerID == ID.plugin && CaptureEntry(rawValue: key.actionID) != nil
+        key.providerID == ID.plugin && ID.actions.contains { $0.rawValue == key.actionID }
     }
 
     private static func openScreenCaptureSettings() {

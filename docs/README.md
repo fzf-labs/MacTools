@@ -12,7 +12,8 @@ Start with the [English README](../README.md) or [Chinese README](../README.zh-C
 | App navigation and external Run Links | [URL API](url-scheme.md) |
 | Command-line installation | [Nightly CLI](testing/cli-nightly-distribution.md#install-from-settings) |
 | Local AI-agent integration | [CLI agent usage](cli/agent-usage.md) |
-| Screenshots, OCR, scrolling capture, and recording | [Screenshot](plugins/screenshot.md) |
+| Screenshots, OCR, and scrolling capture | [Screenshot](plugins/screenshot.md) |
+| Screen recording | [Screen Recording](plugins/screen-recording.md) |
 | Clipboard backup and restore | [Encrypted clipboard backup](plugins/clipboard-backup.md) |
 | Window navigation and arrangement | [Window Switcher](plugins/window-switcher.md) · [Window Layouts](plugins/window-layouts.md) |
 | Keyboard, mouse, and gesture mappings | [Input remapping](plugins/input-remapping.md) |

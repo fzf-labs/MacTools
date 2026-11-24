@@ -13,7 +13,7 @@ final class Recorder: NSObject, SCRecordingOutputDelegate {
     let region: CaptureRegion
     let autoZoom: Bool
     private(set) var isProcessing = false
-    private let environment: ScreenshotEnvironment
+    private let environment: RecordingEnvironment
     private let panel: CaptureStatusPanel
     private let outline: CaptureRegionOutlineWindow
     private let controls: CaptureControls
@@ -36,7 +36,7 @@ final class Recorder: NSObject, SCRecordingOutputDelegate {
     private var startedAt: ContinuousClock.Instant?
     private lazy var lifecycle = RecordingLifecycle { [weak self] in self?.session?.stop() }
 
-    init(request: RecordingRequest, environment: ScreenshotEnvironment) throws {
+    init(request: RecordingRequest, environment: RecordingEnvironment) throws {
         self.request = request
         let region = try request.target.controlRegion()
         self.region = region
@@ -55,10 +55,10 @@ final class Recorder: NSObject, SCRecordingOutputDelegate {
         var candidate = preferred
         while files.fileExists(atPath: candidate.path) || files.fileExists(atPath: original(candidate).path) {
             index += 1
-            candidate = ScreenshotImageEncoder.numbered(preferred, index)
+            candidate = Self.numbered(preferred, index)
         }
         movieURL = candidate
-        url = autoZoom || request.audio.systemAudio || request.audio.microphone ? original(candidate) : candidate
+        url = autoZoom ? original(candidate) : candidate
         panel = CaptureStatusPanel(primaryTitle: environment.string("record.stop", "停止"), indicatorColor: .systemRed)
         outline = CaptureRegionOutlineWindow(region: region)
         controls = CaptureControls([outline, panel])
@@ -72,6 +72,7 @@ final class Recorder: NSObject, SCRecordingOutputDelegate {
         lifecycle.onFinish = { [self] result in finish(result) }
         lifecycle.onPhaseChange = { [weak self] phase in self?.update(phase) }
         update(.starting)
+        panel.show(near: region.globalRect, displayID: region.display.id)
         startupTask = Task { [self] in
             defer { startupTask = nil }
             do {
@@ -114,7 +115,7 @@ final class Recorder: NSObject, SCRecordingOutputDelegate {
                 if autoZoom {
                     // The first encoded frame's clock aligns pointer events with the movie timeline.
                     try session.stream.addStreamOutput(clock, type: .screen,
-                                                       sampleHandlerQueue: DispatchQueue(label: "cc.ggbond.mactools.screenshot.recording-clock"))
+                                                       sampleHandlerQueue: DispatchQueue(label: "cc.ggbond.mactools.screen-recording.clock"))
                     let activity = RecordingActivity(displayBounds: CGDisplayBounds(region.display.id),
                                                      sourceRect: region.sourceRect)
                     self.activity = activity
@@ -177,21 +178,14 @@ final class Recorder: NSObject, SCRecordingOutputDelegate {
                 (notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.processIdentifier == pid
             }) { [weak self] in self?.interrupt(RecordingRequestError.targetUnavailable) }
         }
-        if request.audio.microphone {
-            let deviceID = request.audio.microphoneID ?? AVCaptureDevice.default(for: .audio)?.uniqueID
-            observe(.default, AVCaptureDevice.wasDisconnectedNotification, matching: { notification in
-                (notification.object as? AVCaptureDevice)?.uniqueID == deviceID
-            }) { [weak self] in self?.interrupt(RecordingRequestError.microphoneUnavailable) }
-        }
         // ScreenCaptureKit has no public window-closed observer on macOS 15.0.
         // Check only while recording, with one bounded discovery in flight.
-        guard prepared.windowID != nil || request.audio.systemAudio || request.audio.microphone else { return }
+        guard prepared.windowID != nil else { return }
         sourceTask = Task { [weak self] in
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
                 guard let self, lifecycle.result == nil else { return }
                 do {
-                    try RecordingAuthorization.validate(request.audio)
                     if let id = prepared.windowID {
                         let content = try await CaptureSessionPreparation.content()
                         try Task.checkCancellation()
@@ -268,7 +262,7 @@ final class Recorder: NSObject, SCRecordingOutputDelegate {
             deliver(result)
             return
         }
-        guard activity != nil || request.audio.systemAudio || request.audio.microphone else {
+        guard activity != nil else {
             controls.hide()
             deliver(result)
             return
@@ -345,6 +339,12 @@ final class Recorder: NSObject, SCRecordingOutputDelegate {
 
     nonisolated func recordingOutput(_ recordingOutput: SCRecordingOutput, didFailWithError error: Error) {
         Task { @MainActor in lifecycle.fileCompleted(.failure(error)) }
+    }
+
+    private static func numbered(_ url: URL, _ index: Int) -> URL {
+        guard index > 1 else { return url }
+        return url.deletingLastPathComponent().appendingPathComponent(
+            "\(url.deletingPathExtension().lastPathComponent) \(index).\(url.pathExtension)")
     }
 }
 

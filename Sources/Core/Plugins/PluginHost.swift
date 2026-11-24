@@ -4504,6 +4504,7 @@ final class PluginHost: ObservableObject {
         automationController.migrateReferencesIfNeeded()
         migrateLegacyAppActionShortcutsIfNeeded()
         migrateLegacyPluginActionShortcutsIfNeeded(plugins: descriptors.map(\.plugin))
+        migrateScreenshotRecordingShortcutIfNeeded()
         removeRetiredPluginActionShortcutsIfNeeded(plugins: descriptors.map(\.plugin))
         if actionCatalogEntries != actionRegistry.catalogEntries {
             actionCatalogEntries = actionRegistry.catalogEntries
@@ -4780,6 +4781,16 @@ final class PluginHost: ObservableObject {
                 }
             }
         }
+    }
+
+    private func migrateScreenshotRecordingShortcutIfNeeded() {
+        let legacyBinding = shortcutStore.resolvedBinding(
+            for: "screenshot.shortcut.record",
+            default: nil
+        )
+        let result = actionShortcutStore.migrateScreenshotRecordingShortcut(legacyBinding: legacyBinding)
+        guard result == .migrated else { return }
+        shortcutStore.setCustomization(.cleared, for: "screenshot.shortcut.record")
     }
 
     private func removeRetiredPluginActionShortcutsIfNeeded(plugins: [any MacToolsPlugin]) {

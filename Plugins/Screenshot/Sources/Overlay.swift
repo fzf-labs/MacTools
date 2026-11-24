@@ -5,9 +5,6 @@ import MacToolsPluginKit
 final class OverlayWindow: NSPanel {
     var onComplete: ((Data, SaveMode) -> Void)?
     var onPin: ((Data, NSRect, Bool) -> Void)?
-    var onRecord: ((NSRect, RecordingControlsView.TargetKind) -> Void)?
-    var onWindowSelection: (() -> Void)?
-    var onRecordingFolder: (() -> Void)?
     var onScroll: ((NSRect) -> Void)?
     var onCancel: (() -> Void)?
 
@@ -56,9 +53,6 @@ final class OverlayWindow: NSPanel {
             guard let self else { return }
             self.onPin?(png, self.convertToScreen(rect), shadowed)
         }
-        view.onRecord = { [weak self] rect, kind in self?.onRecord?(rect, kind) }
-        view.onWindowSelection = { [weak self] in self?.onWindowSelection?() }
-        view.onRecordingFolder = { [weak self] in self?.onRecordingFolder?() }
         view.onScroll = { [weak self] rect in self?.onScroll?(rect) }
         view.onCancel = { [weak self] in self?.onCancel?() }
         makeFirstResponder(view)
@@ -106,9 +100,6 @@ final class OverlayWindow: NSPanel {
         (contentView as? OverlayView)?.stop()
         onComplete = nil
         onPin = nil
-        onRecord = nil
-        onWindowSelection = nil
-        onRecordingFolder = nil
         onScroll = nil
         onCancel = nil
     }
@@ -125,7 +116,7 @@ private enum Tool: Int {
     var usesStroke: Bool { self != .none && self != .mosaic && self != .spotlight }
 }
 
-enum Mode: Int { case shot = 0, ocr = 1, scroll = 2, record = 3 }
+enum Mode: Int { case shot = 0, ocr = 1, scroll = 2 }
 
 private enum Edge { case min, mid, max }
 
@@ -260,15 +251,12 @@ final class BarButton: NSButton {
 final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
     var onComplete: ((Data, SaveMode) -> Void)?
     var onPin: ((Data, NSRect, Bool) -> Void)?
-    var onRecord: ((NSRect, RecordingControlsView.TargetKind) -> Void)?
-    var onWindowSelection: (() -> Void)?
-    var onRecordingFolder: (() -> Void)?
     var onScroll: ((NSRect) -> Void)?
     var onCancel: (() -> Void)?
     var onPointerActivity: (() -> Void)?
     var onSelectionClaim: (() -> Void)?
     var onModeChange: ((Mode) -> Void)?
-    var hasSelection: Bool { anchor != nil || (editing && !selection.isEmpty) || isApplicationRecording }
+    var hasSelection: Bool { anchor != nil || (editing && !selection.isEmpty) }
     var captureMode: Mode { mode }
     private var ownsControls = true
     private var dockOrigin: NSPoint?
@@ -349,7 +337,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
     private let secondModeRow = NSStackView()
     private var wrapsModes = false
     private var modeButtons: [BarButton] = []
-    private static let segmentModes: [Mode] = [.shot, .scroll, .record, .ocr]
+    private static let segmentModes: [Mode] = [.shot, .scroll, .ocr]
     private let toolbar = NSStackView()
     private var styleRow: NSView!
     private var toolButtons: [BarButton] = []
@@ -358,12 +346,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
     private var widthControls: [NSView] = []
     private var fillButton: BarButton!
     private var mode: Mode = .shot
-    private var recordBar: NSView!
-    var recordingDisplay: CaptureDisplay?
-    var selectedRecordingApplication: RecordingTarget? { recordingControls.applications.selectedTarget }
-    var recordingWindows: [RecordingWindowSelection] = []
-    private(set) var selectedRecordingWindow: RecordingWindowSelection?
-    private var recordingControls: RecordingControlsView!
     private var scrollBar: NSView!
     private var ocrPanel: NSView?
     private var ocrTextView: NSTextView?
@@ -412,7 +394,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         addSubview(magnifier)
         buildModeBar()
         buildToolbar()
-        buildRecordBar()
         buildScrollBar()
         buildTip()
     }
@@ -426,6 +407,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         sizeBadge.prepare()
         windowRects = windows.map { $0.intersection(bounds) }
         self.quick = quick
+        updateModeAvailability()
         cornerRadius = min(80, max(0, CGFloat((environment.storage.object(forKey: "cornerRadius") as? NSNumber)?.doubleValue ?? 0)))
         shadowSize = min(60, max(0, CGFloat((environment.storage.object(forKey: "shadowSize") as? NSNumber)?.doubleValue ?? 0)))
         shadowColorIndex = environment.storage.object(forKey: "shadowColor") == nil
@@ -437,10 +419,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         radiusRow.isHidden = cornerRadius == 0 && shadowSize == 0
         refreshShadowButtons()
         refreshStyleButtons()
-        recordingWindows = []
-        selectedRecordingWindow = nil
-        recordingControls.selectTarget(.region, canStart: false)
-        recordingControls.setError(nil)
         for button in modeButtons { button.isSelectedLook = button.tag == 0 }
         for button in toolButtons { button.isSelectedLook = false }
         backdrop?.prepare(image: image, bounds: bounds, scale: scale)
@@ -455,10 +433,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
 
     func prepareForPresentation() {
         updateSelectionPresentation()
-        if mode == .record, ownsControls {
-            recordingControls.activate()
-            placeRecordingBar()
-        }
     }
 
     /// Remove session state while keeping the native controls available for reuse.
@@ -477,7 +451,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         ocrTextView?.string = ""
         ocrStatus.stringValue = ""
         ocrPanel?.isHidden = true
-        [modeBar, recordBar, scrollBar, tipView].forEach { $0?.isHidden = true }
+        [modeBar, scrollBar, tipView].forEach { $0?.isHidden = true }
         toolbar.isHidden = true
         styleRow.isHidden = true
         fillButton.isHidden = true
@@ -506,10 +480,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         magnifierColorFormat = .rgb
         stroke = Stroke(color: .systemRed, width: 2)
         windowRects.removeAll()
-        recordingDisplay = nil
-        recordingWindows.removeAll()
-        selectedRecordingWindow = nil
-        recordingControls.deactivate()
         renderer = nil
         cgImage = nil
         backdrop?.clear()
@@ -520,9 +490,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         annotationView.displayIfNeeded()
         onComplete = nil
         onPin = nil
-        onRecord = nil
-        onWindowSelection = nil
-        onRecordingFolder = nil
         onScroll = nil
         onCancel = nil
         onPointerActivity = nil
@@ -542,14 +509,12 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         annotationView.needsDisplay = true
     }
 
-    private var isApplicationRecording: Bool { mode == .record && recordingControls.targetKind == .application }
-
     private func updateSelectionPresentation() {
         guard cgImage != nil else { return }
         // AppKit may invalidate transparent siblings when chrome moves. Keep the
         // annotation surface out of drawing until there are handles or marks.
-        annotationView.isHidden = isApplicationRecording || (!editing && items.isEmpty && draft == nil)
-        let hole = isApplicationRecording ? nil : (selection.isEmpty ? (pointerInside ? hoverRect : nil) : selection)
+        annotationView.isHidden = !editing && items.isEmpty && draft == nil
+        let hole = selection.isEmpty ? (pointerInside ? hoverRect : nil) : selection
         backdrop?.update(bounds: bounds, selection: hole, radius: selection.isEmpty ? 0 : radius)
         selectionChrome?.update(bounds: bounds, selection: hole, radius: selection.isEmpty ? 0 : radius,
                                 shadowSize: selection.isEmpty ? 0 : shadowBlur, shadowColor: shadowColor,
@@ -560,7 +525,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
     }
 
     private func updateMagnifier() {
-        magnifier.update(at: pointerInside && !editing && !isApplicationRecording ? lastMouse : nil,
+        magnifier.update(at: pointerInside && !editing ? lastMouse : nil,
                          format: magnifierColorFormat, in: bounds)
     }
 
@@ -681,10 +646,8 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
     }
 
     private func updateHover(at p: NSPoint) {
-        guard pointerInside, !editing, !isApplicationRecording else { return }
-        if mode == .record, recordingControls.targetKind == .window {
-            setHoverRect(recordingWindows.first { $0.rect.contains(p) }?.rect)
-        } else { setHoverRect(Self.hoverTarget(at: p, in: bounds, windowRects: windowRects)) }
+        guard pointerInside, !editing else { return }
+        setHoverRect(Self.hoverTarget(at: p, in: bounds, windowRects: windowRects))
     }
 
     static func hoverTarget(at point: NSPoint, in bounds: NSRect, windowRects: [NSRect]) -> NSRect? {
@@ -702,13 +665,11 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         guard pointerInside != isInside else { return }
         pointerInside = isInside
         if modeBar != nil { placeModeBar() }
-        if mode == .record, !editing || isApplicationRecording { placeRecordingBar() }
     }
 
     private func cursor(at p: NSPoint) -> NSCursor {
-        let bars: [NSView] = [modeBar, toolbar, recordBar, scrollBar] + (ocrPanel.map { [$0] } ?? [])
+        let bars: [NSView] = [modeBar, toolbar, scrollBar] + (ocrPanel.map { [$0] } ?? [])
         if bars.contains(where: { !$0.isHidden && $0.frame.contains(p) }) { return .arrow }
-        if isApplicationRecording { return .arrow }
         guard editing, tool == .none else { return .crosshair }
         if let rect = selectedAnnotationRect, let i = handleIndex(at: p, in: rect) {
             return resizeCursor(for: handleSpots[i])
@@ -877,17 +838,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         lastMouse = p
         anchor = p
         origSelection = selection
-        if isApplicationRecording { dragMode = nil; return }
-        if mode == .record, recordingControls.targetKind == .window {
-            selectedRecordingWindow = recordingWindows.first { $0.rect.contains(p) }
-            selection = selectedRecordingWindow?.rect ?? .zero
-            editing = selectedRecordingWindow != nil
-            hoverRect = nil
-            dragMode = nil
-            invalidateAnnotations()
-            placeRecordingBar()
-            return
-        }
         dragItems = nil
         penPoints = []
         guard editing else { dragMode = .select; return }
@@ -971,7 +921,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
             if editing {
                 editing = false
                 toolbar.isHidden = true
-                recordBar.isHidden = true
                 scrollBar.isHidden = true
                         hideOcrPanel()
                 items.removeAll()
@@ -1039,16 +988,12 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         switch mode {
         case .shot: finish()
         case .ocr: runOCR()
-        case .record: startRecord()
         case .scroll: startScroll()
         }
     }
 
     private func confirmSelection() {
         onSelectionClaim?()
-        if mode == .record, recordingControls.targetKind != .window, !isApplicationRecording, selection != bounds {
-            recordingControls.selectTarget(.region, canStart: true)
-        }
         hoverRect = nil
         editing = true
         invalidateAnnotations()
@@ -1056,7 +1001,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         placeModeBar()
         switch mode {
         case .ocr: runOCR()
-        case .record: placeRecordingBar()
         case .scroll: place(scrollBar)
         case .shot: layoutToolbar()
         }
@@ -1066,7 +1010,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         placeModeBar()
         if ocrShowing { return }
         switch mode {
-        case .record: placeRecordingBar()
         case .scroll: place(scrollBar)
         case .shot: layoutToolbar()
         case .ocr: break  // The recognition panel follows the selection; the annotation toolbar stays hidden.
@@ -1094,12 +1037,8 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         let key = (event.charactersIgnoringModifiers ?? "").lowercased()
         switch event.keyCode {
         case 53: onCancel?(); return
-        case 36, 76: if editing || isApplicationRecording { primaryAction() }; return
+        case 36, 76: if editing { primaryAction() }; return
         case 48:
-            if mode == .record {
-                recordingControls.moveKeyboardFocus(backwards: flags.contains(.shift))
-                return
-            }
             guard !editing, lastMouse != nil else {
                 super.keyDown(with: event)
                 return
@@ -1108,7 +1047,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
             updateMagnifier()
             return
         case 123, 124, 125, 126:
-            if mode == .record, recordingControls.targetKind == .window || isApplicationRecording { return }
             guard editing, dragMode == nil else { return }
             let step: CGFloat = flags.contains(.shift) ? 10 : 1
             let delta: [UInt16: (CGFloat, CGFloat)] = [123: (-step, 0), 124: (step, 0), 125: (0, -step), 126: (0, step)]
@@ -1129,7 +1067,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
             return
         default: break
         }
-        if mode == .record { super.keyDown(with: event); return }
         if flags.contains(.command) {
             switch key {
             case "z": undoLast()
@@ -1148,13 +1085,16 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         if editing, let t = shortcuts[key] { select(tool: t) } else { super.keyDown(with: event) }
     }
 
+    private func updateModeAvailability() {
+        for button in modeButtons { button.isHidden = false }
+    }
+
     private func buildModeBar() {
         let handle = DragHandle()
         handle.setAccessibilityLabel(environment.string("overlay.toolbar.move", "移动工具栏"))
         handle.onDrag = { [weak self] delta in self?.moveDock(by: delta) }
         let titles = [environment.string("overlay.mode.screenshot", "截图"),
                       environment.string("overlay.mode.scroll", "滚动截图"),
-                      environment.string("overlay.mode.record", "录屏"),
                       environment.string("overlay.recognition.text", "提取文字")]
         for (i, title) in titles.enumerated() {
             let button = BarButton(title: title, target: self, action: #selector(pickMode(_:)))
@@ -1167,12 +1107,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
             button.heightAnchor.constraint(equalToConstant: 32).isActive = true
             button.widthAnchor.constraint(equalToConstant: button.intrinsicContentSize.width + 28).isActive = true
             button.setAccessibilityLabel(title)
-            if Self.segmentModes[i] == .record, #unavailable(macOS 15) {
-                button.isEnabled = false
-                let reason = environment.string("overlay.record.unavailable", "录屏需要 macOS 15 或更高版本")
-                button.setAccessibilityHelp(reason)
-                tips[button] = reason
-            }
             button.isSelectedLook = i == 0
             modeButtons.append(button)
         }
@@ -1223,21 +1157,18 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         placeModeBar()
         if ocrShowing, let ocrPanel { place(ocrPanel) }
         else if editing { layoutBars() }
-        else if mode == .record { placeRecordingBar() }
     }
 
     func setControlsOwner(_ value: Bool) {
         guard ownsControls != value else { return }
         ownsControls = value
-        if value, mode == .record { recordingControls.activate() }
         placeModeBar()
         guard value else {
-            for bar in [toolbar, recordBar, scrollBar, ocrPanel] { bar?.isHidden = true }
+            for bar in [toolbar, scrollBar, ocrPanel] { bar?.isHidden = true }
             return
         }
         if ocrShowing, let ocrPanel { place(ocrPanel) }
         else if editing { layoutBars() }
-        else if mode == .record { placeRecordingBar() }
     }
 
     /// Clears the old display's editable state without releasing its frozen desktop or callbacks.
@@ -1257,13 +1188,10 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         undoHistory.removeAll()
         dragItems = nil
         selectedItemIndex = nil
-        selectedRecordingWindow = nil
         tool = .none
         renderer?.clearCache()
-        recordingControls.deactivate()
-        recordingControls.selectTarget(.region, canStart: false)
         for button in toolButtons { button.isSelectedLook = false }
-        for bar in [toolbar, recordBar, scrollBar] { bar?.isHidden = true }
+        for bar in [toolbar, scrollBar] { bar?.isHidden = true }
         invalidateAnnotations()
     }
 
@@ -1272,34 +1200,20 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         hideOcrPanel()
         mode = value
         for button in modeButtons { button.isSelectedLook = Self.segmentModes[button.tag] == value }
-        recordingControls.deactivate()
-        for bar in [toolbar, recordBar, scrollBar] { bar?.isHidden = true }
+        for bar in [toolbar, scrollBar] { bar?.isHidden = true }
         updateSelectionPresentation()
         placeModeBar()
     }
 
     @objc private func pickMode(_ sender: BarButton) {
-        mode = Self.segmentModes[max(0, min(sender.tag, Self.segmentModes.count - 1))]
+        let next = Self.segmentModes[max(0, min(sender.tag, Self.segmentModes.count - 1))]
+        mode = next
         onModeChange?(mode)
         for b in modeButtons { b.isSelectedLook = b === sender }
-        if mode == .record {
-            recordingControls.activate()
-            if recordingControls.targetKind == .application, let recordingDisplay {
-                recordingControls.showApplications(displayID: recordingDisplay.id)
-            }
-        } else {
-            recordingControls.deactivate()
-            recordBar.isHidden = true
-            updateSelectionPresentation()
-        }
-        if mode == .record, !editing {
-            placeRecordingBar()
-            return
-        }
+        updateSelectionPresentation()
         guard editing else { return }
         hideOcrPanel()
         toolbar.isHidden = true
-        recordBar.isHidden = true
         scrollBar.isHidden = true
         confirmSelection()
     }
@@ -1328,79 +1242,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         onScroll?(selection)
     }
 
-    private func buildRecordBar() {
-        recordingControls = RecordingControlsView(environment: environment)
-        recordingControls.onStart = { [weak self] in self?.startRecord() }
-        recordingControls.onCancel = { [weak self] in self?.onCancel?() }
-        recordingControls.onChooseFolder = { [weak self] in self?.onRecordingFolder?() }
-        recordingControls.onTargetChange = { [weak self] kind in self?.selectRecordingTarget(kind) }
-        recordingControls.onLayoutChange = { [weak self] in self?.placeRecordingBar() }
-        recordBar = Glass.wrap(recordingControls, radius: 24, blending: .withinWindow)
-        recordBar.isHidden = true
-        addSubview(recordBar)
-    }
-
-    func beginWindowSelection() {
-        mode = .record
-        recordingControls.activate()
-        for button in modeButtons { button.isSelectedLook = button.tag == 2 }
-        editing = false
-        selection = .zero
-        selectedRecordingWindow = nil
-        toolbar.isHidden = true
-        scrollBar.isHidden = true
-        hideOcrPanel()
-        recordingControls.selectTarget(.window, canStart: false)
-        recordingControls.setError(nil)
-        if let lastMouse { updateHover(at: lastMouse) }
-        updateSelectionPresentation()
-        placeModeBar()
-        placeRecordingBar()
-    }
-
-    func selectRecordingTarget(_ kind: RecordingControlsView.TargetKind) {
-        onSelectionClaim?()
-        if kind == .window {
-            onWindowSelection?()
-            return
-        }
-        if kind == .application {
-            guard let recordingDisplay else { return }
-            toolbar.isHidden = true
-            scrollBar.isHidden = true
-            hideOcrPanel()
-            hoverRect = nil
-            recordingControls.showApplications(displayID: recordingDisplay.id)
-            updateSelectionPresentation()
-            placeRecordingBar()
-            return
-        }
-        if kind == .display {
-            selection = bounds
-            confirmSelection()
-        }
-        selectedRecordingWindow = nil
-        recordingControls.selectTarget(kind, canStart: editing && !selection.isEmpty)
-        recordingControls.setError(nil)
-        updateSelectionPresentation()
-        placeRecordingBar()
-    }
-
-    func showRecordingError(_ text: String) {
-        recordingControls.setError(text)
-        placeRecordingBar()
-    }
-
-    private func placeRecordingBar() {
-        guard mode == .record, ownsControls else { recordBar.isHidden = true; return }
-        let valid = isApplicationRecording ? selectedRecordingApplication != nil
-            : editing && !selection.isEmpty && (recordingControls.targetKind != .window || selectedRecordingWindow != nil)
-        recordingControls.selectTarget(recordingControls.targetKind, canStart: valid)
-        recordingControls.constrain(to: NSSize(width: bounds.width - 24, height: bounds.height - modeBar.fittingSize.height - 60))
-        if pointerInside || hasSelection { place(recordBar) }
-        else { recordBar.isHidden = true }
-    }
-
     private func sessionButton(
         title: String,
         symbol: String? = nil,
@@ -1418,16 +1259,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         button.contentTintColor = tint
         if isPrimary { button.keyEquivalent = "\r" }
         return button
-    }
-
-    @objc private func startRecord() {
-        guard isApplicationRecording ? selectedRecordingApplication != nil : (editing && !selection.isEmpty) else { return }
-        guard #available(macOS 15, *) else {
-            showRecordingError(environment.string("overlay.record.unavailable", "录屏需要 macOS 15 或更高版本"))
-            return
-        }
-        commitText()
-        onRecord?(isApplicationRecording ? bounds : selection, recordingControls.targetKind)
     }
 
     private func buildToolbar() {

@@ -101,8 +101,8 @@ final class ScreenshotAnnotationEditingTests: XCTestCase {
         var cancelled = false
         editor.view.onCancel = { cancelled = true }
         let modeBar = try XCTUnwrap(editor.descendants().first { $0.identifier?.rawValue == "screenshot.modeBar" })
-        // Mode-bar order: screenshot, scrolling, recording, text recognition.
-        try XCTUnwrap(editor.descendants(of: modeBar).compactMap { $0 as? NSButton }.first { $0.tag == 3 }).performClick(nil)
+        // Mode-bar order: screenshot, scrolling, text recognition.
+        try XCTUnwrap(editor.descendants(of: modeBar).compactMap { $0 as? NSButton }.first { $0.tag == 2 }).performClick(nil)
         let annotationTool = try XCTUnwrap(editor.descendants().compactMap { $0 as? NSButton }
             .first { $0.accessibilityIdentifier() == "screenshot.tool.rect" })
         XCTAssertTrue(annotationTool.isHiddenOrHasHiddenAncestor)
@@ -116,54 +116,20 @@ final class ScreenshotAnnotationEditingTests: XCTestCase {
         XCTAssertTrue(annotationTool.isHiddenOrHasHiddenAncestor)
     }
 
-    func testRecordingStartsFromTheSelectionAndWindowClickKeepsItsIdentity() throws {
+    func testScrollingEntryWaitsForExplicitStartAfterSelection() throws {
         let editor = try Editor()
         defer { editor.close() }
-        var requests: [(NSRect, RecordingControlsView.TargetKind)] = []
-        editor.view.onRecord = { requests.append(($0, $1)) }
-        let modeBar = try XCTUnwrap(editor.descendants().first { $0.identifier?.rawValue == "screenshot.modeBar" })
-        try XCTUnwrap(editor.descendants(of: modeBar).compactMap { $0 as? NSButton }.first { $0.tag == 2 }).performClick(nil)
-        XCTAssertTrue(requests.isEmpty)
-        try editor.key(48)
-        let controls = try XCTUnwrap(editor.descendants().compactMap { $0 as? RecordingControlsView }.first)
-        XCTAssertTrue(editor.window.firstResponder === controls.targetPicker)
-        editor.window.makeFirstResponder(editor.view)
+        editor.view.prepare(frozen: editor.image, windows: [], quick: false, initialMode: .scroll)
+        editor.view.prepareForPresentation()
+        var starts = 0
+        editor.view.onScroll = { _ in starts += 1 }
+        XCTAssertEqual(editor.view.captureMode, .scroll)
         try editor.key(36)
-        XCTAssertEqual(requests.count, 1)
-        XCTAssertEqual(requests.first?.0, editor.crop)
-        XCTAssertEqual(requests.first?.1, .region)
-
-        let front = RecordingWindowSelection(rect: NSRect(x: 150, y: 150, width: 300, height: 200), windowID: 81, processID: 42)
-        let back = RecordingWindowSelection(rect: NSRect(x: 100, y: 100, width: 600, height: 400), windowID: 82, processID: 43)
-        editor.view.recordingWindows = [front, back]
-        editor.view.beginWindowSelection()
+        XCTAssertEqual(starts, 0)
+        try editor.drag(from: editor.crop.origin, to: NSPoint(x: editor.crop.maxX, y: editor.crop.maxY))
+        XCTAssertEqual(starts, 0, "Selecting the target only prepares the operation")
         try editor.key(36)
-        XCTAssertEqual(requests.count, 1)
-        try editor.drag(from: NSPoint(x: 200, y: 200), to: NSPoint(x: 200, y: 200))
-        try editor.key(36)
-        XCTAssertEqual(requests.count, 2)
-        XCTAssertEqual(requests.last?.1, .window)
-        XCTAssertEqual(editor.view.selectedRecordingWindow?.windowID, front.windowID)
-        XCTAssertEqual(editor.view.selectedRecordingWindow?.processID, front.processID)
-    }
-
-    func testDirectRecordingAndScrollingEntriesWaitForExplicitStartAfterSelection() throws {
-        let editor = try Editor()
-        defer { editor.close() }
-        for entry in [CaptureEntry.record, .scroll] {
-            editor.view.prepare(frozen: editor.image, windows: [], quick: false, initialMode: entry.mode)
-            editor.view.prepareForPresentation()
-            var starts = 0
-            editor.view.onRecord = { _, _ in starts += 1 }
-            editor.view.onScroll = { _ in starts += 1 }
-            XCTAssertEqual(editor.view.captureMode, entry.mode)
-            try editor.key(36)
-            XCTAssertEqual(starts, 0)
-            try editor.drag(from: editor.crop.origin, to: NSPoint(x: editor.crop.maxX, y: editor.crop.maxY))
-            XCTAssertEqual(starts, 0, "Selecting the target only prepares the operation")
-            try editor.key(36)
-            XCTAssertEqual(starts, 1)
-        }
+        XCTAssertEqual(starts, 1)
     }
 
     func testCrossDisplaySelectionReplacesTheOldCropAndKeepsKeyboardOwnership() throws {

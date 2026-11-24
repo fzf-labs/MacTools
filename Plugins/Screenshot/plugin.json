@@ -1,58 +1,58 @@
 {
   "id": "screenshot",
   "displayName": "截图",
-  "summary": "区域和窗口截图、标注、文字与二维码识别、贴图、滚动截图和录屏。",
+  "summary": "区域和窗口截图、标注、文字与二维码识别、贴图和滚动截图。",
   "localizedMetadata": {
     "ar": {
       "displayName": "لقطة شاشة",
-      "summary": "التقط مناطق أو نوافذ وأضف تعليقات واستخرج النصوص والرموز والتقط المحتوى القابل للتمرير وسجّل الشاشة."
+      "summary": "التقط مناطق أو نوافذ وأضف تعليقات واستخرج النصوص والرموز والتقط المحتوى القابل للتمرير."
     },
     "de": {
       "displayName": "Bildschirmfoto",
-      "summary": "Bereiche oder Fenster aufnehmen, beschriften, Text und Codes erkennen, Scrollaufnahmen und Bildschirmvideos erstellen."
+      "summary": "Bereiche oder Fenster aufnehmen, beschriften, Text und Codes erkennen und Scrollaufnahmen erstellen."
     },
     "en": {
       "displayName": "Screenshot",
-      "summary": "Capture regions or windows, annotate, recognize text and codes, take scrolling screenshots, and record the screen."
+      "summary": "Capture regions or windows, annotate, recognize text and codes, and take scrolling screenshots."
     },
     "es": {
       "displayName": "Captura de pantalla",
-      "summary": "Captura regiones o ventanas, anota, reconoce texto y códigos, captura contenido desplazable y graba la pantalla."
+      "summary": "Captura regiones o ventanas, anota, reconoce texto y códigos, y captura contenido desplazable."
     },
     "fr": {
       "displayName": "Capture d’écran",
-      "summary": "Capturez des zones ou fenêtres, annotez, reconnaissez du texte et des codes, capturez le défilement et enregistrez l’écran."
+      "summary": "Capturez des zones ou fenêtres, annotez, reconnaissez du texte et des codes, et capturez le défilement."
     },
     "ja": {
       "displayName": "スクリーンショット",
-      "summary": "範囲やウインドウの撮影、注釈、文字・コード認識、スクロール撮影、画面収録を行います。"
+      "summary": "範囲やウインドウの撮影、注釈、文字・コード認識、スクロール撮影を行います。"
     },
     "ko": {
       "displayName": "스크린샷",
-      "summary": "영역이나 창을 캡처하고 주석, 텍스트·코드 인식, 스크롤 캡처, 화면 녹화를 사용합니다."
+      "summary": "영역이나 창을 캡처하고 주석, 텍스트·코드 인식, 스크롤 캡처를 사용합니다."
     },
     "pt": {
       "displayName": "Captura de tela",
-      "summary": "Capture áreas ou janelas, anote, reconheça textos e códigos, faça capturas com rolagem e grave a tela."
+      "summary": "Capture áreas ou janelas, anote, reconheça textos e códigos e faça capturas com rolagem."
     },
     "ru": {
       "displayName": "Снимок экрана",
-      "summary": "Снимайте области и окна, добавляйте пометки, распознавайте текст и коды, делайте снимки с прокруткой и записывайте экран."
+      "summary": "Снимайте области и окна, добавляйте пометки, распознавайте текст и коды и делайте снимки с прокруткой."
     },
     "tr": {
       "displayName": "Ekran Görüntüsü",
-      "summary": "Bölge veya pencere yakalayın, açıklama ekleyin, metin ve kodları tanıyın, uzun ekran görüntüleri alın ve ekran kaydı yapın."
+      "summary": "Bölge veya pencere yakalayın, açıklama ekleyin, metin ve kodları tanıyın ve uzun ekran görüntüleri alın."
     },
     "zh-Hans": {
       "displayName": "截图",
-      "summary": "区域和窗口截图、标注、文字与二维码识别、贴图、滚动截图和录屏。"
+      "summary": "区域和窗口截图、标注、文字与二维码识别、贴图和滚动截图。"
     },
     "zh-Hant": {
       "displayName": "截圖",
-      "summary": "區域和視窗截圖、標註、文字與 QR 碼辨識、釘選圖片、捲動截圖和螢幕錄製。"
+      "summary": "區域和視窗截圖、標註、文字與 QR 碼辨識、釘選圖片和捲動截圖。"
     }
   },
-  "version": "1.2.0",
+  "version": "1.3.0",
   "minHostVersion": "2.0.1",
   "pluginKitVersion": 7,
   "bundleRelativePath": "Screenshot.bundle",
@@ -68,8 +68,7 @@
     "settings": "form"
   },
   "permissions": [
-    "screen-recording",
-    "microphone"
+    "screen-recording"
   ],
   "uninstallDataPolicy": "removePrivateData",
   "category": "productivity",
@@ -79,18 +78,18 @@
     "quick-capture-title": "@localizable.action.quickCapture.title",
     "quick-capture-description": "@localizable.action.quickCapture.description",
     "long-description": {
-      "en": "Local screenshots, annotations, recognition, pinned images, and scrolling capture. On macOS 15+, record a region, display, window, or application with optional system audio and microphone. Audio requires an updated host with recording permission support. Starts only through an explicit foreground action.",
-      "zh-Hans": "本地完成截图、标注、识别、贴图和滚动截图。macOS 15 或更高支持区域、显示器、窗口和应用录制，可选系统声音和麦克风。录音需要支持录音权限的新版主程序；仅由明确的前台操作启动。",
-      "zh-Hant": "在本機完成截圖、標註、辨識、釘選圖片和捲動截圖。macOS 15 或更新版本支援區域、顯示器、視窗和應用程式錄製，可選系統聲音和麥克風。錄音需要支援錄音權限的新版主程式；僅由明確的前景操作啟動。",
-      "ar": "لقطات شاشة وتعليقات وتعرّف وصور مثبتة والتقاط تمرير محليًا. على macOS 15 أو أحدث، سجّل منطقة أو شاشة أو نافذة أو تطبيقًا مع صوت النظام والميكروفون اختياريًا. يتطلب الصوت مضيفًا محدثًا يدعم أذونات التسجيل. يبدأ فقط بإجراء صريح في المقدمة.",
-      "de": "Lokale Screenshots, Anmerkungen, Erkennung, angeheftete Bilder und Scrollaufnahmen. Ab macOS 15 Bereiche, Bildschirme, Fenster oder Apps mit optionalem Systemaudio und Mikrofon aufnehmen. Audio erfordert einen aktualisierten Host mit Aufnahmeberechtigungen. Start nur durch eine ausdrückliche Vordergrundaktion.",
-      "es": "Capturas locales, anotaciones, reconocimiento, imágenes fijadas y capturas con desplazamiento. En macOS 15 o posterior, graba regiones, pantallas, ventanas o apps con audio del sistema y micrófono opcionales. El audio requiere un host actualizado con permisos de grabación. Solo se inicia con una acción explícita en primer plano.",
-      "fr": "Captures locales, annotations, reconnaissance, images épinglées et captures défilantes. Sous macOS 15 ou ultérieur, enregistrez une zone, un écran, une fenêtre ou une app avec audio système et micro facultatifs. L’audio nécessite un hôte à jour prenant en charge les autorisations. Démarrage uniquement par une action explicite au premier plan.",
-      "ja": "ローカルでスクリーンショット、注釈、認識、画像のピン留め、スクロール撮影を行います。macOS 15 以降では範囲、ディスプレイ、ウインドウ、アプリをシステム音声やマイクと共に収録できます。音声には収録権限対応の新しいホストが必要です。明示的な前面操作でのみ開始します。",
-      "ko": "로컬 스크린샷, 주석, 인식, 이미지 고정 및 스크롤 캡처를 제공합니다. macOS 15 이상에서는 영역, 디스플레이, 윈도우 또는 앱을 시스템 오디오와 마이크로 녹화할 수 있습니다. 오디오는 녹음 권한을 지원하는 업데이트된 호스트가 필요합니다. 명시적인 전경 작업으로만 시작합니다.",
-      "pt": "Capturas locais, anotações, reconhecimento, imagens fixadas e captura com deslocamento. No macOS 15 ou posterior, grave áreas, ecrãs, janelas ou aplicações com áudio do sistema e microfone opcionais. O áudio requer um anfitrião atualizado com permissões de gravação. Inicia apenas por uma ação explícita em primeiro plano.",
-      "ru": "Локальные снимки, пометки, распознавание, закрепление изображений и снимки с прокруткой. В macOS 15 и новее можно записывать область, дисплей, окно или приложение с системным звуком и микрофоном. Для звука нужен обновлённый хост с поддержкой разрешений записи. Запуск только явным действием на переднем плане.",
-      "tr": "Yerel ekran görüntüleri, açıklamalar, tanıma, sabitlenmiş görseller ve kaydırmalı yakalama. macOS 15 ve sonrasında bölge, ekran, pencere veya uygulamayı isteğe bağlı sistem sesi ve mikrofonla kaydedin. Ses için kayıt izinlerini destekleyen güncel ana uygulama gerekir. Yalnızca açık bir ön plan eylemiyle başlar."
+      "en": "Local screenshots, annotations, recognition, pinned images, and scrolling capture. Starts only through an explicit foreground action.",
+      "zh-Hans": "本地完成截图、标注、识别、贴图和滚动截图。仅由明确的前台操作启动。",
+      "zh-Hant": "在本機完成截圖、標註、辨識、釘選圖片和捲動截圖。僅由明確的前景操作啟動。",
+      "ar": "لقطات شاشة وتعليقات وتعرّف وصور مثبتة والتقاط تمرير محليًا. يبدأ فقط بإجراء صريح في المقدمة.",
+      "de": "Lokale Screenshots, Anmerkungen, Erkennung, angeheftete Bilder und Scrollaufnahmen. Start nur durch eine ausdrückliche Vordergrundaktion.",
+      "es": "Capturas locales, anotaciones, reconocimiento, imágenes fijadas y capturas con desplazamiento. Solo se inicia con una acción explícita en primer plano.",
+      "fr": "Captures locales, annotations, reconnaissance, images épinglées et captures défilantes. Démarrage uniquement par une action explicite au premier plan.",
+      "ja": "ローカルでスクリーンショット、注釈、認識、画像のピン留め、スクロール撮影を行います。明示的な前面操作でのみ開始します。",
+      "ko": "로컬 스크린샷, 주석, 인식, 이미지 고정 및 스크롤 캡처를 제공합니다. 명시적인 전경 작업으로만 시작합니다.",
+      "pt": "Capturas locais, anotações, reconhecimento, imagens fixadas e captura com deslocamento. Inicia apenas por uma ação explícita em primeiro plano.",
+      "ru": "Локальные снимки, пометки, распознавание, закрепление изображений и снимки с прокруткой. Запуск только явным действием на переднем плане.",
+      "tr": "Yerel ekran görüntüleri, açıklamalar, tanıma, sabitlenmiş görseller ve kaydırmalı yakalama. Yalnızca açık bir ön plan eylemiyle başlar."
     },
     "retention": {
       "ar": "تبقى الملفات المصدّرة ومحتويات الحافظة تحت تحكم المستخدم. تُزال إعدادات الإضافة وملفاتها الخاصة عند إلغاء تثبيتها؛ ولا تُحذف الملفات التي صدّرها المستخدم.",
@@ -140,26 +139,10 @@
       "zh-Hans": "标注",
       "zh-Hant": "標註"
     },
-    "discovery.screen-recording": {
-      "ar": "تسجيل الشاشة",
-      "de": "Bildschirmaufnahme",
-      "en": "Screen Recording",
-      "es": "Grabación de pantalla",
-      "fr": "Enregistrement d’écran",
-      "ja": "画面収録",
-      "ko": "화면 기록",
-      "pt": "Gravação de tela",
-      "ru": "Запись экрана",
-      "tr": "Ekran kaydı",
-      "zh-Hans": "录屏",
-      "zh-Hant": "螢幕錄製"
-    },
     "text-title": "@localizable.overlay.recognition.text",
     "text-description": "@localizable.action.text.description",
     "scroll-title": "@localizable.overlay.mode.scroll",
-    "scroll-description": "@localizable.action.scroll.description",
-    "record-title": "@localizable.overlay.mode.record",
-    "record-description": "@localizable.action.record.description"
+    "scroll-description": "@localizable.action.scroll.description"
   },
   "presentation": {
     "longDescription": "@productStrings.long-description",
@@ -187,7 +170,6 @@
       "OCR",
       "QR",
       "scrolling screenshot",
-      "screen recording",
       "pin",
       "pixelate"
     ],
@@ -254,7 +236,9 @@
     "goalCategories": [
       "productivity"
     ],
-    "relatedPluginIDs": [],
+    "relatedPluginIDs": [
+      "screen-recording"
+    ],
     "alternativePluginIDs": [],
     "localizedSynonymRefs": [
       "@productStrings.discovery.pixelate",
@@ -262,8 +246,7 @@
       "@productStrings.discovery.pin-image",
       "@productStrings.discovery.ocr-text-extraction",
       "@productStrings.discovery.qr-recognition",
-      "@productStrings.discovery.annotation",
-      "@productStrings.discovery.screen-recording"
+      "@productStrings.discovery.annotation"
     ]
   },
   "requirements": {
@@ -276,8 +259,7 @@
     "applications": [],
     "executables": [],
     "permissionIDs": [
-      "screen-recording",
-      "microphone"
+      "screen-recording"
     ],
     "setupComplexity": "guided",
     "requiresRelaunch": false
@@ -286,15 +268,10 @@
     "dataObserved": [
       "screen-pixels",
       "window-geometry",
-      "recognized-text-and-codes",
-      "pointer-events",
-      "system-audio",
-      "microphone-audio",
-      "application-identity"
+      "recognized-text-and-codes"
     ],
     "dataPersisted": [
       "user-exported-screenshots",
-      "user-exported-recordings",
       "clipboard-content",
       "plugin-configuration"
     ],
@@ -326,7 +303,9 @@
     ]
   },
   "relationships": {
-    "relatedPluginIDs": [],
+    "relatedPluginIDs": [
+      "screen-recording"
+    ],
     "includedPackIDs": [],
     "suggestedRecipeIDs": [],
     "supersedesPluginIDs": []
@@ -424,31 +403,6 @@
               "long screenshot"
             ],
             "systemImage": "arrow.down.doc",
-            "parameters": [],
-            "permissionIDs": [
-              "screen-recording"
-            ],
-            "risk": "safe",
-            "surfaces": [
-              "unified-search",
-              "global-shortcut",
-              "workflow",
-              "trackpad-gesture",
-              "manual"
-            ],
-            "automaticEligible": false,
-            "externalInvocation": "unavailable"
-          },
-          {
-            "id": "record",
-            "title": "@productStrings.record-title",
-            "description": "@productStrings.record-description",
-            "keywords": [
-              "screenshot",
-              "record",
-              "video"
-            ],
-            "systemImage": "record.circle",
             "parameters": [],
             "permissionIDs": [
               "screen-recording"

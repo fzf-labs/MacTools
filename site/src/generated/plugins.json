@@ -21450,56 +21450,402 @@
         "settings": "form"
       },
       "category": "productivity",
+      "displayName": "录屏",
+      "id": "screen-recording",
+      "localizedMetadata": {
+        "ar": {
+          "displayName": "تسجيل الشاشة",
+          "summary": "سجّل منطقة أو شاشة أو نافذة أو تطبيقًا، مع صوت النظام والميكروفون والتكبير التلقائي اختياريًا."
+        },
+        "de": {
+          "displayName": "Bildschirmaufnahme",
+          "summary": "Nehmen Sie einen Bereich, Bildschirm, ein Fenster oder eine App auf, optional mit Systemaudio, Mikrofon und Auto-Zoom."
+        },
+        "en": {
+          "displayName": "Screen Recording",
+          "summary": "Record a region, display, window, or app, with optional system audio, microphone, and auto zoom."
+        },
+        "es": {
+          "displayName": "Grabación de pantalla",
+          "summary": "Graba una región, pantalla, ventana o app, con audio del sistema, micrófono y zoom automático opcionales."
+        },
+        "fr": {
+          "displayName": "Enregistrement d’écran",
+          "summary": "Enregistrez une zone, un écran, une fenêtre ou une app, avec audio système, micro et zoom automatique facultatifs."
+        },
+        "ja": {
+          "displayName": "画面収録",
+          "summary": "範囲、ディスプレイ、ウインドウ、アプリを、システム音声、マイク、自動ズームと共に収録できます。"
+        },
+        "ko": {
+          "displayName": "화면 기록",
+          "summary": "영역, 디스플레이, 윈도우 또는 앱을 시스템 오디오, 마이크, 자동 확대와 함께 녹화합니다."
+        },
+        "pt": {
+          "displayName": "Gravação de tela",
+          "summary": "Grave uma área, tela, janela ou app, com áudio do sistema, microfone e zoom automático opcionais."
+        },
+        "ru": {
+          "displayName": "Запись экрана",
+          "summary": "Записывайте область, дисплей, окно или приложение, при необходимости с системным звуком, микрофоном и автозумом."
+        },
+        "tr": {
+          "displayName": "Ekran Kaydı",
+          "summary": "Bölge, ekran, pencere veya uygulamayı isteğe bağlı sistem sesi, mikrofon ve otomatik yakınlaştırma ile kaydedin."
+        },
+        "zh-Hans": {
+          "displayName": "录屏",
+          "summary": "录制区域、显示器、窗口或应用，可选系统声音、麦克风和自动缩放。"
+        },
+        "zh-Hant": {
+          "displayName": "螢幕錄製",
+          "summary": "錄製區域、顯示器、視窗或 App，可選系統聲音、麥克風和自動縮放。"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/screen-recording",
+      "product": {
+        "actions": {
+          "providers": [
+            {
+              "dynamicTemplates": [],
+              "id": "screen-recording",
+              "kind": "static",
+              "staticActions": [
+                {
+                  "automaticEligible": false,
+                  "description": {
+                    "ar": "اختر الهدف والصوت، ثم ابدأ. نفّذ مرة أخرى أثناء التسجيل لإيقافه.",
+                    "de": "Ziel und Audio wählen, dann starten. Während der Aufnahme erneut ausführen, um zu stoppen.",
+                    "en": "Choose a target and audio, then start. Invoke again while recording to stop.",
+                    "es": "Elige destino y audio e inicia. Vuelve a ejecutar durante la grabación para detenerla.",
+                    "fr": "Choisissez la cible et le son, puis démarrez. Réexécutez pendant l’enregistrement pour arrêter.",
+                    "ja": "対象と音声を選んで開始します。収録中にもう一度実行すると停止します。",
+                    "ko": "대상과 오디오를 선택한 후 시작합니다. 녹화 중 다시 실행하면 중지합니다.",
+                    "pt": "Escolha o alvo e o áudio e inicie. Execute novamente durante a gravação para parar.",
+                    "ru": "Выберите источник и звук, затем начните. Повторный вызов во время записи остановит её.",
+                    "tr": "Hedefi ve sesi seçip başlatın. Kayıt sırasında durdurmak için yeniden çalıştırın.",
+                    "zh-Hans": "选择录制目标和声音后开始；录制中再次按下停止。",
+                    "zh-Hant": "選擇錄製目標和聲音後開始；錄製中再次按下停止。"
+                  },
+                  "externalInvocation": "unavailable",
+                  "id": "record",
+                  "keywords": [
+                    "record",
+                    "video",
+                    "screen recording"
+                  ],
+                  "parameters": [],
+                  "permissionIDs": [
+                    "screen-recording"
+                  ],
+                  "risk": "safe",
+                  "surfaces": [
+                    "unified-search",
+                    "global-shortcut",
+                    "workflow",
+                    "trackpad-gesture",
+                    "manual"
+                  ],
+                  "systemImage": "record.circle",
+                  "title": {
+                    "ar": "تسجيل",
+                    "de": "Aufnahme",
+                    "en": "Record",
+                    "es": "Grabar",
+                    "fr": "Enregistrer",
+                    "ja": "録画",
+                    "ko": "녹화",
+                    "pt": "Gravar",
+                    "ru": "Запись",
+                    "tr": "Kayıt",
+                    "zh-Hans": "录屏",
+                    "zh-Hant": "螢幕錄影"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "discovery": {
+          "alternativePluginIDs": [],
+          "goalCategories": [
+            "productivity"
+          ],
+          "keywords": [
+            "screen recording",
+            "record",
+            "video",
+            "microphone"
+          ],
+          "localizedSynonyms": {
+            "ar": [
+              "تسجيل الشاشة"
+            ],
+            "de": [
+              "Bildschirmaufnahme"
+            ],
+            "en": [
+              "Screen Recording"
+            ],
+            "es": [
+              "Grabación de pantalla"
+            ],
+            "fr": [
+              "Enregistrement d’écran"
+            ],
+            "ja": [
+              "画面収録"
+            ],
+            "ko": [
+              "화면 기록"
+            ],
+            "pt": [
+              "Gravação de tela"
+            ],
+            "ru": [
+              "Запись экрана"
+            ],
+            "tr": [
+              "Ekran Kaydı"
+            ],
+            "zh-Hans": [
+              "录屏"
+            ],
+            "zh-Hant": [
+              "螢幕錄製"
+            ]
+          },
+          "relatedPluginIDs": [
+            "screenshot"
+          ],
+          "useCases": [
+            {
+              "id": "record",
+              "title": {
+                "ar": "تسجيل",
+                "de": "Aufnahme",
+                "en": "Record",
+                "es": "Grabar",
+                "fr": "Enregistrer",
+                "ja": "録画",
+                "ko": "녹화",
+                "pt": "Gravar",
+                "ru": "Запись",
+                "tr": "Kayıt",
+                "zh-Hans": "录屏",
+                "zh-Hant": "螢幕錄影"
+              }
+            }
+          ]
+        },
+        "presentation": {
+          "documentationURL": "https://github.com/ggbond268/MacTools/blob/main/docs/plugins/screen-recording.md",
+          "examples": [
+            {
+              "id": "record",
+              "text": {
+                "ar": "اختر الهدف والصوت، ثم ابدأ. نفّذ مرة أخرى أثناء التسجيل لإيقافه.",
+                "de": "Ziel und Audio wählen, dann starten. Während der Aufnahme erneut ausführen, um zu stoppen.",
+                "en": "Choose a target and audio, then start. Invoke again while recording to stop.",
+                "es": "Elige destino y audio e inicia. Vuelve a ejecutar durante la grabación para detenerla.",
+                "fr": "Choisissez la cible et le son, puis démarrez. Réexécutez pendant l’enregistrement pour arrêter.",
+                "ja": "対象と音声を選んで開始します。収録中にもう一度実行すると停止します。",
+                "ko": "대상과 오디오를 선택한 후 시작합니다. 녹화 중 다시 실행하면 중지합니다.",
+                "pt": "Escolha o alvo e o áudio e inicie. Execute novamente durante a gravação para parar.",
+                "ru": "Выберите источник и звук, затем начните. Повторный вызов во время записи остановит её.",
+                "tr": "Hedefi ve sesi seçip başlatın. Kayıt sırasında durdurmak için yeniden çalıştırın.",
+                "zh-Hans": "选择录制目标和声音后开始；录制中再次按下停止。",
+                "zh-Hant": "選擇錄製目標和聲音後開始；錄製中再次按下停止。"
+              }
+            }
+          ],
+          "license": "GPL-3.0-only",
+          "longDescription": {
+            "ar": "سجّل منطقة أو شاشة أو نافذة أو تطبيقًا على macOS 15 أو أحدث. صوت النظام والميكروفون اختياريان ومتوقفان حتى تقوم بتشغيلهما. يبدأ فقط بإجراء صريح في المقدمة.",
+            "de": "Nehmen Sie ab macOS 15 einen Bereich, Bildschirm, ein Fenster oder eine App auf. Systemaudio und Mikrofon sind optional und zunächst aus. Start nur durch eine ausdrückliche Vordergrundaktion.",
+            "en": "Record a region, display, window, or app on macOS 15 or later. System audio and microphone are optional and off until you turn them on. Starts only through an explicit foreground action.",
+            "es": "Graba una región, pantalla, ventana o app en macOS 15 o posterior. El audio del sistema y el micrófono son opcionales y están desactivados hasta que los actives. Solo se inicia con una acción explícita en primer plano.",
+            "fr": "Enregistrez une zone, un écran, une fenêtre ou une app sous macOS 15 ou ultérieur. L’audio système et le micro sont facultatifs et désactivés tant que vous ne les activez pas. Démarrage uniquement par une action explicite au premier plan.",
+            "ja": "macOS 15 以降で範囲、ディスプレイ、ウインドウ、アプリを収録します。システム音声とマイクは任意で、オンにするまでオフです。明示的な前面操作でのみ開始します。",
+            "ko": "macOS 15 이상에서 영역, 디스플레이, 윈도우 또는 앱을 녹화합니다. 시스템 오디오와 마이크는 선택 사항이며 켤 때까지 꺼져 있습니다. 명시적인 전경 작업으로만 시작합니다.",
+            "pt": "Grave uma área, tela, janela ou app no macOS 15 ou posterior. O áudio do sistema e o microfone são opcionais e ficam desligados até você ativá-los. Inicia apenas por uma ação explícita em primeiro plano.",
+            "ru": "Записывайте область, дисплей, окно или приложение в macOS 15 и новее. Системный звук и микрофон необязательны и выключены, пока вы их не включите. Запуск только явным действием на переднем плане.",
+            "tr": "macOS 15 veya sonrasında bölge, ekran, pencere veya uygulama kaydedin. Sistem sesi ve mikrofon isteğe bağlıdır ve siz açana kadar kapalıdır. Yalnızca açık bir ön plan eylemiyle başlar.",
+            "zh-Hans": "在 macOS 15 或更高版本录制区域、显示器、窗口或应用。系统声音和麦克风默认关闭，需要时再打开。仅由明确的前台操作启动。",
+            "zh-Hant": "在 macOS 15 或更新版本錄製區域、顯示器、視窗或 App。系統聲音和麥克風預設關閉，需要時再打開。僅由明確的前景操作啟動。"
+          },
+          "publisher": "MacTools",
+          "screenshots": [],
+          "supportURL": "https://github.com/ggbond268/MacTools/issues"
+        },
+        "privacy": {
+          "allowsUserConfiguredDomains": false,
+          "dataObserved": [
+            "screen-pixels",
+            "window-geometry",
+            "pointer-events",
+            "system-audio",
+            "microphone-audio",
+            "application-identity"
+          ],
+          "dataPersisted": [
+            "user-exported-recordings",
+            "plugin-configuration"
+          ],
+          "diagnosticExportsContainUserData": false,
+          "networkDomains": [],
+          "networkUse": "none",
+          "processesSensitiveUserContent": true,
+          "retention": {
+            "description": {
+              "ar": "تبقى الأفلام المصدّرة تحت تحكمك. تزيل إزالة التثبيت بيانات الإضافة الخاصة وإعداداتها، وتُبقي الملفات التي صدّرها المستخدم.",
+              "de": "Exportierte Filme bleiben unter Ihrer Kontrolle. Deinstallation entfernt private Plugin-Daten und Einstellungen, aber keine exportierten Dateien.",
+              "en": "Exported movies remain under your control. Uninstall removes plugin-private data and settings, while user-exported files remain.",
+              "es": "Los vídeos exportados quedan bajo tu control. La desinstalación elimina datos privados y ajustes del plugin, pero conserva los archivos exportados.",
+              "fr": "Les vidéos exportées restent sous votre contrôle. La désinstallation supprime les données privées et réglages du module, mais conserve les fichiers exportés.",
+              "ja": "書き出した映像はユーザーが管理します。アンインストール時にプラグイン専用データと設定を削除しますが、書き出したファイルは残ります。",
+              "ko": "내보낸 영상은 사용자가 관리합니다. 제거 시 플러그인 전용 데이터와 설정이 삭제되지만 내보낸 파일은 유지됩니다.",
+              "pt": "Os vídeos exportados ficam sob seu controle. A desinstalação remove dados privados e ajustes do plugin, mas mantém os arquivos exportados.",
+              "ru": "Экспортированные ролики остаются под вашим контролем. Удаление плагина очищает его частные данные и настройки, но сохраняет экспортированные файлы.",
+              "tr": "Dışa aktarılan filmler denetiminiz altında kalır. Kaldırma işlemi eklentiye özel verileri ve ayarları siler; kullanıcı tarafından dışa aktarılan dosyalar kalır.",
+              "zh-Hans": "导出的录像由你管理。卸载会清除插件私有数据和设置，保留你导出的文件。",
+              "zh-Hant": "匯出的錄製由你管理。解除安裝會清除外掛程式私有資料與設定，保留你匯出的檔案。"
+            },
+            "policy": "user-controlled"
+          },
+          "telemetry": "none"
+        },
+        "relationships": {
+          "includedPackIDs": [],
+          "relatedPluginIDs": [
+            "screenshot"
+          ],
+          "suggestedRecipeIDs": [],
+          "supersedesPluginIDs": []
+        },
+        "requirements": {
+          "applications": [],
+          "architectures": [
+            "arm64",
+            "x86_64"
+          ],
+          "executables": [],
+          "hardware": [],
+          "minimumMacOSVersion": "15.0",
+          "permissionIDs": [
+            "screen-recording",
+            "microphone"
+          ],
+          "requiresRelaunch": false,
+          "setupComplexity": "guided"
+        },
+        "setup": {
+          "optionalSurfaces": [
+            "global-shortcut"
+          ],
+          "steps": [
+            {
+              "description": {
+                "ar": "قبل استخدام هذه الإضافة، راجع المتطلبات التالية واستوفها: إذن تسجيل الشاشة، إذن الميكروفون.",
+                "de": "Prüfe und erfülle vor der Verwendung dieses Plugins folgende Anforderungen: Bildschirmaufnahme-Berechtigung, Mikrofonberechtigung.",
+                "en": "Before using this plugin, review and satisfy these requirements: Screen Recording permission, Microphone permission.",
+                "es": "Antes de usar este plugin, revisa y cumple estos requisitos: permiso de Grabación de pantalla, permiso de micrófono.",
+                "fr": "Avant d’utiliser ce module, vérifiez et remplissez les conditions suivantes : autorisation Enregistrement de l’écran, autorisation du microphone.",
+                "ja": "このプラグインを使用する前に、次の要件を確認して満たしてください：画面収録権限、マイク権限。",
+                "ko": "이 플러그인을 사용하기 전에 다음 요구 사항을 확인하고 충족하세요: 화면 기록 권한, 마이크 권한.",
+                "pt": "Antes de usar este plugin, revise e cumpra estes requisitos: permissão de Gravação de Tela, permissão de microfone.",
+                "ru": "Перед использованием плагина проверьте и выполните следующие требования: доступ к Записи экрана, доступ к микрофону.",
+                "tr": "Bu eklentiyi kullanmadan önce şu gereksinimleri gözden geçirin ve karşılayın: Ekran Kaydı izni, Mikrofon izni.",
+                "zh-Hans": "使用此插件前，请检查并满足以下要求：屏幕录制权限、麦克风权限。",
+                "zh-Hant": "使用此外掛程式前，請檢查並滿足以下要求：螢幕錄製權限、麥克風權限。"
+              },
+              "id": "review-requirements",
+              "title": {
+                "ar": "إعداد تسجيل الشاشة",
+                "de": "Bildschirmaufnahme einrichten",
+                "en": "Set Up Screen Recording",
+                "es": "Configurar Grabación de pantalla",
+                "fr": "Configurer Enregistrement d’écran",
+                "ja": "画面収録を設定",
+                "ko": "화면 기록 설정",
+                "pt": "Configurar Gravação de tela",
+                "ru": "Настройка «Запись экрана»",
+                "tr": "Ekran Kaydı Kurulumu",
+                "zh-Hans": "设置录屏",
+                "zh-Hant": "設定螢幕錄製"
+              }
+            }
+          ],
+          "suggestedTestAction": {
+            "actionID": "record",
+            "providerID": "screen-recording"
+          }
+        }
+      },
+      "releaseChannel": null,
+      "releaseNotesURL": null,
+      "route": "/plugins/screen-recording/",
+      "summary": "录制区域、显示器、窗口或应用，可选系统声音、麦克风和自动缩放。",
+      "version": "1.0.0"
+    },
+    {
+      "capabilities": {
+        "panelItems": [
+          "row"
+        ],
+        "settings": "form"
+      },
+      "category": "productivity",
       "displayName": "截图",
       "id": "screenshot",
       "localizedMetadata": {
         "ar": {
           "displayName": "لقطة شاشة",
-          "summary": "التقط مناطق أو نوافذ وأضف تعليقات واستخرج النصوص والرموز والتقط المحتوى القابل للتمرير وسجّل الشاشة."
+          "summary": "التقط مناطق أو نوافذ وأضف تعليقات واستخرج النصوص والرموز والتقط المحتوى القابل للتمرير."
         },
         "de": {
           "displayName": "Bildschirmfoto",
-          "summary": "Bereiche oder Fenster aufnehmen, beschriften, Text und Codes erkennen, Scrollaufnahmen und Bildschirmvideos erstellen."
+          "summary": "Bereiche oder Fenster aufnehmen, beschriften, Text und Codes erkennen und Scrollaufnahmen erstellen."
         },
         "en": {
           "displayName": "Screenshot",
-          "summary": "Capture regions or windows, annotate, recognize text and codes, take scrolling screenshots, and record the screen."
+          "summary": "Capture regions or windows, annotate, recognize text and codes, and take scrolling screenshots."
         },
         "es": {
           "displayName": "Captura de pantalla",
-          "summary": "Captura regiones o ventanas, anota, reconoce texto y códigos, captura contenido desplazable y graba la pantalla."
+          "summary": "Captura regiones o ventanas, anota, reconoce texto y códigos, y captura contenido desplazable."
         },
         "fr": {
           "displayName": "Capture d’écran",
-          "summary": "Capturez des zones ou fenêtres, annotez, reconnaissez du texte et des codes, capturez le défilement et enregistrez l’écran."
+          "summary": "Capturez des zones ou fenêtres, annotez, reconnaissez du texte et des codes, et capturez le défilement."
         },
         "ja": {
           "displayName": "スクリーンショット",
-          "summary": "範囲やウインドウの撮影、注釈、文字・コード認識、スクロール撮影、画面収録を行います。"
+          "summary": "範囲やウインドウの撮影、注釈、文字・コード認識、スクロール撮影を行います。"
         },
         "ko": {
           "displayName": "스크린샷",
-          "summary": "영역이나 창을 캡처하고 주석, 텍스트·코드 인식, 스크롤 캡처, 화면 녹화를 사용합니다."
+          "summary": "영역이나 창을 캡처하고 주석, 텍스트·코드 인식, 스크롤 캡처를 사용합니다."
         },
         "pt": {
           "displayName": "Captura de tela",
-          "summary": "Capture áreas ou janelas, anote, reconheça textos e códigos, faça capturas com rolagem e grave a tela."
+          "summary": "Capture áreas ou janelas, anote, reconheça textos e códigos e faça capturas com rolagem."
         },
         "ru": {
           "displayName": "Снимок экрана",
-          "summary": "Снимайте области и окна, добавляйте пометки, распознавайте текст и коды, делайте снимки с прокруткой и записывайте экран."
+          "summary": "Снимайте области и окна, добавляйте пометки, распознавайте текст и коды и делайте снимки с прокруткой."
         },
         "tr": {
           "displayName": "Ekran Görüntüsü",
-          "summary": "Bölge veya pencere yakalayın, açıklama ekleyin, metin ve kodları tanıyın, uzun ekran görüntüleri alın ve ekran kaydı yapın."
+          "summary": "Bölge veya pencere yakalayın, açıklama ekleyin, metin ve kodları tanıyın ve uzun ekran görüntüleri alın."
         },
         "zh-Hans": {
           "displayName": "截图",
-          "summary": "区域和窗口截图、标注、文字与二维码识别、贴图、滚动截图和录屏。"
+          "summary": "区域和窗口截图、标注、文字与二维码识别、贴图和滚动截图。"
         },
         "zh-Hant": {
           "displayName": "截圖",
-          "summary": "區域和視窗截圖、標註、文字與 QR 碼辨識、釘選圖片、捲動截圖和螢幕錄製。"
+          "summary": "區域和視窗截圖、標註、文字與 QR 碼辨識、釘選圖片和捲動截圖。"
         }
       },
       "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/screenshot",
@@ -21514,18 +21860,18 @@
                 {
                   "automaticEligible": false,
                   "description": {
-                    "ar": "حدد منطقة أو نافذة لإضافة تعليقات أو التعرّف على النصوص والرموز أو التقاط المحتوى القابل للتمرير أو التسجيل.",
-                    "de": "Wählen Sie einen Bereich oder ein Fenster zum Beschriften, zur Text- und Codeerkennung, für Scrollaufnahmen oder Videos.",
-                    "en": "Select a region or window to annotate, recognize text or codes, capture scrolling content, or record.",
-                    "es": "Selecciona una región o ventana para anotar, reconocer texto o códigos, capturar contenido desplazable o grabar.",
-                    "fr": "Sélectionnez une zone ou fenêtre pour annoter, reconnaître du texte ou des codes, capturer le défilement ou enregistrer.",
-                    "ja": "範囲やウインドウを選び、注釈、文字・コード認識、スクロール撮影、画面収録を行います。",
-                    "ko": "영역이나 창을 선택해 주석, 텍스트·코드 인식, 스크롤 캡처 또는 녹화를 사용합니다.",
-                    "pt": "Selecione uma área ou janela para anotar, reconhecer texto ou códigos, capturar conteúdo com rolagem ou gravar.",
-                    "ru": "Выберите область или окно для пометок, распознавания текста и кодов, снимка с прокруткой или записи.",
-                    "tr": "Açıklama eklemek, metin veya kod tanımak, kaydırmalı içerik yakalamak veya kaydetmek için bir alan veya pencere seçin.",
-                    "zh-Hans": "框选区域或窗口，标注、识别文字或二维码，也可滚动截图和录屏。",
-                    "zh-Hant": "框選區域或視窗，標註、辨識文字或 QR 碼，也可捲動截圖和錄製螢幕。"
+                    "ar": "حدد منطقة أو نافذة لإضافة تعليقات أو التعرّف على النصوص والرموز أو التقاط المحتوى القابل للتمرير.",
+                    "de": "Wählen Sie einen Bereich oder ein Fenster zum Beschriften, zur Text- und Codeerkennung oder für Scrollaufnahmen.",
+                    "en": "Select a region or window to annotate, recognize text or codes, or capture scrolling content.",
+                    "es": "Selecciona una región o ventana para anotar, reconocer texto o códigos, o capturar contenido desplazable.",
+                    "fr": "Sélectionnez une zone ou fenêtre pour annoter, reconnaître du texte ou des codes, ou capturer le défilement.",
+                    "ja": "範囲やウインドウを選び、注釈、文字・コード認識、スクロール撮影を行います。",
+                    "ko": "영역이나 창을 선택해 주석, 텍스트·코드 인식 또는 스크롤 캡처를 사용합니다.",
+                    "pt": "Selecione uma área ou janela para anotar, reconhecer texto ou códigos, ou capturar conteúdo com rolagem.",
+                    "ru": "Выберите область или окно для пометок, распознавания текста и кодов или снимка с прокруткой.",
+                    "tr": "Açıklama eklemek, metin veya kod tanımak veya kaydırmalı içerik yakalamak için bir alan veya pencere seçin.",
+                    "zh-Hans": "框选区域或窗口，标注、识别文字或二维码，也可滚动截图。",
+                    "zh-Hant": "框選區域或視窗，標註、辨識文字或 QR 碼，也可捲動截圖。"
                   },
                   "externalInvocation": "unavailable",
                   "id": "capture",
@@ -21716,57 +22062,6 @@
                     "zh-Hans": "滚动截图",
                     "zh-Hant": "捲動截圖"
                   }
-                },
-                {
-                  "automaticEligible": false,
-                  "description": {
-                    "ar": "اختر الهدف والصوت، ثم ابدأ. نفّذ مرة أخرى أثناء التسجيل لإيقافه.",
-                    "de": "Ziel und Audio wählen, dann starten. Während der Aufnahme erneut ausführen, um zu stoppen.",
-                    "en": "Choose a target and audio, then start. Invoke again while recording to stop.",
-                    "es": "Elige destino y audio e inicia. Vuelve a ejecutar durante la grabación para detenerla.",
-                    "fr": "Choisissez la cible et le son, puis démarrez. Réexécutez pendant l’enregistrement pour arrêter.",
-                    "ja": "対象と音声を選んで開始します。収録中にもう一度実行すると停止します。",
-                    "ko": "대상과 오디오를 선택한 후 시작합니다. 녹화 중 다시 실행하면 중지합니다.",
-                    "pt": "Escolha o alvo e o áudio e inicie. Execute novamente durante a gravação para parar.",
-                    "ru": "Выберите источник и звук, затем начните. Повторный вызов во время записи остановит её.",
-                    "tr": "Hedefi ve sesi seçip başlatın. Kayıt sırasında durdurmak için yeniden çalıştırın.",
-                    "zh-Hans": "选择录制目标和声音后开始；录制中再次按下停止。",
-                    "zh-Hant": "選擇錄製目標和聲音後開始；錄製中再次按下停止。"
-                  },
-                  "externalInvocation": "unavailable",
-                  "id": "record",
-                  "keywords": [
-                    "screenshot",
-                    "record",
-                    "video"
-                  ],
-                  "parameters": [],
-                  "permissionIDs": [
-                    "screen-recording"
-                  ],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "workflow",
-                    "trackpad-gesture",
-                    "manual"
-                  ],
-                  "systemImage": "record.circle",
-                  "title": {
-                    "ar": "تسجيل",
-                    "de": "Aufnahme",
-                    "en": "Record",
-                    "es": "Grabar",
-                    "fr": "Enregistrer",
-                    "ja": "録画",
-                    "ko": "녹화",
-                    "pt": "Gravar",
-                    "ru": "Запись",
-                    "tr": "Kayıt",
-                    "zh-Hans": "录屏",
-                    "zh-Hant": "螢幕錄影"
-                  }
                 }
               ]
             }
@@ -21784,7 +22079,6 @@
             "OCR",
             "QR",
             "scrolling screenshot",
-            "screen recording",
             "pin",
             "pixelate"
           ],
@@ -21797,8 +22091,7 @@
               "تثبيت الصورة على الشاشة",
               "استخراج النص",
               "التعرّف على رموز QR والرموز الشريطية",
-              "تعليقات توضيحية",
-              "تسجيل الشاشة"
+              "تعليقات توضيحية"
             ],
             "de": [
               "Bildschirmfoto",
@@ -21808,8 +22101,7 @@
               "Bild auf dem Bildschirm fixieren",
               "Text extrahieren",
               "QR-Codes und Barcodes erkennen",
-              "Anmerkungen",
-              "Bildschirmaufnahme"
+              "Anmerkungen"
             ],
             "en": [
               "Screenshot",
@@ -21819,8 +22111,7 @@
               "Pin image on screen",
               "Extract Text",
               "Recognize QR Codes and Barcodes",
-              "Annotation",
-              "Screen Recording"
+              "Annotation"
             ],
             "es": [
               "Captura de pantalla",
@@ -21830,8 +22121,7 @@
               "Fijar imagen en pantalla",
               "Extraer texto",
               "Reconocer códigos QR y de barras",
-              "Anotaciones",
-              "Grabación de pantalla"
+              "Anotaciones"
             ],
             "fr": [
               "Capture d’écran",
@@ -21841,8 +22131,7 @@
               "Épingler l'image à l'écran",
               "Extraire le texte",
               "Reconnaître les codes QR et les codes-barres",
-              "Annotations",
-              "Enregistrement d’écran"
+              "Annotations"
             ],
             "ja": [
               "スクリーンショット",
@@ -21852,8 +22141,7 @@
               "画像を画面に固定",
               "テキストを抽出",
               "QR コードとバーコードを認識",
-              "注釈",
-              "画面収録"
+              "注釈"
             ],
             "ko": [
               "스크린샷",
@@ -21863,8 +22151,7 @@
               "화면에 이미지 고정하기",
               "텍스트 추출",
               "QR 코드 및 바코드 인식",
-              "주석",
-              "화면 기록"
+              "주석"
             ],
             "pt": [
               "Captura de tela",
@@ -21874,8 +22161,7 @@
               "Fixar imagem na tela",
               "Extrair texto",
               "Reconhecer códigos QR e de barras",
-              "Anotações",
-              "Gravação de tela"
+              "Anotações"
             ],
             "ru": [
               "Снимок экрана",
@@ -21885,8 +22171,7 @@
               "Закрепить изображение на экране",
               "Извлечь текст",
               "Распознать QR-коды и штрихкоды",
-              "Аннотации",
-              "Запись экрана"
+              "Аннотации"
             ],
             "tr": [
               "Ekran Görüntüsü",
@@ -21895,8 +22180,7 @@
               "Görseli ekrana sabitle",
               "Metni Çıkar",
               "QR kodlarını ve barkodları tanı",
-              "Açıklama ekleme",
-              "Ekran kaydı"
+              "Açıklama ekleme"
             ],
             "zh-Hans": [
               "截图",
@@ -21907,8 +22191,7 @@
               "贴图：钉在屏幕上",
               "提取文字",
               "识别二维码与条形码",
-              "标注",
-              "录屏"
+              "标注"
             ],
             "zh-Hant": [
               "截圖",
@@ -21918,11 +22201,12 @@
               "將圖片釘選在螢幕上",
               "擷取文字",
               "辨識 QR 碼與條碼",
-              "標註",
-              "螢幕錄製"
+              "標註"
             ]
           },
-          "relatedPluginIDs": [],
+          "relatedPluginIDs": [
+            "screen-recording"
+          ],
           "useCases": [
             {
               "id": "capture-and-edit",
@@ -21966,18 +22250,18 @@
             {
               "id": "capture-and-edit",
               "text": {
-                "ar": "حدد منطقة أو نافذة لإضافة تعليقات أو التعرّف على النصوص والرموز أو التقاط المحتوى القابل للتمرير أو التسجيل.",
-                "de": "Wählen Sie einen Bereich oder ein Fenster zum Beschriften, zur Text- und Codeerkennung, für Scrollaufnahmen oder Videos.",
-                "en": "Select a region or window to annotate, recognize text or codes, capture scrolling content, or record.",
-                "es": "Selecciona una región o ventana para anotar, reconocer texto o códigos, capturar contenido desplazable o grabar.",
-                "fr": "Sélectionnez une zone ou fenêtre pour annoter, reconnaître du texte ou des codes, capturer le défilement ou enregistrer.",
-                "ja": "範囲やウインドウを選び、注釈、文字・コード認識、スクロール撮影、画面収録を行います。",
-                "ko": "영역이나 창을 선택해 주석, 텍스트·코드 인식, 스크롤 캡처 또는 녹화를 사용합니다.",
-                "pt": "Selecione uma área ou janela para anotar, reconhecer texto ou códigos, capturar conteúdo com rolagem ou gravar.",
-                "ru": "Выберите область или окно для пометок, распознавания текста и кодов, снимка с прокруткой или записи.",
-                "tr": "Açıklama eklemek, metin veya kod tanımak, kaydırmalı içerik yakalamak veya kaydetmek için bir alan veya pencere seçin.",
-                "zh-Hans": "框选区域或窗口，标注、识别文字或二维码，也可滚动截图和录屏。",
-                "zh-Hant": "框選區域或視窗，標註、辨識文字或 QR 碼，也可捲動截圖和錄製螢幕。"
+                "ar": "حدد منطقة أو نافذة لإضافة تعليقات أو التعرّف على النصوص والرموز أو التقاط المحتوى القابل للتمرير.",
+                "de": "Wählen Sie einen Bereich oder ein Fenster zum Beschriften, zur Text- und Codeerkennung oder für Scrollaufnahmen.",
+                "en": "Select a region or window to annotate, recognize text or codes, or capture scrolling content.",
+                "es": "Selecciona una región o ventana para anotar, reconocer texto o códigos, o capturar contenido desplazable.",
+                "fr": "Sélectionnez une zone ou fenêtre pour annoter, reconnaître du texte ou des codes, ou capturer le défilement.",
+                "ja": "範囲やウインドウを選び、注釈、文字・コード認識、スクロール撮影を行います。",
+                "ko": "영역이나 창을 선택해 주석, 텍스트·코드 인식 또는 스크롤 캡처를 사용합니다.",
+                "pt": "Selecione uma área ou janela para anotar, reconhecer texto ou códigos, ou capturar conteúdo com rolagem.",
+                "ru": "Выберите область или окно для пометок, распознавания текста и кодов или снимка с прокруткой.",
+                "tr": "Açıklama eklemek, metin veya kod tanımak veya kaydırmalı içerik yakalamak için bir alan veya pencere seçin.",
+                "zh-Hans": "框选区域或窗口，标注、识别文字或二维码，也可滚动截图。",
+                "zh-Hant": "框選區域或視窗，標註、辨識文字或 QR 碼，也可捲動截圖。"
               }
             },
             {
@@ -22000,18 +22284,18 @@
           ],
           "license": "GPL-3.0-only",
           "longDescription": {
-            "ar": "لقطات شاشة وتعليقات وتعرّف وصور مثبتة والتقاط تمرير محليًا. على macOS 15 أو أحدث، سجّل منطقة أو شاشة أو نافذة أو تطبيقًا مع صوت النظام والميكروفون اختياريًا. يتطلب الصوت مضيفًا محدثًا يدعم أذونات التسجيل. يبدأ فقط بإجراء صريح في المقدمة.",
-            "de": "Lokale Screenshots, Anmerkungen, Erkennung, angeheftete Bilder und Scrollaufnahmen. Ab macOS 15 Bereiche, Bildschirme, Fenster oder Apps mit optionalem Systemaudio und Mikrofon aufnehmen. Audio erfordert einen aktualisierten Host mit Aufnahmeberechtigungen. Start nur durch eine ausdrückliche Vordergrundaktion.",
-            "en": "Local screenshots, annotations, recognition, pinned images, and scrolling capture. On macOS 15+, record a region, display, window, or application with optional system audio and microphone. Audio requires an updated host with recording permission support. Starts only through an explicit foreground action.",
-            "es": "Capturas locales, anotaciones, reconocimiento, imágenes fijadas y capturas con desplazamiento. En macOS 15 o posterior, graba regiones, pantallas, ventanas o apps con audio del sistema y micrófono opcionales. El audio requiere un host actualizado con permisos de grabación. Solo se inicia con una acción explícita en primer plano.",
-            "fr": "Captures locales, annotations, reconnaissance, images épinglées et captures défilantes. Sous macOS 15 ou ultérieur, enregistrez une zone, un écran, une fenêtre ou une app avec audio système et micro facultatifs. L’audio nécessite un hôte à jour prenant en charge les autorisations. Démarrage uniquement par une action explicite au premier plan.",
-            "ja": "ローカルでスクリーンショット、注釈、認識、画像のピン留め、スクロール撮影を行います。macOS 15 以降では範囲、ディスプレイ、ウインドウ、アプリをシステム音声やマイクと共に収録できます。音声には収録権限対応の新しいホストが必要です。明示的な前面操作でのみ開始します。",
-            "ko": "로컬 스크린샷, 주석, 인식, 이미지 고정 및 스크롤 캡처를 제공합니다. macOS 15 이상에서는 영역, 디스플레이, 윈도우 또는 앱을 시스템 오디오와 마이크로 녹화할 수 있습니다. 오디오는 녹음 권한을 지원하는 업데이트된 호스트가 필요합니다. 명시적인 전경 작업으로만 시작합니다.",
-            "pt": "Capturas locais, anotações, reconhecimento, imagens fixadas e captura com deslocamento. No macOS 15 ou posterior, grave áreas, ecrãs, janelas ou aplicações com áudio do sistema e microfone opcionais. O áudio requer um anfitrião atualizado com permissões de gravação. Inicia apenas por uma ação explícita em primeiro plano.",
-            "ru": "Локальные снимки, пометки, распознавание, закрепление изображений и снимки с прокруткой. В macOS 15 и новее можно записывать область, дисплей, окно или приложение с системным звуком и микрофоном. Для звука нужен обновлённый хост с поддержкой разрешений записи. Запуск только явным действием на переднем плане.",
-            "tr": "Yerel ekran görüntüleri, açıklamalar, tanıma, sabitlenmiş görseller ve kaydırmalı yakalama. macOS 15 ve sonrasında bölge, ekran, pencere veya uygulamayı isteğe bağlı sistem sesi ve mikrofonla kaydedin. Ses için kayıt izinlerini destekleyen güncel ana uygulama gerekir. Yalnızca açık bir ön plan eylemiyle başlar.",
-            "zh-Hans": "本地完成截图、标注、识别、贴图和滚动截图。macOS 15 或更高支持区域、显示器、窗口和应用录制，可选系统声音和麦克风。录音需要支持录音权限的新版主程序；仅由明确的前台操作启动。",
-            "zh-Hant": "在本機完成截圖、標註、辨識、釘選圖片和捲動截圖。macOS 15 或更新版本支援區域、顯示器、視窗和應用程式錄製，可選系統聲音和麥克風。錄音需要支援錄音權限的新版主程式；僅由明確的前景操作啟動。"
+            "ar": "لقطات شاشة وتعليقات وتعرّف وصور مثبتة والتقاط تمرير محليًا. يبدأ فقط بإجراء صريح في المقدمة.",
+            "de": "Lokale Screenshots, Anmerkungen, Erkennung, angeheftete Bilder und Scrollaufnahmen. Start nur durch eine ausdrückliche Vordergrundaktion.",
+            "en": "Local screenshots, annotations, recognition, pinned images, and scrolling capture. Starts only through an explicit foreground action.",
+            "es": "Capturas locales, anotaciones, reconocimiento, imágenes fijadas y capturas con desplazamiento. Solo se inicia con una acción explícita en primer plano.",
+            "fr": "Captures locales, annotations, reconnaissance, images épinglées et captures défilantes. Démarrage uniquement par une action explicite au premier plan.",
+            "ja": "ローカルでスクリーンショット、注釈、認識、画像のピン留め、スクロール撮影を行います。明示的な前面操作でのみ開始します。",
+            "ko": "로컬 스크린샷, 주석, 인식, 이미지 고정 및 스크롤 캡처를 제공합니다. 명시적인 전경 작업으로만 시작합니다.",
+            "pt": "Capturas locais, anotações, reconhecimento, imagens fixadas e captura com deslocamento. Inicia apenas por uma ação explícita em primeiro plano.",
+            "ru": "Локальные снимки, пометки, распознавание, закрепление изображений и снимки с прокруткой. Запуск только явным действием на переднем плане.",
+            "tr": "Yerel ekran görüntüleri, açıklamalar, tanıma, sabitlenmiş görseller ve kaydırmalı yakalama. Yalnızca açık bir ön plan eylemiyle başlar.",
+            "zh-Hans": "本地完成截图、标注、识别、贴图和滚动截图。仅由明确的前台操作启动。",
+            "zh-Hant": "在本機完成截圖、標註、辨識、釘選圖片和捲動截圖。僅由明確的前景操作啟動。"
           },
           "publisher": "MacTools",
           "screenshots": [],
@@ -22022,15 +22306,10 @@
           "dataObserved": [
             "screen-pixels",
             "window-geometry",
-            "recognized-text-and-codes",
-            "pointer-events",
-            "system-audio",
-            "microphone-audio",
-            "application-identity"
+            "recognized-text-and-codes"
           ],
           "dataPersisted": [
             "user-exported-screenshots",
-            "user-exported-recordings",
             "clipboard-content",
             "plugin-configuration"
           ],
@@ -22059,7 +22338,9 @@
         },
         "relationships": {
           "includedPackIDs": [],
-          "relatedPluginIDs": [],
+          "relatedPluginIDs": [
+            "screen-recording"
+          ],
           "suggestedRecipeIDs": [],
           "supersedesPluginIDs": []
         },
@@ -22073,8 +22354,7 @@
           "hardware": [],
           "minimumMacOSVersion": "14.0",
           "permissionIDs": [
-            "screen-recording",
-            "microphone"
+            "screen-recording"
           ],
           "requiresRelaunch": false,
           "setupComplexity": "guided"
@@ -22086,18 +22366,18 @@
           "steps": [
             {
               "description": {
-                "ar": "قبل استخدام هذه الإضافة، راجع المتطلبات التالية واستوفها: إذن تسجيل الشاشة، إذن الميكروفون.",
-                "de": "Prüfe und erfülle vor der Verwendung dieses Plugins folgende Anforderungen: Bildschirmaufnahme-Berechtigung, Mikrofonberechtigung.",
-                "en": "Before using this plugin, review and satisfy these requirements: Screen Recording permission, Microphone permission.",
-                "es": "Antes de usar este plugin, revisa y cumple estos requisitos: permiso de Grabación de pantalla, permiso de micrófono.",
-                "fr": "Avant d’utiliser ce module, vérifiez et remplissez les conditions suivantes : autorisation Enregistrement de l’écran, autorisation du microphone.",
-                "ja": "このプラグインを使用する前に、次の要件を確認して満たしてください：画面収録権限、マイク権限。",
-                "ko": "이 플러그인을 사용하기 전에 다음 요구 사항을 확인하고 충족하세요: 화면 기록 권한, 마이크 권한.",
-                "pt": "Antes de usar este plugin, revise e cumpra estes requisitos: permissão de Gravação de Tela, permissão de microfone.",
-                "ru": "Перед использованием плагина проверьте и выполните следующие требования: доступ к Записи экрана, доступ к микрофону.",
-                "tr": "Bu eklentiyi kullanmadan önce şu gereksinimleri gözden geçirin ve karşılayın: Ekran Kaydı izni, Mikrofon izni.",
-                "zh-Hans": "使用此插件前，请检查并满足以下要求：屏幕录制权限、麦克风权限。",
-                "zh-Hant": "使用此外掛程式前，請檢查並滿足以下要求：螢幕錄製權限、麥克風權限。"
+                "ar": "قبل استخدام هذه الإضافة، راجع المتطلبات التالية واستوفها: إذن تسجيل الشاشة.",
+                "de": "Prüfe und erfülle vor der Verwendung dieses Plugins folgende Anforderungen: Bildschirmaufnahme-Berechtigung.",
+                "en": "Before using this plugin, review and satisfy these requirements: Screen Recording permission.",
+                "es": "Antes de usar este plugin, revisa y cumple estos requisitos: permiso de Grabación de pantalla.",
+                "fr": "Avant d’utiliser ce module, vérifiez et remplissez les conditions suivantes : autorisation Enregistrement de l’écran.",
+                "ja": "このプラグインを使用する前に、次の要件を確認して満たしてください：画面収録権限。",
+                "ko": "이 플러그인을 사용하기 전에 다음 요구 사항을 확인하고 충족하세요: 화면 기록 권한.",
+                "pt": "Antes de usar este plugin, revise e cumpra estes requisitos: permissão de Gravação de Tela.",
+                "ru": "Перед использованием плагина проверьте и выполните следующие требования: доступ к Записи экрана.",
+                "tr": "Bu eklentiyi kullanmadan önce şu gereksinimleri gözden geçirin ve karşılayın: Ekran Kaydı izni.",
+                "zh-Hans": "使用此插件前，请检查并满足以下要求：屏幕录制权限。",
+                "zh-Hant": "使用此外掛程式前，請檢查並滿足以下要求：螢幕錄製權限。"
               },
               "id": "review-requirements",
               "title": {
@@ -22125,8 +22405,8 @@
       "releaseChannel": null,
       "releaseNotesURL": null,
       "route": "/plugins/screenshot/",
-      "summary": "区域和窗口截图、标注、文字与二维码识别、贴图、滚动截图和录屏。",
-      "version": "1.2.0"
+      "summary": "区域和窗口截图、标注、文字与二维码识别、贴图和滚动截图。",
+      "version": "1.3.0"
     },
     {
       "capabilities": {

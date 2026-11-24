@@ -59,7 +59,7 @@ final class RecordingApplicationPicker: NSView, NSMenuDelegate, NSCollectionView
     private var failure: String?
     private var refreshPending = false
     private(set) var isLoading = false
-    private let environment: ScreenshotEnvironment
+    private let environment: RecordingEnvironment
     private let discover: @MainActor () async throws -> RecordingApplicationCatalog
     private var catalog: RecordingApplicationCatalog?
     private var applications: [RecordingApplicationCatalog.Application] = []
@@ -74,7 +74,7 @@ final class RecordingApplicationPicker: NSView, NSMenuDelegate, NSCollectionView
         return selection
     }
 
-    init(environment: ScreenshotEnvironment,
+    init(environment: RecordingEnvironment,
          discover: @escaping @MainActor () async throws -> RecordingApplicationCatalog = { try await .current() }) {
         self.environment = environment
         self.discover = discover
@@ -87,7 +87,7 @@ final class RecordingApplicationPicker: NSView, NSMenuDelegate, NSCollectionView
         displayPicker.menu?.autoenablesItems = false
         displayPicker.menu?.delegate = self
         displayPicker.setAccessibilityLabel(displayTitle)
-        displayPicker.setAccessibilityIdentifier("screenshot.record.display")
+        displayPicker.setAccessibilityIdentifier("screen-recording.record.display")
         displayWidth = displayPicker.widthAnchor.constraint(equalToConstant: 220)
         displayWidth.isActive = true
         displayPicker.cell?.lineBreakMode = .byTruncatingMiddle
@@ -98,7 +98,7 @@ final class RecordingApplicationPicker: NSView, NSMenuDelegate, NSCollectionView
         refreshButton.action = #selector(refreshApplications)
         refreshButton.toolTip = refreshButton.title
         refreshButton.setAccessibilityLabel(refreshButton.title)
-        refreshButton.setAccessibilityIdentifier("screenshot.record.refreshApplications")
+        refreshButton.setAccessibilityIdentifier("screen-recording.record.refreshApplications")
         CaptureActionBar.configure(refreshButton)
         let spacer = NSView()
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -132,7 +132,7 @@ final class RecordingApplicationPicker: NSView, NSMenuDelegate, NSCollectionView
         collectionView.delegate = self
         collectionView.register(RecordingApplicationItem.self, forItemWithIdentifier: gridIdentifier)
         collectionView.setAccessibilityLabel(appTitle)
-        collectionView.setAccessibilityIdentifier("screenshot.record.applications")
+        collectionView.setAccessibilityIdentifier("screen-recording.record.applications")
         applicationScroll.documentView = collectionView
         applicationScroll.hasVerticalScroller = true
         applicationScroll.drawsBackground = false
@@ -143,7 +143,7 @@ final class RecordingApplicationPicker: NSView, NSMenuDelegate, NSCollectionView
         gridHeight.isActive = true
         statusLabel.font = PluginTypography.detail.nsFont
         statusLabel.textColor = .secondaryLabelColor
-        statusLabel.setAccessibilityIdentifier("screenshot.record.applicationStatus")
+        statusLabel.setAccessibilityIdentifier("screen-recording.record.applicationStatus")
         progress.setAccessibilityLabel(environment.string("capture.preparing", "正在准备…"))
         progress.style = .spinning
         progress.controlSize = .small
