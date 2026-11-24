@@ -4377,8 +4377,7 @@ final class PluginPreferencesWindow {
             title: AppL10n.settingsFormat("plugins.configuration.preferencesTitle", defaultValue: "%@设置", item.title),
             contentSize: NSSize(width: 760, height: 650),
             minimumSize: NSSize(width: 600, height: 420),
-            usesIntegratedToolbar: pluginID == "translator"
-                && item.preferenceSections.contains { $0.id == "translator-split-preferences" },
+            usesIntegratedToolbar: item.usesSystemSettingsChrome,
             onClose: onClose
         ) { [weak host] in
             guard let host else { return AnyView(EmptyView()) }
@@ -4455,10 +4454,9 @@ private struct PluginPreferencesWindowContent: View {
     private var preferences: some View {
         ScrollViewReader { proxy in
             Group {
-                if pluginID == "translator",
-                   let section = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID })?.preferenceSections.first,
-                   section.id == "translator-split-preferences", case .custom = section.content {
-                    // The translation preferences supply their own sidebar and grouped form.
+                if let item = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID }),
+                   item.usesSystemSettingsChrome, let section = item.preferenceSections.first {
+                    // The plugin supplies its own sidebar, history, and grouped form.
                     host.pluginSettingsContentViewItem(for: pluginID, sectionID: section.id).content
                 } else {
                     SettingsGroupedFormLayout { widths in

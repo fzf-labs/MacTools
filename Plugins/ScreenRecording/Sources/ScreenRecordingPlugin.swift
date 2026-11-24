@@ -157,20 +157,20 @@ final class ScreenRecordingPlugin: MacToolsPlugin, PluginActionProviding, Plugin
         .form(description: metadata.defaultDescription, sections: [
             PluginSettingsSection(id: ID.shortcutPlacement, rows: []),
             PluginSettingsSection(
-                id: "output",
-                title: session.string("settings.output.title", "保存"),
-                systemImage: "folder",
-                footer: session.string("record.settings.output", "录像自动保存为 MOV。")
+                id: ScreenRecordingSettingsView.sectionID,
+                presentation: .edgeToEdge
             ) { [weak self, session] _ in
-                ScreenRecordingSaveFolderView(
-                    folder: session.saveFolder,
-                    title: session.string("settings.folder.title", "保存位置"),
-                    chooseTitle: session.string("settings.folder.choose", "选择文件夹…"),
-                    revealTitle: session.string("settings.folder.reveal", "在访达中显示"),
-                    copyTitle: session.string("settings.folder.copy", "复制路径"),
-                    choose: { self?.handleSettingsAction(.invoke(controlID: ID.folder)) },
-                    reveal: { self?.showSaveFolder() }
-                )
+                if let self {
+                    ScreenRecordingSettingsView(
+                        folder: session.saveFolder,
+                        autoZoom: session.recordingAutoZoom,
+                        text: { session.string($0, $1) },
+                        currentFolder: { session.saveFolder },
+                        chooseFolder: { self.handleSettingsAction(.invoke(controlID: ID.folder)) },
+                        revealFolder: { self.showSaveFolder() },
+                        setAutoZoom: { session.recordingAutoZoom = $0 }
+                    )
+                }
             },
         ])
     }
@@ -350,62 +350,6 @@ final class ScreenRecordingPlugin: MacToolsPlugin, PluginActionProviding, Plugin
         panel.directoryURL = current
         PluginPresentationSafety.prepareForWindowOrdering(panel)
         return panel.runModal() == .OK ? panel.url : nil
-    }
-}
-
-private struct ScreenRecordingSaveFolderView: View {
-    let folder: URL
-    let title: String
-    let chooseTitle: String
-    let revealTitle: String
-    let copyTitle: String
-    let choose: () -> Void
-    let reveal: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-            ViewThatFits(in: .horizontal) {
-                PluginSettingsItem(title: title, systemImage: "folder") { buttons }
-                VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                    Label(title, systemImage: "folder")
-                        .font(PluginSettingsTheme.Typography.rowTitle)
-                    buttons
-                }
-            }
-            HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                Text(folder.path)
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .truncationMode(.middle)
-                    .textSelection(.enabled)
-                    .help(folder.path)
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(folder.path, forType: .string)
-                } label: {
-                    Label(copyTitle, systemImage: "doc.on.doc")
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .controlSize(.small)
-                .help(copyTitle)
-                .accessibilityLabel(copyTitle)
-                .accessibilityIdentifier("screen-recording.settings.copyFolder")
-            }
-        }
-    }
-
-    private var buttons: some View {
-        HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-            Button(chooseTitle, action: choose)
-                .accessibilityIdentifier("screen-recording.settings.chooseFolder")
-            Button(revealTitle, action: reveal)
-                .accessibilityIdentifier("screen-recording.settings.revealFolder")
-        }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .fixedSize()
     }
 }
 

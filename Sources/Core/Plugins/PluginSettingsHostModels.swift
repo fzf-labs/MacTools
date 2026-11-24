@@ -32,6 +32,17 @@ struct PluginSettingsPageItem: Identifiable {
         }
     }
 
+    /// One edge-to-edge custom section that draws the System Settings sidebar itself.
+    var usesSystemSettingsChrome: Bool {
+        guard preferenceSections.count == 1,
+              let section = preferenceSections.first,
+              section.presentation == .edgeToEdge,
+              case .custom = section.content else {
+            return false
+        }
+        return section.id == "translator-split-preferences" || section.id == "screen-recording-system-settings"
+    }
+
     var preferenceSections: [PluginSettingsSection] {
         sections.filter { section in
             guard section.isVisible, section.id != functionShortcutEditor?.id else {
