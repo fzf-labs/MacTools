@@ -4458,6 +4458,10 @@ private struct PluginPreferencesWindowContent: View {
                    item.usesSystemSettingsChrome, let section = item.preferenceSections.first {
                     // The plugin supplies its own sidebar, history, and grouped form.
                     host.pluginSettingsContentViewItem(for: pluginID, sectionID: section.id).content
+                } else if host.pluginSettingsItems.contains(where: {
+                    $0.pluginID == pluginID && $0.usesHostSystemSettingsLayout
+                }) {
+                    PluginSystemSettingsLayout(host: host, pluginID: pluginID)
                 } else {
                     SettingsGroupedFormLayout { widths in
                         if let item = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID }) {
@@ -4577,11 +4581,13 @@ private extension PluginSettingsPageItem {
     }
 }
 
-private struct PluginFormSection: View {
+struct PluginFormSection: View {
     @ObservedObject var pluginHost: PluginHost
     let pluginID: String
     let section: PluginSettingsSection
     let layoutWidths: SettingsGroupedFormWidths
+    /// The System Settings toolbar already shows the category title.
+    var showsSectionHeader = true
 
     var body: some View {
         if !isEmptyPlacementAnchor {
@@ -4595,42 +4601,66 @@ private struct PluginFormSection: View {
         return !rows.contains(where: \.isVisible)
     }
 
+    @ViewBuilder
     private var formSection: some View {
-        Section {
-            switch section.content {
-            case let .rows(rows):
-                ForEach(rows.filter(\.isVisible)) { row in
-                    PluginSettingsRowView(
-                        pluginID: pluginID,
-                        row: row,
-                        onAction: { action in
-                            pluginHost.performSettingsAction(
-                                pluginID: pluginID,
-                                action: action
-                            )
-                        }
-                    )
-                    .pluginSettingsSearchAnchor(
-                        pluginID: pluginID,
-                        entryID: row.id
-                    )
-                    .settingsGroupedFormRowWidth(layoutWidths.sectionLayout)
-                }
-            case .shortcutGroup:
-                EmptyView()
-            case .custom:
-                customContent
+        if showsSectionHeader {
+            Section {
+                sectionRows
+            } header: {
+                sectionHeader
+            } footer: {
+                sectionFooter
             }
-        } header: {
-            sectionHeader
-        } footer: {
-            if let footer = section.footer {
-                Text(footer)
-                    .frame(
-                        width: layoutWidths.sectionLayout,
-                        alignment: .leading
-                    )
+        } else {
+            Section {
+                sectionRows
+                    .background {
+                        Color.clear
+                            .pluginSettingsSearchAnchor(pluginID: pluginID, entryID: section.id)
+                            .accessibilityHidden(true)
+                    }
+            } footer: {
+                sectionFooter
             }
+        }
+    }
+
+    @ViewBuilder
+    private var sectionRows: some View {
+        switch section.content {
+        case let .rows(rows):
+            ForEach(rows.filter(\.isVisible)) { row in
+                PluginSettingsRowView(
+                    pluginID: pluginID,
+                    row: row,
+                    onAction: { action in
+                        pluginHost.performSettingsAction(
+                            pluginID: pluginID,
+                            action: action
+                        )
+                    }
+                )
+                .pluginSettingsSearchAnchor(
+                    pluginID: pluginID,
+                    entryID: row.id
+                )
+                .settingsGroupedFormRowWidth(layoutWidths.sectionLayout)
+            }
+        case .shortcutGroup:
+            EmptyView()
+        case .custom:
+            customContent
+        }
+    }
+
+    @ViewBuilder
+    private var sectionFooter: some View {
+        if let footer = section.footer {
+            Text(footer)
+                .frame(
+                    width: layoutWidths.sectionLayout,
+                    alignment: .leading
+                )
         }
     }
 

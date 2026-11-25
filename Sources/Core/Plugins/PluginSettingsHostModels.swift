@@ -43,6 +43,19 @@ struct PluginSettingsPageItem: Identifiable {
         return section.id == "translator-split-preferences" || section.id == "screen-recording-system-settings"
     }
 
+    /// Ordinary preference sections rendered with the shared System Settings sidebar.
+    /// Plugins that draw that chrome themselves use `usesSystemSettingsChrome`.
+    var usesHostSystemSettingsLayout: Bool {
+        guard !usesSystemSettingsChrome, !preferenceSections.isEmpty else { return false }
+        switch pluginID {
+        case "image-batch", "invoice-assistant", "color-picker", "lan-file-share", "clipboard",
+             "launchpad", "window-switcher", "duo-status", "wallpaper", "auto-input", "voice-control":
+            return true
+        default:
+            return false
+        }
+    }
+
     var preferenceSections: [PluginSettingsSection] {
         sections.filter { section in
             guard section.isVisible, section.id != functionShortcutEditor?.id else {

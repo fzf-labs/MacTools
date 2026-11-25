@@ -487,16 +487,19 @@ final class ClipboardHistoryPlugin:
                 settingsSection(
                     id: SettingsSectionID.history,
                     title: localization.string("settings.history.section", defaultValue: "Clipboard History"),
+                    systemImage: "clipboard",
                     contentSection: .history
                 ),
                 settingsSection(
                     id: SettingsSectionID.exclusions,
                     title: localization.string("settings.exclusions.section", defaultValue: "Excluded Apps"),
+                    systemImage: "eye.slash",
                     contentSection: .exclusions
                 ),
                 settingsSection(
                     id: SettingsSectionID.data,
                     title: localization.string("settings.data.section", defaultValue: "Local Data"),
+                    systemImage: "internaldrive",
                     contentSection: .data
                 ),
             ]
@@ -506,12 +509,14 @@ final class ClipboardHistoryPlugin:
     private func settingsSection(
         id: String,
         title: String,
+        systemImage: String,
         contentSection: ClipboardHistorySettingsContentSection,
         embeddedShortcutGroupIDs: Set<String> = []
     ) -> PluginSettingsSection {
         PluginSettingsSection(
             id: id,
             title: title,
+            systemImage: systemImage,
             presentation: .edgeToEdge,
             embeddedShortcutGroupIDs: embeddedShortcutGroupIDs
         ) { [weak self] context in
