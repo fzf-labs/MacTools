@@ -21,7 +21,11 @@ struct JSONSourceEditor: NSViewRepresentable {
         container.widthTracksTextView = true
         let editor = PasteEditor(frame: .zero, textContainer: container)
         editor.isVerticallyResizable = true
+        editor.isHorizontallyResizable = false
         editor.autoresizingMask = .width
+        // init(frame:textContainer:) starts maxSize at zero. The scroll view then
+        // adopts the visible height as the maximum, so a longer document cannot scroll.
+        editor.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         editor.onWholePaste = { [weak session] in session?.convertPastedSource($0) }
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true

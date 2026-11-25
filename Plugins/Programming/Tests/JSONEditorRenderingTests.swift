@@ -52,6 +52,34 @@ final class JSONEditorRenderingTests: XCTestCase {
     }
 
     @MainActor
+    func testLongDocumentScrollsToTheLastLine() throws {
+        let source = "{\n" + (1...120).map { "\"item\($0)\": \($0)" }.joined(separator: ",\n") + "\n}"
+        let session = JSONEditorSession()
+        session.edit(source)
+        defer { session.reset() }
+
+        let window = makeWorkspace(session: session)
+        let content = try XCTUnwrap(window.contentView)
+        let editor = try XCTUnwrap(firstTextView(in: content))
+        let layout = try XCTUnwrap(editor.layoutManager)
+        let container = try XCTUnwrap(editor.textContainer)
+        layout.ensureLayout(for: container)
+
+        let token = "item120"
+        let tokenRange = (source as NSString).range(of: token)
+        editor.scrollRangeToVisible(tokenRange)
+        let origin = editor.textContainerOrigin
+        let glyphRange = layout.glyphRange(forCharacterRange: tokenRange, actualCharacterRange: nil)
+        let glyphs = layout.boundingRect(forGlyphRange: glyphRange, in: container)
+            .offsetBy(dx: origin.x, dy: origin.y)
+        XCTAssertFalse(glyphs.isEmpty)
+        XCTAssertTrue(
+            editor.visibleRect.intersects(glyphs),
+            "The last line should scroll into view."
+        )
+    }
+
+    @MainActor
     func testSourceMarksSyntaxErrorAndClearsItOnEdit() async throws {
         let source = "{\n  \"name\": 1,\n}"
         let session = JSONEditorSession()
