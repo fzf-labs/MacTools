@@ -25,7 +25,6 @@ final class ColorPickerPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginA
 
     private enum ControlID {
         static let pick = "execute"
-        static let copy = "copy-color"
         static let shortcutAnchor = "shortcut-anchor"
         static let copyOnPick = "copy-on-pick"
         static let copyFormat = "copy-format"
@@ -234,13 +233,8 @@ final class ColorPickerPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginA
 
     func handleAction(_ action: PluginPanelAction) {
         guard case let .invokeAction(controlID) = action else { return }
-        switch controlID {
-        case ControlID.pick:
+        if controlID == ControlID.pick {
             Task { await pickThenPresent() }
-        case ControlID.copy:
-            session.copy(session.store.format)
-        default:
-            break
         }
     }
 
@@ -289,7 +283,7 @@ final class ColorPickerPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginA
             isOn: false,
             isEnabled: !session.isSampling,
             isAvailable: true,
-            detail: PluginPanelDetail(controls: detailControls),
+            detail: nil,
             errorMessage: nil
         )
     }
@@ -310,19 +304,6 @@ final class ColorPickerPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginA
         )
     }
 
-    private var detailControls: [PluginPanelControl] {
-        var controls: [PluginPanelControl] = []
-        if session.current != nil {
-            controls.append(actionControl(
-                id: ControlID.copy,
-                title: text("panel.action.copy", "复制色值"),
-                systemImage: "doc.on.doc",
-                behavior: .keepPresented
-            ))
-        }
-        return controls
-    }
-
     private func pickThenPresent() async -> Bool {
         guard !session.isSampling else { return false }
         flowGeneration += 1
@@ -340,31 +321,6 @@ final class ColorPickerPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginA
     private func cancelPickFlow() {
         flowGeneration += 1
         session.cancelPick()
-    }
-
-    private func actionControl(
-        id: String,
-        title: String,
-        systemImage: String,
-        behavior: PluginMenuActionBehavior,
-        showsLeadingDivider: Bool = false
-    ) -> PluginPanelControl {
-        PluginPanelControl(
-            id: id,
-            kind: .actionRow,
-            options: [],
-            selectedOptionID: nil,
-            dateValue: nil,
-            minimumDate: nil,
-            displayedComponents: nil,
-            datePickerStyle: nil,
-            sectionTitle: nil,
-            actionTitle: title,
-            actionIconSystemName: systemImage,
-            actionBehavior: behavior,
-            showsLeadingDivider: showsLeadingDivider,
-            isEnabled: true
-        )
     }
 
     private func ensurePresenter() -> PluginWorkspaceWindowPresenter {

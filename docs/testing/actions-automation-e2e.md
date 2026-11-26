@@ -166,7 +166,7 @@ In the Saved Scripts plugin page Functions region, search for the script and ass
 
 Use `E2E Run Link Workflow` for successful direct-link and copy checks. Expand Run Link, copy both the URL and terminal command, and assert the temporary copied-state feedback appears. Then invoke the `E2E Safe Workflow` Run Link and assert the workflow records its host-only first step as unavailable, skips the remaining steps, and reports failure without navigating. This expected rejection proves that a Run Link cannot bypass an action's external-invocation policy. For the parameterized preset, read `stageManagerValue` from `fixture.audit.json`, find the Stage Manager catalog action that sets that same value, create and execute its preset, and assert the Stage Manager state remains unchanged. Delete the preset and verify its old link no longer runs. Never choose the opposite action for this test.
 
-In the Battery Charge Limit plugin page Functions region, copy the Run Link for its `set-enabled` action, invoke it, and cancel the external confirmation. Never confirm a battery-limit change. Exercise rejection with an unknown action and a percent-encoded path separator, for example:
+Copy a Run Link for a confirmation-required hardware action, invoke it, and cancel the external confirmation. Never confirm the hardware change. Exercise rejection with an unknown action and a percent-encoded path separator, for example:
 
 ```bash
 open -a "$HOME/Applications/MacTools Dev.app" 'mactools-dev://app/actions/e2e-missing-provider/not-installed'

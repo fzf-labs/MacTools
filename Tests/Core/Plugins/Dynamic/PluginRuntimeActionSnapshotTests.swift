@@ -11,7 +11,6 @@ import AppleShortcutsPlugin
 import AutoHideDockPlugin
 import AutoHideMenuBarPlugin
 import AutoInputPlugin
-import BatteryChargeLimitPlugin
 import ClipboardHistoryPlugin
 import CloudflareR2Plugin
 import DiskCleanPlugin
@@ -44,7 +43,6 @@ import StageManagerPlugin
 import SystemSoftRestartPlugin
 import TranslatorPlugin
 import WindowLayoutsPlugin
-import WindowSwitcherPlugin
 import XcodeCleanPlugin
 
 @MainActor
@@ -295,7 +293,6 @@ final class PluginRuntimeActionSnapshotTests: XCTestCase {
         .init(pluginID: "auto-hide-dock", makeProvider: AutoHideDockPluginFactory.makeProvider),
         .init(pluginID: "auto-hide-menu-bar", makeProvider: AutoHideMenuBarPluginFactory.makeProvider),
         .init(pluginID: "auto-input", makeProvider: AutoInputPluginFactory.makeProvider),
-        .init(pluginID: "battery-charge-limit", makeProvider: BatteryChargeLimitPluginFactory.makeProvider),
         .init(pluginID: "clipboard", makeProvider: ClipboardHistoryPluginFactory.makeProvider),
         .init(pluginID: "cloudflare-r2", makeProvider: CloudflareR2PluginFactory.makeProvider),
         .init(pluginID: "disk-clean", makeProvider: DiskCleanPluginFactory.makeProvider),
@@ -328,7 +325,6 @@ final class PluginRuntimeActionSnapshotTests: XCTestCase {
         .init(pluginID: "system-soft-restart", makeProvider: SystemSoftRestartPluginFactory.makeProvider),
         .init(pluginID: "translator", makeProvider: TranslatorPluginFactory.makeProvider),
         .init(pluginID: "window-layouts", makeProvider: WindowLayoutsPluginFactory.makeProvider),
-        .init(pluginID: "window-switcher", makeProvider: WindowSwitcherPluginFactory.makeProvider),
         .init(pluginID: "xcode-clean", makeProvider: XcodeCleanPluginFactory.makeProvider),
     ]
 
@@ -336,7 +332,6 @@ final class PluginRuntimeActionSnapshotTests: XCTestCase {
         "app-hotkey": ["launch"],
         "app-volume": ["set-volume"],
         "auto-input": ["select-input-source"],
-        "battery-charge-limit": ["set-limit"],
         "display-resolution": ["set-resolution"],
         "fan-control": ["apply-preset"],
         "launch-control": ["start-favorite", "stop-favorite", "restart-favorite"],

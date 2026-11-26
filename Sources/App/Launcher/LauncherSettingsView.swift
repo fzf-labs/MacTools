@@ -57,15 +57,7 @@ private struct LauncherSettingsContent: View {
     var body: some View {
         let snapshot = model.results(for: category)
         let query = filter.trimmingCharacters(in: .whitespacesAndNewlines)
-        let entries = snapshot.filter {
-            query.isEmpty || $0.title.localizedCaseInsensitiveContains(query)
-                || $0.subtitle.localizedCaseInsensitiveContains(query)
-                || (preferences.personalization.aliases[$0.id]?.localizedCaseInsensitiveContains(query) ?? false)
-                || $0.keywords.contains(where: { $0.localizedCaseInsensitiveContains(query) })
-        }.sorted {
-            $0.subtitle == $1.subtitle ? $0.title.localizedStandardCompare($1.title) == .orderedAscending
-                : $0.subtitle.localizedStandardCompare($1.subtitle) == .orderedAscending
-        }
+        let entries = model.filteredResults(for: category, query: query)
         let groups = Dictionary(grouping: entries, by: { $0.pluginID ?? "" }).map { id, values in
             LauncherSettingsEntryGroup(id: id, title: values.first.map { $0.subtitle.isEmpty ? $0.title : $0.subtitle } ?? id, entries: values)
         }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
@@ -302,7 +294,7 @@ private struct LauncherSettingsContent: View {
         HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
             Group {
                 if case let .application(app) = entry.target {
-                    Image(nsImage: catalog.icon(for: app)).resizable().scaledToFit()
+                    LauncherApplicationIcon(catalog: catalog, application: app)
                 } else {
                     Image(systemName: entry.systemImage).foregroundStyle(.secondary)
                 }

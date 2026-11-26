@@ -15,7 +15,7 @@
 | 截图、文字识别与滚动截图 | [截图](plugins/screenshot.md) |
 | 录屏 | [录屏](plugins/screen-recording.md) |
 | 剪贴板备份与恢复 | [加密备份](plugins/clipboard-backup.md) |
-| 窗口导航与排列 | [窗口切换](plugins/window-switcher.md) · [窗口布局](plugins/window-layouts.md) |
+| 窗口排列 | [窗口布局](plugins/window-layouts.md) |
 | 键盘、鼠标与手势映射 | [输入映射](plugins/input-remapping.md) |
 | 系统设置与配置方案 | [Mac 设置](plugins/mac-settings.md) |
 | 菜单栏自定义 | [隐藏菜单栏图标](plugins/menu-bar-hidden.md) · [自定义图标](plugins/menu-bar-icons.md) · [灵动岛悬浮面板](plugins/notch-hover-panel.md) |
@@ -29,6 +29,7 @@
 - [插件开发规范](plugins/development-guidelines.md)：协议、widget、设计一致性、性能与验收要求。
 - [插件界面分工](plugins/plugin-surfaces.md)：选择菜单栏入口、设置页或插件自己的窗口。
 - [插件设置](plugins/plugin-settings.md)：权限、功能表与通用选项的设置页约定。
+- [插件设置页布局](plugins/plugin-settings-layout.md)：后续插件偏好设置页要遵循的界面。
 - [本地原生插件](plugins/local-native-plugins.md)：开发与调试插件。
 - [面板组件](plugins/panel-items.md)：声明自定义面板中的组件与控件。
 - [插件目录](plugins/plugin-catalog.md)：插件发现与分发。

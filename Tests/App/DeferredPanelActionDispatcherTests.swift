@@ -7,15 +7,15 @@ final class DeferredPanelActionDispatcherTests: XCTestCase {
         let dispatcher = DeferredPanelActionDispatcher()
         let placementID = UUID().uuidString.lowercased()
         dispatcher.deferPanelSwitch(placementID: placementID, isOn: true)
-        dispatcher.deferActionInvocation(placementID: placementID, pluginID: "battery-charge-limit",
-                                         controlID: "battery-manage-settings")
+        dispatcher.deferActionInvocation(placementID: placementID, pluginID: "fan-control",
+                                         controlID: "fan-add-preset")
         var switches: [DeferredPanelActionDispatcher.PanelSwitchAction] = []
         var invocations: [DeferredPanelActionDispatcher.ActionInvocation] = []
         for _ in 0..<2 {
             dispatcher.flush(switchHandler: { switches.append($0) }, invocationHandler: { invocations.append($0) })
         }
         XCTAssertEqual(switches, [.init(placementID: placementID, isOn: true)])
-        XCTAssertEqual(invocations, [.init(placementID: placementID, pluginID: "battery-charge-limit",
-                                           controlID: "battery-manage-settings")])
+        XCTAssertEqual(invocations, [.init(placementID: placementID, pluginID: "fan-control",
+                                           controlID: "fan-add-preset")])
     }
 }

@@ -86,27 +86,17 @@ Try development features with `MacTools-Nightly.dmg` from a [`nightly-*` prerele
 
 Search actions, settings, workflows, and plugins from the **Command Palette**. Press **⌘K** within MacTools, or assign a global shortcut to open it from anywhere. Use the Launcher, keyboard shortcuts, mouse mappings, or trackpad gestures for frequent actions; connect Apple Shortcuts, saved scripts, and [Run Links](docs/url-scheme.md) to your setup.
 
-Window Switcher keeps the compact toolbar in Cycle and Direct Key modes. Search Select uses that same toolbar with its inline search field expanded and focused. Cycle switches on shortcut release until you type or press **⌘F**, which opens search and keeps the chooser visible. All Windows sits beside the display filter and expands when an app scope is available; Search, More, and the grid/list control align to the right. Click the mode indicator to cycle through Search Select, Cycle, and Direct Key; the selection is saved, and the open chooser stays available for Enter or Escape. Window-key assignments reserve **⌘F** for search. Close Search clears the query and restores the previous mode while keeping scope and display filters.
-
-In Direct Keys mode, **Tab** selects the next window and **Shift-Tab** selects the previous one, wrapping within the current results. **Return** opens the selected window. Search editing and shortcut recording keep their own Tab behavior.
-
-Switching between grid and list keeps the selected window and visible shortcut numbers in sync, including after scrolling or filtering. Scrollbars hide when all results fit, and the grid stays clear of overlaid navigation buttons.
-
-The selected window stays fully visible when the chooser opens, resizes, or changes layout. Grid results scroll with a mouse or trackpad. Previews support pinch zoom in every chooser mode, including while Tab changes the selected window. Choosing a minimized window restores it before switching. Helper-rendered apps participate in recent-use ordering, while inactive titleless surfaces stay out of the chooser.
-
-Editing a direct shortcut highlights its key and shows a concise prompt beside Direct Keys, with Cancel at the far right. Recording instructions and feedback are available in all 12 supported languages.
-
-<p align="center"><a href="docs/assets/screenshots/readme/search-en-dark.png"><img src="docs/assets/screenshots/readme/search-en-dark.png" width="640" alt="Command Palette searching window actions, settings, and plugins in English"></a></p>
+<p align="center"><a href="docs/assets/screenshots/readme/search-en-dark.png"><img src="docs/assets/screenshots/readme/search-en-dark.png" width="640" alt="Command Palette searching actions, settings, and plugins in English"></a></p>
 
 ## A toolbox for everyday work
 
 | Area | What you can do |
 | --- | --- |
 | Capture & clipboard | Annotate screenshots, use OCR and QR recognition, pin images, and capture scrolling content. Record the screen with the separate Screen Recording plugin. Keep encrypted local clipboard history, snippets, and paste queues, with a default clipboard content limit of 30 MB per item. |
-| Windows & workspace | Switch and arrange windows, launch apps, manage Stage Manager, and customize Finder's right-click menu. |
+| Windows & workspace | Arrange windows, launch apps, manage Stage Manager, and customize Finder's right-click menu. |
 | Keyboard, mouse & trackpad | Remap inputs, assign gestures and app shortcuts, tune scrolling, add middle-click, and type text with Auto Input. Switch each app's input source and top-row behavior automatically. |
 | Displays & appearance | Adjust brightness and resolution, connect Sidecar, toggle True Tone and Night Shift, hide the notch, slide out the panel from the Dynamic Island, and organize menu bar icons and the Dock. |
-| Audio & power | Control system, microphone, app, and display volume; keep the Mac awake; manage fans and charging limits; lock, sleep, or shut down. |
+| Audio & power | Control system, microphone, app, and display volume; keep the Mac awake; manage fans; lock, sleep, or shut down. |
 | Monitoring & calendar | Follow system performance, device batteries, activity statistics, per-key and trackpad usage with a seven-day trend, AI usage, and network status, manage Apple containers and virtual machines, or combine battery, Wi-Fi, and volume into one resizable menu bar icon with the battery percentage, status colors, detailed network states, and a Bluetooth audio mark. Check your calendar and upcoming events. Monitor live system power consumption, AC input, battery charging/discharging wattage, battery health, temperature, and cycle count in a dedicated power panel. |
 | Cleanup & maintenance | Explore disk usage visually, review large files and folders before moving them to Trash, see where storage goes across caches, developer tools, app data, and IM chat tools, clean caches, installers, and project artifacts, uninstall writable third-party apps and review leftovers, clean Xcode files, manage Homebrew and login items, eject disks, empty Trash, quit apps, repair quarantined apps, soft-restart macOS, and use physical Clean Mode. |
 | Utilities & configuration | Translate selected text, run editable AI prompt templates on selected text, upload to Cloudflare R2, edit zsh files, open Siri, and save reusable Mac Settings profiles. |
@@ -117,7 +107,7 @@ Clipboard history defaults to a 512 MB content capacity, with 64 MB, 256 MB, 512
 
 Clipboard opens on the display under the pointer and remembers each display's window position after dragging the title bar or top handle. Automatic repositioning when displays change preserves those saved positions.
 
-Window Switcher, Command Palette, Clipboard History, and clipboard actions share compact search headers with soft gray fields. Existing close controls use borderless icons; each panel keeps its original controls. Hover and focus feedback stay subtle; Increase Contrast restores visible boundaries.
+Command Palette, Clipboard History, and clipboard actions share compact search headers with soft gray fields. Existing close controls use borderless icons; each panel keeps its original controls. Hover and focus feedback stay subtle; Increase Contrast restores visible boundaries.
 
 The clipboard panel and action menu use neutral system gray selections. Native action buttons have matching heights and subtle hover feedback, with an icon-only More button. List titles use regular weight while detail headings remain emphasized.
 
@@ -126,8 +116,6 @@ Clipboard selection and scrolling respond immediately. Rapid navigation skips tr
 Screenshots work on macOS 14+; screen recording and per-app volume require macOS 15+. Hardware controls depend on device support. See the [feature guides](docs/README.md) for details.
 
 [Dynamic Island Hover Panel](docs/plugins/notch-hover-panel.md) slides out the MacTools panel when the pointer rests beside the Dynamic Island or moves up from directly below it; it requires a Mac display with a Dynamic Island. The plugin hides the MacTools menu-bar icon by default and can restore it in its settings.
-
-Experimental [Trackpad Scale](docs/plugins/trackpad-scale.md) estimates small-object weight on a built-in Force Touch trackpad. Start with no object and keep one finger lightly resting in place; it automatically tares after about one second. Wait for the ready message, then gently place the object while maintaining that contact. Auto capture stops sampling after a stable reading and keeps the result visible so you can lift your finger; turn it off for continuous measuring. Calibration pauses auto capture and includes manual **Tare**; **⌘T** also resets the baseline while measuring.
 
 Screenshot selection remains available on each display after switching desktops or entering and leaving full-screen apps.
 

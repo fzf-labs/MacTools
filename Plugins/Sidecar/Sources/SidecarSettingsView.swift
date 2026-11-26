@@ -578,14 +578,13 @@ private struct SidecarDeviceSettingsRow: View {
     }
 
     private var shortcutControl: some View {
-        Text(shortcutItem.map { $0.bindingText.isEmpty ? "—" : $0.bindingText } ?? "—")
+        let legacyShortcut = settingsContext.shortcutItem(definitionID: "device.\(preference.id)")
+        let actionShortcut = settingsContext.actionShortcutItem(actionID: SidecarActionID.device(preference.id))
+        let binding = actionShortcut?.bindingText ?? legacyShortcut?.bindingText ?? ""
+        return Text(binding.isEmpty ? "—" : binding)
             .font(PluginSettingsTheme.Typography.monospacedValue)
             .foregroundStyle(.secondary)
-            .help(shortcutItem?.errorMessage ?? "")
-    }
-
-    private var shortcutItem: ShortcutSettingsItem? {
-        settingsContext.shortcutItem(definitionID: "device.\(preference.id)")
+            .help(legacyShortcut?.errorMessage ?? "")
     }
 
     private var shortcutContentInset: CGFloat {

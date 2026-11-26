@@ -15,7 +15,7 @@ Apple references: [custom SwiftUI glass](https://developer.apple.com/documentati
 
 ## Search headers and icon controls
 
-- Command Palette, Clipboard History, clipboard actions, and Window Switcher share a 36-point search header. Window Switcher's expandable inline field retains its compact 32-point layout.
+- Command Palette, Clipboard History, and clipboard actions share a 36-point search header.
 - `PluginPaletteSearchChrome` applies search spacing, a neutral semantic fill, and a subtle focus-fill change without replacing the native text field or its input-method handling. Pass the field's accessibility identifier and current Increase Contrast state. Custom AppKit headers use `PluginPaletteChrome` colors and the same metrics. Both APIs require host 1.3.1.
 - Search text uses the regular system font. Keep the magnifying glass, placeholder, clear action, and insertion caret recognizable. Clear buttons retain a 24-point hit target. Preserve each panel's original controls: style existing close buttons consistently, but do not add one solely to match another panel's layout.
 - `PluginPaletteToolbarControlStyle` has no permanent border or fill in the standard appearance. Hover and press use neutral fills; disabled controls do not react. Native AppKit icon controls use inline bezels with mouse-over borders. Increase Contrast restores search and SwiftUI control outlines, while native controls follow the system accessibility appearance.
@@ -23,7 +23,7 @@ Apple references: [custom SwiftUI glass](https://developer.apple.com/documentati
 
 ### Rows and motion
 
-`PluginPaletteChrome.rowBackground(isSelected:isHovered:isEmphasized:)` requires host 2.2.1 and shares neutral hover feedback across Command Palette and Clipboard History. Emphasized selections use the system selected-content background and its paired foreground. Clipboard keeps an unemphasized selection so captured content retains its normal foreground and preview colors. Window Switcher continues to use native table selection, with the shared row spacing roles.
+`PluginPaletteChrome.rowBackground(isSelected:isHovered:isEmphasized:)` requires host 2.2.1 and shares neutral hover feedback across Command Palette and Clipboard History. Emphasized selections use the system selected-content background and its paired foreground. Clipboard keeps an unemphasized selection so captured content retains its normal foreground and preview colors.
 
 Shared row and toolbar hover transitions, Command Palette selection scrolling, and menu-bar hover presentation respect Reduce Motion. Material changes do not alter the native input, selection, or activation policies.
 

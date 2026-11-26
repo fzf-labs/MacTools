@@ -50,6 +50,7 @@ struct TranslatorSettingsView: View {
     private let canUseStoredKey: (TranslatorProviderProfile) -> Bool
     private let onSave: ([TranslatorProviderProfile], [String: String], Set<String>) -> TranslatorProviderSaveFailure?
     private let onMakeNewProfile: ([TranslatorProviderProfile]) -> TranslatorProviderProfile
+    private let onLeave: (() -> Void)?
 
     init(
         preferenceSections: [PluginSettingsSection],
@@ -62,7 +63,8 @@ struct TranslatorSettingsView: View {
         onToggleApple: @escaping (Bool) -> Void,
         localization: PluginLocalization = PluginLocalization(bundle: .main),
         onSave: @escaping ([TranslatorProviderProfile], [String: String], Set<String>) -> TranslatorProviderSaveFailure?,
-        onMakeNewProfile: @escaping ([TranslatorProviderProfile]) -> TranslatorProviderProfile
+        onMakeNewProfile: @escaping ([TranslatorProviderProfile]) -> TranslatorProviderProfile,
+        onLeave: (() -> Void)? = nil
     ) {
         _destination = State(initialValue: preferenceSections.first.map { .preferences($0.id) } ?? .apple)
         _profiles = State(initialValue: profiles)
@@ -77,6 +79,7 @@ struct TranslatorSettingsView: View {
         self.onToggleApple = onToggleApple
         self.onSave = onSave
         self.onMakeNewProfile = onMakeNewProfile
+        self.onLeave = onLeave
     }
 
     var body: some View {
@@ -115,8 +118,16 @@ struct TranslatorSettingsView: View {
 
         return HStack(spacing: 0) {
             VStack(spacing: 0) {
+                if onLeave != nil {
+                    leaveButton
+                        .padding(.leading, 4)
+                        .padding(.top, 4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 searchField
-                    .padding(PluginSettingsTheme.Spacing.rowVertical)
+                    .padding(.horizontal, PluginSettingsTheme.Spacing.rowVertical)
+                    .padding(.top, onLeave == nil ? PluginSettingsTheme.Spacing.rowVertical : 6)
+                    .padding(.bottom, PluginSettingsTheme.Spacing.rowVertical)
                 ScrollView {
                     sidebar
                 }
@@ -193,6 +204,24 @@ struct TranslatorSettingsView: View {
         focusedField = nil
         scrollRequest = nil
         destination = item
+    }
+
+    private var leaveTitle: String {
+        let back = localization.string("navigation.leave", defaultValue: "返回")
+        let title = localization.string("metadata.title", defaultValue: "翻译")
+        return "\(back) \(title)"
+    }
+
+    private var leaveButton: some View {
+        Button {
+            onLeave?()
+        } label: {
+            Label(leaveTitle, systemImage: "chevron.backward")
+                .frame(width: 36, height: 36)
+        }
+        .buttonStyle(.borderless)
+        .labelStyle(.iconOnly)
+        .help(leaveTitle)
     }
 
     private var navigationBar: some View {

@@ -128,7 +128,7 @@ Before enabling scheduled distribution or changing these integrations, verify th
 | Integration | Nightly boundary |
 | --- | --- |
 | App | Separate bundle ID, name, URL scheme, Application Support root, appcast, and catalog |
-| Fan Control / Battery Charge Limit | Separate `.smc-helper.nightly` privileged helper paths and signing identifiers; hardware state is still shared |
+| Fan Control | Separate `.smc-helper.nightly` privileged helper paths and signing identifiers; hardware state is still shared |
 | Translator / Cloudflare R2 | Separate `.nightly` Keychain services, without migration or fallback to stable credentials |
 | Activity Bar | Separate socket and hook filenames; installing/removing one channel's hooks preserves the other |
 | CLI | Separate command, broker identity, managed store, and background-item registration |

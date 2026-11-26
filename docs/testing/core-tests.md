@@ -20,7 +20,7 @@ These criteria apply [Google's behavior-focused testing guidance](https://testin
 
 ```bash
 make test TEST_FILTER=ActionExecutorTests
-make test TEST_FILTER='ActionExecutorTests WindowSwitcherSessionTests'
+make test TEST_FILTER='ActionExecutorTests DiskCleanExecutorTests'
 make test TEST_FILTER=DiskCleanExecutorTests/testPreflightRejectsWholePlanWhenAnyItemIsLockedByRunningApp
 make test
 make script-tests
@@ -28,12 +28,6 @@ make ci
 ```
 
 Replace the method selector with an existing method for the change. A quoted, space-separated `TEST_FILTER` runs related classes or methods in one build. `make test` regenerates the project, runs XCTest serially, and enforces per-test timeouts. `make script-tests` checks tooling, changelogs, generated plugin data, and minimum-host compatibility. `make ci` always runs both complete suites and the frozen PluginKit client compatibility check, regardless of `TEST_FILTER`.
-
-Three Window Switcher checks require native window focus and keyboard events. They are skipped by default. Run them on an active desktop when changing those interactions:
-
-```bash
-TEST_RUNNER_MACTOOLS_RUN_DESKTOP_TESTS=1 make test TEST_FILTER='WindowSwitcherSessionTests/testFindPromotesCyclingAndPreservesNativeSearchInput WindowSwitcherLifecycleTests/testRecentUseSearchStartsAtNextWindowAndFailureDoesNotReopen WindowSwitcherLifecycleTests/testModifierReleaseAfterEnteringSearchDoesNotCommit'
-```
 
 ## What stays
 
@@ -82,11 +76,10 @@ The initial reviewed baseline contained 417 XCTest files and 5,562 test method d
 | Core | 951 | 540 |
 | Clipboard | 763 | 228 |
 | Trackpad gestures | 333 | 54 |
-| Window switcher | 344 | 120 |
 | Automatic input switching | 115 | 17 |
 | Device battery | 157 | 38 |
 | Disk cleanup | 465 | 297 |
 
 These are method declarations, not XCTest runtime counts. Independently edited tests in the working tree are preserved and may change the totals. There is no comparable full-suite baseline result available, so this reduction does not claim a measured speedup percentage.
 
-Native keyboard interaction checks are excluded from routine runs; the three critical Window Switcher checks described above remain available on demand. Clipboard page updates now use one page plus one item instead of a 50,000-item timing fixture; assertions cover recency, selection, and metadata-only reads. Command runner checks combine argument validation with result parsing and keep representative timeout/cancellation cases. Notes persistence uses one save/reload/delete flow instead of separate default/getter checks. Prefer completion signals or observable outcomes over fixed sleeps when the test can use them.
+Native keyboard interaction checks are excluded from routine runs. Clipboard page updates now use one page plus one item instead of a 50,000-item timing fixture; assertions cover recency, selection, and metadata-only reads. Command runner checks combine argument validation with result parsing and keep representative timeout/cancellation cases. Notes persistence uses one save/reload/delete flow instead of separate default/getter checks. Prefer completion signals or observable outcomes over fixed sleeps when the test can use them.

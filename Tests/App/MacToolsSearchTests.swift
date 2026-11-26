@@ -96,6 +96,9 @@ final class MacToolsSearchTests: XCTestCase {
             }
             return false
         })
+
+        let settingsIndex = MacToolsSearchIndexBuilder.build(pluginHost: host, includesCommands: false)
+        XCTAssertEqual(settingsIndex.items, index.items.filter { $0.kind != .command })
     }
 
     func testMarketplaceDiscoveryOpensDetailAndHighlightsOnlyStaticActions() throws {

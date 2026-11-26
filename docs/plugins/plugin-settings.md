@@ -29,7 +29,7 @@ Recovery links and guidance stay host-owned. Do not repeat permission explanatio
 
 One row for each thing the user can do. A function can be backed by several actions, a panel item, and several shortcuts. Do not list internal actions as separate functions.
 
-The host derives the rows from the plugin's declarations. The list follows the actions the plugin publishes at runtime, including dynamic instances. A template that expands per app or preset needs a declaration; otherwise each instance becomes its own row.
+The host derives the rows from the plugin's declarations. The list follows the actions the plugin publishes at runtime, including dynamic instances. A template that expands per app or preset needs a declaration; otherwise each instance becomes its own row. A plugin with its own preferences gets an Open Settings row at the top of Functions.
 
 To put a global shortcut on the function row that opens a plugin window, use `PluginWorkspaceWindowControl.openID` as the shortcut definition's action ID and handle it by opening the window. Keep the definition ID stable so existing bindings carry over.
 
@@ -47,7 +47,7 @@ Function rows and Launcher results share favorites, search aliases, and visibili
 
 Plugin settings pages must omit standalone Shortcuts sections. Edit function shortcuts in **Functions** using the assigned key symbols or the keyboard icon. The host gives commands that only declare a shortcut their own function row, including mode-specific commands such as exiting Clean Mode. Offer Clear Shortcut inside the recorder when the binding can be removed. Make new optional shortcuts unassigned by default and keep definition IDs, scopes, existing bindings, and conflict checks when moving controls.
 
-Window commands such as arrow navigation, Return, and Escape remain available in the relevant window. Place an editable window shortcut alongside the behavior it controls in the plugin's preferences. A specialized recorder that needs to pause input handling, such as Window Switcher's, belongs with its functions. A mode-specific safety exit remains available while that mode is active.
+Window commands such as arrow navigation, Return, and Escape remain available in the relevant window. Place an editable window shortcut alongside the behavior it controls in the plugin's preferences. A specialized recorder that needs to pause input handling belongs with its functions. A mode-specific safety exit remains available while that mode is active.
 
 Use window commands to act on the current selection. Do not assign shortcuts to individual clipboard records, chooser entries, or other items. A window may offer positional selection keys that follow the currently visible list. Named executable functions such as saved scripts can offer a global shortcut through their function row.
 
@@ -63,13 +63,13 @@ The declaration is optional and additive. It does not change the PluginKit ABI; 
 
 ## Plugin settings page
 
-A plugin with preferences has a settings page, even when it has only one preference. For a plugin with a dedicated work window, Settings switches that window to the preferences page. Show the plugin settings title and a Back button. Back returns to the work page with its search, selection, and scroll position intact. Keep the work page mounted and suspend its input while settings are visible.
+A plugin with preferences has a settings page, even when it has only one preference. For a plugin with a dedicated work window, Settings switches that window to the preferences page. Place a borderless Back control at the top-left of the sidebar, above search. Back returns to the work page with its search, selection, and scroll position intact. Keep the work page mounted and suspend its input while settings are visible.
 
 Open a work window from the Launcher or the plugin’s panel and action entry points. Open its preferences from the Settings control in that window or panel. Settings search may also navigate directly to a matching preference. An open floating work panel switches pages in place. Opening settings while a temporary tool panel is closed can use a native settings window without starting a tool session.
 
 For configuration-first plugins, such as Auto Input and Right Click, the standalone window is the settings surface and opens directly to its first settings category. Plugins without preferences omit the Settings entry.
 
-Use the [macOS System Settings layout](development-guidelines.md#macos-system-settings-layout-for-individual-plugins) for every plugin's own settings surface. The left sidebar contains search and categories. The right column contains settings history, the current category title, and a scrollable grouped form. Keep the work-page Back action distinct from settings history.
+Follow the [plugin settings layout](plugin-settings-layout.md) for this page. The sidebar contains the work-page Back control, search, and categories. The detail column contains category history, the current category title, and a scrollable grouped form. Keep the work-page Back action distinct from category history.
 
 Use the existing preference storage and apply behavior. Preserve saved values and function shortcut bindings. Keep permissions and global shortcut editors on the host page. Use the Launcher for discovery preferences. A workflow may show a related binding as a read-only hint.
 

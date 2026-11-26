@@ -741,7 +741,6 @@ def read_nightly_appcast_tag(appcast_path: pathlib.Path) -> str:
 def verify_nightly_helper_signatures(packages_dir: pathlib.Path, bundle_identifier_prefix: str) -> None:
     helpers = [
         ("fan-control", "FanControl", "mactools-fan-smc-helper"),
-        ("battery-charge-limit", "BatteryChargeLimit", "mactools-battery-smc-helper"),
     ]
     for plugin_id, bundle_name, helper_name in helpers:
         helper = (

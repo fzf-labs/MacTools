@@ -47,7 +47,6 @@ const symbol = (name: string) => `/assets/sf-symbols/${name.endsWith(".png") ? n
 
 const iconByPlugin: Record<string, string> = {
   "app-hotkey": "keyboard.png",
-  "battery-charge-limit": "battery.100.bolt.png",
   "device-battery": "battery.100.png",
   "disk-clean": "internaldrive.png",
   "display-brightness": "sun.max.png",
@@ -65,7 +64,6 @@ const iconByPlugin: Record<string, string> = {
   sidecar: "rectangle.2.swap.png",
   "system-status": "chart.bar.xaxis.png",
   translator: "text.bubble.png",
-  "window-switcher": "macwindow.on.rectangle.png",
   "xcode-clean": "hammer.png",
   "zsh-config": "terminal.png",
 };
@@ -102,38 +100,6 @@ const localizedControlValues: Record<string, LocalizedText> = {
 };
 
 const settingsModels: Record<string, SettingSection[]> = {
-  "window-switcher": [
-    {
-      title: t("快捷键", "Shortcut"),
-      icon: "keyboard.png",
-      rows: [
-        {
-          title: t("切换窗口", "Switch windows"),
-          description: t("按下快捷键后显示当前正在运行的窗口。", "Show currently running windows when the shortcut is pressed."),
-          control: "shortcut",
-          value: "⌥ Tab",
-        },
-      ],
-    },
-    {
-      title: t("外观", "Appearance"),
-      icon: "macwindow.on.rectangle.png",
-      rows: [
-        {
-          title: t("显示应用图标", "Show app icons"),
-          description: t("在窗口缩略图旁显示对应的应用图标。", "Show each app icon beside its window thumbnail."),
-          control: "toggle",
-          enabled: true,
-        },
-        {
-          title: t("窗口预览", "Window previews"),
-          description: t("显示窗口内容缩略图，便于快速辨认。", "Display window thumbnails for faster recognition."),
-          control: "toggle",
-          enabled: true,
-        },
-      ],
-    },
-  ],
   "fan-control": [
     {
       title: t("内置预设", "Built-in presets"),
@@ -373,42 +339,6 @@ const settingsModels: Record<string, SettingSection[]> = {
           control: "segmented",
           value: "pointer",
           options: [option("pointer", "鼠标所在", "Under pointer"), option("all", "所有显示器", "All displays")],
-        },
-      ],
-    },
-  ],
-  "battery-charge-limit": [
-    {
-      title: t("充电上限", "Charge limit"),
-      icon: "battery.100.bolt.png",
-      rows: [
-        {
-          title: t("目标电量", "Target charge"),
-          description: t("达到此电量后自动停止充电。", "Charging stops automatically at this level."),
-          control: "slider",
-          value: 80,
-          min: 50,
-          max: 100,
-          step: 5,
-          unit: "%",
-        },
-      ],
-    },
-    {
-      title: t("充电行为", "Charging behavior"),
-      icon: "bolt.fill.png",
-      rows: [
-        {
-          title: t("不自动恢复充电", "Do not resume automatically"),
-          description: t("电量低于上限时不会自动充电，需要手动点击「开始充电」。", "Charging remains paused below the limit until you resume it manually."),
-          control: "status",
-          value: "已启用",
-        },
-        {
-          title: t("充电控制方式", "Control method"),
-          description: t("当前 Mac 支持的 SMC 控制路径。", "The SMC control path supported by this Mac."),
-          control: "status",
-          value: "CH0B + CH0C",
         },
       ],
     },
@@ -818,8 +748,8 @@ const fallbackSections = (name: LocalizedText): SettingSection[] => [
 ];
 
 const pageTitle = t("MacTools 插件与设置 | macOS 菜单栏工具", "MacTools Plugins and Settings | macOS menu bar tools");
-const pageDescription = t(`在仿 macOS 设置窗口中浏览 ${plugins.length} 个 MacTools 插件，搜索分类，并交互预览窗口切换、风扇、系统状态、启动台、电池等插件设置。`,
-  `Browse ${plugins.length} MacTools plugins in a macOS-style settings window, search by category, and preview settings for windows, fans, system status, Launchpad, batteries, and more.`
+const pageDescription = t(`在仿 macOS 设置窗口中浏览 ${plugins.length} 个 MacTools 插件，搜索分类，并交互预览风扇、系统状态、启动台、电池等插件设置。`,
+  `Browse ${plugins.length} MacTools plugins in a macOS-style settings window, search by category, and preview settings for fans, system status, Launchpad, batteries, and more.`
 );
 const structuredDataFor = (language: "zh" | "en") => ({
   "@context": "https://schema.org",

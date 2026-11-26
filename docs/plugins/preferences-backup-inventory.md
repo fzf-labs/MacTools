@@ -6,7 +6,7 @@ Run `python3 scripts/plugins/generate-preferences-backup-inventory.py` after cha
 Declarations describe supported field boundaries. Runtime availability and export/restore failures are reported separately.
 See [the backup contract](preferences-backup.md) for exclusions and recovery limits.
 
-localOnly: 8; none: 19; partial: 37; portable: 7; unsupported: 1.
+localOnly: 8; none: 19; partial: 34; portable: 6; unsupported: 1.
 
 | Plugin | ID | Coverage | Exclusion codes |
 | --- | --- | --- | --- |
@@ -21,7 +21,6 @@ localOnly: 8; none: 19; partial: 37; portable: 7; unsupported: 1.
 | [Auto-hide Dock](../../Plugins/AutoHideDock) | `auto-hide-dock` | none | — |
 | [Auto-hide Menu Bar](../../Plugins/AutoHideMenuBar) | `auto-hide-menu-bar` | none | — |
 | [Auto Input](../../Plugins/AutoInput) | `auto-input` | partial | application-paths |
-| [Battery Charge Limit](../../Plugins/BatteryChargeLimit) | `battery-charge-limit` | partial | local-activation, device-state |
 | [Calendar](../../Plugins/Calendar) | `calendar` | partial | permissions, private-content |
 | [Clipboard](../../Plugins/ClipboardHistory) | `clipboard` | partial | private-content, local-activation |
 | [Cloudflare R2 Upload](../../Plugins/CloudflareR2) | `cloudflare-r2` | partial | credentials, local-activation, history |
@@ -33,7 +32,6 @@ localOnly: 8; none: 19; partial: 37; portable: 7; unsupported: 1.
 | [Display Resolution](../../Plugins/DisplayResolution) | `display-resolution` | none | — |
 | [True Tone](../../Plugins/DisplayTrueColor) | `display-true-color` | none | — |
 | [Display Volume](../../Plugins/DisplayVolume) | `display-volume` | partial | device-state |
-| [Hide Active App on Dock Click](../../Plugins/DockClickMinimize) | `dock-click-minimize` | portable | — |
 | [Dock Lock](../../Plugins/DockLock) | `dock-lock` | portable | — |
 | [Duo Status](../../Plugins/DuoStatus) | `duo-status` | partial | device-state |
 | [Eject Disks](../../Plugins/EjectDisk) | `eject-disk` | none | — |
@@ -74,11 +72,9 @@ localOnly: 8; none: 19; partial: 37; portable: 7; unsupported: 1.
 | [System Soft Restart](../../Plugins/SystemSoftRestart) | `system-soft-restart` | portable | — |
 | [System Status](../../Plugins/SystemStatus) | `system-status` | portable | — |
 | [Trackpad Gestures](../../Plugins/TrackpadGestures) | `trackpad-gestures` | partial | permissions |
-| [Trackpad Scale](../../Plugins/TrackpadScale) | `trackpad-scale` | partial | device-state |
 | [Translator](../../Plugins/Translator) | `translator` | partial | credentials, permissions, private-content |
 | [Voice Assistant](../../Plugins/VoiceControl) | `voice-control` | partial | credentials, permissions, history, private-content |
 | [Wallpaper](../../Plugins/Wallpaper) | `wallpaper` | unsupported | application-paths, private-content, device-state |
 | [Window Layouts](../../Plugins/WindowLayouts) | `window-layouts` | partial | external-authorization |
-| [Window Switcher](../../Plugins/WindowSwitcher) | `window-switcher` | partial | device-state |
 | [Xcode Cleanup](../../Plugins/XcodeClean) | `xcode-clean` | none | — |
 | [zsh Config](../../Plugins/ZshConfig) | `zsh-config` | none | — |

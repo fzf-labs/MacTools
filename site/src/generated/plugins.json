@@ -4328,610 +4328,6 @@
     {
       "capabilities": {
         "panelItems": [
-          "row"
-        ],
-        "settings": "form"
-      },
-      "category": "system",
-      "displayName": "电池充电上限",
-      "id": "battery-charge-limit",
-      "localizedMetadata": {
-        "ar": {
-          "displayName": "حد شحن البطارية",
-          "summary": "تعيين حد شحن البطارية وإيقاف الشحن عند الوصول إليه؛ يتم استئناف الشحن فقط عندما تختار ذلك."
-        },
-        "de": {
-          "displayName": "Batterieladelimit",
-          "summary": "Legen Sie ein Batterieladelimit fest und stoppen Sie den Ladevorgang, wenn es erreicht ist. Der Ladevorgang wird erst fortgesetzt, wenn Sie dies wünschen."
-        },
-        "en": {
-          "displayName": "Battery Charge Limit",
-          "summary": "Set a battery charge limit and stop charging when it is reached; charging resumes only when you choose."
-        },
-        "es": {
-          "displayName": "Límite de carga de batería",
-          "summary": "Establezca un límite de carga de la batería y detenga la carga cuando lo alcance; la carga se reanuda solo cuando usted elige."
-        },
-        "fr": {
-          "displayName": "Limite de charge de la batterie",
-          "summary": "Fixez une limite de charge de la batterie et arrêtez la charge lorsqu'elle est atteinte ; la charge ne reprend que lorsque vous le souhaitez."
-        },
-        "ja": {
-          "displayName": "バッテリー充電上限",
-          "summary": "バッテリー充電制限を設定し、その制限に達したら充電を停止します。選択した場合にのみ充電が再開されます。"
-        },
-        "ko": {
-          "displayName": "배터리 충전 한도",
-          "summary": "배터리 충전 한도를 설정하고 한도에 도달하면 충전을 중지합니다. 선택한 경우에만 충전이 재개됩니다."
-        },
-        "pt": {
-          "displayName": "Limite de carga da bateria",
-          "summary": "Defina um limite de carga da bateria e pare de carregar quando ele for atingido; o carregamento é retomado somente quando você escolher."
-        },
-        "ru": {
-          "displayName": "Лимит заряда батареи",
-          "summary": "Установите лимит заряда аккумулятора и прекращайте зарядку при его достижении; зарядка возобновляется только тогда, когда вы выберете."
-        },
-        "tr": {
-          "displayName": "Pil Şarj Sınırı",
-          "summary": "Bir pil şarj sınırı belirleyin; sınıra ulaşıldığında şarj durur ve yalnızca siz istediğinizde devam eder."
-        },
-        "zh-Hans": {
-          "displayName": "电池充电上限",
-          "summary": "设置电池充电上限，达到上限后停止充电；不自动恢复，由用户决定何时继续充电"
-        },
-        "zh-Hant": {
-          "displayName": "電池充電上限",
-          "summary": "設定電池充電上限，達到上限後停止充電；不自動恢復，由用戶決定何時繼續充電"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/battery-charge-limit",
-      "product": {
-        "actions": {
-          "providers": [
-            {
-              "dynamicTemplates": [
-                {
-                  "automaticEligible": false,
-                  "description": {
-                    "ar": "يتوقف الشحن تلقائيًا عند هذا المستوى.",
-                    "de": "Der Ladevorgang stoppt automatisch auf diesem Niveau.",
-                    "en": "Charging stops automatically at this level.",
-                    "es": "La carga se detiene automáticamente en este nivel.",
-                    "fr": "La charge s'arrête automatiquement à ce niveau.",
-                    "ja": "このレベルになると充電は自動的に停止します。",
-                    "ko": "이 수준에서는 충전이 자동으로 중지됩니다.",
-                    "pt": "O carregamento para automaticamente neste nível.",
-                    "ru": "На этом уровне зарядка автоматически прекращается.",
-                    "tr": "Şarj, bu düzeyde otomatik olarak durur.",
-                    "zh-Hans": "达到此电量后自动停止充电。",
-                    "zh-Hant": "達到此電量後自動停止充電。"
-                  },
-                  "entrySource": "charge-limit-presets",
-                  "externalInvocation": "confirmAlways",
-                  "id": "set-limit",
-                  "keywords": [
-                    "battery",
-                    "charge",
-                    "limit",
-                    "set",
-                    "presets"
-                  ],
-                  "localOnlyIdentity": false,
-                  "parameterSummary": {
-                    "ar": "المستوى المستهدف",
-                    "de": "Zielebene",
-                    "en": "Target Level",
-                    "es": "Nivel objetivo",
-                    "fr": "Niveau cible",
-                    "ja": "ターゲットレベル",
-                    "ko": "목표 수준",
-                    "pt": "Nível alvo",
-                    "ru": "Целевой уровень",
-                    "tr": "Hedef Düzey",
-                    "zh-Hans": "目标电量",
-                    "zh-Hant": "目標電量"
-                  },
-                  "parameters": [
-                    {
-                      "id": "limit",
-                      "isRequired": true,
-                      "kind": "integer",
-                      "portability": "portable"
-                    }
-                  ],
-                  "permissionIDs": [],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "run-link",
-                    "workflow",
-                    "trackpad-gesture",
-                    "manual"
-                  ],
-                  "title": {
-                    "ar": "حد الشحن",
-                    "de": "Gebührenlimit",
-                    "en": "Charge Limit",
-                    "es": "Límite de cargo",
-                    "fr": "Limite de frais",
-                    "ja": "チャージ制限",
-                    "ko": "충전 한도",
-                    "pt": "Limite de cobrança",
-                    "ru": "Лимит заряда",
-                    "tr": "Şarj Sınırı",
-                    "zh-Hans": "充电上限",
-                    "zh-Hant": "充電上限"
-                  }
-                }
-              ],
-              "id": "battery-charge-limit",
-              "kind": "mixed",
-              "staticActions": [
-                {
-                  "automaticEligible": false,
-                  "description": {
-                    "ar": "عيّن ما إذا كان «حد شحن البطارية» مفعّلًا.",
-                    "de": "Legt fest, ob „Batterieladelimit“ aktiviert ist.",
-                    "en": "Set whether Battery Charge Limit is enabled.",
-                    "es": "Define si Límite de carga de batería está activado.",
-                    "fr": "Définit si Limite de charge de la batterie est activé.",
-                    "ja": "バッテリー充電上限を有効にするかどうかを設定します。",
-                    "ko": "배터리 충전 한도의 활성화 여부를 설정합니다.",
-                    "pt": "Define se Limite de carga da bateria está ativado.",
-                    "ru": "Определяет, включена ли функция «Лимит заряда батареи».",
-                    "tr": "Pil Şarj Sınırı özelliğinin etkin olup olmadığını ayarlar.",
-                    "zh-Hans": "设置是否启用电池充电上限。",
-                    "zh-Hant": "設定是否啟用電池充電上限。"
-                  },
-                  "externalInvocation": "confirmAlways",
-                  "id": "set-enabled",
-                  "keywords": [
-                    "电池充电上限",
-                    "限制电池充电至指定上限",
-                    "battery",
-                    "charge",
-                    "limit",
-                    "set",
-                    "enabled"
-                  ],
-                  "parameterSummary": {
-                    "ar": "عيّن ما إذا كان «حد شحن البطارية» مفعّلًا.",
-                    "de": "Legt fest, ob „Batterieladelimit“ aktiviert ist.",
-                    "en": "Set whether Battery Charge Limit is enabled.",
-                    "es": "Define si Límite de carga de batería está activado.",
-                    "fr": "Définit si Limite de charge de la batterie est activé.",
-                    "ja": "バッテリー充電上限を有効にするかどうかを設定します。",
-                    "ko": "배터리 충전 한도의 활성화 여부를 설정합니다.",
-                    "pt": "Define se Limite de carga da bateria está ativado.",
-                    "ru": "Определяет, включена ли функция «Лимит заряда батареи».",
-                    "tr": "Pil Şarj Sınırı özelliğinin etkin olup olmadığını ayarlar.",
-                    "zh-Hans": "设置是否启用电池充电上限。",
-                    "zh-Hant": "設定是否啟用電池充電上限。"
-                  },
-                  "parameters": [
-                    {
-                      "id": "enabled",
-                      "isRequired": true,
-                      "kind": "boolean",
-                      "portability": "portable"
-                    }
-                  ],
-                  "permissionIDs": [],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "run-link",
-                    "workflow",
-                    "trackpad-gesture",
-                    "manual"
-                  ],
-                  "systemImage": "battery.100.bolt",
-                  "title": {
-                    "ar": "تعيين حالة حد شحن البطارية",
-                    "de": "Batterieladelimit-Status festlegen",
-                    "en": "Set Battery Charge Limit State",
-                    "es": "Definir estado de Límite de carga de batería",
-                    "fr": "Définir l’état de Limite de charge de la batterie",
-                    "ja": "バッテリー充電上限の状態を設定",
-                    "ko": "배터리 충전 한도 상태 설정",
-                    "pt": "Definir estado de Limite de carga da bateria",
-                    "ru": "Задать состояние «Лимит заряда батареи»",
-                    "tr": "Pil Şarj Sınırı Durumunu Ayarla",
-                    "zh-Hans": "设置电池充电上限状态",
-                    "zh-Hant": "設定電池充電上限狀態"
-                  }
-                },
-                {
-                  "automaticEligible": false,
-                  "description": {
-                    "ar": "أوقف الشحن",
-                    "de": "Aufladen beenden",
-                    "en": "Stop Charging",
-                    "es": "Dejar de cargar",
-                    "fr": "Arrêter de charger",
-                    "ja": "充電を停止",
-                    "ko": "충전 중지",
-                    "pt": "Parar de carregar",
-                    "ru": "Остановить зарядку",
-                    "tr": "Şarjı Durdur",
-                    "zh-Hans": "停止充电",
-                    "zh-Hant": "停止充電"
-                  },
-                  "externalInvocation": "confirmAlways",
-                  "id": "hold",
-                  "keywords": [
-                    "电池充电上限",
-                    "停止充电",
-                    "battery",
-                    "charge",
-                    "limit",
-                    "hold"
-                  ],
-                  "parameters": [],
-                  "permissionIDs": [],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "run-link",
-                    "workflow",
-                    "trackpad-gesture",
-                    "manual"
-                  ],
-                  "systemImage": "bolt.slash.fill",
-                  "title": {
-                    "ar": "أوقف الشحن",
-                    "de": "Aufladen beenden",
-                    "en": "Stop Charging",
-                    "es": "Dejar de cargar",
-                    "fr": "Arrêter de charger",
-                    "ja": "充電を停止",
-                    "ko": "충전 중지",
-                    "pt": "Parar de carregar",
-                    "ru": "Остановить зарядку",
-                    "tr": "Şarjı Durdur",
-                    "zh-Hans": "停止充电",
-                    "zh-Hant": "停止充電"
-                  }
-                },
-                {
-                  "automaticEligible": false,
-                  "description": {
-                    "ar": "ابدأ الشحن",
-                    "de": "Ladevorgang starten",
-                    "en": "Start Charging",
-                    "es": "Comenzar a cargar",
-                    "fr": "Commencer à charger",
-                    "ja": "充電を開始",
-                    "ko": "충전 시작",
-                    "pt": "Começar a carregar",
-                    "ru": "Начать зарядку",
-                    "tr": "Şarjı Başlat",
-                    "zh-Hans": "开始充电",
-                    "zh-Hant": "開始充電"
-                  },
-                  "externalInvocation": "confirmAlways",
-                  "id": "resume",
-                  "keywords": [
-                    "电池充电上限",
-                    "开始充电",
-                    "battery",
-                    "charge",
-                    "limit",
-                    "resume"
-                  ],
-                  "parameters": [],
-                  "permissionIDs": [],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "run-link",
-                    "workflow",
-                    "trackpad-gesture",
-                    "manual"
-                  ],
-                  "systemImage": "bolt.fill",
-                  "title": {
-                    "ar": "ابدأ الشحن",
-                    "de": "Ladevorgang starten",
-                    "en": "Start Charging",
-                    "es": "Comenzar a cargar",
-                    "fr": "Commencer à charger",
-                    "ja": "充電を開始",
-                    "ko": "충전 시작",
-                    "pt": "Começar a carregar",
-                    "ru": "Начать зарядку",
-                    "tr": "Şarjı Başlat",
-                    "zh-Hans": "开始充电",
-                    "zh-Hant": "開始充電"
-                  }
-                },
-                {
-                  "automaticEligible": false,
-                  "description": {
-                    "ar": "تفريغ البطارية إلى حد الشحن",
-                    "de": "Bis zur Ladegrenze entladen",
-                    "en": "Discharge to Charge Limit",
-                    "es": "Descargar hasta el límite de carga",
-                    "fr": "Décharger jusqu’à la limite de charge",
-                    "ja": "充電上限まで放電",
-                    "ko": "충전 한도까지 방전",
-                    "pt": "Descarregar até ao limite de carga",
-                    "ru": "Разрядить до предела зарядки",
-                    "tr": "Şarj Sınırına Deşarj Et",
-                    "zh-Hans": "放电至充电上限",
-                    "zh-Hant": "放電至充電上限"
-                  },
-                  "externalInvocation": "confirmAlways",
-                  "id": "discharge",
-                  "keywords": [
-                    "电池充电上限",
-                    "强制放电至 80%",
-                    "battery",
-                    "charge",
-                    "limit",
-                    "discharge"
-                  ],
-                  "parameters": [],
-                  "permissionIDs": [],
-                  "risk": "confirmationRequired",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "run-link",
-                    "workflow",
-                    "trackpad-gesture",
-                    "manual"
-                  ],
-                  "systemImage": "minus.circle",
-                  "title": {
-                    "ar": "تفريغ البطارية إلى حد الشحن",
-                    "de": "Bis zur Ladegrenze entladen",
-                    "en": "Discharge to Charge Limit",
-                    "es": "Descargar hasta el límite de carga",
-                    "fr": "Décharger jusqu’à la limite de charge",
-                    "ja": "充電上限まで放電",
-                    "ko": "충전 한도까지 방전",
-                    "pt": "Descarregar até ao limite de carga",
-                    "ru": "Разрядить до предела зарядки",
-                    "tr": "Şarj Sınırına Deşarj Et",
-                    "zh-Hans": "放电至充电上限",
-                    "zh-Hant": "放電至充電上限"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        "discovery": {
-          "alternativePluginIDs": [],
-          "goalCategories": [
-            "system"
-          ],
-          "keywords": [
-            "battery",
-            "charge",
-            "limit",
-            "system"
-          ],
-          "localizedSynonyms": {
-            "ar": [
-              "حد شحن البطارية"
-            ],
-            "de": [
-              "Batterieladelimit"
-            ],
-            "en": [
-              "Battery Charge Limit"
-            ],
-            "es": [
-              "Límite de carga de batería"
-            ],
-            "fr": [
-              "Limite de charge de la batterie"
-            ],
-            "ja": [
-              "バッテリー充電上限"
-            ],
-            "ko": [
-              "배터리 충전 한도"
-            ],
-            "pt": [
-              "Limite de carga da bateria"
-            ],
-            "ru": [
-              "Лимит заряда батареи"
-            ],
-            "tr": [
-              "Pil Şarj Sınırı"
-            ],
-            "zh-Hans": [
-              "电池充电上限"
-            ],
-            "zh-Hant": [
-              "電池充電上限"
-            ]
-          },
-          "relatedPluginIDs": [],
-          "useCases": [
-            {
-              "id": "primary-use",
-              "title": {
-                "ar": "حد شحن البطارية",
-                "de": "Batterieladelimit",
-                "en": "Battery Charge Limit",
-                "es": "Límite de carga de batería",
-                "fr": "Limite de charge de la batterie",
-                "ja": "バッテリー充電上限",
-                "ko": "배터리 충전 한도",
-                "pt": "Limite de carga da bateria",
-                "ru": "Лимит заряда батареи",
-                "tr": "Pil Şarj Sınırı",
-                "zh-Hans": "电池充电上限",
-                "zh-Hant": "電池充電上限"
-              }
-            }
-          ]
-        },
-        "presentation": {
-          "documentationURL": "https://github.com/ggbond268/MacTools#plugins-and-settings",
-          "examples": [
-            {
-              "id": "primary-use",
-              "text": {
-                "ar": "تعيين حد شحن البطارية وإيقاف الشحن عند الوصول إليه؛ يتم استئناف الشحن فقط عندما تختار ذلك.",
-                "de": "Legen Sie ein Batterieladelimit fest und stoppen Sie den Ladevorgang, wenn es erreicht ist. Der Ladevorgang wird erst fortgesetzt, wenn Sie dies wünschen.",
-                "en": "Set a battery charge limit and stop charging when it is reached; charging resumes only when you choose.",
-                "es": "Establezca un límite de carga de la batería y detenga la carga cuando lo alcance; la carga se reanuda solo cuando usted elige.",
-                "fr": "Fixez une limite de charge de la batterie et arrêtez la charge lorsqu'elle est atteinte ; la charge ne reprend que lorsque vous le souhaitez.",
-                "ja": "バッテリー充電制限を設定し、その制限に達したら充電を停止します。選択した場合にのみ充電が再開されます。",
-                "ko": "배터리 충전 한도를 설정하고 한도에 도달하면 충전을 중지합니다. 선택한 경우에만 충전이 재개됩니다.",
-                "pt": "Defina um limite de carga da bateria e pare de carregar quando ele for atingido; o carregamento é retomado somente quando você escolher.",
-                "ru": "Установите лимит заряда аккумулятора и прекращайте зарядку при его достижении; зарядка возобновляется только тогда, когда вы выберете.",
-                "tr": "Bir pil şarj sınırı belirleyin; sınıra ulaşıldığında şarj durur ve yalnızca siz istediğinizde devam eder.",
-                "zh-Hans": "设置电池充电上限，达到上限后停止充电；不自动恢复，由用户决定何时继续充电",
-                "zh-Hant": "設定電池充電上限，達到上限後停止充電；不自動恢復，由用戶決定何時繼續充電"
-              }
-            }
-          ],
-          "license": "GPL-3.0-only",
-          "longDescription": {
-            "ar": "تعيين حد شحن البطارية وإيقاف الشحن عند الوصول إليه؛ يتم استئناف الشحن فقط عندما تختار ذلك.",
-            "de": "Legen Sie ein Batterieladelimit fest und stoppen Sie den Ladevorgang, wenn es erreicht ist. Der Ladevorgang wird erst fortgesetzt, wenn Sie dies wünschen.",
-            "en": "Set a battery charge limit and stop charging when it is reached; charging resumes only when you choose.",
-            "es": "Establezca un límite de carga de la batería y detenga la carga cuando lo alcance; la carga se reanuda solo cuando usted elige.",
-            "fr": "Fixez une limite de charge de la batterie et arrêtez la charge lorsqu'elle est atteinte ; la charge ne reprend que lorsque vous le souhaitez.",
-            "ja": "バッテリー充電制限を設定し、その制限に達したら充電を停止します。選択した場合にのみ充電が再開されます。",
-            "ko": "배터리 충전 한도를 설정하고 한도에 도달하면 충전을 중지합니다. 선택한 경우에만 충전이 재개됩니다.",
-            "pt": "Defina um limite de carga da bateria e pare de carregar quando ele for atingido; o carregamento é retomado somente quando você escolher.",
-            "ru": "Установите лимит заряда аккумулятора и прекращайте зарядку при его достижении; зарядка возобновляется только тогда, когда вы выберете.",
-            "tr": "Bir pil şarj sınırı belirleyin; sınıra ulaşıldığında şarj durur ve yalnızca siz istediğinizde devam eder.",
-            "zh-Hans": "设置电池充电上限，达到上限后停止充电；不自动恢复，由用户决定何时继续充电",
-            "zh-Hant": "設定電池充電上限，達到上限後停止充電；不自動恢復，由用戶決定何時繼續充電"
-          },
-          "publisher": "MacTools",
-          "screenshots": [],
-          "supportURL": "https://github.com/ggbond268/MacTools/issues"
-        },
-        "privacy": {
-          "allowsUserConfiguredDomains": false,
-          "dataObserved": [
-            "system-state"
-          ],
-          "dataPersisted": [
-            "plugin-configuration"
-          ],
-          "diagnosticExportsContainUserData": false,
-          "networkDomains": [],
-          "networkUse": "none",
-          "processesSensitiveUserContent": false,
-          "retention": {
-            "policy": "user-controlled"
-          },
-          "telemetry": "none"
-        },
-        "relationships": {
-          "includedPackIDs": [],
-          "relatedPluginIDs": [],
-          "suggestedRecipeIDs": [],
-          "supersedesPluginIDs": []
-        },
-        "requirements": {
-          "applications": [],
-          "architectures": [
-            "arm64",
-            "x86_64"
-          ],
-          "executables": [],
-          "hardware": [
-            "built-in battery"
-          ],
-          "minimumMacOSVersion": "14.0",
-          "permissionIDs": [],
-          "requiresRelaunch": false,
-          "setupComplexity": "advanced"
-        },
-        "setup": {
-          "optionalSurfaces": [],
-          "steps": [
-            {
-              "description": {
-                "ar": "عند الاستخدام الأول، يطلب MacTools تفويض المسؤول لتثبيت أداة مساعدة يملكها root وبوضع 4755 في /Library/PrivilegedHelperTools/cc.ggbond.mactools.battery-charge-limit.smc-helper. تغيّر الأداة حالة شحن البطارية.",
-                "de": "Bei der ersten Verwendung fordert MacTools eine Administratorautorisierung an, um unter /Library/PrivilegedHelperTools/cc.ggbond.mactools.battery-charge-limit.smc-helper ein root-eigenes Hilfsprogramm mit Modus 4755 zu installieren. Es ändert den Ladezustand der Batterie.",
-                "en": "On first use, MacTools requests administrator authorization to install a root-owned, mode-4755 helper at /Library/PrivilegedHelperTools/cc.ggbond.mactools.battery-charge-limit.smc-helper. The helper changes battery charging state.",
-                "es": "En el primer uso, MacTools solicita autorización de administrador para instalar en /Library/PrivilegedHelperTools/cc.ggbond.mactools.battery-charge-limit.smc-helper una herramienta auxiliar propiedad de root y con modo 4755. La herramienta cambia el estado de carga de la batería.",
-                "fr": "Lors de la première utilisation, MacTools demande une autorisation d’administrateur pour installer dans /Library/PrivilegedHelperTools/cc.ggbond.mactools.battery-charge-limit.smc-helper un utilitaire appartenant à root et doté du mode 4755. Cet utilitaire modifie l’état de charge de la batterie.",
-                "ja": "初回使用時に、MacTools は管理者認証を求め、root 所有かつモード 4755 のヘルパーを /Library/PrivilegedHelperTools/cc.ggbond.mactools.battery-charge-limit.smc-helper にインストールします。このヘルパーはバッテリーの充電状態を変更します。",
-                "ko": "처음 사용할 때 MacTools는 관리자 인증을 요청하고 root 소유의 모드 4755 도우미를 /Library/PrivilegedHelperTools/cc.ggbond.mactools.battery-charge-limit.smc-helper에 설치합니다. 이 도우미는 배터리 충전 상태를 변경합니다.",
-                "pt": "No primeiro uso, o MacTools solicita autorização de administrador para instalar em /Library/PrivilegedHelperTools/cc.ggbond.mactools.battery-charge-limit.smc-helper um auxiliar pertencente ao root e com modo 4755. O auxiliar altera o estado de carregamento da bateria.",
-                "ru": "При первом использовании MacTools запрашивает авторизацию администратора, чтобы установить в /Library/PrivilegedHelperTools/cc.ggbond.mactools.battery-charge-limit.smc-helper принадлежащую root службу с режимом 4755. Она изменяет состояние зарядки батареи.",
-                "tr": "İlk kullanımda MacTools, /Library/PrivilegedHelperTools/cc.ggbond.mactools.battery-charge-limit.smc-helper konumuna kök sahipliğinde, 4755 kipinde bir yardımcı yüklemek için yönetici yetkisi ister. Yardımcı, pil şarj durumunu değiştirir.",
-                "zh-Hans": "首次使用时，MacTools 会请求管理员授权，在 /Library/PrivilegedHelperTools/cc.ggbond.mactools.battery-charge-limit.smc-helper 安装 root 所有且权限模式为 4755 的辅助工具，用于更改电池充电状态。",
-                "zh-Hant": "首次使用時，MacTools 會要求管理員授權，在 /Library/PrivilegedHelperTools/cc.ggbond.mactools.battery-charge-limit.smc-helper 安裝 root 所有且權限模式為 4755 的輔助工具，用於更改電池充電狀態。"
-              },
-              "id": "install-privileged-helper",
-              "title": {
-                "ar": "تثبيت أداة مساعدة ذات صلاحيات مميّزة",
-                "de": "Privilegiertes Hilfsprogramm installieren",
-                "en": "Install Privileged Helper",
-                "es": "Instalar herramienta auxiliar con privilegios",
-                "fr": "Installer l’utilitaire privilégié",
-                "ja": "特権ヘルパーをインストール",
-                "ko": "권한 있는 도우미 설치",
-                "pt": "Instalar auxiliar privilegiado",
-                "ru": "Установить привилегированную службу",
-                "tr": "Ayrıcalıklı Yardımcıyı Yükle",
-                "zh-Hans": "安装特权辅助工具",
-                "zh-Hant": "安裝特權輔助工具"
-              }
-            },
-            {
-              "description": {
-                "ar": "يتطلب جهاز Mac ببطارية مدمجة يمكن التحكم في حالة شحنها عبر SMC.",
-                "de": "Erfordert einen Mac mit integrierter Batterie, deren Ladezustand über den SMC gesteuert werden kann.",
-                "en": "Requires a Mac with a built-in battery whose charging state can be controlled through the SMC.",
-                "es": "Requiere un Mac con una batería integrada cuyo estado de carga pueda controlarse mediante el SMC.",
-                "fr": "Nécessite un Mac doté d’une batterie intégrée dont l’état de charge peut être contrôlé via le SMC.",
-                "ja": "SMC 経由で充電状態を制御できる内蔵バッテリーを搭載した Mac が必要です。",
-                "ko": "SMC를 통해 충전 상태를 제어할 수 있는 내장 배터리가 탑재된 Mac이 필요합니다.",
-                "pt": "Requer um Mac com bateria integrada cujo estado de carregamento possa ser controlado pelo SMC.",
-                "ru": "Требуется Mac со встроенной батареей, состоянием зарядки которой можно управлять через SMC.",
-                "tr": "SMC üzerinden şarj durumu denetlenebilen yerleşik pilli bir Mac gerekir.",
-                "zh-Hans": "需要配备内置电池，且可通过 SMC 控制充电状态的 Mac。",
-                "zh-Hant": "需要配備內建電池，且可透過 SMC 控制充電狀態的 Mac。"
-              },
-              "id": "verify-compatible-hardware",
-              "title": {
-                "ar": "التحقق من توافق البطارية",
-                "de": "Kompatible Batterie prüfen",
-                "en": "Verify Compatible Battery",
-                "es": "Comprobar la compatibilidad de la batería",
-                "fr": "Vérifier la compatibilité de la batterie",
-                "ja": "対応バッテリーを確認",
-                "ko": "호환 배터리 확인",
-                "pt": "Verificar bateria compatível",
-                "ru": "Проверить совместимость батареи",
-                "tr": "Uyumlu Pili Doğrula",
-                "zh-Hans": "确认电池兼容性",
-                "zh-Hant": "確認電池相容性"
-              }
-            }
-          ]
-        }
-      },
-      "releaseChannel": null,
-      "releaseNotesURL": null,
-      "route": "/plugins/battery-charge-limit/",
-      "summary": "设置电池充电上限，达到上限后停止充电；不自动恢复，由用户决定何时继续充电",
-      "version": "2.2.0"
-    },
-    {
-      "capabilities": {
-        "panelItems": [
           "widget"
         ],
         "settings": "form"
@@ -10999,266 +10395,6 @@
       "route": "/plugins/display-volume/",
       "summary": "快速调节每个显示器的音量",
       "version": "1.2.0"
-    },
-    {
-      "capabilities": {
-        "panelItems": [
-          "row",
-          "widget"
-        ],
-        "settings": "form"
-      },
-      "category": "productivity",
-      "displayName": "点击程序坞隐藏活跃 App",
-      "id": "dock-click-minimize",
-      "localizedMetadata": {
-        "ar": {
-          "displayName": "إخفاء التطبيق النشط بالنقر على Dock",
-          "summary": "أخفِ التطبيق النشط بالنقر على أيقونته في Dock (كما في Windows)."
-        },
-        "de": {
-          "displayName": "Aktive App per Dock-Klick ausblenden",
-          "summary": "Blendet die aktive App durch Klick auf ihr Dock-Symbol aus (wie unter Windows)."
-        },
-        "en": {
-          "displayName": "Hide Active App on Dock Click",
-          "summary": "Hide the active app by clicking its Dock icon (like on Windows)."
-        },
-        "es": {
-          "displayName": "Ocultar la app activa al hacer clic en el Dock",
-          "summary": "Oculta la app activa al hacer clic en su icono del Dock (como en Windows)."
-        },
-        "fr": {
-          "displayName": "Masquer l’app active par clic dans le Dock",
-          "summary": "Masque l’app active en cliquant sur son icône dans le Dock (comme sous Windows)."
-        },
-        "ja": {
-          "displayName": "DockクリックでアクティブなAppを隠す",
-          "summary": "DockのアイコンをクリックしてアクティブなAppを隠します（Windowsと同様）。"
-        },
-        "ko": {
-          "displayName": "Dock 클릭으로 활성 앱 가리기",
-          "summary": "Dock 아이콘을 클릭해 활성 앱을 가립니다(Windows처럼)."
-        },
-        "pt": {
-          "displayName": "Ocultar app ativa com clique no Dock",
-          "summary": "Oculta o app ativo ao clicar no ícone dele no Dock (como no Windows)."
-        },
-        "ru": {
-          "displayName": "Скрыть активное приложение щелчком по Dock",
-          "summary": "Скрывает активное приложение щелчком по его значку в Dock (как в Windows)."
-        },
-        "tr": {
-          "displayName": "Dock Tıklamasıyla Etkin Uygulamayı Gizleme",
-          "summary": "Etkin uygulamayı, Dock simgesine tıklayarak gizleyin (Windows'taki gibi)."
-        },
-        "zh-Hans": {
-          "displayName": "点击程序坞隐藏活跃 App",
-          "summary": "点击活跃 App 的程序坞图标即可将其隐藏（如 Windows）。"
-        },
-        "zh-Hant": {
-          "displayName": "點擊 Dock 隱藏使用中 App",
-          "summary": "點擊使用中 App 的 Dock 圖示即可將其隱藏（如 Windows）。"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/dock-click-minimize",
-      "product": {
-        "actions": null,
-        "discovery": {
-          "alternativePluginIDs": [],
-          "goalCategories": [
-            "productivity"
-          ],
-          "keywords": [
-            "dock",
-            "click",
-            "minimize",
-            "hide",
-            "active",
-            "app",
-            "on",
-            "productivity"
-          ],
-          "localizedSynonyms": {
-            "ar": [
-              "إخفاء التطبيق النشط بالنقر على Dock"
-            ],
-            "de": [
-              "Aktive App per Dock-Klick ausblenden"
-            ],
-            "en": [
-              "Hide Active App on Dock Click"
-            ],
-            "es": [
-              "Ocultar la app activa al hacer clic en el Dock"
-            ],
-            "fr": [
-              "Masquer l’app active par clic dans le Dock"
-            ],
-            "ja": [
-              "DockクリックでアクティブなAppを隠す"
-            ],
-            "ko": [
-              "Dock 클릭으로 활성 앱 가리기"
-            ],
-            "pt": [
-              "Ocultar app ativa com clique no Dock"
-            ],
-            "ru": [
-              "Скрыть активное приложение щелчком по Dock"
-            ],
-            "tr": [
-              "Dock Tıklamasıyla Etkin Uygulamayı Gizleme"
-            ],
-            "zh-Hans": [
-              "点击程序坞隐藏活跃 App"
-            ],
-            "zh-Hant": [
-              "點擊 Dock 隱藏使用中 App"
-            ]
-          },
-          "relatedPluginIDs": [],
-          "useCases": [
-            {
-              "id": "primary-use",
-              "title": {
-                "ar": "إخفاء التطبيق النشط بالنقر على Dock",
-                "de": "Aktive App per Dock-Klick ausblenden",
-                "en": "Hide Active App on Dock Click",
-                "es": "Ocultar la app activa al hacer clic en el Dock",
-                "fr": "Masquer l’app active par clic dans le Dock",
-                "ja": "DockクリックでアクティブなAppを隠す",
-                "ko": "Dock 클릭으로 활성 앱 가리기",
-                "pt": "Ocultar app ativa com clique no Dock",
-                "ru": "Скрыть активное приложение щелчком по Dock",
-                "tr": "Dock Tıklamasıyla Etkin Uygulamayı Gizleme",
-                "zh-Hans": "点击程序坞隐藏活跃 App",
-                "zh-Hant": "點擊 Dock 隱藏使用中 App"
-              }
-            }
-          ]
-        },
-        "presentation": {
-          "documentationURL": "https://github.com/ggbond268/MacTools#plugins-and-settings",
-          "examples": [
-            {
-              "id": "primary-use",
-              "text": {
-                "ar": "أخفِ التطبيق النشط بالنقر على أيقونته في Dock (كما في Windows).",
-                "de": "Blendet die aktive App durch Klick auf ihr Dock-Symbol aus (wie unter Windows).",
-                "en": "Hide the active app by clicking its Dock icon (like on Windows).",
-                "es": "Oculta la app activa al hacer clic en su icono del Dock (como en Windows).",
-                "fr": "Masque l’app active en cliquant sur son icône dans le Dock (comme sous Windows).",
-                "ja": "DockのアイコンをクリックしてアクティブなAppを隠します（Windowsと同様）。",
-                "ko": "Dock 아이콘을 클릭해 활성 앱을 가립니다(Windows처럼).",
-                "pt": "Oculta o app ativo ao clicar no ícone dele no Dock (como no Windows).",
-                "ru": "Скрывает активное приложение щелчком по его значку в Dock (как в Windows).",
-                "tr": "Etkin uygulamayı, Dock simgesine tıklayarak gizleyin (Windows'taki gibi).",
-                "zh-Hans": "点击活跃 App 的程序坞图标即可将其隐藏（如 Windows）。",
-                "zh-Hant": "點擊使用中 App 的 Dock 圖示即可將其隱藏（如 Windows）。"
-              }
-            }
-          ],
-          "license": "GPL-3.0-only",
-          "longDescription": {
-            "ar": "أخفِ التطبيق النشط بالنقر على أيقونته في Dock (كما في Windows).",
-            "de": "Blendet die aktive App durch Klick auf ihr Dock-Symbol aus (wie unter Windows).",
-            "en": "Hide the active app by clicking its Dock icon (like on Windows).",
-            "es": "Oculta la app activa al hacer clic en su icono del Dock (como en Windows).",
-            "fr": "Masque l’app active en cliquant sur son icône dans le Dock (comme sous Windows).",
-            "ja": "DockのアイコンをクリックしてアクティブなAppを隠します（Windowsと同様）。",
-            "ko": "Dock 아이콘을 클릭해 활성 앱을 가립니다(Windows처럼).",
-            "pt": "Oculta o app ativo ao clicar no ícone dele no Dock (como no Windows).",
-            "ru": "Скрывает активное приложение щелчком по его значку в Dock (как в Windows).",
-            "tr": "Etkin uygulamayı, Dock simgesine tıklayarak gizleyin (Windows'taki gibi).",
-            "zh-Hans": "点击活跃 App 的程序坞图标即可将其隐藏（如 Windows）。",
-            "zh-Hant": "點擊使用中 App 的 Dock 圖示即可將其隱藏（如 Windows）。"
-          },
-          "publisher": "MacTools",
-          "screenshots": [],
-          "supportURL": "https://github.com/ggbond268/MacTools/issues"
-        },
-        "privacy": {
-          "allowsUserConfiguredDomains": false,
-          "dataObserved": [
-            "productivity-state"
-          ],
-          "dataPersisted": [
-            "plugin-configuration"
-          ],
-          "diagnosticExportsContainUserData": false,
-          "networkDomains": [],
-          "networkUse": "none",
-          "processesSensitiveUserContent": false,
-          "retention": {
-            "policy": "user-controlled"
-          },
-          "telemetry": "none"
-        },
-        "relationships": {
-          "includedPackIDs": [],
-          "relatedPluginIDs": [],
-          "suggestedRecipeIDs": [],
-          "supersedesPluginIDs": []
-        },
-        "requirements": {
-          "applications": [],
-          "architectures": [
-            "arm64",
-            "x86_64"
-          ],
-          "executables": [],
-          "hardware": [],
-          "minimumMacOSVersion": "14.0",
-          "permissionIDs": [
-            "accessibility",
-            "inputMonitoring"
-          ],
-          "requiresRelaunch": false,
-          "setupComplexity": "guided"
-        },
-        "setup": {
-          "optionalSurfaces": [],
-          "steps": [
-            {
-              "description": {
-                "ar": "قبل استخدام هذه الإضافة، راجع المتطلبات التالية واستوفها: إذن تسهيلات الاستخدام، إذن مراقبة الإدخال.",
-                "de": "Prüfe und erfülle vor der Verwendung dieses Plugins folgende Anforderungen: Bedienungshilfen-Berechtigung, Eingabeüberwachung-Berechtigung.",
-                "en": "Before using this plugin, review and satisfy these requirements: Accessibility permission, Input Monitoring permission.",
-                "es": "Antes de usar este plugin, revisa y cumple estos requisitos: permiso de Accesibilidad, permiso de Monitorización de entrada.",
-                "fr": "Avant d’utiliser ce module, vérifiez et remplissez les conditions suivantes : autorisation Accessibilité, autorisation Surveillance de l’entrée.",
-                "ja": "このプラグインを使用する前に、次の要件を確認して満たしてください：アクセシビリティ権限、入力監視権限。",
-                "ko": "이 플러그인을 사용하기 전에 다음 요구 사항을 확인하고 충족하세요: 손쉬운 사용 권한, 입력 모니터링 권한.",
-                "pt": "Antes de usar este plugin, revise e cumpra estes requisitos: permissão de Acessibilidade, permissão de Monitoramento de Entrada.",
-                "ru": "Перед использованием плагина проверьте и выполните следующие требования: доступ к Универсальному доступу, доступ к Мониторингу ввода.",
-                "tr": "Bu eklentiyi kullanmadan önce şu gereksinimleri gözden geçirin ve karşılayın: Erişilebilirlik izni, Giriş İzleme izni.",
-                "zh-Hans": "使用此插件前，请检查并满足以下要求：辅助功能权限、输入监控权限。",
-                "zh-Hant": "使用此外掛程式前，請檢查並滿足以下要求：輔助使用權限、輸入監控權限。"
-              },
-              "id": "review-requirements",
-              "title": {
-                "ar": "إعداد إخفاء التطبيق النشط بالنقر على Dock",
-                "de": "Aktive App per Dock-Klick ausblenden einrichten",
-                "en": "Set Up Hide Active App on Dock Click",
-                "es": "Configurar Ocultar la app activa al hacer clic en el Dock",
-                "fr": "Configurer Masquer l’app active par clic dans le Dock",
-                "ja": "DockクリックでアクティブなAppを隠すを設定",
-                "ko": "Dock 클릭으로 활성 앱 가리기 설정",
-                "pt": "Configurar Ocultar app ativa com clique no Dock",
-                "ru": "Настройка «Скрыть активное приложение щелчком по Dock»",
-                "tr": "Dock Tıklamasıyla Etkin Uygulamayı Gizleme Kurulumu",
-                "zh-Hans": "设置点击程序坞隐藏活跃 App",
-                "zh-Hant": "設定點擊 Dock 隱藏使用中 App"
-              }
-            }
-          ]
-        }
-      },
-      "releaseChannel": null,
-      "releaseNotesURL": null,
-      "route": "/plugins/dock-click-minimize/",
-      "summary": "点击活跃 App 的程序坞图标即可将其隐藏（如 Windows）。",
-      "version": "2.2.0"
     },
     {
       "capabilities": {
@@ -21455,51 +20591,51 @@
       "localizedMetadata": {
         "ar": {
           "displayName": "تسجيل الشاشة",
-          "summary": "سجّل منطقة أو شاشة أو نافذة أو تطبيقًا، مع صوت النظام والميكروفون والتكبير التلقائي اختياريًا."
+          "summary": "سجّل منطقة أو شاشة أو نافذة أو تطبيقًا، مع التكبير التلقائي اختياريًا."
         },
         "de": {
           "displayName": "Bildschirmaufnahme",
-          "summary": "Nehmen Sie einen Bereich, Bildschirm, ein Fenster oder eine App auf, optional mit Systemaudio, Mikrofon und Auto-Zoom."
+          "summary": "Nehmen Sie einen Bereich, Bildschirm, ein Fenster oder eine App auf, optional mit Auto-Zoom."
         },
         "en": {
           "displayName": "Screen Recording",
-          "summary": "Record a region, display, window, or app, with optional system audio, microphone, and auto zoom."
+          "summary": "Record a region, display, window, or app, with optional auto zoom."
         },
         "es": {
           "displayName": "Grabación de pantalla",
-          "summary": "Graba una región, pantalla, ventana o app, con audio del sistema, micrófono y zoom automático opcionales."
+          "summary": "Graba una región, pantalla, ventana o app, con zoom automático opcional."
         },
         "fr": {
           "displayName": "Enregistrement d’écran",
-          "summary": "Enregistrez une zone, un écran, une fenêtre ou une app, avec audio système, micro et zoom automatique facultatifs."
+          "summary": "Enregistrez une zone, un écran, une fenêtre ou une app, avec zoom automatique facultatif."
         },
         "ja": {
           "displayName": "画面収録",
-          "summary": "範囲、ディスプレイ、ウインドウ、アプリを、システム音声、マイク、自動ズームと共に収録できます。"
+          "summary": "範囲、ディスプレイ、ウインドウ、アプリを、自動ズームと共に収録できます。"
         },
         "ko": {
           "displayName": "화면 기록",
-          "summary": "영역, 디스플레이, 윈도우 또는 앱을 시스템 오디오, 마이크, 자동 확대와 함께 녹화합니다."
+          "summary": "영역, 디스플레이, 윈도우 또는 앱을 자동 확대와 함께 녹화합니다."
         },
         "pt": {
           "displayName": "Gravação de tela",
-          "summary": "Grave uma área, tela, janela ou app, com áudio do sistema, microfone e zoom automático opcionais."
+          "summary": "Grave uma área, tela, janela ou app, com zoom automático opcional."
         },
         "ru": {
           "displayName": "Запись экрана",
-          "summary": "Записывайте область, дисплей, окно или приложение, при необходимости с системным звуком, микрофоном и автозумом."
+          "summary": "Записывайте область, дисплей, окно или приложение, при необходимости с автозумом."
         },
         "tr": {
           "displayName": "Ekran Kaydı",
-          "summary": "Bölge, ekran, pencere veya uygulamayı isteğe bağlı sistem sesi, mikrofon ve otomatik yakınlaştırma ile kaydedin."
+          "summary": "Bölge, ekran, pencere veya uygulamayı isteğe bağlı otomatik yakınlaştırma ile kaydedin."
         },
         "zh-Hans": {
           "displayName": "录屏",
-          "summary": "录制区域、显示器、窗口或应用，可选系统声音、麦克风和自动缩放。"
+          "summary": "录制区域、显示器、窗口或应用，可选自动缩放。"
         },
         "zh-Hant": {
           "displayName": "螢幕錄製",
-          "summary": "錄製區域、顯示器、視窗或 App，可選系統聲音、麥克風和自動縮放。"
+          "summary": "錄製區域、顯示器、視窗或 App，可選自動縮放。"
         }
       },
       "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/screen-recording",
@@ -21514,18 +20650,18 @@
                 {
                   "automaticEligible": false,
                   "description": {
-                    "ar": "اختر الهدف والصوت، ثم ابدأ. نفّذ مرة أخرى أثناء التسجيل لإيقافه.",
-                    "de": "Ziel und Audio wählen, dann starten. Während der Aufnahme erneut ausführen, um zu stoppen.",
-                    "en": "Choose a target and audio, then start. Invoke again while recording to stop.",
-                    "es": "Elige destino y audio e inicia. Vuelve a ejecutar durante la grabación para detenerla.",
-                    "fr": "Choisissez la cible et le son, puis démarrez. Réexécutez pendant l’enregistrement pour arrêter.",
-                    "ja": "対象と音声を選んで開始します。収録中にもう一度実行すると停止します。",
-                    "ko": "대상과 오디오를 선택한 후 시작합니다. 녹화 중 다시 실행하면 중지합니다.",
-                    "pt": "Escolha o alvo e o áudio e inicie. Execute novamente durante a gravação para parar.",
-                    "ru": "Выберите источник и звук, затем начните. Повторный вызов во время записи остановит её.",
-                    "tr": "Hedefi ve sesi seçip başlatın. Kayıt sırasında durdurmak için yeniden çalıştırın.",
-                    "zh-Hans": "选择录制目标和声音后开始；录制中再次按下停止。",
-                    "zh-Hant": "選擇錄製目標和聲音後開始；錄製中再次按下停止。"
+                    "ar": "اختر الهدف، ثم ابدأ. نفّذ مرة أخرى أثناء التسجيل لإيقافه.",
+                    "de": "Ziel wählen, dann starten. Während der Aufnahme erneut ausführen, um zu stoppen.",
+                    "en": "Choose a target, then start. Invoke again while recording to stop.",
+                    "es": "Elige un destino e inicia. Vuelve a ejecutar durante la grabación para detenerla.",
+                    "fr": "Choisissez la cible, puis démarrez. Réexécutez pendant l’enregistrement pour arrêter.",
+                    "ja": "対象を選んで開始します。収録中にもう一度実行すると停止します。",
+                    "ko": "대상을 선택한 후 시작합니다. 녹화 중 다시 실행하면 중지합니다.",
+                    "pt": "Escolha o alvo e inicie. Execute novamente durante a gravação para parar.",
+                    "ru": "Выберите источник, затем начните. Повторный вызов во время записи остановит её.",
+                    "tr": "Hedefi seçip başlatın. Kayıt sırasında durdurmak için yeniden çalıştırın.",
+                    "zh-Hans": "选择录制目标后开始；录制中再次按下停止。",
+                    "zh-Hant": "選擇錄製目標後開始；錄製中再次按下停止。"
                   },
                   "externalInvocation": "unavailable",
                   "id": "record",
@@ -21574,8 +20710,7 @@
           "keywords": [
             "screen recording",
             "record",
-            "video",
-            "microphone"
+            "video"
           ],
           "localizedSynonyms": {
             "ar": [
@@ -21644,35 +20779,35 @@
             {
               "id": "record",
               "text": {
-                "ar": "اختر الهدف والصوت، ثم ابدأ. نفّذ مرة أخرى أثناء التسجيل لإيقافه.",
-                "de": "Ziel und Audio wählen, dann starten. Während der Aufnahme erneut ausführen, um zu stoppen.",
-                "en": "Choose a target and audio, then start. Invoke again while recording to stop.",
-                "es": "Elige destino y audio e inicia. Vuelve a ejecutar durante la grabación para detenerla.",
-                "fr": "Choisissez la cible et le son, puis démarrez. Réexécutez pendant l’enregistrement pour arrêter.",
-                "ja": "対象と音声を選んで開始します。収録中にもう一度実行すると停止します。",
-                "ko": "대상과 오디오를 선택한 후 시작합니다. 녹화 중 다시 실행하면 중지합니다.",
-                "pt": "Escolha o alvo e o áudio e inicie. Execute novamente durante a gravação para parar.",
-                "ru": "Выберите источник и звук, затем начните. Повторный вызов во время записи остановит её.",
-                "tr": "Hedefi ve sesi seçip başlatın. Kayıt sırasında durdurmak için yeniden çalıştırın.",
-                "zh-Hans": "选择录制目标和声音后开始；录制中再次按下停止。",
-                "zh-Hant": "選擇錄製目標和聲音後開始；錄製中再次按下停止。"
+                "ar": "اختر الهدف، ثم ابدأ. نفّذ مرة أخرى أثناء التسجيل لإيقافه.",
+                "de": "Ziel wählen, dann starten. Während der Aufnahme erneut ausführen, um zu stoppen.",
+                "en": "Choose a target, then start. Invoke again while recording to stop.",
+                "es": "Elige un destino e inicia. Vuelve a ejecutar durante la grabación para detenerla.",
+                "fr": "Choisissez la cible, puis démarrez. Réexécutez pendant l’enregistrement pour arrêter.",
+                "ja": "対象を選んで開始します。収録中にもう一度実行すると停止します。",
+                "ko": "대상을 선택한 후 시작합니다. 녹화 중 다시 실행하면 중지합니다.",
+                "pt": "Escolha o alvo e inicie. Execute novamente durante a gravação para parar.",
+                "ru": "Выберите источник, затем начните. Повторный вызов во время записи остановит её.",
+                "tr": "Hedefi seçip başlatın. Kayıt sırasında durdurmak için yeniden çalıştırın.",
+                "zh-Hans": "选择录制目标后开始；录制中再次按下停止。",
+                "zh-Hant": "選擇錄製目標後開始；錄製中再次按下停止。"
               }
             }
           ],
           "license": "GPL-3.0-only",
           "longDescription": {
-            "ar": "سجّل منطقة أو شاشة أو نافذة أو تطبيقًا على macOS 15 أو أحدث. صوت النظام والميكروفون اختياريان ومتوقفان حتى تقوم بتشغيلهما. يبدأ فقط بإجراء صريح في المقدمة.",
-            "de": "Nehmen Sie ab macOS 15 einen Bereich, Bildschirm, ein Fenster oder eine App auf. Systemaudio und Mikrofon sind optional und zunächst aus. Start nur durch eine ausdrückliche Vordergrundaktion.",
-            "en": "Record a region, display, window, or app on macOS 15 or later. System audio and microphone are optional and off until you turn them on. Starts only through an explicit foreground action.",
-            "es": "Graba una región, pantalla, ventana o app en macOS 15 o posterior. El audio del sistema y el micrófono son opcionales y están desactivados hasta que los actives. Solo se inicia con una acción explícita en primer plano.",
-            "fr": "Enregistrez une zone, un écran, une fenêtre ou une app sous macOS 15 ou ultérieur. L’audio système et le micro sont facultatifs et désactivés tant que vous ne les activez pas. Démarrage uniquement par une action explicite au premier plan.",
-            "ja": "macOS 15 以降で範囲、ディスプレイ、ウインドウ、アプリを収録します。システム音声とマイクは任意で、オンにするまでオフです。明示的な前面操作でのみ開始します。",
-            "ko": "macOS 15 이상에서 영역, 디스플레이, 윈도우 또는 앱을 녹화합니다. 시스템 오디오와 마이크는 선택 사항이며 켤 때까지 꺼져 있습니다. 명시적인 전경 작업으로만 시작합니다.",
-            "pt": "Grave uma área, tela, janela ou app no macOS 15 ou posterior. O áudio do sistema e o microfone são opcionais e ficam desligados até você ativá-los. Inicia apenas por uma ação explícita em primeiro plano.",
-            "ru": "Записывайте область, дисплей, окно или приложение в macOS 15 и новее. Системный звук и микрофон необязательны и выключены, пока вы их не включите. Запуск только явным действием на переднем плане.",
-            "tr": "macOS 15 veya sonrasında bölge, ekran, pencere veya uygulama kaydedin. Sistem sesi ve mikrofon isteğe bağlıdır ve siz açana kadar kapalıdır. Yalnızca açık bir ön plan eylemiyle başlar.",
-            "zh-Hans": "在 macOS 15 或更高版本录制区域、显示器、窗口或应用。系统声音和麦克风默认关闭，需要时再打开。仅由明确的前台操作启动。",
-            "zh-Hant": "在 macOS 15 或更新版本錄製區域、顯示器、視窗或 App。系統聲音和麥克風預設關閉，需要時再打開。僅由明確的前景操作啟動。"
+            "ar": "سجّل منطقة أو شاشة أو نافذة أو تطبيقًا على macOS 15 أو أحدث. يبدأ فقط بإجراء صريح في المقدمة.",
+            "de": "Nehmen Sie ab macOS 15 einen Bereich, Bildschirm, ein Fenster oder eine App auf. Start nur durch eine ausdrückliche Vordergrundaktion.",
+            "en": "Record a region, display, window, or app on macOS 15 or later. Starts only through an explicit foreground action.",
+            "es": "Graba una región, pantalla, ventana o app en macOS 15 o posterior. Solo se inicia con una acción explícita en primer plano.",
+            "fr": "Enregistrez une zone, un écran, une fenêtre ou une app sous macOS 15 ou ultérieur. Démarrage uniquement par une action explicite au premier plan.",
+            "ja": "macOS 15 以降で範囲、ディスプレイ、ウインドウ、アプリを収録します。明示的な前面操作でのみ開始します。",
+            "ko": "macOS 15 이상에서 영역, 디스플레이, 윈도우 또는 앱을 녹화합니다. 명시적인 전경 작업으로만 시작합니다.",
+            "pt": "Grave uma área, tela, janela ou app no macOS 15 ou posterior. Inicia apenas por uma ação explícita em primeiro plano.",
+            "ru": "Записывайте область, дисплей, окно или приложение в macOS 15 и новее. Запуск только явным действием на переднем плане.",
+            "tr": "macOS 15 veya sonrasında bölge, ekran, pencere veya uygulama kaydedin. Yalnızca açık bir ön plan eylemiyle başlar.",
+            "zh-Hans": "在 macOS 15 或更高版本录制区域、显示器、窗口或应用。仅由明确的前台操作启动。",
+            "zh-Hant": "在 macOS 15 或更新版本錄製區域、顯示器、視窗或 App。僅由明確的前景操作啟動。"
           },
           "publisher": "MacTools",
           "screenshots": [],
@@ -21684,8 +20819,6 @@
             "screen-pixels",
             "window-geometry",
             "pointer-events",
-            "system-audio",
-            "microphone-audio",
             "application-identity"
           ],
           "dataPersisted": [
@@ -21733,8 +20866,7 @@
           "hardware": [],
           "minimumMacOSVersion": "15.0",
           "permissionIDs": [
-            "screen-recording",
-            "microphone"
+            "screen-recording"
           ],
           "requiresRelaunch": false,
           "setupComplexity": "guided"
@@ -21746,18 +20878,18 @@
           "steps": [
             {
               "description": {
-                "ar": "قبل استخدام هذه الإضافة، راجع المتطلبات التالية واستوفها: إذن تسجيل الشاشة، إذن الميكروفون.",
-                "de": "Prüfe und erfülle vor der Verwendung dieses Plugins folgende Anforderungen: Bildschirmaufnahme-Berechtigung, Mikrofonberechtigung.",
-                "en": "Before using this plugin, review and satisfy these requirements: Screen Recording permission, Microphone permission.",
-                "es": "Antes de usar este plugin, revisa y cumple estos requisitos: permiso de Grabación de pantalla, permiso de micrófono.",
-                "fr": "Avant d’utiliser ce module, vérifiez et remplissez les conditions suivantes : autorisation Enregistrement de l’écran, autorisation du microphone.",
-                "ja": "このプラグインを使用する前に、次の要件を確認して満たしてください：画面収録権限、マイク権限。",
-                "ko": "이 플러그인을 사용하기 전에 다음 요구 사항을 확인하고 충족하세요: 화면 기록 권한, 마이크 권한.",
-                "pt": "Antes de usar este plugin, revise e cumpra estes requisitos: permissão de Gravação de Tela, permissão de microfone.",
-                "ru": "Перед использованием плагина проверьте и выполните следующие требования: доступ к Записи экрана, доступ к микрофону.",
-                "tr": "Bu eklentiyi kullanmadan önce şu gereksinimleri gözden geçirin ve karşılayın: Ekran Kaydı izni, Mikrofon izni.",
-                "zh-Hans": "使用此插件前，请检查并满足以下要求：屏幕录制权限、麦克风权限。",
-                "zh-Hant": "使用此外掛程式前，請檢查並滿足以下要求：螢幕錄製權限、麥克風權限。"
+                "ar": "قبل استخدام هذه الإضافة، راجع المتطلبات التالية واستوفها: إذن تسجيل الشاشة.",
+                "de": "Prüfe und erfülle vor der Verwendung dieses Plugins folgende Anforderungen: Bildschirmaufnahme-Berechtigung.",
+                "en": "Before using this plugin, review and satisfy these requirements: Screen Recording permission.",
+                "es": "Antes de usar este plugin, revisa y cumple estos requisitos: permiso de Grabación de pantalla.",
+                "fr": "Avant d’utiliser ce module, vérifiez et remplissez les conditions suivantes : autorisation Enregistrement de l’écran.",
+                "ja": "このプラグインを使用する前に、次の要件を確認して満たしてください：画面収録権限。",
+                "ko": "이 플러그인을 사용하기 전에 다음 요구 사항을 확인하고 충족하세요: 화면 기록 권한.",
+                "pt": "Antes de usar este plugin, revise e cumpra estes requisitos: permissão de Gravação de Tela.",
+                "ru": "Перед использованием плагина проверьте и выполните следующие требования: доступ к Записи экрана.",
+                "tr": "Bu eklentiyi kullanmadan önce şu gereksinimleri gözden geçirin ve karşılayın: Ekran Kaydı izni.",
+                "zh-Hans": "使用此插件前，请检查并满足以下要求：屏幕录制权限。",
+                "zh-Hant": "使用此外掛程式前，請檢查並滿足以下要求：螢幕錄製權限。"
               },
               "id": "review-requirements",
               "title": {
@@ -21785,7 +20917,7 @@
       "releaseChannel": null,
       "releaseNotesURL": null,
       "route": "/plugins/screen-recording/",
-      "summary": "录制区域、显示器、窗口或应用，可选系统声音、麦克风和自动缩放。",
+      "summary": "录制区域、显示器、窗口或应用，可选自动缩放。",
       "version": "1.0.0"
     },
     {
@@ -24879,261 +24011,6 @@
       "route": "/plugins/trackpad-gestures/",
       "summary": "将自定义触控板手势映射为 MacTools 操作、快捷键或中键点击",
       "version": "2.1.0"
-    },
-    {
-      "capabilities": {
-        "panelItems": [
-          "row"
-        ],
-        "settings": "form"
-      },
-      "category": "system",
-      "displayName": "触控板称重",
-      "id": "trackpad-scale",
-      "localizedMetadata": {
-        "ar": {
-          "displayName": "ميزان لوحة التتبع",
-          "summary": "قدّر وزن الأجسام الصغيرة باستخدام لوحة Force Touch المدمجة (تجريبي)"
-        },
-        "de": {
-          "displayName": "Trackpad-Waage",
-          "summary": "Schätzt das Gewicht kleiner Gegenstände mit dem integrierten Force Touch Trackpad (experimentell)"
-        },
-        "en": {
-          "displayName": "Trackpad Scale",
-          "summary": "Estimate small object weights with a built-in Force Touch trackpad (experimental)"
-        },
-        "es": {
-          "displayName": "Báscula del trackpad",
-          "summary": "Estima el peso de objetos pequeños con el trackpad Force Touch integrado (experimental)"
-        },
-        "fr": {
-          "displayName": "Balance du trackpad",
-          "summary": "Estimez le poids de petits objets avec le trackpad Force Touch intégré (expérimental)"
-        },
-        "ja": {
-          "displayName": "トラックパッド計量",
-          "summary": "内蔵Force Touchトラックパッドで小物の重さを推定します（実験的）"
-        },
-        "ko": {
-          "displayName": "트랙패드 저울",
-          "summary": "내장 Force Touch 트랙패드로 작은 물체의 무게를 추정합니다 (실험적)"
-        },
-        "pt": {
-          "displayName": "Balança do trackpad",
-          "summary": "Estime o peso de pequenos objetos com o trackpad Force Touch integrado (experimental)"
-        },
-        "ru": {
-          "displayName": "Весы на трекпаде",
-          "summary": "Оценка веса небольших предметов встроенным трекпадом Force Touch (экспериментально)"
-        },
-        "tr": {
-          "displayName": "Trackpad Terazisi",
-          "summary": "Yerleşik Force Touch trackpad ile küçük nesnelerin ağırlığını tahmin edin (deneysel)"
-        },
-        "zh-Hans": {
-          "displayName": "触控板称重",
-          "summary": "用内置 Force Touch 触控板估算小物件重量（实验性）"
-        },
-        "zh-Hant": {
-          "displayName": "觸控板稱重",
-          "summary": "用內建 Force Touch 觸控板估算小物件重量（實驗性）"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/trackpad-scale",
-      "product": {
-        "actions": null,
-        "discovery": {
-          "alternativePluginIDs": [],
-          "goalCategories": [
-            "system"
-          ],
-          "keywords": [
-            "trackpad",
-            "scale",
-            "weight",
-            "force-touch",
-            "experimental"
-          ],
-          "localizedSynonyms": {
-            "ar": [
-              "ميزان لوحة التتبع"
-            ],
-            "de": [
-              "Trackpad-Waage"
-            ],
-            "en": [
-              "Trackpad Scale"
-            ],
-            "es": [
-              "Báscula del trackpad"
-            ],
-            "fr": [
-              "Balance du trackpad"
-            ],
-            "ja": [
-              "トラックパッド計量"
-            ],
-            "ko": [
-              "트랙패드 저울"
-            ],
-            "pt": [
-              "Balança do trackpad"
-            ],
-            "ru": [
-              "Весы на трекпаде"
-            ],
-            "tr": [
-              "Trackpad Terazisi"
-            ],
-            "zh-Hans": [
-              "触控板称重"
-            ],
-            "zh-Hant": [
-              "觸控板稱重"
-            ]
-          },
-          "relatedPluginIDs": [],
-          "useCases": [
-            {
-              "id": "primary-use",
-              "title": {
-                "ar": "ميزان لوحة التتبع",
-                "de": "Trackpad-Waage",
-                "en": "Trackpad Scale",
-                "es": "Báscula del trackpad",
-                "fr": "Balance du trackpad",
-                "ja": "トラックパッド計量",
-                "ko": "트랙패드 저울",
-                "pt": "Balança do trackpad",
-                "ru": "Весы на трекпаде",
-                "tr": "Trackpad Terazisi",
-                "zh-Hans": "触控板称重",
-                "zh-Hant": "觸控板稱重"
-              }
-            }
-          ]
-        },
-        "presentation": {
-          "documentationURL": "https://github.com/ggbond268/MacTools#plugins-and-settings",
-          "examples": [
-            {
-              "id": "primary-use",
-              "text": {
-                "ar": "قدّر وزن الأجسام الصغيرة باستخدام لوحة Force Touch المدمجة (تجريبي)",
-                "de": "Schätzt das Gewicht kleiner Gegenstände mit dem integrierten Force Touch Trackpad (experimentell)",
-                "en": "Estimate small object weights with a built-in Force Touch trackpad (experimental)",
-                "es": "Estima el peso de objetos pequeños con el trackpad Force Touch integrado (experimental)",
-                "fr": "Estimez le poids de petits objets avec le trackpad Force Touch intégré (expérimental)",
-                "ja": "内蔵Force Touchトラックパッドで小物の重さを推定します（実験的）",
-                "ko": "내장 Force Touch 트랙패드로 작은 물체의 무게를 추정합니다 (실험적)",
-                "pt": "Estime o peso de pequenos objetos com o trackpad Force Touch integrado (experimental)",
-                "ru": "Оценка веса небольших предметов встроенным трекпадом Force Touch (экспериментально)",
-                "tr": "Yerleşik Force Touch trackpad ile küçük nesnelerin ağırlığını tahmin edin (deneysel)",
-                "zh-Hans": "用内置 Force Touch 触控板估算小物件重量（实验性）",
-                "zh-Hant": "用內建 Force Touch 觸控板估算小物件重量（實驗性）"
-              }
-            }
-          ],
-          "license": "GPL-3.0-only",
-          "longDescription": {
-            "ar": "قدّر وزن الأجسام الصغيرة باستخدام لوحة Force Touch المدمجة (تجريبي)",
-            "de": "Schätzt das Gewicht kleiner Gegenstände mit dem integrierten Force Touch Trackpad (experimentell)",
-            "en": "Estimate small object weights with a built-in Force Touch trackpad (experimental)",
-            "es": "Estima el peso de objetos pequeños con el trackpad Force Touch integrado (experimental)",
-            "fr": "Estimez le poids de petits objets avec le trackpad Force Touch intégré (expérimental)",
-            "ja": "内蔵Force Touchトラックパッドで小物の重さを推定します（実験的）",
-            "ko": "내장 Force Touch 트랙패드로 작은 물체의 무게를 추정합니다 (실험적)",
-            "pt": "Estime o peso de pequenos objetos com o trackpad Force Touch integrado (experimental)",
-            "ru": "Оценка веса небольших предметов встроенным трекпадом Force Touch (экспериментально)",
-            "tr": "Yerleşik Force Touch trackpad ile küçük nesnelerin ağırlığını tahmin edin (deneysel)",
-            "zh-Hans": "用内置 Force Touch 触控板估算小物件重量（实验性）",
-            "zh-Hant": "用內建 Force Touch 觸控板估算小物件重量（實驗性）"
-          },
-          "publisher": "MacTools",
-          "screenshots": [],
-          "supportURL": "https://github.com/ggbond268/MacTools/issues"
-        },
-        "privacy": {
-          "allowsUserConfiguredDomains": false,
-          "dataObserved": [
-            "input-events"
-          ],
-          "dataPersisted": [
-            "plugin-configuration"
-          ],
-          "diagnosticExportsContainUserData": false,
-          "networkDomains": [],
-          "networkUse": "none",
-          "processesSensitiveUserContent": false,
-          "retention": {
-            "policy": "user-controlled"
-          },
-          "telemetry": "none"
-        },
-        "relationships": {
-          "includedPackIDs": [],
-          "relatedPluginIDs": [],
-          "suggestedRecipeIDs": [],
-          "supersedesPluginIDs": []
-        },
-        "requirements": {
-          "applications": [],
-          "architectures": [
-            "arm64",
-            "x86_64"
-          ],
-          "executables": [],
-          "hardware": [
-            "built-in Force Touch trackpad"
-          ],
-          "minimumMacOSVersion": "14.0",
-          "permissionIDs": [],
-          "requiresRelaunch": false,
-          "setupComplexity": "guided"
-        },
-        "setup": {
-          "optionalSurfaces": [],
-          "steps": [
-            {
-              "description": {
-                "ar": "صفّر دون جسم، ثم ضع وزنًا معروفًا مستقلًا (1–100 غ). أبقِ الإصبع نفسه ملامسًا بخفة واحفظ عند الاستقرار.",
-                "de": "Ohne Gegenstand tarieren, dann ein unabhängig bekanntes Gewicht (1–100 g) auflegen. Denselben Finger leicht auflegen und bei stabilem Wert speichern.",
-                "en": "Tare without an object, then place an independently known weight (1–100 g). Keep the same finger lightly touching and save when stable.",
-                "es": "Tara sin un objeto y coloca un peso conocido de forma independiente (1–100 g). Mantén el mismo dedo apoyado suavemente y guarda cuando la lectura sea estable.",
-                "fr": "Faites la tare sans objet, puis posez un poids connu indépendamment (1–100 g). Gardez le même doigt légèrement posé et enregistrez quand la mesure est stable.",
-                "ja": "物を置かずにゼロ調整し、別途確認した重り（1–100 g）を置きます。同じ指を軽く触れたまま、安定してから保存してください。",
-                "ko": "물체 없이 영점을 맞춘 다음 별도로 확인한 무게(1–100 g)를 올리세요. 같은 손가락을 가볍게 대고 안정되면 저장하세요.",
-                "pt": "Zere sem objeto e coloque um peso conhecido de forma independente (1–100 g). Mantenha o mesmo dedo tocando levemente e salve quando estabilizar.",
-                "ru": "Обнулите без предмета, затем положите предмет с независимо известным весом (1–100 г). Слегка касайтесь тем же пальцем и сохраните после стабилизации.",
-                "tr": "Nesne olmadan sıfırlayın, ardından ağırlığı bağımsız olarak bilinen bir nesne (1–100 g) yerleştirin. Aynı parmakla hafifçe dokunmaya devam edin ve kararlı olduğunda kaydedin.",
-                "zh-Hans": "先在没有物件时归零，再放置已知重量的物件（1–100 g）。保持同一根手指轻触，稳定后保存。",
-                "zh-Hant": "先在沒有物件時歸零，再放置已知重量的物件（1–100 g）。保持同一根手指輕觸，穩定後儲存。"
-              },
-              "id": "calibrate",
-              "title": {
-                "ar": "معايرة بوزن معروف",
-                "de": "Kalibrierung mit bekanntem Gewicht",
-                "en": "Known-weight calibration",
-                "es": "Calibración con peso conocido",
-                "fr": "Étalonnage avec un poids connu",
-                "ja": "既知の重量で校正",
-                "ko": "알려진 무게로 보정",
-                "pt": "Calibração com peso conhecido",
-                "ru": "Калибровка известным весом",
-                "tr": "Bilinen ağırlıkla kalibrasyon",
-                "zh-Hans": "已知重量校准",
-                "zh-Hant": "已知重量校準"
-              }
-            }
-          ]
-        }
-      },
-      "releaseChannel": null,
-      "releaseNotesURL": null,
-      "route": "/plugins/trackpad-scale/",
-      "summary": "用内置 Force Touch 触控板估算小物件重量（实验性）",
-      "version": "1.1.0"
     },
     {
       "capabilities": {
@@ -29216,464 +28093,6 @@
       "releaseNotesURL": null,
       "route": "/plugins/window-layouts/",
       "summary": "移动聚焦窗口并调整其大小",
-      "version": "2.2.0"
-    },
-    {
-      "capabilities": {
-        "panelItems": [],
-        "settings": "form"
-      },
-      "category": "productivity",
-      "displayName": "窗口切换",
-      "id": "window-switcher",
-      "localizedMetadata": {
-        "ar": {
-          "displayName": "مبدّل النوافذ",
-          "summary": "يمكنك التبديل سريعًا بين النوافذ المفتوحة باستخدام اختصار قابل للتخصيص."
-        },
-        "de": {
-          "displayName": "Fensterwechsel",
-          "summary": "Schnell zwischen geöffneten Fenstern mit einem anpassbaren Kurzbefehl wechseln."
-        },
-        "en": {
-          "displayName": "Window Switcher",
-          "summary": "Quickly switch between running windows with a configurable shortcut."
-        },
-        "es": {
-          "displayName": "Cambiador de ventanas",
-          "summary": "Cambia rápidamente entre ventanas abiertas con un atajo configurable."
-        },
-        "fr": {
-          "displayName": "Sélecteur de fenêtres",
-          "summary": "Basculez rapidement entre les fenêtres ouvertes avec un raccourci configurable."
-        },
-        "ja": {
-          "displayName": "ウインドウ切り替え",
-          "summary": "設定可能なショートカットで実行中のウインドウをすばやく切り替えます。"
-        },
-        "ko": {
-          "displayName": "윈도우 전환기",
-          "summary": "사용자 설정 단축키로 실행 중인 윈도우를 빠르게 전환합니다."
-        },
-        "pt": {
-          "displayName": "Alternador de janelas",
-          "summary": "Alterne rapidamente entre janelas abertas com um atalho configurável."
-        },
-        "ru": {
-          "displayName": "Переключатель окон",
-          "summary": "Быстро переключайтесь между открытыми окнами с помощью настраиваемого сочетания клавиш."
-        },
-        "tr": {
-          "displayName": "Pencere Değiştirici",
-          "summary": "Yapılandırılabilir bir kısayolla açık pencereler arasında hızla geçiş yapın."
-        },
-        "zh-Hans": {
-          "displayName": "窗口切换",
-          "summary": "用可配置快捷键快速切换正在运行的窗口"
-        },
-        "zh-Hant": {
-          "displayName": "視窗切換",
-          "summary": "用可設定快速鍵快速切換正在執行的視窗"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/window-switcher",
-      "product": {
-        "actions": {
-          "providers": [
-            {
-              "dynamicTemplates": [],
-              "id": "window-switcher",
-              "kind": "static",
-              "staticActions": [
-                {
-                  "automaticEligible": false,
-                  "description": {
-                    "ar": "يعرض منتقيًا تفاعليًا للتبديل بين نوافذ التطبيقات.",
-                    "de": "Zeigt einen interaktiven Auswahldialog zum Wechseln zwischen App-Fenstern.",
-                    "en": "Show an interactive picker for switching between application windows.",
-                    "es": "Muestra un selector interactivo para cambiar entre ventanas de aplicaciones.",
-                    "fr": "Affiche un sélecteur interactif pour changer de fenêtre d’app.",
-                    "ja": "アプリのウインドウを切り替える対話式ピッカーを表示します。",
-                    "ko": "앱 윈도우를 전환하는 대화형 선택기를 표시합니다.",
-                    "pt": "Mostra um seletor interativo para alternar entre janelas de apps.",
-                    "ru": "Показывает интерактивный выбор для переключения между окнами приложений.",
-                    "tr": "Uygulama pencereleri arasında geçiş yapmak için etkileşimli bir seçici gösterir.",
-                    "zh-Hans": "显示用于切换应用窗口的交互选择器。",
-                    "zh-Hant": "顯示用於切換 App 視窗的互動選擇器。"
-                  },
-                  "externalInvocation": "unavailable",
-                  "id": "switch",
-                  "keywords": [
-                    "window switcher",
-                    "keyboard",
-                    "shortcut"
-                  ],
-                  "parameters": [],
-                  "permissionIDs": [
-                    "accessibility"
-                  ],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "trackpad-gesture",
-                    "manual"
-                  ],
-                  "systemImage": "rectangle.2.swap",
-                  "title": {
-                    "ar": "فتح مبدّل النوافذ",
-                    "de": "Fensterwechsel öffnen",
-                    "en": "Open Window Switcher",
-                    "es": "Abrir cambiador de ventanas",
-                    "fr": "Ouvrir le sélecteur de fenêtres",
-                    "ja": "ウインドウ切り替えを開く",
-                    "ko": "윈도우 전환기 열기",
-                    "pt": "Abrir alternador de janelas",
-                    "ru": "Открыть переключатель окон",
-                    "tr": "Pencere Değiştiriciyi Aç",
-                    "zh-Hans": "打开窗口切换",
-                    "zh-Hant": "開啟視窗切換"
-                  }
-                },
-                {
-                  "automaticEligible": false,
-                  "description": {
-                    "ar": "ابحث عن نافذة للتطبيق الحالي وحددها.",
-                    "de": "Suche ein Fenster der aktuellen App und wähle es aus.",
-                    "en": "Find and select a window of the current app.",
-                    "es": "Busca y selecciona una ventana de la app actual.",
-                    "fr": "Recherchez et sélectionnez une fenêtre de l’app actuelle.",
-                    "ja": "現在のアプリのウインドウを検索して選択します。",
-                    "ko": "현재 앱의 윈도우를 검색하고 선택합니다.",
-                    "pt": "Encontre e selecione uma janela do app atual.",
-                    "ru": "Найдите и выберите окно текущего приложения.",
-                    "tr": "Etkin uygulamanın bir penceresini bulun ve seçin.",
-                    "zh-Hans": "搜索和选择当前应用的窗口。",
-                    "zh-Hant": "搜尋並選取目前 App 的視窗。"
-                  },
-                  "externalInvocation": "unavailable",
-                  "id": "switch-current-app",
-                  "keywords": [
-                    "current app windows",
-                    "window switcher",
-                    "search"
-                  ],
-                  "parameters": [],
-                  "permissionIDs": [
-                    "accessibility"
-                  ],
-                  "risk": "safe",
-                  "surfaces": [
-                    "unified-search",
-                    "global-shortcut",
-                    "trackpad-gesture",
-                    "manual"
-                  ],
-                  "systemImage": "rectangle.2.swap",
-                  "title": {
-                    "ar": "نوافذ التطبيق الحالي",
-                    "de": "Fenster der aktuellen App",
-                    "en": "Current App Windows",
-                    "es": "Ventanas de la app actual",
-                    "fr": "Fenêtres de l’app actuelle",
-                    "ja": "現在のアプリのウインドウ",
-                    "ko": "현재 앱 윈도우",
-                    "pt": "Janelas do app atual",
-                    "ru": "Окна текущего приложения",
-                    "tr": "Etkin Uygulamanın Pencereleri",
-                    "zh-Hans": "当前应用窗口",
-                    "zh-Hant": "目前 App 視窗"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        "discovery": {
-          "alternativePluginIDs": [],
-          "goalCategories": [
-            "productivity",
-            "keyboard-navigation"
-          ],
-          "keywords": [
-            "window switcher",
-            "application switcher",
-            "keyboard",
-            "shortcut",
-            "search windows",
-            "window preview",
-            "cycle windows",
-            "minimized windows"
-          ],
-          "localizedSynonyms": {
-            "ar": [
-              "تبديل النوافذ",
-              "اختصار النوافذ",
-              "البحث في عناوين النوافذ أو التطبيقات",
-              "معاينة النافذة المحددة",
-              "التنقل بين النوافذ",
-              "تضمين النوافذ المصغرة"
-            ],
-            "de": [
-              "Fensterwechsel",
-              "Fensterkurzbefehl",
-              "Fenstertitel oder Apps suchen",
-              "Vorschau des ausgewählten Fensters",
-              "Fenster durchwechseln",
-              "Minimierte Fenster einbeziehen"
-            ],
-            "en": [
-              "window switcher",
-              "window shortcut",
-              "Search window titles or apps",
-              "Selected Window Preview",
-              "Cycling",
-              "Include Minimized Windows"
-            ],
-            "es": [
-              "cambiador de ventanas",
-              "atajo de ventanas",
-              "Buscar títulos de ventanas o apps",
-              "Vista previa de la ventana seleccionada",
-              "Alternar ventanas",
-              "Incluir ventanas minimizadas"
-            ],
-            "fr": [
-              "sélecteur de fenêtres",
-              "raccourci de fenêtre",
-              "Rechercher des titres de fenêtres ou des applications",
-              "Aperçu de la fenêtre sélectionnée",
-              "Parcourir les fenêtres",
-              "Inclure les fenêtres réduites"
-            ],
-            "ja": [
-              "ウインドウ切り替え",
-              "ウインドウショートカット",
-              "ウインドウのタイトルやアプリを検索",
-              "選択したウィンドウのプレビュー",
-              "順に切り替え",
-              "最小化されたウィンドウを含める"
-            ],
-            "ko": [
-              "윈도우 전환",
-              "윈도우 단축키",
-              "윈도우 제목 또는 앱 검색",
-              "선택한 창 미리보기",
-              "순서대로 전환",
-              "최소화된 창 포함"
-            ],
-            "pt": [
-              "alternador de janelas",
-              "atalho de janelas",
-              "Buscar títulos de janelas ou aplicativos",
-              "Visualização da janela selecionada",
-              "Alternar janelas",
-              "Incluir janelas minimizadas"
-            ],
-            "ru": [
-              "переключатель окон",
-              "сочетание для окон",
-              "Поиск по заголовкам окон или приложениям",
-              "Предварительный просмотр выбранного окна",
-              "Переключение по кругу",
-              "Включить свернутые окна"
-            ],
-            "tr": [
-              "Pencere Değiştirici",
-              "Pencere başlıklarında veya uygulamalarda arayın",
-              "Seçili Pencere Önizlemesi",
-              "Sıralı Geçiş",
-              "Küçültülmüş Pencereleri Dahil Et"
-            ],
-            "zh-Hans": [
-              "窗口切换",
-              "窗口快捷键",
-              "搜索窗口",
-              "窗口预览",
-              "连续切换",
-              "最小化窗口",
-              "搜索窗口标题或应用",
-              "选中窗口预览",
-              "循环切换",
-              "包含最小化窗口"
-            ],
-            "zh-Hant": [
-              "視窗切換",
-              "視窗快速鍵",
-              "搜尋視窗標題或 App",
-              "所選視窗預覽",
-              "循環切換",
-              "包含已縮小的視窗"
-            ]
-          },
-          "relatedPluginIDs": [
-            "app-hotkey"
-          ],
-          "useCases": [
-            {
-              "id": "switch-running-windows",
-              "title": {
-                "ar": "التبديل بين النوافذ المفتوحة",
-                "de": "Zwischen geöffneten Fenstern wechseln",
-                "en": "Switch running windows",
-                "es": "Cambiar entre ventanas abiertas",
-                "fr": "Changer de fenêtre ouverte",
-                "ja": "開いているウインドウを切り替える",
-                "ko": "실행 중인 윈도우 전환",
-                "pt": "Alternar janelas abertas",
-                "ru": "Переключать открытые окна",
-                "tr": "Çalışan pencereler arasında geçiş",
-                "zh-Hans": "切换正在运行的窗口",
-                "zh-Hant": "切換正在執行的視窗"
-              }
-            }
-          ]
-        },
-        "presentation": {
-          "documentationURL": "https://github.com/ggbond268/MacTools#plugins-and-settings",
-          "examples": [
-            {
-              "id": "keyboard-switching",
-              "text": {
-                "ar": "اضغط الاختصار مرارًا لاختيار نافذة من لوحة المفاتيح.",
-                "de": "Drücke den Kurzbefehl wiederholt, um ein Fenster per Tastatur auszuwählen.",
-                "en": "Press the shortcut repeatedly to choose a window from the keyboard.",
-                "es": "Pulsa el atajo varias veces para elegir una ventana con el teclado.",
-                "fr": "Appuyez plusieurs fois sur le raccourci pour choisir une fenêtre au clavier.",
-                "ja": "ショートカットを繰り返し押してキーボードからウインドウを選びます。",
-                "ko": "단축키를 반복해서 눌러 키보드로 윈도우를 선택합니다.",
-                "pt": "Prima repetidamente o atalho para escolher uma janela pelo teclado.",
-                "ru": "Нажимайте сочетание повторно, чтобы выбрать окно с клавиатуры.",
-                "tr": "Kısayola tekrar tekrar basarak klavyeden bir pencere seçin.",
-                "zh-Hans": "重复按快捷键，通过键盘选择窗口。",
-                "zh-Hant": "重複按快速鍵，透過鍵盤選擇視窗。"
-              }
-            }
-          ],
-          "license": "GPL-3.0-only",
-          "longDescription": {
-            "ar": "بدّل بين نوافذ التطبيقات باستخدام اختصار عام قابل للتخصيص وطريقة عرض تفاعلية في المقدمة.",
-            "de": "Wechsle mit einem konfigurierbaren globalen Kurzbefehl und einer interaktiven Vordergrundansicht zwischen App-Fenstern.",
-            "en": "Switch between application windows with a configurable global shortcut and an interactive foreground picker.",
-            "es": "Cambia entre ventanas de aplicaciones con un atajo global configurable y un selector interactivo.",
-            "fr": "Passez d’une fenêtre d’app à l’autre avec un raccourci global configurable et un sélecteur interactif.",
-            "ja": "設定可能なグローバルショートカットと対話式の前面ピッカーでアプリのウインドウを切り替えます。",
-            "ko": "설정 가능한 전역 단축키와 대화형 전면 선택기로 앱 윈도우를 전환합니다.",
-            "pt": "Alterne entre janelas de apps com um atalho global configurável e um seletor interativo.",
-            "ru": "Переключайтесь между окнами приложений с помощью настраиваемого глобального сочетания и интерактивного выбора.",
-            "tr": "Yapılandırılabilir bir genel kısayol ve etkileşimli bir ön plan seçiciyle uygulama pencereleri arasında geçiş yapın.",
-            "zh-Hans": "使用可配置的全局快捷键和前台交互选择器切换应用窗口。",
-            "zh-Hant": "使用可設定的全域快速鍵和前景互動選擇器切換 App 視窗。"
-          },
-          "publisher": "MacTools",
-          "screenshots": [],
-          "supportURL": "https://github.com/ggbond268/MacTools/issues"
-        },
-        "privacy": {
-          "allowsUserConfiguredDomains": false,
-          "dataObserved": [
-            "running-applications",
-            "application-windows",
-            "window-titles"
-          ],
-          "dataPersisted": [
-            "switcher-configuration",
-            "shortcut-bindings"
-          ],
-          "diagnosticExportsContainUserData": false,
-          "networkDomains": [],
-          "networkUse": "none",
-          "processesSensitiveUserContent": true,
-          "retention": {
-            "policy": "user-controlled"
-          },
-          "telemetry": "none"
-        },
-        "relationships": {
-          "includedPackIDs": [],
-          "relatedPluginIDs": [
-            "app-hotkey"
-          ],
-          "suggestedRecipeIDs": [],
-          "supersedesPluginIDs": []
-        },
-        "requirements": {
-          "applications": [],
-          "architectures": [
-            "arm64",
-            "x86_64"
-          ],
-          "executables": [],
-          "hardware": [
-            "keyboard"
-          ],
-          "permissionIDs": [
-            "accessibility"
-          ],
-          "requiresRelaunch": false,
-          "setupComplexity": "guided"
-        },
-        "setup": {
-          "missingDependencyHelp": {
-            "ar": "فعّل إذن إمكانية الوصول واختصار مبدّل النوافذ.",
-            "de": "Aktiviere die Bedienungshilfe-Berechtigung und den Fensterwechsel-Kurzbefehl.",
-            "en": "Enable Accessibility permission and the Window Switcher shortcut.",
-            "es": "Activa el permiso de Accesibilidad y el atajo del cambiador de ventanas.",
-            "fr": "Activez l’autorisation d’accessibilité et le raccourci du sélecteur de fenêtres.",
-            "ja": "アクセシビリティ権限とウインドウ切り替えショートカットを有効にしてください。",
-            "ko": "손쉬운 사용 권한과 윈도우 전환기 단축키를 활성화하십시오.",
-            "pt": "Ative a permissão de Acessibilidade e o atalho do alternador de janelas.",
-            "ru": "Включите разрешение Универсального доступа и сочетание переключателя окон.",
-            "tr": "Erişilebilirlik iznini ve Pencere Değiştirici kısayolunu etkinleştirin.",
-            "zh-Hans": "启用辅助功能权限和窗口切换快捷键。",
-            "zh-Hant": "啟用輔助使用權限和視窗切換快速鍵。"
-          },
-          "optionalSurfaces": [
-            "trackpad-gesture"
-          ],
-          "steps": [
-            {
-              "description": {
-                "ar": "اسمح لـ MacTools بعرض النوافذ والتبديل إليها عبر الاختصار العام.",
-                "de": "Erlaube MacTools, Fenster über den globalen Kurzbefehl anzuzeigen und zu wechseln.",
-                "en": "Allow MacTools to list and switch windows from the global shortcut.",
-                "es": "Permite que MacTools enumere y cambie ventanas con el atajo global.",
-                "fr": "Autorisez MacTools à lister et changer les fenêtres avec le raccourci global.",
-                "ja": "グローバルショートカットからウインドウを一覧表示して切り替えることを許可します。",
-                "ko": "MacTools가 전역 단축키로 윈도우를 나열하고 전환하도록 허용합니다.",
-                "pt": "Permita que o MacTools liste e alterne janelas pelo atalho global.",
-                "ru": "Разрешите MacTools показывать и переключать окна глобальным сочетанием.",
-                "tr": "MacTools'un genel kısayoldan pencereleri listelemesine ve değiştirmesine izin verin.",
-                "zh-Hans": "允许 MacTools 通过全局快捷键列出并切换窗口。",
-                "zh-Hant": "允許 MacTools 透過全域快速鍵列出並切換視窗。"
-              },
-              "id": "grant-accessibility",
-              "title": {
-                "ar": "السماح بإمكانية الوصول",
-                "de": "Bedienungshilfen erlauben",
-                "en": "Allow Accessibility",
-                "es": "Permitir Accesibilidad",
-                "fr": "Autoriser l’accessibilité",
-                "ja": "アクセシビリティを許可",
-                "ko": "손쉬운 사용 허용",
-                "pt": "Permitir Acessibilidade",
-                "ru": "Разрешить Универсальный доступ",
-                "tr": "Erişilebilirliğe İzin Ver",
-                "zh-Hans": "允许辅助功能",
-                "zh-Hant": "允許輔助使用"
-              }
-            }
-          ],
-          "suggestedTestAction": {
-            "actionID": "switch",
-            "providerID": "window-switcher"
-          }
-        }
-      },
-      "releaseChannel": null,
-      "releaseNotesURL": null,
-      "route": "/plugins/window-switcher/",
-      "summary": "用可配置快捷键快速切换正在运行的窗口",
       "version": "2.2.0"
     },
     {

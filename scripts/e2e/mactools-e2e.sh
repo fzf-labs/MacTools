@@ -1763,7 +1763,6 @@ verify_code_session() {
         -only-testing:MacToolsTests/AutoHideDockPluginTests \
         -only-testing:MacToolsTests/AutoHideMenuBarPluginTests \
         -only-testing:MacToolsTests/AutoInputPluginPanelTests \
-        -only-testing:MacToolsTests/BatteryChargeLimitPluginTests \
         -only-testing:MacToolsTests/ClipboardHistoryPluginTests \
         -only-testing:MacToolsTests/CloudflareR2PluginTests \
         -only-testing:MacToolsTests/DiskCleanPluginTests \
@@ -1794,7 +1793,6 @@ verify_code_session() {
         -only-testing:MacToolsTests/SystemSoftRestartPluginTests \
         -only-testing:MacToolsTests/TranslatorPluginTests \
         -only-testing:MacToolsTests/WindowLayoutsPluginTests \
-        -only-testing:MacToolsTests/WindowSwitcherPluginTests \
         -only-testing:MacToolsTests/XcodeCleanPluginTests \
         2>&1 | tee "$session_dir/code-verification.action-registry.log"; then
         checkpoint "$session_dir" action-registry-health pass \

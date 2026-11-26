@@ -2,9 +2,31 @@ import XCTest
 import Carbon
 import MacToolsPluginKit
 @testable import SidecarPlugin
+@testable import MacTools
 
 @MainActor
 final class SidecarPluginTests: XCTestCase {
+
+    func testHostKeepsDeviceSettingsWithAndWithoutCanonicalDeviceActions() async throws {
+        let service = FakeSidecarService(devices: [])
+        let plugin = makePlugin(service: service)
+        let host = makePluginHostForTests(plugins: [plugin])
+
+        let emptyPage = try XCTUnwrap(host.pluginSettingsItems.first { $0.id == "sidecar" })
+        XCTAssertTrue(emptyPage.preferenceSections.contains { $0.id == "device-settings" })
+
+        service.updateDevices([
+            SidecarDevice(id: "iPad-1", name: "My iPad", connectionState: .disconnected),
+        ])
+        plugin.refresh()
+        await host.waitForScheduledPluginStateRebuildForTests()
+
+        let populatedPage = try XCTUnwrap(host.pluginSettingsItems.first { $0.id == "sidecar" })
+        XCTAssertTrue(populatedPage.preferenceSections.contains { $0.id == "device-settings" })
+        XCTAssertTrue(populatedPage.functionRows.flatMap(\.references).contains {
+            $0.key == ActionKey(providerID: "sidecar", actionID: "device.ipad-1")
+        })
+    }
 
     func testCanonicalConnectActionWaitsForCallbackAndConfirmedTopology() async throws {
         let service = FakeSidecarService(devices: [

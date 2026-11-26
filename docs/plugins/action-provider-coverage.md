@@ -11,13 +11,13 @@ This inventory records the current migration boundary. It prevents a plugin from
 The following plugin source directories publish canonical actions:
 
 - Core action surfaces: `SavedScripts`, `Siri`.
-- App and input control: `AppHotkey`, `AppVolume`, `AutoInput`, `MiddleClick`, `WindowSwitcher`.
+- App and input control: `AppHotkey`, `AppVolume`, `AutoInput`, `MiddleClick`.
 - Display and workspace control: `Appearance`, `DisplayBrightness`, `DisplayResolution`, `DisplayTrueColor`, `DisplayVolume`, `DockLock`, `HideNotch`, `NightShift`, `Sidecar`, `StageManager`.
 - Menu bar and Dock control: `AutoHideDock`, `AutoHideMenuBar`, `MenuBarHidden`.
-- System and device control: `BatteryChargeLimit`, `FanControl`, `KeepAwake`, `SystemSoftRestart`.
+- System and device control: `FanControl`, `KeepAwake`, `SystemSoftRestart`.
 - Productivity and maintenance: `ActivityBar`, `AIAssistant`, `AppleShortcuts`, `ClipboardHistory`, `CloudflareR2`, `DiskClean`, `EjectDisk`, `FixDamagedApp`, `Homebrew`, `IPOverview`, `LaunchControl`, `Launchpad`, `PhysicalCleanMode`, `QuitApps`, `Screenshot`, `Translator`, `WindowLayouts`, `XcodeClean`.
 
-Parameterized actions publish concrete catalog entries rather than asking each action surface to construct parameters. For example, Sidecar publishes per-device entries, Display Resolution publishes current display modes, App Volume publishes current audio apps, Battery Charge Limit publishes useful limit presets, and Fan Control publishes saved presets. Availability is resolved again at execution time so stale hardware, processes, or configuration fail safely.
+Parameterized actions publish concrete catalog entries rather than asking each action surface to construct parameters. For example, Sidecar publishes per-device entries, Display Resolution publishes current display modes, App Volume publishes current audio apps, and Fan Control publishes saved presets. Availability is resolved again at execution time so stale hardware, processes, or configuration fail safely.
 
 Clipboard publishes its nine parameter-free actions in the source manifest and runtime
 consistency test. Product metadata describes local encrypted storage without embedding clipboard
@@ -46,12 +46,11 @@ These plugins should not publish a canonical action merely to appear in action p
 - `Calendar`, `DeviceBattery`, and `SystemStatus` primarily present information without a stable repeatable mutation. Calendar's selected-date context belongs in its view, while app launching is already covered by App Hotkeys.
 - `MacSettings`, `MouseEnhancer`, and `ZshConfig` are configuration editors. Mac Settings consumes existing canonical providers for settings that already have one, while runnable shell tasks belong in Saved Scripts.
 - `InputRemapping` is an input-lifecycle and configuration surface rather than one stable repeatable operation. If it adopts canonical MacTools actions as mapping outputs, it remains an action consumer rather than publishing a parallel provider surface.
-- `DockClickMinimize` observes native Dock clicks and hides the active app only after macOS processes the click. Its enable switch and event-monitor lifecycle are configuration, not a user-invoked canonical action.
 - `RightClick` extends Finder context menus rather than representing one repeatable operation.
 - `StorageExplorer` is a visual disk-usage analysis workspace with interactive folder navigation and reviewed Trash confirmation. File analysis and removal are foreground-interactive and not exposed as unattended canonical actions.
 - `TrackpadGestures` is an input surface that consumes canonical actions; it is not itself an action provider.
 
-Specialized shortcuts may remain when their input lifecycle cannot be represented by one invocation. Window Switcher keeps its press, release, and repeat shortcut behavior in addition to a canonical action that opens the interactive chooser. Physical Clean Mode keeps its emergency exit binding separate from the canonical enter action.
+Specialized shortcuts may remain when their input lifecycle cannot be represented by one invocation. Physical Clean Mode keeps its emergency exit binding separate from the canonical enter action.
 
 Middle Click publishes one stateful enable/disable action. It deliberately does not publish a “click now” command or expose finger-count parameters: those are input configuration, not repeatable operations. Trackpad Gestures remains the advanced mapper. When both plugins target the same finger-tap gesture, the shared gesture-claim contract pauses Middle Click and explains the conflict rather than allowing both listeners to fire.
 

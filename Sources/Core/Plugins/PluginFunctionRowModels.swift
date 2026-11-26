@@ -18,12 +18,15 @@ struct PluginFunctionRowItem: Identifiable, Hashable {
     /// Opens the plugin window. This row matches the Launcher workspace entry and
     /// may own no action, which is how a window-only plugin still has a function.
     let opensWorkspace: Bool
+    /// Opens the plugin preferences window from Functions, including when the
+    /// plugin also publishes actions.
+    let opensPreferences: Bool
 
     func addingShortcutDefinitions(_ ids: Set<String>) -> Self {
         Self(id: id, pluginID: pluginID, title: title, detail: detail, systemImage: systemImage,
              references: references,
              shortcutDefinitionIDs: shortcutDefinitionIDs.union(ids), state: state,
-             opensWorkspace: opensWorkspace)
+             opensWorkspace: opensWorkspace, opensPreferences: opensPreferences)
     }
 }
 

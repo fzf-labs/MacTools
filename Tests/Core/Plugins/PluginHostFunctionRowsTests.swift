@@ -169,6 +169,30 @@ final class PluginHostFunctionRowsTests: XCTestCase {
         )
     }
 
+    func testPluginsWithPreferencesGetOpenSettingsFunction() {
+        let preferencesOnly = PreferencesFunctionRowsTestPlugin(id: "trackpad-gestures", definitions: [])
+        let withActions = PreferencesFunctionRowsTestPlugin(
+            id: "middle-click",
+            definitions: [makeDefinition(pluginID: "middle-click", actionID: "toggle")]
+        )
+        let host = makePluginHostForTests(plugins: [preferencesOnly, withActions], suiteName: suiteName)
+
+        let rows = host.pluginSettingsItems.first { $0.pluginID == "trackpad-gestures" }?.functionRows ?? []
+        XCTAssertEqual(rows.map(\.id), ["trackpad-gestures.function.preferences"])
+        XCTAssertEqual(rows.first?.opensPreferences, true)
+        XCTAssertEqual(rows.first?.opensWorkspace, false)
+        XCTAssertEqual(rows.first?.references, [])
+        XCTAssertEqual(rows.first?.title, "打开设置")
+        XCTAssertTrue(host.hasPluginSettingsSearchTarget(
+            PluginSettingsSearchTarget(pluginID: "trackpad-gestures", entryID: "trackpad-gestures.function.preferences")
+        ))
+
+        let actionRows = host.pluginSettingsItems.first { $0.pluginID == "middle-click" }?.functionRows ?? []
+        XCTAssertEqual(actionRows.map(\.opensPreferences), [true, false])
+        XCTAssertEqual(actionRows.first?.id, "middle-click.function.preferences")
+        XCTAssertEqual(actionRows.first?.title, "打开设置")
+    }
+
     private func makeDefinition(
         pluginID: String,
         actionID: String,
@@ -195,6 +219,7 @@ private class FunctionRowsTestPlugin:
     let definitions: [ActionDefinition]
     var entries: [ActionCatalogEntry]?
     var shortcutDefinitions: [PluginShortcutDefinition] = []
+    var settingsPage: PluginSettingsPage? { nil }
 
     var onStateChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
@@ -238,4 +263,24 @@ private class FunctionRowsTestPlugin:
 private final class WorkspaceFunctionRowsTestPlugin: FunctionRowsTestPlugin, PluginWorkspaceWindowPresenting {
     func presentPluginWorkspaceWindow() {}
     func closePluginWorkspaceWindow() {}
+}
+
+@MainActor
+private final class PreferencesFunctionRowsTestPlugin: FunctionRowsTestPlugin {
+    override var settingsPage: PluginSettingsPage? {
+        .form(sections: [
+            PluginSettingsSection(
+                id: "rules",
+                title: "Rules",
+                systemImage: "gearshape",
+                rows: [
+                    PluginSettingsRow(
+                        id: "enabled",
+                        title: "Enabled",
+                        control: .toggle(isOn: true)
+                    )
+                ]
+            )
+        ])
+    }
 }

@@ -49,7 +49,7 @@ struct PluginSettingsPageItem: Identifiable {
         guard !usesSystemSettingsChrome, !preferenceSections.isEmpty else { return false }
         switch pluginID {
         case "image-batch", "invoice-assistant", "color-picker", "lan-file-share", "clipboard",
-             "launchpad", "window-switcher", "duo-status", "wallpaper", "auto-input", "voice-control":
+             "launchpad", "duo-status", "wallpaper", "auto-input", "voice-control":
             return true
         default:
             return false
@@ -58,7 +58,7 @@ struct PluginSettingsPageItem: Identifiable {
 
     var preferenceSections: [PluginSettingsSection] {
         sections.filter { section in
-            guard section.isVisible, section.id != functionShortcutEditor?.id else {
+            guard section.isVisible else {
                 return false
             }
             switch section.content {
@@ -74,13 +74,7 @@ struct PluginSettingsPageItem: Identifiable {
 
     var hostSections: [PluginSettingsSection] {
         let preferenceIDs = Set(preferenceSections.map(\.id))
-        return sections.filter { $0.isVisible && $0.id != functionShortcutEditor?.id && !preferenceIDs.contains($0.id) }
-    }
-
-    var functionShortcutEditor: PluginSettingsSection? {
-        // Window Switcher suspends its event tap while its own recorder is open.
-        guard pluginID == "window-switcher" else { return nil }
-        return sections.first { $0.isVisible && $0.id == "shortcut-hotkeys" }
+        return sections.filter { $0.isVisible && !preferenceIDs.contains($0.id) }
     }
 
     func preferenceAnchor(for entryID: String) -> String? {
@@ -103,7 +97,6 @@ struct PluginSettingsPageItem: Identifiable {
     func hasHostSearchAnchor(for entryID: String) -> Bool {
         permissionCards.contains { $0.id == entryID }
             || functionRows.contains { $0.id == entryID }
-            || functionShortcutEditor?.id == entryID
             || shortcutItems.contains { $0.id == entryID || $0.settingsGroupID == entryID }
             || hostSections.contains { section in
                 if section.id == entryID { return true }

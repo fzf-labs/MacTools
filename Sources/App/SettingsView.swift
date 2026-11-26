@@ -2864,32 +2864,34 @@ private final class SettingsSidebarSearchModel: ObservableObject {
     @Published private(set) var selectedResultID: String?
 
     private var pluginHost: PluginHost?
-    private var index = MacToolsSearchIndex(items: [])
-    private var cancellables: Set<AnyCancellable> = []
+    private var index: MacToolsSearchIndex?
+    private var subscription: AnyCancellable?
     private var rebuildTask: Task<Void, Never>?
 
     func attach(pluginHost: PluginHost) {
         guard self.pluginHost !== pluginHost else { return }
-        cancellables.removeAll()
-        rebuildTask?.cancel()
         self.pluginHost = pluginHost
-        rebuildIndex()
-        pluginHost.objectWillChange
-            .sink { [weak self] in
-                Task { @MainActor [weak self] in
-                    self?.scheduleRebuild()
-                }
-            }
-            .store(in: &cancellables)
+        invalidateIndex()
+        // The settings snapshot is published after its search entries and action catalog.
+        subscription = Publishers.Merge3(
+            pluginHost.$pluginSettingsItems.dropFirst().map { _ in () },
+            pluginHost.$pluginManagementItems.removeDuplicates().dropFirst().map { _ in () },
+            pluginHost.$localizationRevision.dropFirst().map { _ in () }
+        )
+        .sink { [weak self] in self?.invalidateIndex() }
     }
 
     func updateQuery(_ query: String) {
         guard self.query != query else { return }
-        let resetSelection = MacToolsSearchResult.normalize(self.query)
-            != MacToolsSearchResult.normalize(query)
+        let normalized = MacToolsSearchResult.normalize(query)
+        let resetSelection = MacToolsSearchResult.normalize(self.query) != normalized
         self.query = query
-        results = index.settingsResults(matching: query)
-        reconcileSelection(resetToFirst: resetSelection)
+        if normalized.isEmpty {
+            rebuildTask?.cancel()
+            rebuildTask = nil
+            index = nil
+        }
+        updateResults(resetToFirst: resetSelection)
     }
 
     func moveSelection(by offset: Int) {
@@ -2910,38 +2912,41 @@ private final class SettingsSidebarSearchModel: ObservableObject {
         return results.first { $0.id == selectedResultID } ?? results.first
     }
 
-    private func scheduleRebuild() {
-        rebuildTask?.cancel()
+    private func invalidateIndex() {
+        index = nil
+        guard !MacToolsSearchResult.normalize(query).isEmpty, rebuildTask == nil else { return }
         rebuildTask = Task { @MainActor [weak self] in
             await Task.yield()
-            guard !Task.isCancelled else { return }
-            self?.rebuildIndex()
+            guard let self, !Task.isCancelled else { return }
+            rebuildTask = nil
+            updateResults(resetToFirst: false)
         }
     }
 
-    private func rebuildIndex() {
-        guard let pluginHost else { return }
-        index = MacToolsSearchIndexBuilder.build(pluginHost: pluginHost)
-        let newResults = index.settingsResults(matching: query)
+    private func updateResults(resetToFirst: Bool) {
+        let newResults: [MacToolsSearchResult]
+        if let pluginHost, !MacToolsSearchResult.normalize(query).isEmpty {
+            let currentIndex = index ?? MacToolsSearchIndexBuilder.build(
+                pluginHost: pluginHost,
+                includesCommands: false
+            )
+            index = currentIndex
+            newResults = currentIndex.settingsResults(matching: query)
+        } else {
+            newResults = []
+        }
+
         if results != newResults {
             results = newResults
         }
         let selection = UnifiedSearchSelectionPolicy.selection(
             currentID: selectedResultID,
             availableIDs: newResults.map(\.id),
-            resetToFirst: false
+            resetToFirst: resetToFirst
         )
         if selectedResultID != selection {
             selectedResultID = selection
         }
-    }
-
-    private func reconcileSelection(resetToFirst: Bool) {
-        selectedResultID = UnifiedSearchSelectionPolicy.selection(
-            currentID: selectedResultID,
-            availableIDs: results.map(\.id),
-            resetToFirst: resetToFirst
-        )
     }
 }
 
@@ -4415,29 +4420,17 @@ private struct PluginPreferencesWindowContent: View {
     @State private var target: PluginSettingsSearchTarget?
     @State private var clearHighlight: Task<Void, Never>?
 
-    var body: some View {
-        VStack(spacing: 0) {
-            if let onBack {
-                HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                    Button(action: onBack) {
-                        Label(AppL10n.settings("secondaryPanel.back", defaultValue: "返回"), systemImage: "chevron.backward")
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .keyboardShortcut(.cancelAction)
-
-                    if let title = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID })?.title {
-                        Text(AppL10n.settingsFormat("plugins.configuration.preferencesTitle", defaultValue: "%@设置", title))
-                            .font(PluginSettingsTheme.Typography.sectionTitle)
-                            .accessibilityAddTraits(.isHeader)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(PluginSettingsTheme.Spacing.rowHorizontal)
-                Divider()
-            }
-            preferences
+    private var leaveTitle: String {
+        let back = AppL10n.settings("secondaryPanel.back", defaultValue: "返回")
+        guard let title = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID })?.title,
+              !title.isEmpty else {
+            return back
         }
+        return "\(back) \(title)"
+    }
+
+    var body: some View {
+        preferences
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(SettingsStyle.contentBackground)
         .onAppear { host.setPluginSettingsPage(pluginID, visible: true) }
@@ -4461,17 +4454,25 @@ private struct PluginPreferencesWindowContent: View {
                 } else if host.pluginSettingsItems.contains(where: {
                     $0.pluginID == pluginID && $0.usesHostSystemSettingsLayout
                 }) {
-                    PluginSystemSettingsLayout(host: host, pluginID: pluginID)
+                    PluginSystemSettingsLayout(host: host, pluginID: pluginID, onLeave: onBack)
                 } else {
-                    SettingsGroupedFormLayout { widths in
-                        if let item = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID }) {
-                            ForEach(item.preferenceSections) { section in
-                                PluginFormSection(
-                                    pluginHost: host,
-                                    pluginID: pluginID,
-                                    section: section,
-                                    layoutWidths: widths
-                                )
+                    VStack(spacing: 0) {
+                        if let onBack {
+                            PluginSettingsLeaveButton(title: leaveTitle, action: onBack)
+                                .padding(.leading, 4)
+                                .padding(.top, 4)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        SettingsGroupedFormLayout { widths in
+                            if let item = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID }) {
+                                ForEach(item.preferenceSections) { section in
+                                    PluginFormSection(
+                                        pluginHost: host,
+                                        pluginID: pluginID,
+                                        section: section,
+                                        layoutWidths: widths
+                                    )
+                                }
                             }
                         }
                     }

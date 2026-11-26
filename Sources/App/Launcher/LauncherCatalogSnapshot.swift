@@ -28,15 +28,7 @@ enum LauncherCatalogSnapshot {
             }
         }
         if category == nil || category == .pluginFeatures {
-            output += host.actionCatalogEntries.compactMap { entry in
-                guard host.launcherRole(for: entry.reference) == .pluginFeature,
-                      let definition = host.actionRegistry.definition(for: entry.reference.key),
-                      ActionRegistry.parameterValidationFailure(entry.reference.parameters, for: definition) == nil,
-                      let pluginTitle = host.launcherPluginTitle(entry.reference.key.providerID) else { return nil }
-                return .init(id: LauncherIdentity.action(entry.reference), title: entry.title, subtitle: pluginTitle,
-                             systemImage: definition.systemImage, keywords: definition.keywords + [pluginTitle],
-                             category: .pluginFeatures, pluginID: entry.reference.key.providerID, target: .action(entry.reference))
-            }
+            output += host.actionCatalogEntries.compactMap { pluginAction($0, host: host) }
             output += host.actionInputRegistry.items.compactMap { item in
                 guard host.launcherRole(for: .init(key: item.id)) == .pluginFeature,
                       let pluginTitle = host.launcherPluginTitle(item.id.providerID) else { return nil }
@@ -46,10 +38,7 @@ enum LauncherCatalogSnapshot {
             }
         }
         if category == nil || category == .pluginFeatures {
-            output += host.launcherWorkspaces.map { page in
-                .init(id: "workspace." + page.id, title: page.title, subtitle: "", systemImage: page.iconName,
-                      keywords: [], category: .pluginFeatures, pluginID: page.id, target: .workspace(page.id))
-            }
+            output += host.launcherWorkspaces.map(workspace)
             output += host.launcherPreferencePages.map { page in
                 let title = AppL10n.settingsFormat(
                     "plugins.configuration.preferencesTitle", defaultValue: "%@设置", page.title
@@ -61,5 +50,21 @@ enum LauncherCatalogSnapshot {
         }
         var seen = Set<String>()
         return output.filter { seen.insert($0.id).inserted }
+    }
+
+    static func pluginAction(_ entry: ActionCatalogEntry, host: PluginHost) -> LauncherResult? {
+        let reference = entry.reference
+        guard host.launcherRole(for: reference) == .pluginFeature,
+              let definition = host.actionRegistry.definition(for: reference.key),
+              ActionRegistry.parameterValidationFailure(reference.parameters, for: definition) == nil,
+              let pluginTitle = host.launcherPluginTitle(reference.key.providerID) else { return nil }
+        return .init(id: LauncherIdentity.action(reference), title: entry.title, subtitle: pluginTitle,
+                     systemImage: definition.systemImage, keywords: definition.keywords + [pluginTitle],
+                     category: .pluginFeatures, pluginID: reference.key.providerID, target: .action(reference))
+    }
+
+    static func workspace(_ page: PluginSettingsPageItem) -> LauncherResult {
+        .init(id: "workspace." + page.id, title: page.title, subtitle: "", systemImage: page.iconName,
+              keywords: [], category: .pluginFeatures, pluginID: page.id, target: .workspace(page.id))
     }
 }

@@ -23,7 +23,7 @@ struct PluginFunctionRowsSection: View {
     }
 
     var body: some View {
-        if !item.functionRows.isEmpty || item.functionShortcutEditor != nil {
+        if !item.functionRows.isEmpty {
             if let widths {
                 Section {
                     content.frame(width: widths.sectionLayout)
@@ -41,21 +41,21 @@ struct PluginFunctionRowsSection: View {
     }
 
     private var content: some View {
-        let byReference = Dictionary(grouping: pluginHost.actionShortcutCatalogItems, by: \.reference)
+        let references = Set(item.functionRows.flatMap(\.references))
+        let byReference = Dictionary(grouping: pluginHost.actionShortcutCatalogItems.filter {
+            references.contains($0.reference)
+        }, by: \.reference)
         let legacyByID = Dictionary(uniqueKeysWithValues: item.shortcutItems.map { ($0.id, $0) })
-        let launcherResults = Dictionary(uniqueKeysWithValues:
-            LauncherCatalogSnapshot.make(host: pluginHost, category: .pluginFeatures).map { ($0.id, $0) }
-        )
         let rows = item.functionRows.map { row in
             FunctionShortcutRow(
                 function: row,
                 actions: row.references.flatMap { byReference[$0] ?? [] }.filter {
-                    $0.assignmentID != nil || ($0.canAssign && item.functionShortcutEditor == nil)
+                    $0.assignmentID != nil || $0.canAssign
                 },
                 legacy: row.shortcutDefinitionIDs.sorted().compactMap {
                     legacyByID["\(row.pluginID).shortcut.\($0)"]
                 },
-                launcherResult: launcherResult(for: row, in: launcherResults)
+                launcherResult: launcherResult(for: row)
             )
         }
         let conflicts = rows.reduce(0) { $0 + $1.conflictCount }
@@ -117,12 +117,6 @@ struct PluginFunctionRowsSection: View {
                     .foregroundStyle(.secondary)
                     .pluginSettingsListRowPadding(interactive: false)
             }
-            if let editor = item.functionShortcutEditor,
-               (!visible.isEmpty || term.isEmpty) && !filteringConflicts {
-                if !visible.isEmpty { PluginSettingsListDivider() }
-                pluginHost.pluginSettingsContentViewItem(for: item.pluginID, sectionID: editor.id).content
-                    .pluginSettingsSearchAnchor(pluginID: item.pluginID, entryID: editor.id)
-            }
         }
         .onChange(of: item.pluginID) { _, _ in
             query = ""
@@ -136,15 +130,14 @@ struct PluginFunctionRowsSection: View {
         }
     }
 
-    private func launcherResult(
-        for function: PluginFunctionRowItem,
-        in results: [String: LauncherResult]
-    ) -> LauncherResult? {
+    private func launcherResult(for function: PluginFunctionRowItem) -> LauncherResult? {
         if function.opensWorkspace {
-            return results["workspace." + function.pluginID]
+            guard pluginHost.canOpenLauncherWorkspace(function.pluginID) else { return nil }
+            return LauncherCatalogSnapshot.workspace(item)
         }
-        guard function.references.count == 1, let reference = function.references.first else { return nil }
-        return results[LauncherIdentity.action(reference)]
+        guard function.references.count == 1, let reference = function.references.first,
+              let entry = pluginHost.actionRegistry.catalogEntry(for: reference) else { return nil }
+        return LauncherCatalogSnapshot.pluginAction(entry, host: pluginHost)
     }
 
     private var searchField: some View {
@@ -255,6 +248,8 @@ private struct PluginFunctionRowView: View {
             Group {
                 if function.opensWorkspace {
                     openWorkspaceButton
+                } else if function.opensPreferences {
+                    openPreferencesButton
                 } else if !runnableReferences.isEmpty {
                     runButton
                 } else {
@@ -549,11 +544,20 @@ private struct PluginFunctionRowView: View {
             ?? function.title
     }
 
+    private var openPreferencesButton: some View {
+        openSurfaceButton(LauncherText.open) {
+            _ = pluginHost.presentPluginPreferences(pluginID: function.pluginID)
+        }
+    }
+
     private var openWorkspaceButton: some View {
-        let label = LauncherText.open
-        return Button {
+        openSurfaceButton(LauncherText.open) {
             _ = pluginHost.presentPluginWorkspaceWindow(pluginID: function.pluginID)
-        } label: {
+        }
+    }
+
+    private func openSurfaceButton(_ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             Image(systemName: "arrow.up.right")
                 .font(PluginSettingsTheme.Typography.rowIcon)
                 .foregroundStyle(.secondary)

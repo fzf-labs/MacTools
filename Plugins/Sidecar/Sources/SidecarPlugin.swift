@@ -38,7 +38,7 @@ private enum SidecarShortcutID {
 
 }
 
-private enum SidecarActionID {
+enum SidecarActionID {
     static let connectFirstAvailable = "connect-first-available"
     static let disconnectAll = "disconnect-all"
     static let devicePrefix = "device."
@@ -449,8 +449,7 @@ final class SidecarPlugin: MacToolsPlugin, PluginPortablePreferencesProviding, P
                     id: "device-settings",
                     title: localization.string("settings.devices.title", defaultValue: "Sidecar 设备"),
                     systemImage: "display.2",
-                    presentation: .edgeToEdge,
-                    embeddedShortcutGroupIDs: ["devices"]
+                    presentation: .edgeToEdge
                 ) { [weak self] context in
                     if let self {
                         SidecarSettingsView(

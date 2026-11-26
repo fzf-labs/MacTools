@@ -587,8 +587,6 @@ struct MenuBarContent: View {
     static let launchControlOpenManagerActionID = "launch-control-open-manager"
     static let fanControlPluginID = "fan-control"
     static let fanControlManagePresetsActionID = "fan-add-preset"
-    static let batteryChargeLimitPluginID = "battery-charge-limit"
-    static let batteryChargeLimitManageSettingsActionID = "battery-manage-settings"
 
     @StateObject private var secondaryPanelController = SecondaryPanelController()
     @StateObject private var hoverCoordinator = HoverSecondaryPanelCoordinator()
@@ -881,11 +879,6 @@ struct MenuBarContent: View {
             return
         }
 
-        if isBatteryChargeLimitManageSettingsAction(pluginID: action.pluginID, controlID: action.controlID) {
-            pluginHost.presentPluginSettings(pluginID: Self.batteryChargeLimitPluginID)
-            return
-        }
-
         pluginHost.invokePanelAction(
             controlID: action.controlID,
             for: action.placementID
@@ -902,10 +895,6 @@ struct MenuBarContent: View {
 
     private func isFanControlManagePresetsAction(pluginID: String, controlID: String) -> Bool {
         pluginID == Self.fanControlPluginID && controlID == Self.fanControlManagePresetsActionID
-    }
-
-    private func isBatteryChargeLimitManageSettingsAction(pluginID: String, controlID: String) -> Bool {
-        pluginID == Self.batteryChargeLimitPluginID && controlID == Self.batteryChargeLimitManageSettingsActionID
     }
 
     private func isNavigationOptionSelected(

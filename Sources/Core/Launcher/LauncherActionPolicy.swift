@@ -46,7 +46,6 @@ enum LauncherActionPolicy {
         "app-volume": ["set-volume"],
         "apple-shortcuts": ["run-shortcut"],
         "auto-input": ["toggle", "set-enabled", "select-input-source"],
-        "battery-charge-limit": ["set-enabled", "hold", "resume", "discharge", "set-limit"],
         "clipboard": ["open-history", "previous-sequential-queue-item", "skip-sequential-queue-item", "restart-sequential-queue", "cancel-sequential-queue", "clear-current-clipboard"],
         "cloudflare-r2": ["upload-file"],
         "disk-clean": ["scan-and-review"],
@@ -71,7 +70,6 @@ enum LauncherActionPolicy {
         "translator": ["select-translation", "screenshot-translation"],
         "wallpaper": ["next", "previous", "toggle-rotation", "set-rotation-enabled", "apply-asset"],
         "window-layouts": ["toggle-full-screen", "left-half", "right-half", "top-half", "bottom-half", "top-left-quarter", "top-right-quarter", "bottom-left-quarter", "bottom-right-quarter", "maximize", "maximize-height", "maximize-width", "center", "reasonable-size", "move-to-top-edge", "move-to-bottom-edge", "move-to-left-edge", "move-to-right-edge", "first-third", "first-two-thirds", "center-third", "last-two-thirds", "last-third", "first-fourth", "second-fourth", "third-fourth", "last-fourth", "top-left-sixth", "top-center-sixth", "top-right-sixth", "bottom-left-sixth", "bottom-center-sixth", "bottom-right-sixth", "increase-width", "decrease-width", "increase-height", "decrease-height", "move-to-next-display", "move-to-previous-display", "restore-previous-frame", "custom-command"],
-        "window-switcher": ["switch", "switch-current-app"],
         "xcode-clean": ["scan-and-review"],
     ]
 }

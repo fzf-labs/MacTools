@@ -1,6 +1,6 @@
 # Plugin development standards
 
-These requirements apply to plugins maintained in this repository and contributions to the shared plugin API. Start with [Contributing](../../CONTRIBUTING.md) for setup and review, [local development](local-native-plugins.md) for packaging, [plugin surfaces](plugin-surfaces.md) for choosing the primary UI, [plugin settings](plugin-settings.md) for the shared settings page, and [panel items](panel-items.md) for the complete widget API.
+These requirements apply to plugins maintained in this repository and contributions to the shared plugin API. Start with [Contributing](../../CONTRIBUTING.md) for setup and review, [local development](local-native-plugins.md) for packaging, [plugin surfaces](plugin-surfaces.md) for choosing the primary UI, [plugin settings](plugin-settings.md) for the shared settings page, [plugin settings layout](plugin-settings-layout.md) for the preferences page, and [panel items](panel-items.md) for the complete widget API.
 
 ## Protocols and ownership
 
@@ -103,15 +103,9 @@ Respect the user's layout, appearance, accessibility, and system preferences. Co
 
 ### macOS System Settings layout for individual plugins
 
-Every plugin's own settings surface follows the macOS System Settings layout. This applies both to a dedicated settings window and to the settings page inside a plugin's work window. Use [Translator settings](../../Plugins/Translator/Sources/Settings/TranslatorSettingsView.swift) as the visual and interaction reference. The main MacTools Settings window already provides navigation for its host-managed plugin pages.
+Every plugin-owned preferences page uses the layout in [plugin settings layout](plugin-settings-layout.md). That page is separate from the host page in MacTools Settings. Declare preferences with `PluginSettingsPage.form` and let the host draw the sidebar, search, category history, and grouped form. Add the plugin ID to `usesHostSystemSettingsLayout` so the host selects that chrome.
 
-- **Left sidebar.** Place the search field above a vertically scrolling list of settings categories. Use a narrow column with the system sidebar material, a solid system background when Reduce Transparency is on, and a subtle divider beside the detail column. Use concise labels, SF Symbols, optional group headings, and the system accent for the selected row. Select the first available category on initial open. For a plugin with a single category, use one real destination in the same layout.
-- **Right toolbar.** Place Back and Forward together at the leading edge of the detail column, followed by the current category title. Vertically center the controls in the toolbar band and align them with the title. Integrate that band with the native title bar in a dedicated window. Disable each history button when that direction has no destination. The action that returns to the plugin's work page remains distinct from settings history.
-- **Right content.** Show the selected category in an independently scrolling native grouped Form below the toolbar. Give the form consistent insets, group related rows under section labels, and align controls at the trailing edge. Use semantic system backgrounds and the shared typography and spacing roles in `PluginSettingsTheme`. Display the category title once in the toolbar.
-- **Actions.** Place actions next to the setting or item they affect. Keep item reordering and deletion with the selected item. When preferences require an explicit Save, put it in a stable footer below the detail form and follow the plugin's existing apply behavior.
-- **Window behavior.** Leave enough room for the active form and native window controls at the minimum supported size. Preserve keyboard navigation, selection, and focus. Verify the layout in light and dark appearances, with reduced transparency, and with long localized labels.
-
-Keep using `PluginSettingsPage.form` and the shared host and PluginKit components. Extend the shared presentation when another plugin needs the same layout behavior. Keep permissions, global shortcut editing, and Launcher discovery on the host-managed page as described in the [plugin settings contract](plugin-settings.md#plugin-settings-page).
+Back to a work page is a borderless control at the top-left of the sidebar, above search. Category history stays at the leading edge of the detail toolbar and is hidden when there is only one category. A settings-only window omits the work-page control. Copy Translator only when the sidebar cannot be expressed as declared sections, and match the same layout. Permissions, global shortcuts, and Launcher discovery stay on the host page.
 
 ## Performance and energy
 
@@ -144,7 +138,7 @@ Follow [LICENSING.md](../../LICENSING.md), retain third-party notices, and decla
 
 Translator accepts HTTP for its existing loopback hosts and literal private IP addresses: IPv4 `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, and IPv6 `fc00::/7`. Other endpoints require HTTPS; DNS names are not resolved to infer a private-network exception. HTTP sends translation text and credentials without encryption. Redirects must retain the configured scheme, host, and effective port. Private-IP HTTP packages require host 2.2.0, which declares matching ATS address-range exceptions; do not replace these with a global arbitrary-load exception. Backup restores retain endpoint settings without granting access to destination credentials.
 
-Shared raw trackpad input uses the host-injected `TrackpadInputService` capability (host 2.1.0). Do not create a separate native multitouch driver in a plugin. See [Trackpad Scale](trackpad-scale.md) for pressure limitations, subscription ownership, and hardware validation.
+Shared raw trackpad input uses the host-injected `TrackpadInputService` capability (host 2.1.0). Do not create a separate native multitouch driver in a plugin. Trackpad Gestures and Middle Click subscribe to the same listener; preserve subscription ownership and callback lifecycle boundaries.
 
 ## Review references
 
@@ -159,4 +153,4 @@ Use these implementations to understand the contract, adapting only the parts yo
 | Multiple consumers and adaptive height | [ActivityBarPlugin.swift](../../Plugins/ActivityBar/Sources/ActivityBarPlugin.swift) |
 | Visibility-aware device monitoring | [DeviceBatteryPlugin.swift](../../Plugins/DeviceBattery/Sources/DeviceBatteryPlugin.swift) |
 
-Feature-specific requirements remain in their guides: [actions and automation](../actions-automation.md), [Mac Settings](mac-settings.md), [screenshots/recording](screenshot.md), [clipboard backup](clipboard-backup.md), [App Volume](app-volume.md), [Display Volume](display-volume.md), [AI Usage](ai-usage.md), [window layouts](window-layouts.md), [window switching](window-switcher.md), [menu-bar icons](menu-bar-icons.md), [Duo Status](duo-status.md), [palette appearance](palette-appearance.md), and [Siri/input actions](siri.md). Release contributors should also read [managed CLI distribution](managed-cli-distribution.md) and [stable CLI acceptance](cli-release.md).
+Feature-specific requirements remain in their guides: [actions and automation](../actions-automation.md), [Mac Settings](mac-settings.md), [screenshots/recording](screenshot.md), [clipboard backup](clipboard-backup.md), [App Volume](app-volume.md), [Display Volume](display-volume.md), [AI Usage](ai-usage.md), [window layouts](window-layouts.md), [menu-bar icons](menu-bar-icons.md), [Duo Status](duo-status.md), [palette appearance](palette-appearance.md), and [Siri/input actions](siri.md). Release contributors should also read [managed CLI distribution](managed-cli-distribution.md) and [stable CLI acceptance](cli-release.md).

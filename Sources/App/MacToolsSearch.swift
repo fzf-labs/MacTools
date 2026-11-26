@@ -420,7 +420,8 @@ enum MacToolsSearchActivationDecision: Equatable {
 enum MacToolsSearchIndexBuilder {
     static func build(
         pluginHost: PluginHost,
-        appHostCommandDefinitions: [AppHostCommandDefinition] = []
+        appHostCommandDefinitions: [AppHostCommandDefinition] = [],
+        includesCommands: Bool = true
     ) -> MacToolsSearchIndex {
         var items: [MacToolsSearchResult] = [
             navigationResult(
@@ -564,136 +565,128 @@ enum MacToolsSearchIndexBuilder {
             )
         }
 
-        let pluginTitlesByID = Dictionary(
-            pluginHost.pluginManagementItems.map { ($0.id, $0.title) },
-            uniquingKeysWith: { first, _ in first }
-        )
-        items += pluginHost.actionInputRegistry.items.map { item in
-            MacToolsSearchResult(
-                id: "action.input.\(item.id.id)", kind: .command,
-                title: item.definition.title, subtitle: item.descriptor.destination,
-                detail: item.definition.description,
-                keywords: item.definition.keywords + item.descriptor.aliases,
-                systemImage: item.definition.systemImage, action: .collectActionInput(item),
-                confirmation: nil, suggestionPriority: nil
-            )
-        }
-        items += pluginHost.actionCatalogEntries.enumerated().compactMap { index, entry in
-            if entry.reference.key.providerID == "mactools",
-               let appAction = AppShortcutAction(
-                   rawValue: entry.reference.key.actionID
-               ),
-               !appAction.isCommandPaletteSearchEligible {
-                return nil
-            }
-            guard case let .success(action) = pluginHost.actionRegistry.registeredAction(
-                    for: entry.reference
-            )
-            else {
-                return nil
-            }
-
-            let availability = pluginHost.actionAvailability(for: entry.reference)
-            let ownerTitle = entry.reference.key.providerID == "mactools"
-                ? AppL10n.search("search.subtitle.macTools", defaultValue: "MacTools")
-                : pluginTitlesByID[entry.reference.key.providerID]
-                    ?? entry.reference.key.providerID
-            let subtitle = MacToolsSearchSupportingText.actionSubtitle(
-                ownerTitle: ownerTitle,
-                catalogSubtitle: entry.subtitle
-            )
-            let permissionTitles = pluginHost.actionPermissionTitles(for: entry.reference)
-            let permissionSummary = permissionTitles.isEmpty
-                ? nil
-                : FeatureL10n.format(
-                    "所需权限：%@",
-                    FeatureL10n.joined(permissionTitles)
-                )
-            let detail = [action.definition.description, permissionSummary, availability.reason]
-                .compactMap { $0 }
-                .filter { !$0.isEmpty }
-                .joined(separator: " · ")
-            let shortcutText = pluginHost.actionShortcutSettingsItem(
-                for: entry.reference
-            )?.bindingText
-
-            return MacToolsSearchResult(
-                id: MacToolsSearchResultID.action(
-                    reference: entry.reference,
-                    catalogIndex: index
-                ),
-                kind: .command,
-                title: entry.title,
-                subtitle: subtitle,
-                detail: detail,
-                keywords: action.definition.keywords + [shortcutText].compactMap { $0 },
-                systemImage: action.definition.systemImage,
-                action: .executeAction(entry.reference),
-                confirmation: action.definition.risk == .confirmationRequired
-                    ? action.definition.confirmation.map(MacToolsCommandConfirmation.init)
-                    : nil,
-                suggestionPriority: nil
-            )
-        }
-
+        let inputItems = pluginHost.actionInputRegistry.items
         let actionKeys = Set(pluginHost.actionCatalogEntries.map(\.reference.key))
-        items += pluginHost.pluginCommandItems.compactMap { item in
-            guard !actionKeys.contains(
-                ActionKey(providerID: item.pluginID, actionID: item.definition.id)
-            ) else {
-                return nil
-            }
-
-            return MacToolsSearchResult(
-                id: item.id,
-                kind: .command,
-                title: item.definition.title,
-                subtitle: item.pluginTitle,
-                detail: item.definition.description,
-                keywords: item.definition.keywords,
-                systemImage: item.definition.systemImage,
-                action: .pluginCommand(
-                    pluginID: item.pluginID,
-                    expectedDefinition: item.definition
-                ),
-                confirmation: item.definition.confirmation.map(MacToolsCommandConfirmation.init),
-                suggestionPriority: nil
-            )
+        let paletteActionEntries = pluginHost.actionCatalogEntries.enumerated().filter { _, entry in
+            let key = entry.reference.key
+            guard pluginHost.actionRegistry.unavailableProviderReasons[key.providerID] == nil else { return false }
+            guard key.providerID == "mactools",
+                  let action = AppShortcutAction(rawValue: key.actionID) else { return true }
+            return action.isCommandPaletteSearchEligible
+        }
+        let legacyCommands = pluginHost.pluginCommandItems.filter {
+            !actionKeys.contains(ActionKey(providerID: $0.pluginID, actionID: $0.definition.id))
         }
 
-        items += appHostCommandDefinitions.compactMap { definition in
-            if case let .appShortcut(action) = definition.action,
-               action.isCommandPaletteSearchEligible {
-                return nil
+        if includesCommands {
+            let pluginTitlesByID = Dictionary(
+                pluginHost.pluginManagementItems.map { ($0.id, $0.title) },
+                uniquingKeysWith: { first, _ in first }
+            )
+            items += inputItems.map { item in
+                MacToolsSearchResult(
+                    id: "action.input.\(item.id.id)", kind: .command,
+                    title: item.definition.title, subtitle: item.descriptor.destination,
+                    detail: item.definition.description,
+                    keywords: item.definition.keywords + item.descriptor.aliases,
+                    systemImage: item.definition.systemImage, action: .collectActionInput(item),
+                    confirmation: nil, suggestionPriority: nil
+                )
+            }
+            items += paletteActionEntries.compactMap { index, entry in
+                guard case let .success(action) = pluginHost.actionRegistry.registeredAction(
+                        for: entry.reference
+                )
+                else {
+                    return nil
+                }
+
+                let availability = pluginHost.actionAvailability(for: entry.reference)
+                let ownerTitle = entry.reference.key.providerID == "mactools"
+                    ? AppL10n.search("search.subtitle.macTools", defaultValue: "MacTools")
+                    : pluginTitlesByID[entry.reference.key.providerID]
+                        ?? entry.reference.key.providerID
+                let subtitle = MacToolsSearchSupportingText.actionSubtitle(
+                    ownerTitle: ownerTitle,
+                    catalogSubtitle: entry.subtitle
+                )
+                let permissionTitles = pluginHost.actionPermissionTitles(for: entry.reference)
+                let permissionSummary = permissionTitles.isEmpty
+                    ? nil
+                    : FeatureL10n.format(
+                        "所需权限：%@",
+                        FeatureL10n.joined(permissionTitles)
+                    )
+                let detail = [action.definition.description, permissionSummary, availability.reason]
+                    .compactMap { $0 }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: " · ")
+                let shortcutText = pluginHost.actionShortcutSettingsItem(
+                    for: entry.reference
+                )?.bindingText
+
+                return MacToolsSearchResult(
+                    id: MacToolsSearchResultID.action(
+                        reference: entry.reference,
+                        catalogIndex: index
+                    ),
+                    kind: .command,
+                    title: entry.title,
+                    subtitle: subtitle,
+                    detail: detail,
+                    keywords: action.definition.keywords + [shortcutText].compactMap { $0 },
+                    systemImage: action.definition.systemImage,
+                    action: .executeAction(entry.reference),
+                    confirmation: action.definition.risk == .confirmationRequired
+                        ? action.definition.confirmation.map(MacToolsCommandConfirmation.init)
+                        : nil,
+                    suggestionPriority: nil
+                )
             }
 
-            return MacToolsSearchResult(
-                id: definition.id,
-                kind: .command,
-                title: definition.title,
-                subtitle: AppL10n.search("search.subtitle.macTools", defaultValue: "MacTools"),
-                detail: definition.description,
-                keywords: definition.keywords,
-                systemImage: definition.systemImage,
-                action: .appHostCommand(expectedDefinition: definition),
-                confirmation: definition.confirmation,
-                suggestionPriority: nil
-            )
+            items += legacyCommands.map { item in
+                return MacToolsSearchResult(
+                    id: item.id,
+                    kind: .command,
+                    title: item.definition.title,
+                    subtitle: item.pluginTitle,
+                    detail: item.definition.description,
+                    keywords: item.definition.keywords,
+                    systemImage: item.definition.systemImage,
+                    action: .pluginCommand(
+                        pluginID: item.pluginID,
+                        expectedDefinition: item.definition
+                    ),
+                    confirmation: item.definition.confirmation.map(MacToolsCommandConfirmation.init),
+                    suggestionPriority: nil
+                )
+            }
+
+            items += appHostCommandDefinitions.compactMap { definition in
+                if case let .appShortcut(action) = definition.action,
+                   action.isCommandPaletteSearchEligible {
+                    return nil
+                }
+
+                return MacToolsSearchResult(
+                    id: definition.id,
+                    kind: .command,
+                    title: definition.title,
+                    subtitle: AppL10n.search("search.subtitle.macTools", defaultValue: "MacTools"),
+                    detail: definition.description,
+                    keywords: definition.keywords,
+                    systemImage: definition.systemImage,
+                    action: .appHostCommand(expectedDefinition: definition),
+                    confirmation: definition.confirmation,
+                    suggestionPriority: nil
+                )
+            }
         }
 
-        // Discovery must not displace commands that Search can already execute.
-        let executableActionKeys = Set(items.compactMap { result -> ActionKey? in
-            switch result.action {
-            case let .executeAction(reference):
-                reference.key
-            case let .collectActionInput(item):
-                item.id
-            case let .pluginCommand(pluginID, definition):
-                ActionKey(providerID: pluginID, actionID: definition.id)
-            default:
-                nil
-            }
-        })
+        // Preserve the same marketplace entries in both search surfaces.
+        let executableActionKeys = Set(paletteActionEntries.map { $0.element.reference.key })
+            .union(inputItems.map(\.id))
+            .union(legacyCommands.map { ActionKey(providerID: $0.pluginID, actionID: $0.definition.id) })
         items += pluginHost.pluginManagementItems.flatMap { item in
             marketplaceDiscoveryResults(for: item, excludingActionKeys: executableActionKeys)
         }
@@ -1052,7 +1045,7 @@ enum MacToolsSearchIndexBuilder {
                     [$0.settingsControlTitle, $0.title, $0.bindingText].compactMap { $0 }
                 },
                 systemImage: first.settingsControlSystemImage ?? "command",
-                entryID: item.functionShortcutEditor?.id ?? groupID
+                entryID: groupID
             )
         }
     }

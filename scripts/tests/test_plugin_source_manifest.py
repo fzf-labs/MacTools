@@ -214,18 +214,8 @@ class PluginSourceManifestTests(unittest.TestCase):
                 self.assertEqual(manifest["permissions"], permissions)
                 self.assertEqual(manifest["requirements"]["permissionIDs"], permissions)
 
-        battery = json.loads(
-            (PLUGINS_ROOT / "BatteryChargeLimit" / "plugin.json").read_text(encoding="utf-8")
-        )
-        self.assertEqual(set(battery["requirements"]["architectures"]), {"arm64", "x86_64"})
-        self.assertNotIn("Apple Silicon Mac", battery["requirements"]["hardware"])
-
         known_ids = load_known_plugin_ids(PLUGINS_ROOT)
         privileged_helpers = {
-            "BatteryChargeLimit": (
-                "cc.ggbond.mactools.battery-charge-limit.smc-helper",
-                "built-in battery",
-            ),
             "FanControl": (
                 "cc.ggbond.mactools.fan-control.smc-helper",
                 "system fans",

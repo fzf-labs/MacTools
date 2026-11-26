@@ -114,13 +114,12 @@ class NightlyReleaseTests(unittest.TestCase):
     def test_signed_helper_verifier_accepts_only_nightly_identifiers(self) -> None:
         signatures = [
             subprocess.CompletedProcess([], 0, "", f"Identifier=com.example.mactools.plugins.{plugin}.smc-helper.nightly\n")
-            for plugin in ["fan-control", "battery-charge-limit"]
+            for plugin in ["fan-control"]
         ]
         with mock.patch.object(nightly_release.subprocess, "run", side_effect=signatures) as inspect:
             nightly_release.verify_nightly_helper_signatures(pathlib.Path("Packages"), "com.example")
-        self.assertEqual(inspect.call_count, 2)
+        self.assertEqual(inspect.call_count, 1)
         self.assertIn("FanControl.bundle/Contents/Resources/SMCHelper/mactools-fan-smc-helper", inspect.call_args_list[0].args[0][-1])
-        self.assertIn("BatteryChargeLimit.bundle/Contents/Resources/SMCHelper/mactools-battery-smc-helper", inspect.call_args_list[1].args[0][-1])
 
     def test_signed_helper_verifier_rejects_stable_or_missing_signatures(self) -> None:
         for identifier in ["mactools-fan-smc-helper", "com.example.mactools.plugins.fan-control.smc-helper", ""]:

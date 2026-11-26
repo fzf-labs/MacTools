@@ -65,6 +65,16 @@ final class TranslatorPanelController: TranslatorPanelControlling {
         }
     }
 
+    func preferencesLeaveAction() -> (() -> Void)? {
+        guard preferencesNavigation.isShowingPreferences else { return nil }
+        return { [weak self] in self?.dismissPreferences() }
+    }
+
+    func dismissPreferences() {
+        preferencesNavigation.showWorkspace()
+        resizeVisiblePanel()
+    }
+
     func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
         guard let panelWindow, panelWindow.isVisible else { return nil }
         if !preferencesNavigation.isShowingPreferences {

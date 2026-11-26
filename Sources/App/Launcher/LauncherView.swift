@@ -146,7 +146,7 @@ struct LauncherAliasEditor: View {
     }
 }
 
-private struct LauncherApplicationIcon: View {
+struct LauncherApplicationIcon: View {
     let catalog: ApplicationCatalog
     let application: ApplicationCatalogItem
     @State private var image: NSImage?
@@ -176,7 +176,7 @@ private struct LauncherApplicationIcon: View {
 }
 
 @MainActor
-private final class LauncherIconLoads {
+final class LauncherIconLoads {
     static let shared = LauncherIconLoads()
     private var busy = false
     private var waiters: [CheckedContinuation<Void, Never>] = []

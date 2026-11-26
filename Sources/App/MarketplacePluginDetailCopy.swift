@@ -91,7 +91,6 @@ enum MarketplacePluginDetailCopy {
         "scan-result-cache": "扫描结果缓存",
         "application-identifiers": "应用标识",
         "preferred-volume-levels": "偏好音量",
-        "switcher-configuration": "窗口切换配置",
         "shortcut-bindings": "快捷键绑定",
         "menu-bar-item-layout": "菜单栏布局",
         "performance-history": "性能历史",

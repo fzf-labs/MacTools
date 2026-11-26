@@ -22,7 +22,6 @@ Every enabled feature also has a setup/review entry through the host. Opening th
 | Auto-hide Dock | 2 | — | — |
 | Auto-hide Menu Bar | 3 | — | — |
 | Auto Input | 2 | Yes | — |
-| Battery Charge Limit | 4 | Yes | — |
 | Calendar | — | — | — |
 | Clear Clipboard | 1 | — | — |
 | Clipboard | 9 | — | — |
@@ -35,7 +34,6 @@ Every enabled feature also has a setup/review entry through the host. Opening th
 | Display Sleep | 1 | — | — |
 | True Tone | 2 | — | — |
 | Display Volume | 2 | — | — |
-| Hide Active App on Dock Click | — | — | — |
 | Dock Lock | 2 | — | — |
 | Duo Status | — | — | — |
 | Eject Disks | 1 | — | — |
@@ -74,14 +72,12 @@ Every enabled feature also has a setup/review entry through the host. Opening th
 | System Soft Restart | 1 | — | — |
 | System Status | 1 | — | CPU, memory, disk space, battery |
 | Trackpad Gestures | — | — | — |
-| Trackpad Scale | — | — | — |
 | Translator | 2 | — | — |
 | Window Layouts | 40 | Yes | — |
-| Window Switcher | 2 | — | — |
 | Xcode Cleanup | 1 | — | — |
 | zsh Config | — | — | — |
 
-Source inventory: 69 plugins and 136 static command declarations. Actual host availability and exposure policy remain authoritative.
+Source inventory: 65 plugins and 130 static command declarations. Actual host availability and exposure policy remain authoritative.
 
 ## Acceptance priorities
 

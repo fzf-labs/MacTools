@@ -15,7 +15,7 @@ Start with the [English README](../README.md) or [Chinese README](../README.zh-C
 | Screenshots, OCR, and scrolling capture | [Screenshot](plugins/screenshot.md) |
 | Screen recording | [Screen Recording](plugins/screen-recording.md) |
 | Clipboard backup and restore | [Encrypted clipboard backup](plugins/clipboard-backup.md) |
-| Window navigation and arrangement | [Window Switcher](plugins/window-switcher.md) · [Window Layouts](plugins/window-layouts.md) |
+| Window arrangement | [Window Layouts](plugins/window-layouts.md) |
 | Keyboard, mouse, and gesture mappings | [Input remapping](plugins/input-remapping.md) |
 | Input sources for applications and websites | [Auto Input](plugins/auto-input.md) |
 | macOS settings and reusable profiles | [Mac Settings](plugins/mac-settings.md) |
@@ -30,6 +30,7 @@ Start with the [English README](../README.md) or [Chinese README](../README.zh-C
 - [Plugin development standards](plugins/development-guidelines.md): protocols, widgets, design consistency, performance, and review requirements.
 - [Plugin surfaces](plugins/plugin-surfaces.md): choose a menu-bar item, settings page, or plugin window.
 - [Plugin settings](plugins/plugin-settings.md): the settings page contract for permissions, functions, and general options.
+- [Plugin settings layout](plugins/plugin-settings-layout.md): the preferences page used by new plugins.
 - [Local native plugins](plugins/local-native-plugins.md): develop and debug a plugin.
 - [Panel items](plugins/panel-items.md): declare widgets and controls for custom panels.
 - [Plugin catalog](plugins/plugin-catalog.md): package discovery and distribution.

@@ -404,7 +404,7 @@ final class PluginHost: ObservableObject {
         Set(activePlugins.filter { !isPluginIsolated($0) }.map { $0.metadata.id })
     }
     func launcherPluginTitle(_ id: String) -> String? {
-        activePlugins.first { $0.metadata.id == id && !isPluginIsolated($0) }?.metadata.title
+        corePlugin(for: id)?.metadata.title
     }
     func launcherRole(for reference: ActionReference) -> LauncherActionRole? {
         if launcherSystemActions.command(for: reference) != nil,
@@ -3647,7 +3647,10 @@ final class PluginHost: ObservableObject {
     }
 
     private func corePlugin(for pluginID: String) -> (any MacToolsPlugin)? {
-        activePlugins.first(where: { $0.metadata.id == pluginID })
+        guard isolatedPluginFailures[pluginID] == nil else { return nil }
+        return plugins.first {
+            !deactivatedPluginInstances.contains(ObjectIdentifier($0)) && $0.metadata.id == pluginID
+        }
     }
 
     private func starterPackServices() -> StarterPackServices {
@@ -5345,13 +5348,19 @@ final class PluginHost: ObservableObject {
                 page = nil
             }
             let existingFunctionRows = functionRowsByPluginID[pluginID] ?? []
-            let matchingFunctionRows = existingFunctionRows + shortcutFunctionRows(
+            let shortcutRows = shortcutFunctionRows(
                 pluginID: pluginID,
                 shortcuts: matchingShortcutItems,
                 claimedRows: existingFunctionRows,
                 page: page,
                 groups: shortcutSettingsGroups
             )
+            let actionRows = existingFunctionRows + shortcutRows
+            // Preference sections live in their own window. Functions is the
+            // settings page the user is looking at, so that window needs a row.
+            let matchingFunctionRows = pageHasPreferenceSections(page)
+                ? [preferencesFunctionRow(pluginID: pluginID, metadata: descriptor.metadata)] + actionRows
+                : actionRows
             let actionShortcutSettingsConfiguration: PluginActionShortcutSettingsConfiguration?
             if descriptor.hasSettings,
                let provider = descriptor.plugin as? any PluginActionShortcutSettingsProviding,
@@ -5439,7 +5448,8 @@ final class PluginHost: ObservableObject {
             return PluginFunctionRowItem(
                 id: shortcut.id, pluginID: pluginID, title: shortcut.settingsControlTitle ?? shortcut.title,
                 detail: shortcut.description, systemImage: shortcut.settingsControlSystemImage ?? "command",
-                references: [], shortcutDefinitionIDs: [definitionID], state: .available, opensWorkspace: false
+                references: [], shortcutDefinitionIDs: [definitionID], state: .available,
+                opensWorkspace: false, opensPreferences: false
             )
         }
     }
@@ -5511,7 +5521,39 @@ final class PluginHost: ObservableObject {
             references: [],
             shortcutDefinitionIDs: [],
             state: .available,
-            opensWorkspace: true
+            opensWorkspace: true,
+            opensPreferences: false
+        )
+    }
+
+    private func pageHasPreferenceSections(_ page: PluginSettingsPage?) -> Bool {
+        guard case let .form(sections) = page?.body else { return false }
+        return sections.contains { section in
+            guard section.isVisible else { return false }
+            switch section.content {
+            case let .rows(rows):
+                return rows.contains(where: \.isVisible) || section.headerAccessory != nil
+            case .custom:
+                return true
+            case .shortcutGroup:
+                return false
+            }
+        }
+    }
+
+    private func preferencesFunctionRow(pluginID: String, metadata: PluginMetadata) -> PluginFunctionRowItem {
+        let description = metadata.defaultDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+        return PluginFunctionRowItem(
+            id: "\(pluginID).function.preferences",
+            pluginID: pluginID,
+            title: AppL10n.plugins("plugin.function.openSettings", defaultValue: "打开设置"),
+            detail: description.isEmpty ? nil : description,
+            systemImage: "gearshape",
+            references: [],
+            shortcutDefinitionIDs: [],
+            state: .available,
+            opensWorkspace: false,
+            opensPreferences: true
         )
     }
 
@@ -5565,7 +5607,8 @@ final class PluginHost: ObservableObject {
             references: references,
             shortcutDefinitionIDs: shortcutDefinitionIDs,
             state: state,
-            opensWorkspace: opensWorkspace
+            opensWorkspace: opensWorkspace,
+            opensPreferences: false
         )
     }
 
@@ -5780,9 +5823,7 @@ final class PluginHost: ObservableObject {
             key: key,
             schemaVersion: definition.parameterSchemaVersion
         )
-        guard actionRegistry.catalogEntries.contains(where: {
-            $0.reference == reference
-        }) else {
+        guard actionRegistry.catalogEntry(for: reference) != nil else {
             return nil
         }
         return reference
@@ -5798,31 +5839,12 @@ final class PluginHost: ObservableObject {
         )
     }
 
-    private func consumedShortcutBindings(_ binding: ShortcutBinding, for descriptor: ShortcutDescriptor) -> Set<ShortcutBinding> {
-        // Window Switcher's existing phase-based shortcut contract also consumes
-        // Shift for reverse cycling. Account for that chord in host validation
-        // without extending the PluginKit shortcut-definition contract.
-        guard descriptor.pluginID == "window-switcher",
-              descriptor.plugin is any PluginShortcutEventHandling,
-              !binding.modifiers.contains(.shift) else { return [binding] }
-        return [binding, ShortcutBinding(keyCode: binding.keyCode, modifiers: binding.modifiers.union(.shift))]
-    }
-
-    private func shortcutBindingsConflict(_ binding: ShortcutBinding, for descriptor: ShortcutDescriptor,
-                                         with otherBinding: ShortcutBinding, for other: ShortcutDescriptor) -> Bool {
-        // Explicit scope bindings win inside Window Switcher. Its implicit
-        // reverse chord must not shadow a shortcut owned by another plugin.
-        if descriptor.pluginID == other.pluginID { return binding == otherBinding }
-        return !consumedShortcutBindings(binding, for: descriptor)
-            .isDisjoint(with: consumedShortcutBindings(otherBinding, for: other))
-    }
-
     private func pluginShortcutConflict(
         for binding: ShortcutBinding,
         descriptors: [ShortcutDescriptor]
     ) -> ShortcutDescriptor? {
         descriptors.first { descriptor in
-            resolvedBinding(for: descriptor).map { consumedShortcutBindings($0, for: descriptor).contains(binding) } ?? false
+            resolvedBinding(for: descriptor) == binding
         }
     }
 
@@ -6064,7 +6086,7 @@ final class PluginHost: ObservableObject {
 
             for otherDescriptor in descriptors.dropFirst(index + 1) {
                 guard let otherBinding = bindingsByID[otherDescriptor.itemID] ?? nil,
-                      shortcutBindingsConflict(binding, for: descriptor, with: otherBinding, for: otherDescriptor),
+                      binding == otherBinding,
                       !canShareShortcutBinding(descriptor, with: otherDescriptor)
                 else {
                     continue
@@ -6101,7 +6123,7 @@ final class PluginHost: ObservableObject {
 
             for descriptor in descriptors {
                 guard let binding = bindingsByID[descriptor.itemID] ?? nil,
-                      consumedShortcutBindings(binding, for: descriptor).contains(appBinding)
+                      binding == appBinding
                 else {
                     continue
                 }
@@ -6221,7 +6243,7 @@ final class PluginHost: ObservableObject {
 
             if let conflict = (descriptors ?? shortcutDescriptors()).first(where: { other in
                 other.itemID != descriptor.itemID
-                    && resolvedBinding(for: other).map { shortcutBindingsConflict(candidate, for: descriptor, with: $0, for: other) } == true
+                    && resolvedBinding(for: other) == candidate
                     && !canShareShortcutBinding(descriptor, with: other)
             }) {
                 throw ShortcutValidationError.duplicate(
@@ -6230,7 +6252,7 @@ final class PluginHost: ObservableObject {
             }
 
             if let conflict = AppShortcutAction.allCases.first(where: {
-                resolvedAppShortcutBinding(for: $0).map { consumedShortcutBindings(candidate, for: descriptor).contains($0) } ?? false
+                resolvedAppShortcutBinding(for: $0) == candidate
             }) {
                 throw ShortcutValidationError.duplicate(
                     ownerDescription: conflict.title
@@ -6238,7 +6260,7 @@ final class PluginHost: ObservableObject {
             }
 
             if let conflict = shortcutAssignmentService.assignments.first(where: {
-                consumedShortcutBindings(candidate, for: descriptor).contains($0.binding)
+                $0.binding == candidate
             }) {
                 let reference = conflict.reference
                 let title = actionRegistry.catalogEntries.first(where: { $0.reference == reference })?.title

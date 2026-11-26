@@ -273,7 +273,7 @@ def apply_nightly_package_overrides(
     nightly_build_number: str | None = None,
 ) -> None:
     plugin_id = manifest.get("id")
-    if plugin_id in {"fan-control", "battery-charge-limit"}:
+    if plugin_id == "fan-control":
         stable_path = (
             "/Library/PrivilegedHelperTools/cc.ggbond.mactools."
             f"{plugin_id}.smc-helper"

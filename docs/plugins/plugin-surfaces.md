@@ -30,7 +30,7 @@ Clipboard uses a row plus an icon button, and both open its own window. Disk Cle
 
 Return at most one `PluginSettingsPage`. Manifest values are `none` or `form`; `workspace` is a frozen legacy value that only installed old packages may still decode. The host draws the page title, icon, description, permissions, and function rows. The page the user sees is specified in [plugin settings](plugin-settings.md).
 
-The host page holds common MacTools controls. Plugin preferences use the [settings page](plugin-settings.md#plugin-settings-page):
+The host page holds common MacTools controls. Plugin preferences use the [settings page](plugin-settings.md#plugin-settings-page) and the [settings layout](plugin-settings-layout.md):
 
 - **Plugin preferences.** Declare toggles and pickers with `PluginSettingsPage.form`. Use a custom section for a complex region, as in Fan Control. The host renders these controls in the plugin's settings page.
 - **Work windows.** Task UI lives in a plugin-owned window (`PluginWorkspaceWindowPresenter`). The Launcher and plugin actions provide window entry points. The host hides the legacy Open Window row and lists that Launcher entry in Functions. A configuration-first window opens directly to its controls. New plugins do not return the retired `PluginSettingsPage.workspace`.
@@ -43,7 +43,7 @@ Create a window only when the task needs its own size, keyboard focus, or lifeti
 
 | Shape | Lifetime | Examples |
 | --- | --- | --- |
-| Workspace | Stays open while the user searches, reviews, or edits. | Clipboard History, Disk Clean, Translator, AI Assistant, Voice Control, Window Switcher, Launchpad |
+| Workspace | Stays open while the user searches, reviews, or edits. | Clipboard History, Disk Clean, Translator, AI Assistant, Voice Control, Launchpad |
 | Session overlay | Covers the work area until the session ends. | Screenshot selection, Physical Clean Mode |
 | Short chooser | Closes after one confirmation. | Quit Apps selection, Xcode Clean confirmation |
 | HUD or mask | Feedback or a visual effect. Not the product UI. | Auto Input source HUD, clipboard privacy HUD, window-layout drag HUD, display brightness shade, screenshot pin |
@@ -56,7 +56,7 @@ The menu-bar item for these plugins is the launcher. Clipboard's history, search
 
 Use `PluginWorkspaceSectionHeader` for task sections, `PluginWorkspaceNavigationLabel` inside native sidebars, and `PluginWorkspaceEditorSurface` for editable insets. Disk Clean and Programming's input/result panes demonstrate these components. They require host 2.2.1. Retain content-specific fonts, syntax colors, native selection, and the plugin's existing data and actions.
 
-Floating panels such as Clipboard History and Window Switcher keep their specialized containers and the [palette appearance contract](palette-appearance.md). They do not adopt the work-window page. A shared appearance does not require replacing their focus, paste, or dismissal behavior.
+Floating panels such as Clipboard History keep their specialized containers and the [palette appearance contract](palette-appearance.md). They do not adopt the work-window page. A shared appearance does not require replacing their focus, paste, or dismissal behavior.
 
 Notch Hover is different: the host presents the shared panel near the pointer, so the plugin does not own that window.
 
@@ -67,8 +67,8 @@ Notch Hover is different: the host presents the shared panel near the pointer, s
 | A switch or one action | Feature-panel row, often with an icon button | That control is the product | Function row, plus options when present | Night Shift, Hide Notch, Stage Manager, Eject Disks |
 | A live reading | Dashboard widget | The card is the product | Form for display and refresh options | System Status, Calendar, Device Battery, AI Usage |
 | A review or manager | Plugin window | A row or icon that opens the window | Form for preferences and shortcuts | Homebrew, Storage Explorer, Wallpaper, Mac Settings |
-| Search, capture, or a focused session | Plugin window of the matching shape | A row or icon that opens the window | Form for preferences and shortcuts | Clipboard, Disk Clean, Window Switcher, Launchpad, Translator, Screenshot, Quit Apps |
-| Background behavior | No standing page | A switch or status, if the user needs one | Form for the rules | Middle Click, Trackpad Gestures, Dock Click to Minimize, Keep Awake, Window Layouts |
+| Search, capture, or a focused session | Plugin window of the matching shape | A row or icon that opens the window | Form for preferences and shortcuts | Clipboard, Disk Clean, Launchpad, Translator, Screenshot, Quit Apps |
+| Background behavior | No standing page | A switch or status, if the user needs one | Form for the rules | Middle Click, Trackpad Gestures, Keep Awake, Window Layouts |
 
 A plugin can combine a small menu-bar control with its primary surface. It should not promote every column in this table into a separate page.
 

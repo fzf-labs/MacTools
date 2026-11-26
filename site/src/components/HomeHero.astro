@@ -45,7 +45,6 @@ const interactionGroups: Array<{ type: InteractionType; ids: string[] }> = [
       "sidecar",
       "disk-clean",
       "xcode-clean",
-      "battery-charge-limit",
       "fan-control",
       "activity-bar",
       "launch-control",
@@ -73,7 +72,6 @@ const interactionGroups: Array<{ type: InteractionType; ids: string[] }> = [
     type: "button",
     ids: [
       "launchpad",
-      "window-switcher",
       "right-click",
       "ip-overview",
       "system-soft-restart",
@@ -96,7 +94,6 @@ const pluginSymbols: Record<string, string> = {
   "appearance": "circle.lefthalf.filled",
   "auto-hide-dock": "rectangle.bottomthird.inset.filled",
   "auto-hide-menu-bar": "menubar.rectangle",
-  "battery-charge-limit": "battery.100.bolt",
   "clipboard": "clipboard",
   "disk-clean": "internaldrive",
   "display-brightness": "sun.max",
@@ -124,7 +121,6 @@ const pluginSymbols: Record<string, string> = {
   "system-soft-restart": "arrow.clockwise",
   "translator": "text.bubble",
   "window-layouts": "macwindow.on.rectangle",
-  "window-switcher": "rectangle.2.swap",
   "xcode-clean": "hammer",
   "zsh-config": "curlybraces",
 };
@@ -144,7 +140,6 @@ const actionLabels: Record<string, LocalizedLabel> = {
   "saved-scripts": { zh: "运行", en: "Run" },
   "system-soft-restart": { zh: "重启", en: "Restart" },
   "window-layouts": { zh: "选择", en: "Choose" },
-  "window-switcher": { zh: "设置", en: "Settings" },
   "zsh-config": { zh: "编辑", en: "Edit" },
 };
 
@@ -193,18 +188,6 @@ const disclosureDetails: Record<string, DetailModel> = {
       { id: "scan", mode: "action", symbol: "magnifyingglass", zh: "扫描 Xcode 数据", en: "Scan Xcode Data" },
       { id: "clean", mode: "action", symbol: "trash", zh: "清理已选项目", en: "Clean Selected Items" },
       { id: "details", mode: "action", symbol: "arrow.up.right.square", zh: "打开清理详情", en: "Open Cleanup Details", divider: true },
-    ],
-  },
-  "battery-charge-limit": {
-    label: { zh: "充电上限", en: "Charge limit" },
-    minimum: 50,
-    maximum: 100,
-    value: 80,
-    unit: "%",
-    options: [
-      { id: "disable", mode: "action", symbol: "checkmark.circle.fill", zh: "停用充电上限", en: "Disable Charge Limit" },
-      { id: "charge", mode: "action", symbol: "bolt.fill", zh: "开始充电", en: "Start Charging", divider: true },
-      { id: "settings", mode: "action", symbol: "slider.horizontal.3", zh: "设置…", en: "Settings…", divider: true },
     ],
   },
   "fan-control": {

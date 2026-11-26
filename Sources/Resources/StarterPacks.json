@@ -166,7 +166,6 @@
       },
       "pluginIDs": [
         "window-layouts",
-        "window-switcher",
         "app-hotkey",
         "stage-manager",
         "auto-hide-dock",
@@ -759,28 +758,6 @@
         "accessibility"
       ],
       "symbol": "rectangle.3.group"
-    },
-    "window-switcher": {
-      "title": {
-        "zh": "窗口切换",
-        "en": "Window Switcher",
-        "zhHant": "視窗切換",
-        "translations": {
-          "de": "Fensterwechsel",
-          "es": "Cambiador de ventanas",
-          "fr": "Sélecteur de fenêtres",
-          "pt": "Alternador de janelas",
-          "ru": "Переключатель окон",
-          "ja": "ウインドウ切り替え",
-          "ko": "윈도우 전환기",
-          "ar": "مبدّل النوافذ",
-          "tr": "Pencere Değiştirici"
-        }
-      },
-      "permissionIDs": [
-        "accessibility"
-      ],
-      "symbol": "rectangle.2.swap"
     },
     "app-hotkey": {
       "title": {

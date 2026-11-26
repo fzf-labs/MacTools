@@ -33,7 +33,6 @@ These APIs require host 1.3.1. The current host uses PluginKit v7; plugins must 
 | Surface | Policy |
 | --- | --- |
 | Global command palette | Shared nonactivating presentation and dismissal; recording and confirmation protection |
-| Window Switcher | Shared presentation in all modes; explicit preview click retains gesture activation compatibility; selection owns target activation |
 | Clipboard History | Nonactivating persistent workspace; keeps original paste target and nested action palette; losing key focus invalidates filters; keyword expansion excludes typing owned by host panels |
 | Menu-bar popover | Native anchored popover without application activation on opening; explicit native menu requests acquire activation before tracking, with sibling-window and editing dismissal coordinated by the host |
 | Shortcut recorder | Native popover anchored to its owning control; suspends transient-parent dismissal |
@@ -66,7 +65,7 @@ physical gesture or Space-transition behavior.
 The Debug macOS arm64 build and focused regression run passed on macOS 27.0:
 651 XCTest cases passed, with no failures and three opt-in appearance-capture
 cases skipped. Coverage includes shared dismissal, native text input, IME composition,
-settings routing, Window Switcher selection and preview handling, clipboard keyboard
+settings routing, clipboard keyboard
 and paste paths, shortcut control compatibility, and window-ordering safety.
 All 270 repository script tests, changelog validation, whitespace checks, and the
 PluginKit v6 frozen-client binary compatibility check passed. This is local automated

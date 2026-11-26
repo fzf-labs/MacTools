@@ -5,6 +5,7 @@ import MacToolsPluginKit
 struct PluginSystemSettingsLayout: View {
     @ObservedObject var host: PluginHost
     let pluginID: String
+    var onLeave: (() -> Void)? = nil
 
     @Environment(\.pluginSettingsSearchTarget) private var searchTarget
     @Environment(\.controlActiveState) private var controlActiveState
@@ -36,8 +37,16 @@ struct PluginSystemSettingsLayout: View {
     var body: some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
+                if onLeave != nil {
+                    leaveButton
+                        .padding(.leading, 4)
+                        .padding(.top, 4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 searchField
-                    .padding(PluginSettingsTheme.Spacing.rowVertical)
+                    .padding(.horizontal, PluginSettingsTheme.Spacing.rowVertical)
+                    .padding(.top, onLeave == nil ? PluginSettingsTheme.Spacing.rowVertical : 6)
+                    .padding(.bottom, PluginSettingsTheme.Spacing.rowVertical)
                 ScrollView {
                     sidebar
                 }
@@ -84,28 +93,30 @@ struct PluginSystemSettingsLayout: View {
 
     private var navigationBar: some View {
         HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-            HStack(spacing: 0) {
-                historyButton(
-                    AppL10n.settings("navigation.back", defaultValue: "后退"),
-                    symbol: "chevron.backward",
-                    enabled: !backHistory.isEmpty
-                ) {
-                    guard let previous = backHistory.popLast() else { return }
-                    forwardHistory.append(currentDestination)
-                    show(previous)
+            if sections.count > 1 {
+                HStack(spacing: 0) {
+                    historyButton(
+                        AppL10n.settings("navigation.back", defaultValue: "后退"),
+                        symbol: "chevron.backward",
+                        enabled: !backHistory.isEmpty
+                    ) {
+                        guard let previous = backHistory.popLast() else { return }
+                        forwardHistory.append(currentDestination)
+                        show(previous)
+                    }
+                    Divider().frame(height: 20)
+                    historyButton(
+                        AppL10n.settings("navigation.forward", defaultValue: "前进"),
+                        symbol: "chevron.forward",
+                        enabled: !forwardHistory.isEmpty
+                    ) {
+                        guard let next = forwardHistory.popLast() else { return }
+                        backHistory.append(currentDestination)
+                        show(next)
+                    }
                 }
-                Divider().frame(height: 20)
-                historyButton(
-                    AppL10n.settings("navigation.forward", defaultValue: "前进"),
-                    symbol: "chevron.forward",
-                    enabled: !forwardHistory.isEmpty
-                ) {
-                    guard let next = forwardHistory.popLast() else { return }
-                    backHistory.append(currentDestination)
-                    show(next)
-                }
+                .modifier(PluginSystemSettingsCapsule())
             }
-            .modifier(PluginSystemSettingsCapsule())
 
             Text(displayedSection?.title ?? "")
                 .font(PluginSettingsTheme.Typography.sectionTitle)
@@ -117,6 +128,19 @@ struct PluginSystemSettingsLayout: View {
             }
         }
         .padding(.horizontal, PluginSettingsTheme.Spacing.controlCluster)
+    }
+
+    private var leaveTitle: String {
+        let back = AppL10n.settings("secondaryPanel.back", defaultValue: "返回")
+        guard let title = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID })?.title,
+              !title.isEmpty else {
+            return back
+        }
+        return "\(back) \(title)"
+    }
+
+    private var leaveButton: some View {
+        PluginSettingsLeaveButton(title: leaveTitle) { onLeave?() }
     }
 
     private var searchField: some View {
@@ -320,6 +344,22 @@ struct PluginSystemSettingsLayout: View {
             }
         }
         return values.contains { $0.localizedStandardContains(search) }
+    }
+}
+
+struct PluginSettingsLeaveButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label(title, systemImage: "chevron.backward")
+                .frame(width: 36, height: 36)
+        }
+        .buttonStyle(.borderless)
+        .labelStyle(.iconOnly)
+        .help(title)
+        .keyboardShortcut(.cancelAction)
     }
 }
 

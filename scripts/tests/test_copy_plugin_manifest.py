@@ -40,7 +40,7 @@ class CopyPluginManifestTests(unittest.TestCase):
     def test_nightly_helper_disclosures_match_isolated_paths_without_changing_stable(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = pathlib.Path(temporary_directory)
-            for directory, plugin_id in [("FanControl", "fan-control"), ("BatteryChargeLimit", "battery-charge-limit")]:
+            for directory, plugin_id in [("FanControl", "fan-control")]:
                 source = REPO_ROOT / "Plugins" / directory / "plugin.json"
                 original = source.read_bytes()
                 base_path = f"/Library/PrivilegedHelperTools/cc.ggbond.mactools.{plugin_id}.smc-helper"

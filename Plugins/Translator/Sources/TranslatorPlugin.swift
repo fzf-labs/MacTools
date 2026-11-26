@@ -424,7 +424,8 @@ final class TranslatorPlugin:
                                         ?? "OpenAI",
                                     isEnabled: false
                                 )
-                        }
+                        },
+                        onLeave: (self.panelController as? TranslatorPanelController)?.preferencesLeaveAction()
                     )
                     .id(self.providerEditorRevision)
                 }
