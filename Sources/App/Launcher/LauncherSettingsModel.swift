@@ -32,7 +32,13 @@ final class LauncherSettingsModel: ObservableObject {
             guard let host else { return [] }
             return LauncherCatalogSnapshot.make(host: host, category: category)
         }
-        host.objectWillChange.sink { [weak self] in self?.scheduleInvalidation([.pluginFeatures]) }.store(in: &subscriptions)
+        Publishers.Merge3(
+            host.$actionCatalogEntries.dropFirst().map { _ in () },
+            host.$pluginSettingsItems.dropFirst().map { _ in () },
+            host.actionInputRegistry.$items.dropFirst().map { _ in () }
+        ).sink { [weak self] in
+            self?.scheduleInvalidation([.pluginFeatures])
+        }.store(in: &subscriptions)
         catalog.objectWillChange.sink { [weak self] in self?.scheduleInvalidation([.applications]) }.store(in: &subscriptions)
         host.systemSettingsCatalog.objectWillChange.sink { [weak self] in self?.scheduleInvalidation([.systemSettings]) }.store(in: &subscriptions)
         preferences.objectWillChange.sink { [weak self] in

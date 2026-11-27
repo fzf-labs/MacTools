@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import MacToolsPluginKit
 
@@ -13,7 +14,7 @@ enum ActionInputError: Error {
 }
 
 @MainActor
-final class ActionInputRegistry {
+final class ActionInputRegistry: ObservableObject {
     private struct Registration {
         let item: ActionInputItem
         let identity: ObjectIdentifier
@@ -22,7 +23,7 @@ final class ActionInputRegistry {
     private let preparationTimeout: Duration
     init(preparationTimeout: Duration = .seconds(10)) { self.preparationTimeout = preparationTimeout }
     private var registrations: [ActionKey: Registration] = [:]
-    private(set) var items: [ActionInputItem] = []
+    @Published private(set) var items: [ActionInputItem] = []
 
     func synchronize(
         _ plugins: [any MacToolsPlugin],
@@ -49,7 +50,10 @@ final class ActionInputRegistry {
             }
         }
         registrations = next
-        items = next.values.map(\.item).sorted { $0.id.id < $1.id.id }
+        let nextItems = next.values.map(\.item).sorted { $0.id.id < $1.id.id }
+        if items != nextItems {
+            items = nextItems
+        }
     }
 
     static func isValid(_ descriptor: ActionInputDescriptor, for definition: ActionDefinition) -> Bool {

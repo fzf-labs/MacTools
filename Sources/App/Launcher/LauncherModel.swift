@@ -92,7 +92,11 @@ final class LauncherModel: ObservableObject {
         self.settings = systemSettings ?? { [weak host] in host?.systemSettingsCatalog.items ?? [] }
         preferences = LauncherPreferences(defaults: defaults)
         preferences.onPersistentChange = { [weak host] in host?.preferencesBackupChangeReporter.didPersist(.application) }
-        host.objectWillChange.sink { [weak self] in
+        Publishers.Merge3(
+            host.$actionCatalogEntries.dropFirst().map { _ in () },
+            host.$pluginSettingsItems.dropFirst().map { _ in () },
+            host.actionInputRegistry.$items.dropFirst().map { _ in () }
+        ).sink { [weak self] in
             Task { @MainActor [weak self] in self?.noteCatalogDirty() }
         }.store(in: &subscriptions)
         host.applicationCatalog.$items.dropFirst().sink { [weak self] _ in
