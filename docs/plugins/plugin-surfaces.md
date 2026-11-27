@@ -58,14 +58,12 @@ Use `PluginWorkspaceSectionHeader` for task sections, `PluginWorkspaceNavigation
 
 Floating panels such as Clipboard History keep their specialized containers and the [palette appearance contract](palette-appearance.md). They do not adopt the work-window page. A shared appearance does not require replacing their focus, paste, or dismissal behavior.
 
-Notch Hover is different: the host presents the shared panel near the pointer, so the plugin does not own that window.
-
 ## Pick one primary surface
 
 | The task is… | Primary surface | Menu bar | Settings | Examples |
 | --- | --- | --- | --- | --- |
 | A switch or one action | Feature-panel row, often with an icon button | That control is the product | Function row, plus options when present | Night Shift, Hide Notch, Stage Manager, Eject Disks |
-| A live reading | Dashboard widget | The card is the product | Form for display and refresh options | System Status, Calendar, Device Battery, AI Usage |
+| A live reading | Dashboard widget | The card is the product | Form for display and refresh options | System Status, Calendar, Device Battery |
 | A review or manager | Plugin window | A row or icon that opens the window | Form for preferences and shortcuts | Homebrew, Storage Explorer, Wallpaper, Mac Settings |
 | Search, capture, or a focused session | Plugin window of the matching shape | A row or icon that opens the window | Form for preferences and shortcuts | Clipboard, Disk Clean, Launchpad, Translator, Screenshot, Quit Apps |
 | Background behavior | No standing page | A switch or status, if the user needs one | Form for the rules | Middle Click, Trackpad Gestures, Keep Awake, Window Layouts |
@@ -78,7 +76,7 @@ These are not extra screens. Add one only when the feature needs it.
 
 - **Commands.** `PluginActionProviding` exposes the task to the command palette, shortcuts, and automation. Clipboard's open action shows its window. Disk Clean's scan action opens its window and starts a scan.
 - **Permissions and shortcuts.** Declare `permissionRequirements` and `shortcutDefinitions`. The host registers them and renders the cards.
-- **Another status item.** AI Usage, Duo Status, and System Status can show their own menu-bar icon. That icon is not the shared dashboard or feature panel.
+- **Another status item.** Duo Status and System Status can show their own menu-bar icon. That icon is not the shared dashboard or feature panel.
 - **Background work.** Start it in `activate(context:)` and stop it in `deactivate(reason:)`. Opening a panel is not activation.
 
 ## Clipboard and Disk Clean

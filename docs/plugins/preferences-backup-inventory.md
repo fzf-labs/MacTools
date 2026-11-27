@@ -6,13 +6,12 @@ Run `python3 scripts/plugins/generate-preferences-backup-inventory.py` after cha
 Declarations describe supported field boundaries. Runtime availability and export/restore failures are reported separately.
 See [the backup contract](preferences-backup.md) for exclusions and recovery limits.
 
-localOnly: 8; none: 19; partial: 34; portable: 6; unsupported: 1.
+localOnly: 8; none: 18; partial: 33; portable: 6; unsupported: 1.
 
 | Plugin | ID | Coverage | Exclusion codes |
 | --- | --- | --- | --- |
 | [AI Assistant](../../Plugins/AIAssistant) | `ai-assistant` | partial | credentials, permissions, private-content |
 | [AI Prompts](../../Plugins/AIPrompts) | `ai-prompts` | localOnly | private-content |
-| [AI Usage](../../Plugins/AIUsage) | `ai-usage` | partial | credentials, permissions, history |
 | [Activity Stats](../../Plugins/ActivityBar) | `activity-bar` | partial | local-activation, history |
 | [App Hotkeys](../../Plugins/AppHotkey) | `app-hotkey` | partial | application-paths |
 | [App Volume](../../Plugins/AppVolume) | `app-volume` | partial | permissions, device-state |
@@ -55,7 +54,6 @@ localOnly: 8; none: 19; partial: 34; portable: 6; unsupported: 1.
 | [Middle Click](../../Plugins/MiddleClick) | `middle-click` | portable | — |
 | [Mouse Enhancer](../../Plugins/MouseEnhancer) | `mouse-enhancer` | partial | device-state |
 | [Night Shift](../../Plugins/NightShift) | `night-shift` | none | — |
-| [Dynamic Island Hover Panel](../../Plugins/NotchHoverPanel) | `notch-hover-panel` | none | — |
 | [Clean Mode](../../Plugins/PhysicalCleanMode) | `physical-clean-mode` | none | — |
 | [Power Status](../../Plugins/PowerStatus) | `power-status` | none | — |
 | [Programming](../../Plugins/Programming) | `com.mactools.plugin.programming` | none | — |

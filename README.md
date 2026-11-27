@@ -95,9 +95,9 @@ Search actions, settings, workflows, and plugins from the **Command Palette**. P
 | Capture & clipboard | Annotate screenshots, use OCR and QR recognition, pin images, and capture scrolling content. Record the screen with the separate Screen Recording plugin. Keep encrypted local clipboard history, snippets, and paste queues, with a default clipboard content limit of 30 MB per item. |
 | Windows & workspace | Arrange windows, launch apps, manage Stage Manager, and customize Finder's right-click menu. |
 | Keyboard, mouse & trackpad | Remap inputs, assign gestures and app shortcuts, tune scrolling, add middle-click, and type text with Auto Input. Switch each app's input source and top-row behavior automatically. |
-| Displays & appearance | Adjust brightness and resolution, connect Sidecar, toggle True Tone and Night Shift, hide the notch, slide out the panel from the Dynamic Island, and organize menu bar icons and the Dock. |
+| Displays & appearance | Adjust brightness and resolution, connect Sidecar, toggle True Tone and Night Shift, hide the notch, and organize menu bar icons and the Dock. |
 | Audio & power | Control system, microphone, app, and display volume; keep the Mac awake; manage fans; lock, sleep, or shut down. |
-| Monitoring & calendar | Follow system performance, device batteries, activity statistics, per-key and trackpad usage with a seven-day trend, AI usage, and network status, manage Apple containers and virtual machines, or combine battery, Wi-Fi, and volume into one resizable menu bar icon with the battery percentage, status colors, detailed network states, and a Bluetooth audio mark. Check your calendar and upcoming events. Monitor live system power consumption, AC input, battery charging/discharging wattage, battery health, temperature, and cycle count in a dedicated power panel. |
+| Monitoring & calendar | Follow system performance, device batteries, activity statistics, per-key and trackpad usage with a seven-day trend, and network status, manage Apple containers and virtual machines, or combine battery, Wi-Fi, and volume into one resizable menu bar icon with the battery percentage, status colors, detailed network states, and a Bluetooth audio mark. Check your calendar and upcoming events. Monitor live system power consumption, AC input, battery charging/discharging wattage, battery health, temperature, and cycle count in a dedicated power panel. |
 | Cleanup & maintenance | Explore disk usage visually, review large files and folders before moving them to Trash, see where storage goes across caches, developer tools, app data, and IM chat tools, clean caches, installers, and project artifacts, uninstall writable third-party apps and review leftovers, clean Xcode files, manage Homebrew and login items, eject disks, empty Trash, quit apps, repair quarantined apps, soft-restart macOS, and use physical Clean Mode. |
 | Utilities & configuration | Translate selected text, run editable AI prompt templates on selected text, upload to Cloudflare R2, edit zsh files, open Siri, and save reusable Mac Settings profiles. |
 
@@ -114,8 +114,6 @@ The clipboard panel and action menu use neutral system gray selections. Native a
 Clipboard selection and scrolling respond immediately. Rapid navigation skips transient preview requests, and recent image and rich-text previews are reused within bounded caches. Large rich-text items use their saved text summaries for preview.
 
 Screenshots work on macOS 14+; screen recording and per-app volume require macOS 15+. Hardware controls depend on device support. See the [feature guides](docs/README.md) for details.
-
-[Dynamic Island Hover Panel](docs/plugins/notch-hover-panel.md) slides out the MacTools panel when the pointer rests beside the Dynamic Island or moves up from directly below it; it requires a Mac display with a Dynamic Island. The plugin hides the MacTools menu-bar icon by default and can restore it in its settings.
 
 Screenshot selection remains available on each display after switching desktops or entering and leaving full-screen apps.
 

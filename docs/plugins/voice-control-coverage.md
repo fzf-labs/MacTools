@@ -13,7 +13,6 @@ Every enabled feature also has a setup/review entry through the host. Opening th
 | Plugin | Static commands | Saved/dynamic commands | Fresh voice state |
 | --- | ---: | --- | --- |
 | AI Assistant | 3 | — | — |
-| AI Usage | — | — | — |
 | Activity Stats | 2 | — | — |
 | App Hotkeys | — | Yes | — |
 | App Volume | — | Yes | — |
@@ -55,7 +54,6 @@ Every enabled feature also has a setup/review entry through the host. Opening th
 | Middle Click | 1 | — | — |
 | Mouse Enhancer | — | — | — |
 | Night Shift | 2 | — | Fresh enabled state, with unavailable readback distinguished |
-| Dynamic Island Hover Panel | — | — | — |
 | Clean Mode | 1 | — | — |
 | Power Status | — | — | Battery, charging, AC and measured power |
 | Quit Apps | 1 | — | — |
@@ -77,7 +75,7 @@ Every enabled feature also has a setup/review entry through the host. Opening th
 | Xcode Cleanup | 1 | — | — |
 | zsh Config | — | — | — |
 
-Source inventory: 65 plugins and 130 static command declarations. Actual host availability and exposure policy remain authoritative.
+Source inventory: 63 plugins and 130 static command declarations. Actual host availability and exposure policy remain authoritative.
 
 ## Acceptance priorities
 
