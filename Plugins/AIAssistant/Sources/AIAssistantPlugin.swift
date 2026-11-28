@@ -315,7 +315,7 @@ final class AIAssistantPlugin:
                 id: "ai-service",
                 title: localization.string("settings.service.title", defaultValue: "AI 服务"),
                 systemImage: "sparkles",
-                presentation: .edgeToEdge
+                presentation: .groupedForm
             ) { [weak self] _ in
                 if let self {
                     let localization = self.localization
@@ -390,7 +390,7 @@ final class AIAssistantPlugin:
                 id: "ai-prompts",
                 title: localization.string("settings.prompts.title", defaultValue: "处理模板"),
                 systemImage: "square.stack.3d.up",
-                presentation: .edgeToEdge
+                presentation: .groupedForm
             ) { [weak self] settingsContext in
                 if let self {
                     let localization = self.localization

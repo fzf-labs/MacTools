@@ -291,7 +291,11 @@ public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting, P
         )
         guard case let .form(sections) = workspace.body else { return workspace }
         return .form(description: workspace.description, sections: sections + [
-            PluginSettingsSection(id: "display-options", systemImage: "eye") { [weak self] _ in
+            PluginSettingsSection(
+                id: "display-options",
+                systemImage: "eye",
+                footer: localization.string("settings.showAllItems.description", defaultValue: "关闭时隐藏未发现的条目")
+            ) { [weak self] _ in
                 if let self {
                     SystemDataPreferencesView(preferences: self.preferences, localization: self.localization)
                 }

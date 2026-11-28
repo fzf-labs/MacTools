@@ -156,6 +156,7 @@ final class AppHotkeyPlugin:
                 id: "hotkey-manager",
                 title: localization.string("settings.section.bindings", defaultValue: "应用绑定"),
                 systemImage: "keyboard",
+                footer: localization.string("settings.configureInActions", defaultValue: "在 MacTools 设置的「应用快捷键」→「功能」中设置快捷键。"),
                 presentation: .edgeToEdge
             ) { [self] _ in
                 AppHotkeyManagerView(

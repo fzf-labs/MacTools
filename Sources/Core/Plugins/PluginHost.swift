@@ -310,6 +310,22 @@ final class PluginHost: ObservableObject {
     private static let maximumActionShortcutBurstCount = 9
     private static let actionShortcutBurstResetInterval: TimeInterval = 0.75
 
+    private struct SettingsPageProjection {
+        let layout: PluginSettingsLayout?
+        let shortcutGroupIDs: Set<String>
+        let page: PluginSettingsPage?
+        let sections: [PluginSettingsSection]
+        let preferenceSections: [PluginSettingsSection]
+
+        init(layout: PluginSettingsLayout?, shortcutGroupIDs: Set<String>, page: PluginSettingsPage?) {
+            self.layout = layout
+            self.shortcutGroupIDs = shortcutGroupIDs
+            self.page = page
+            sections = PluginSettingsPageItem.sections(in: page)
+            preferenceSections = PluginSettingsPageItem.preferenceSections(in: sections)
+        }
+    }
+
     private struct SettingsViewCacheKey: Hashable {
         enum Content: Hashable {
             case workspace
@@ -619,6 +635,8 @@ final class PluginHost: ObservableObject {
     private var settingsViewCache: [SettingsViewCacheKey: PluginSettingsContentViewItem] = [:]
     private var isolatedPluginFailures: [String: String] = [:]
     private var isHandlingPluginAction = false
+    // A committed settings action can also change another plugin synchronously.
+    private var settingsActionAffectedPluginIDs: Set<String>?
     @Published private var didLoadDynamicPlugins = false
     private var areCloudPreferencesReady = false
     private var displayTopologyRefreshTask: Task<Void, Never>?
@@ -1876,10 +1894,13 @@ final class PluginHost: ObservableObject {
             rebuildAfterAction = true
         }
 
-        handlePluginAction(rebuildAfterAction: rebuildAfterAction) {
+        handlePluginAction(rebuildAfterAction: rebuildAfterAction, settingsPluginID: pluginID) {
             guardPluginCall(plugin, operation: "settings action") {
                 plugin.handleSettingsAction(action)
             }
+        }
+        if !rebuildAfterAction, !isHandlingPluginAction, isPluginIsolated(plugin) {
+            rebuildDerivedState(dirtyPluginIDs: [pluginID])
         }
     }
 
@@ -2411,7 +2432,7 @@ final class PluginHost: ObservableObject {
     }
 
     func presentPluginSettings(pluginID: String) {
-        rebuildDerivedState()
+        flushPendingSettingsChanges()
 
         guard pluginSettingsItems.contains(where: { $0.id == pluginID }) else {
             return
@@ -2568,8 +2589,7 @@ final class PluginHost: ObservableObject {
     func hasPluginSettingsSearchTarget(
         _ target: PluginSettingsSearchTarget
     ) -> Bool {
-        cancelScheduledPluginStateRebuild()
-        rebuildDerivedState()
+        flushPendingSettingsChanges()
 
         guard let item = pluginSettingsItems.first(where: {
             $0.pluginID == target.pluginID
@@ -3702,7 +3722,7 @@ final class PluginHost: ObservableObject {
 
             plugin.onStateChange = { [weak self, weak plugin] in
                 guard let self, let plugin, self.corePlugin(for: pluginID) === plugin else { return }
-                self.rebuildDerivedStateAfterPluginChange(pluginID: pluginID)
+                self.rebuildDerivedStateAfterPluginChange(plugin)
             }
             plugin.requestPermissionGuidance = { [weak self] permissionID in
                 self?.requestPermissionGuidance(forPluginID: pluginID, permissionID: permissionID)
@@ -3859,8 +3879,9 @@ final class PluginHost: ObservableObject {
                 }
             }
             if let safetyChangeProvider = plugin as? any PluginActionSafetyStateChangeProviding {
-                safetyChangeProvider.onActionSafetyStateChange = { [weak self] in
-                    self?.rebuildDerivedStateAfterActionSafetyChange(pluginID: pluginID)
+                safetyChangeProvider.onActionSafetyStateChange = { [weak self, weak plugin] in
+                    guard let self, let plugin, self.corePlugin(for: pluginID) === plugin else { return }
+                    self.rebuildDerivedStateAfterActionSafetyChange(plugin)
                 }
             }
             configureHostStatusItemCallbacks(for: [plugin])
@@ -4291,7 +4312,7 @@ final class PluginHost: ObservableObject {
             shortcutDescriptors: shortcutDescriptors,
             editableShortcutIDs: Set(shortcutItems.map(\.id))
         )
-        pluginSettingsItems = buildPluginSettingsItems(
+        let settingsItems = buildPluginSettingsItems(
             descriptors: orderedDescriptors,
             permissionCards: permissionCards,
             missingPermissionCardIDs: missingPermissionCardIDs,
@@ -4299,13 +4320,16 @@ final class PluginHost: ObservableObject {
             functionRows: pluginFunctionRows
         )
         if let dirtyPluginIDs {
-            for pluginID in dirtyPluginIDs {
-                settingsViewCache = settingsViewCache.filter { $0.key.pluginID != pluginID }
+            if !settingsViewCache.isEmpty {
+                let settingsPluginIDs = Set(settingsItems.map(\.id))
+                settingsViewCache = settingsViewCache.filter {
+                    settingsPluginIDs.contains($0.key.pluginID) && !dirtyPluginIDs.contains($0.key.pluginID)
+                }
             }
         } else {
             settingsViewCache.removeAll()
         }
-        trimSettingsViewCache(keeping: Set(pluginSettingsItems.map(\.id)))
+        pluginSettingsItems = settingsItems
 
         if isolatedPluginFailures.count > isolatedPluginCountAtStart {
             rebuildDerivedState(synchronizingShortcuts: synchronizingShortcuts)
@@ -4339,33 +4363,46 @@ final class PluginHost: ObservableObject {
             }
             let externalClaims = claims.filter { $0.ownerPluginID != plugin.metadata.id }
             // Host-delivered conflicts may update declarations without a plugin state callback.
-            derivedStateReadCache.invalidate(pluginID: plugin.metadata.id)
+            derivedStateReadCache.invalidate(plugin)
             guardPluginCall(plugin, operation: "update input gesture conflicts") {
                 consumer.inputGestureConflictsDidChange(externalClaims)
             }
         }
     }
 
-    private func handlePluginAction(rebuildAfterAction: Bool = true, _ action: () -> Void) {
+    private func handlePluginAction(
+        rebuildAfterAction: Bool = true,
+        settingsPluginID: String? = nil,
+        _ action: () -> Void
+    ) {
         guard !isHandlingPluginAction else {
+            if let settingsPluginID { settingsActionAffectedPluginIDs?.insert(settingsPluginID) }
             action()
             return
         }
 
         isHandlingPluginAction = true
-
+        if rebuildAfterAction, let settingsPluginID {
+            settingsActionAffectedPluginIDs = [settingsPluginID]
+        }
         action()
-
         isHandlingPluginAction = false
-        if rebuildAfterAction {
+
+        if let actionPluginIDs = settingsActionAffectedPluginIDs {
+            settingsActionAffectedPluginIDs = nil
+            pluginStateChangeRebuildTask?.cancel()
+            rebuildPendingPluginState(additionalPluginIDs: actionPluginIDs)
+        } else if rebuildAfterAction {
             rebuildDerivedState()
         }
     }
 
-    private func rebuildDerivedStateAfterPluginChange(pluginID: String) {
-        derivedStateReadCache.invalidate(pluginID: pluginID)
+    private func rebuildDerivedStateAfterPluginChange(_ plugin: any MacToolsPlugin) {
+        derivedStateReadCache.invalidate(plugin)
+        let pluginID = plugin.metadata.id
         shortcutDefinitionRevision &+= 1
         guard !isHandlingPluginAction else {
+            settingsActionAffectedPluginIDs?.insert(pluginID)
             return
         }
 
@@ -4373,8 +4410,9 @@ final class PluginHost: ObservableObject {
         schedulePluginStateChangeRebuild()
     }
 
-    private func rebuildDerivedStateAfterActionSafetyChange(pluginID: String) {
-        derivedStateReadCache.invalidate(pluginID: pluginID)
+    private func rebuildDerivedStateAfterActionSafetyChange(_ plugin: any MacToolsPlugin) {
+        derivedStateReadCache.invalidate(plugin)
+        let pluginID = plugin.metadata.id
         dirtyPluginIDs.remove(pluginID)
         if dirtyPluginIDs.isEmpty {
             pluginStateChangeRebuildTask?.cancel()
@@ -4405,15 +4443,25 @@ final class PluginHost: ObservableObject {
                 return
             }
 
-            let pluginIDs = dirtyPluginIDs
-            dirtyPluginIDs.removeAll()
-            pluginStateChangeRebuildTask = nil
-            guard !pluginIDs.isEmpty else {
-                return
-            }
+            rebuildPendingPluginState()
+        }
+    }
 
+    private func flushPendingSettingsChanges() {
+        guard !dirtyPluginIDs.isEmpty, !isHandlingPluginAction else { return }
+        pluginStateChangeRebuildTask?.cancel()
+        rebuildPendingPluginState()
+    }
+
+    private func rebuildPendingPluginState(additionalPluginIDs: Set<String> = []) {
+        let synchronizeShortcuts = !dirtyPluginIDs.isEmpty
+        let pluginIDs = dirtyPluginIDs.union(additionalPluginIDs)
+        dirtyPluginIDs.removeAll()
+        pluginStateChangeRebuildTask = nil
+
+        if !pluginIDs.isEmpty {
             actionRegistry.invalidateAvailability()
-            rebuildDerivedState(dirtyPluginIDs: pluginIDs, synchronizingShortcuts: true)
+            rebuildDerivedState(dirtyPluginIDs: pluginIDs, synchronizingShortcuts: synchronizeShortcuts)
         }
     }
 
@@ -4515,7 +4563,7 @@ final class PluginHost: ObservableObject {
         for plugin in activePlugins {
             if plugin is any TrackpadActionHostContextConsuming
                 || plugin is any PluginActionExecutionHostContextConsuming {
-                derivedStateReadCache.invalidate(pluginID: plugin.metadata.id)
+                derivedStateReadCache.invalidate(plugin)
             }
             (plugin as? any TrackpadActionHostContextConsuming)?.trackpadActionCatalogDidChange()
             (plugin as? any PluginActionExecutionHostContextConsuming)?.actionExecutionCatalogDidChange()
@@ -5270,6 +5318,42 @@ final class PluginHost: ObservableObject {
         }
     }
 
+    private func readSettingsPageProjection(
+        for descriptor: PluginDescriptor,
+        shortcutGroupIDs: Set<String>
+    ) -> SettingsPageProjection? {
+        guard descriptor.hasSettings else { return nil }
+        let plugin = descriptor.plugin
+        let layout = descriptor.capabilities.settingsLayout
+        return derivedStateReadCache.value(
+            for: plugin,
+            projection: .settingsPage,
+            isCurrent: { $0.layout == layout && $0.shortcutGroupIDs == shortcutGroupIDs }
+        ) {
+            let rawPage = guardedOptionalValue(for: plugin, operation: "read plugin settings page", plugin.settingsPage)
+            let page: PluginSettingsPage?
+            if let rawPage, rawPage.body.layout == layout {
+                do {
+                    try PluginSettingsValidator.validate(rawPage, availableShortcutGroupIDs: shortcutGroupIDs)
+                    page = rawPage
+                } catch {
+                    AppLog.pluginHost.error(
+                        "Plugin \(descriptor.metadata.id, privacy: .public) returned invalid settings: \(String(describing: error), privacy: .public)"
+                    )
+                    page = nil
+                }
+            } else {
+                if rawPage != nil {
+                    AppLog.pluginHost.error(
+                        "Plugin \(descriptor.metadata.id, privacy: .public) settings layout does not match its manifest"
+                    )
+                }
+                page = nil
+            }
+            return SettingsPageProjection(layout: layout, shortcutGroupIDs: shortcutGroupIDs, page: page)
+        }
+    }
+
     private func buildPluginSettingsItems(
         descriptors: [PluginDescriptor],
         permissionCards: [PluginPermissionCard],
@@ -5313,40 +5397,12 @@ final class PluginHost: ObservableObject {
             } else {
                 shortcutSettingsGroups = []
             }
-            let rawPage: PluginSettingsPage?
-            if descriptor.hasSettings {
-                rawPage = derivedStateReadCache.value(for: descriptor.plugin, projection: .settingsPage) {
-                    guardedOptionalValue(for: descriptor.plugin, operation: "read plugin settings page", descriptor.plugin.settingsPage)
-                }
-            } else {
-                rawPage = nil
-            }
-            let page: PluginSettingsPage?
-            if let rawPage {
-                do {
-                    if rawPage.body.layout != descriptor.capabilities.settingsLayout {
-                        AppLog.pluginHost.error(
-                            "Plugin \(pluginID, privacy: .public) settings layout does not match its manifest"
-                        )
-                        page = nil
-                    } else {
-                        try PluginSettingsValidator.validate(
-                            rawPage,
-                            availableShortcutGroupIDs: Set(
-                                matchingShortcutItems.compactMap(\.settingsGroupID)
-                            ).union(shortcutSettingsGroups.map(\.id))
-                        )
-                        page = rawPage
-                    }
-                } catch {
-                    AppLog.pluginHost.error(
-                        "Plugin \(pluginID, privacy: .public) returned invalid settings: \(String(describing: error), privacy: .public)"
-                    )
-                    page = nil
-                }
-            } else {
-                page = nil
-            }
+            let settings = readSettingsPageProjection(
+                for: descriptor,
+                shortcutGroupIDs: Set(matchingShortcutItems.compactMap(\.settingsGroupID))
+                    .union(shortcutSettingsGroups.map(\.id))
+            )
+            let page = settings?.page
             let existingFunctionRows = functionRowsByPluginID[pluginID] ?? []
             let shortcutRows = shortcutFunctionRows(
                 pluginID: pluginID,
@@ -5355,12 +5411,10 @@ final class PluginHost: ObservableObject {
                 page: page,
                 groups: shortcutSettingsGroups
             )
-            let actionRows = existingFunctionRows + shortcutRows
-            // Preference sections live in their own window. Functions is the
-            // settings page the user is looking at, so that window needs a row.
-            let matchingFunctionRows = pageHasPreferenceSections(page)
-                ? [preferencesFunctionRow(pluginID: pluginID, metadata: descriptor.metadata)] + actionRows
-                : actionRows
+            var matchingFunctionRows = existingFunctionRows + shortcutRows
+            if let settings, !settings.preferenceSections.isEmpty {
+                matchingFunctionRows.append(preferencesFunctionRow(pluginID: pluginID, metadata: descriptor.metadata))
+            }
             let actionShortcutSettingsConfiguration: PluginActionShortcutSettingsConfiguration?
             if descriptor.hasSettings,
                let provider = descriptor.plugin as? any PluginActionShortcutSettingsProviding,
@@ -5411,6 +5465,8 @@ final class PluginHost: ObservableObject {
                 iconName: descriptor.metadata.iconName,
                 iconTint: descriptor.metadata.iconTint,
                 page: page,
+                sections: settings?.sections ?? [],
+                preferenceSections: settings?.preferenceSections ?? [],
                 permissionCards: matchingPermissionCards,
                 missingPermissionCardIDs: matchingMissingPermissionCardIDs,
                 shortcutItems: matchingShortcutItems,
@@ -5526,27 +5582,12 @@ final class PluginHost: ObservableObject {
         )
     }
 
-    private func pageHasPreferenceSections(_ page: PluginSettingsPage?) -> Bool {
-        guard case let .form(sections) = page?.body else { return false }
-        return sections.contains { section in
-            guard section.isVisible else { return false }
-            switch section.content {
-            case let .rows(rows):
-                return rows.contains(where: \.isVisible) || section.headerAccessory != nil
-            case .custom:
-                return true
-            case .shortcutGroup:
-                return false
-            }
-        }
-    }
-
     private func preferencesFunctionRow(pluginID: String, metadata: PluginMetadata) -> PluginFunctionRowItem {
         let description = metadata.defaultDescription.trimmingCharacters(in: .whitespacesAndNewlines)
         return PluginFunctionRowItem(
             id: "\(pluginID).function.preferences",
             pluginID: pluginID,
-            title: AppL10n.plugins("plugin.function.openSettings", defaultValue: "打开设置"),
+            title: AppL10n.pluginPreferencesTitle(metadata.title),
             detail: description.isEmpty ? nil : description,
             systemImage: "gearshape",
             references: [],
@@ -5761,12 +5802,6 @@ final class PluginHost: ObservableObject {
 
     private func hideAllPanelItems() { panelCoordinator.setVisiblePanel(nil) }
 
-
-    private func trimSettingsViewCache(keeping settingsPluginIDs: Set<String>) {
-        settingsViewCache = settingsViewCache.filter {
-            settingsPluginIDs.contains($0.key.pluginID)
-        }
-    }
 
     private func shortcutDescriptor(for shortcutID: String) -> ShortcutDescriptor? {
         shortcutDescriptors().first(where: { $0.itemID == shortcutID })

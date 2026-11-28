@@ -106,7 +106,8 @@ final class WallpaperPlugin: MacToolsPlugin, PluginActionProviding, PluginSettin
             PluginSettingsSection(
                 id: section.rawValue,
                 title: controller.text(section.title),
-                systemImage: section.systemImage
+                systemImage: section.systemImage,
+                presentation: .groupedForm
             ) { [weak self] _ in
                 if let self {
                     WallpaperPreferencesRows(controller: self.controller, section: section)

@@ -208,13 +208,13 @@ public struct PluginSettingsSection: Identifiable {
     }
 }
 
-/// Controls only the placement of custom content inside the system Form card.
-/// Standard content keeps the native row insets. Tables and internally padded
-/// row collections can opt into edge-to-edge placement without drawing their
-/// own outer card.
+/// Selects how the host presents custom preference content inside a category.
+/// Standard and edge-to-edge content share a host-owned Form row.
 public enum PluginSettingsSectionPresentation: Sendable {
     case standard
     case edgeToEdge
+    /// The custom category provides a native Form with its own rows and sections.
+    case groupedForm
 }
 
 public struct PluginSettingsSectionAccessory {
@@ -337,6 +337,33 @@ public enum PluginSettingsControl {
         tone: PluginStatusTone,
         actionTitle: String?
     )
+    case folderLocation(PluginSettingsFolderLocation)
+}
+
+/// Settings menu for a location that may be derived from each input file.
+public final class PluginSettingsFolderLocation {
+    public let folder: URL?
+    public let defaultTitle: String
+    public let chooseTitle: String
+    public let revealTitle: String
+    public let copyTitle: String
+    public let resetTitle: String
+    public let revealActionID: String
+    public let resetActionID: String
+
+    public init(
+        folder: URL?, defaultTitle: String, chooseTitle: String, revealTitle: String,
+        copyTitle: String, resetTitle: String, revealActionID: String, resetActionID: String
+    ) {
+        self.folder = folder
+        self.defaultTitle = defaultTitle
+        self.chooseTitle = chooseTitle
+        self.revealTitle = revealTitle
+        self.copyTitle = copyTitle
+        self.resetTitle = resetTitle
+        self.revealActionID = revealActionID
+        self.resetActionID = resetActionID
+    }
 }
 
 public struct PluginSettingsOption: Identifiable, Equatable, Sendable {
@@ -793,7 +820,7 @@ public enum PluginSettingsValidator {
             if let valueFormat, !(0...12).contains(valueFormat.fractionDigits) {
                 throw PluginSettingsValidationError.invalidSliderValueFormat(rowID: row.id)
             }
-        case .toggle, .textField, .secureField, .action, .confirmationAction, .status:
+        case .toggle, .textField, .secureField, .action, .confirmationAction, .status, .folderLocation:
             break
         }
     }

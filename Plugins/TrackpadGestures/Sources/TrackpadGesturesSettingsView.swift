@@ -169,45 +169,14 @@ struct TrackpadGesturesSettingsView: View {
 
     private var typingProtectionSection: some View {
         VStack(spacing: 0) {
-                HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                    VStack(
-                        alignment: .leading,
-                        spacing: PluginSettingsTheme.Spacing.rowTitleDescription
-                    ) {
-                        Text(localization.string(
-                            "settings.typing.ignore.title",
-                            defaultValue: "输入时忽略手势"
-                        ))
-                        .font(PluginSettingsTheme.Typography.emphasizedRowTitle)
-                        Text(localization.string(
-                            "settings.typing.ignore.description",
-                            defaultValue: "按下普通按键时暂停识别，避免手掌误触触控板。"
-                        ))
-                        .font(PluginSettingsTheme.Typography.rowDescription)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: PluginSettingsTheme.Spacing.rowContentControl)
-                    Toggle("", isOn: Binding(
-                        get: { store.ignoresGesturesWhileTyping },
-                        set: { isEnabled in
-                            if store.setIgnoresGesturesWhileTyping(isEnabled) {
-                                onChange()
-                            }
-                        }
-                    ))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .accessibilityLabel(Text(localization.string(
-                        "settings.typing.ignore.title",
-                        defaultValue: "输入时忽略手势"
-                    )))
-                    .accessibilityHint(Text(localization.string(
-                        "settings.typing.ignore.description",
-                        defaultValue: "按下普通按键时暂停识别，避免手掌误触触控板。"
-                    )))
-                }
-                .pluginSettingsListRowPadding(interactive: true)
+                SettingsSwitchRow(
+                    title: localization.string("settings.typing.ignore.title", defaultValue: "输入时忽略手势"),
+                    description: localization.string("settings.typing.ignore.description", defaultValue: "按下普通按键时暂停识别，避免手掌误触触控板。"),
+                    isOn: Binding(get: { store.ignoresGesturesWhileTyping }, set: { enabled in
+                        if store.setIgnoresGesturesWhileTyping(enabled) { onChange() }
+                    })
+                )
+                .pluginSettingsListRowPadding()
 
                 PluginSettingsListDivider()
 

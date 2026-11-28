@@ -14,20 +14,13 @@ struct R2SettingsView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.section) {
-            sectionHeader(localization.string(
-                "settings.guide.section",
-                defaultValue: "配置指引"
-            ), icon: "questionmark.circle.fill")
-            configurationGuide
+        Form {
+            DisclosureGroup(localization.string("settings.guide.section", defaultValue: "配置指引")) {
+                configurationGuide
+            }
 
-            sectionHeader(localization.string(
-                "settings.credentials.section",
-                defaultValue: "R2 凭据"
-            ), icon: "key.fill")
-            VStack(spacing: 0) {
+            Section(localization.string("settings.credentials.section", defaultValue: "R2 凭据")) {
                 fieldRow("Account ID", text: $store.accountID, prompt: "Cloudflare Account ID")
-                PluginSettingsListDivider()
                 fieldRow(
                     "Bucket",
                     text: $store.bucket,
@@ -36,18 +29,11 @@ struct R2SettingsView: View {
                         defaultValue: "Bucket 名称"
                     )
                 )
-                PluginSettingsListDivider()
                 fieldRow("Access Key ID", text: $store.accessKeyID, prompt: "R2 API Token Access Key ID")
-                PluginSettingsListDivider()
                 secureFieldRow
             }
-            .pluginSettingsCardBackground(.standard)
 
-            sectionHeader(localization.string(
-                "settings.options.section",
-                defaultValue: "上传选项"
-            ), icon: "slider.horizontal.3")
-            VStack(spacing: 0) {
+            Section(localization.string("settings.options.section", defaultValue: "上传选项")) {
                 fieldRow(
                     localization.string(
                         "settings.options.objectPrefix",
@@ -64,10 +50,7 @@ struct R2SettingsView: View {
                         .font(PluginSettingsTheme.Typography.rowDescription)
                         .foregroundStyle(.red)
                         .frame(maxWidth: .infinity, alignment: .trailing)
-                        .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
-                        .padding(.bottom, PluginSettingsTheme.Spacing.rowVertical)
                 }
-                PluginSettingsListDivider()
                 fieldRow(
                     localization.string(
                         "settings.options.publicURL",
@@ -84,11 +67,8 @@ struct R2SettingsView: View {
                         .font(PluginSettingsTheme.Typography.rowDescription)
                         .foregroundStyle(.red)
                         .frame(maxWidth: .infinity, alignment: .trailing)
-                        .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
-                        .padding(.bottom, PluginSettingsTheme.Spacing.rowVertical)
                 }
             }
-            .pluginSettingsCardBackground(.standard)
 
             if let message = store.errorMessage {
                 Text(message).font(PluginSettingsTheme.Typography.rowDescription).foregroundStyle(.red)
@@ -162,10 +142,7 @@ struct R2SettingsView: View {
             }
             .font(PluginSettingsTheme.Typography.rowDescription)
         }
-        .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
-        .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .pluginSettingsCardBackground(.standard)
     }
 
     private var dashboardLink: some View {
@@ -217,7 +194,14 @@ struct R2SettingsView: View {
     }
 
     private var secureFieldRow: some View {
-        HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
+        LabeledContent {
+            SecureField("Secret Access Key", text: $store.secretAccessKey, prompt: Text(localization.string(
+                "settings.secret.placeholder", defaultValue: "输入 Secret Access Key"
+            )))
+            .labelsHidden()
+            .textFieldStyle(.roundedBorder)
+            .frame(minWidth: 100, idealWidth: 220, maxWidth: 320)
+        } label: {
             VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
                 Text("Secret Access Key").font(PluginSettingsTheme.Typography.rowTitle)
                 Text(store.hasStoredSecret
@@ -232,32 +216,16 @@ struct R2SettingsView: View {
                     .font(PluginSettingsTheme.Typography.rowDescription)
                     .foregroundStyle(.secondary)
             }
-            Spacer()
-            SecureField(localization.string(
-                "settings.secret.placeholder",
-                defaultValue: "输入 Secret Access Key"
-            ), text: $store.secretAccessKey)
-                .textFieldStyle(.roundedBorder)
-                .frame(minWidth: 220, idealWidth: 280, maxWidth: 340)
         }
-        .pluginSettingsListRowPadding(interactive: true)
     }
 
     private func fieldRow(_ title: String, text: Binding<String>, prompt: String) -> some View {
-        HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-            Text(title).font(PluginSettingsTheme.Typography.rowTitle)
-            Spacer()
-            TextField(prompt, text: text)
+        LabeledContent(title) {
+            TextField(title, text: text, prompt: Text(prompt))
+                .labelsHidden()
                 .textFieldStyle(.roundedBorder)
-                .frame(minWidth: 220, idealWidth: 280, maxWidth: 340)
+                .frame(minWidth: 100, idealWidth: 220, maxWidth: 320)
         }
-        .pluginSettingsListRowPadding(interactive: true)
-    }
-
-    private func sectionHeader(_ title: String, icon: String) -> some View {
-        Label(title, systemImage: icon)
-            .font(PluginSettingsTheme.Typography.sectionTitle)
-            .foregroundStyle(.secondary)
     }
 }
 

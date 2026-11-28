@@ -1326,19 +1326,22 @@ struct HomebrewPathPreference: View {
     @State private var path = ""
 
     var body: some View {
-        HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-            TextField(localization.string("detail.diagnostics.pathTitle", defaultValue: "brew 路径"), text: $path,
-                prompt: Text(localization.string("detail.diagnostics.pathPlaceholder", defaultValue: "例如 /opt/homebrew/bin/brew")))
-                .textFieldStyle(.roundedBorder)
+        LabeledContent(localization.string("detail.diagnostics.pathTitle", defaultValue: "brew 路径")) {
+            HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
+                TextField(localization.string("detail.diagnostics.pathTitle", defaultValue: "brew 路径"), text: $path,
+                    prompt: Text(localization.string("detail.diagnostics.pathPlaceholder", defaultValue: "例如 /opt/homebrew/bin/brew")))
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .frame(minWidth: 90, idealWidth: 210, maxWidth: 300)
+                    .controlSize(.small)
+                Button(localization.string("detail.diagnostics.pathApply", defaultValue: "应用")) {
+                    controller.updateCustomPath(path)
+                }
+                .buttonStyle(.bordered)
                 .controlSize(.small)
-            Button(localization.string("detail.diagnostics.pathApply", defaultValue: "应用")) {
-                controller.updateCustomPath(path)
+                .disabled(path == controller.brewPath || path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .disabled(path == controller.brewPath || path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
-        .pluginSettingsListRowPadding(interactive: true)
         .onChange(of: controller.brewPath, initial: true) { _, newPath in path = newPath }
     }
 }

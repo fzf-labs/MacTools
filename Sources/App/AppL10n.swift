@@ -44,6 +44,10 @@ enum AppL10n {
         )
     }
 
+    static func pluginPreferencesTitle(_ pluginTitle: String) -> String {
+        settingsFormat("plugins.configuration.preferencesTitle", defaultValue: "%@设置", pluginTitle)
+    }
+
     static func pluginsFormat(_ key: String, defaultValue: String, _ arguments: CVarArg...) -> String {
         String(
             format: plugins(key, defaultValue: defaultValue),

@@ -103,7 +103,7 @@ Respect the user's layout, appearance, accessibility, and system preferences. Co
 
 ### macOS System Settings layout for individual plugins
 
-Every plugin-owned preferences page uses the layout in [plugin settings layout](plugin-settings-layout.md). That page is separate from the host page in MacTools Settings. Declare preferences with `PluginSettingsPage.form` and let the host draw the sidebar, search, category history, and grouped form. Add the plugin ID to `usesHostSystemSettingsLayout` so the host selects that chrome.
+Every plugin-owned preferences page uses the layout in [plugin settings layout](plugin-settings-layout.md). That page is separate from the host page in MacTools Settings. Declare preferences with `PluginSettingsPage.form` and let the host draw the sidebar, search, category history, and grouped form by default.
 
 Back to a work page is a borderless control at the top-left of the sidebar, above search. Category history stays at the leading edge of the detail toolbar and is hidden when there is only one category. A settings-only window omits the work-page control. Copy Translator only when the sidebar cannot be expressed as declared sections, and match the same layout. Permissions, global shortcuts, and Launcher discovery stay on the host page.
 

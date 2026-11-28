@@ -445,18 +445,13 @@ struct KeyStatsTrackingPreference: View {
     let localization: PluginLocalization
 
     var body: some View {
-        Toggle(isOn: Binding(
-            get: { controller.isTrackingEnabled },
-            set: { controller.setTrackingEnabled($0) }
-        )) {
-            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-                Text(localization.string("settings.tracking.title", defaultValue: "启用统计"))
-                Text(localization.string("settings.tracking.description", defaultValue: "统计每个按键和触控板使用次数，数据只保存在本机。"))
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.secondary)
-            }
-        }
+        Toggle(
+            localization.string("settings.tracking.title", defaultValue: "启用统计"),
+            isOn: Binding(
+                get: { controller.isTrackingEnabled },
+                set: { controller.setTrackingEnabled($0) }
+            )
+        )
         .toggleStyle(.switch)
-        .pluginSettingsListRowPadding(interactive: true)
     }
 }

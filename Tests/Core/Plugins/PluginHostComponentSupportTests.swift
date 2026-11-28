@@ -131,7 +131,7 @@ final class PluginHostComponentSupportTests: XCTestCase {
         // Commands with only a shortcut still need a function row and recorder.
         XCTAssertEqual(
             Set(host.pluginSettingsItems.first?.functionRows.map(\.id) ?? []),
-            ["component.shortcut.shortcut", "component.shortcut.global-shortcut"]
+            ["component.function.preferences", "component.shortcut.shortcut", "component.shortcut.global-shortcut"]
         )
         XCTAssertTrue(host.pluginSettingsItems.first?.embeddedShortcutItems.isEmpty == true)
     }

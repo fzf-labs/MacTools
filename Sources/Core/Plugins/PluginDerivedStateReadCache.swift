@@ -20,10 +20,9 @@ final class PluginDerivedStateReadCache {
     private var updateDepth = 0
 
     func beginUpdate(plugins: [any MacToolsPlugin], dirtyPluginIDs: Set<String>?) {
-        let identities = Set(plugins.map(ObjectIdentifier.init))
-        entries = entries.filter { identities.contains($0.key) }
         if let dirtyPluginIDs {
-            entries = entries.filter { !dirtyPluginIDs.contains($0.value.pluginID) }
+            let identities = Set(plugins.map(ObjectIdentifier.init))
+            entries = entries.filter { identities.contains($0.key) && !dirtyPluginIDs.contains($0.value.pluginID) }
         } else {
             entries.removeAll()
         }
@@ -33,19 +32,20 @@ final class PluginDerivedStateReadCache {
 
     func endUpdate() { updateDepth -= 1 }
 
-    func invalidate(pluginID: String) {
-        entries = entries.filter { $0.value.pluginID != pluginID }
+    func invalidate(_ plugin: any MacToolsPlugin) {
+        entries.removeValue(forKey: ObjectIdentifier(plugin))
         revision &+= 1
     }
 
     func value<Value>(
         for plugin: any MacToolsPlugin,
         projection: Projection,
+        isCurrent: (Value) -> Bool = { _ in true },
         read: () -> Value
     ) -> Value {
         guard updateDepth > 0 else { return read() }
         let identity = ObjectIdentifier(plugin)
-        if let box = entries[identity]?.values[projection] as? ValueBox<Value> {
+        if let box = entries[identity]?.values[projection] as? ValueBox<Value>, isCurrent(box.value) {
             return box.value
         }
         let readRevision = revision

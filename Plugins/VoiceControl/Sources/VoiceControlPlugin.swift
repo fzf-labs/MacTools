@@ -101,7 +101,7 @@ final class VoiceControlPlugin: MacToolsPlugin, PluginSettingsPresenting, Plugin
                   footer: conversation.text("密钥仅保存在本机钥匙串，费用由你的 OpenAI 账户承担。")) { [weak self] _ in
                 if let self { VoiceKeySettings(model: conversation) }
             },
-            .init(id: "conversation", title: conversation.text("对话"), systemImage: "waveform") { [weak self] _ in
+            .init(id: "conversation", title: conversation.text("对话"), systemImage: "waveform", presentation: .groupedForm) { [weak self] _ in
                 if let self { VoiceConversationSettings(plugin: self, model: conversation) }
             },
             .init(id: "scope", title: conversation.text("允许的功能"), systemImage: "checkmark.shield",

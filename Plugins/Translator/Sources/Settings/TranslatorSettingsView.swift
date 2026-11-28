@@ -450,11 +450,9 @@ struct TranslatorSettingsView: View {
                                 .pluginSettingsSearchAnchor(pluginID: TranslatorConstants.pluginID, entryID: row.id)
                                 .id(ContentAnchor.search(row.id))
                         }
-                    } header: {
-                        Text(section.title ?? "")
-                            .pluginSettingsSearchAnchor(pluginID: TranslatorConstants.pluginID, entryID: section.id)
-                            .id(ContentAnchor.search(section.id))
                     }
+                    .pluginSettingsSearchAnchor(pluginID: TranslatorConstants.pluginID, entryID: section.id)
+                    .id(ContentAnchor.search(section.id))
                 }
             case .apple:
                 Section {

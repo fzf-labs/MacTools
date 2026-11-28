@@ -326,10 +326,9 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
         )
         guard case let .form(sections) = workspace.body else { return workspace }
         return .form(description: workspace.description, sections: sections + [
-            PluginSettingsSection(id: "r2-configuration", presentation: .edgeToEdge) { [weak self] _ in
+            PluginSettingsSection(id: "r2-configuration", presentation: .groupedForm) { [weak self] _ in
                 if let self {
                     R2SettingsView(store: self.configurationStore, localization: self.localization)
-                        .padding(PluginSettingsTheme.Spacing.pagePadding)
                 }
             },
         ])

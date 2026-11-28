@@ -110,7 +110,8 @@ final class ImageBatchPlugin: MacToolsPlugin, PluginWorkspaceWindowPresenting, P
             id: "output-settings",
             title: "输出设置",
             systemImage: "folder.badge.gearshape",
-            rows: outputFolderRows + [
+            rows: [
+                outputFolderRow,
                 PluginSettingsRow(
                     id: ControlID.filenameSuffix,
                     title: "文件名后缀",
@@ -125,31 +126,25 @@ final class ImageBatchPlugin: MacToolsPlugin, PluginWorkspaceWindowPresenting, P
         return .form(description: workspace.description, sections: sections + [outputSection])
     }
 
-    private var outputFolderRows: [PluginSettingsRow] {
+    private var outputFolderRow: PluginSettingsRow {
         let folder = session.customOutputFolderURL
-        var rows = [
-            PluginSettingsRow(
-                id: ControlID.chooseOutputFolder,
-                title: "输出位置",
-                description: folder?.path ?? "默认保存到原图所在文件夹内的「已处理」子文件夹。合并时以队列第一张图片为准。",
-                keywords: ["output", "folder", "保存位置"],
-                error: session.outputFolderError,
-                control: .action(title: "选择文件夹…", role: .normal)
-            )
-        ]
-        if folder != nil {
-            rows.append(PluginSettingsRow(
-                id: ControlID.revealOutputFolder,
-                title: "输出文件夹",
-                control: .action(title: "在访达中打开", role: .normal)
+        return PluginSettingsRow(
+            id: ControlID.chooseOutputFolder,
+            title: "输出位置",
+            keywords: ["output", "folder", "保存位置", "恢复默认"],
+            help: folder == nil ? "默认保存到原图所在文件夹内的「已处理」子文件夹。合并时以队列第一张图片为准。" : nil,
+            error: session.outputFolderError,
+            control: .folderLocation(PluginSettingsFolderLocation(
+                folder: folder,
+                defaultTitle: localization.string("settings.folder.default", defaultValue: "跟随原图"),
+                chooseTitle: localization.string("settings.folder.choose", defaultValue: "选择文件夹…"),
+                revealTitle: localization.string("settings.folder.reveal", defaultValue: "在访达中显示"),
+                copyTitle: localization.string("settings.folder.copy", defaultValue: "复制路径"),
+                resetTitle: localization.string("settings.folder.reset", defaultValue: "恢复默认"),
+                revealActionID: ControlID.revealOutputFolder,
+                resetActionID: ControlID.resetOutputFolder
             ))
-            rows.append(PluginSettingsRow(
-                id: ControlID.resetOutputFolder,
-                title: "默认输出位置",
-                control: .action(title: "恢复默认", role: .normal)
-            ))
-        }
-        return rows
+        )
     }
 
     func handleAction(_ action: PluginPanelAction) {

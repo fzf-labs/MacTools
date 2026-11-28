@@ -189,12 +189,13 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
                 systemImage: "folder",
                 footer: environment.string("settings.output.description", "快速截图复制到剪贴板；截图可保存为 PNG。")
             ) { [weak self, environment] _ in
-                ScreenshotSaveFolderView(
+                SaveFolderSettingsRow(
                     folder: environment.saveFolder,
                     title: environment.string("settings.folder.title", "保存位置"),
                     chooseTitle: environment.string("settings.folder.choose", "选择文件夹…"),
                     revealTitle: environment.string("settings.folder.reveal", "在访达中显示"),
                     copyTitle: environment.string("settings.folder.copy", "复制路径"),
+                    identifierPrefix: "screenshot.settings",
                     choose: { self?.handleSettingsAction(.invoke(controlID: ID.folder)) },
                     reveal: { self?.showSaveFolder() }
                 )
@@ -376,62 +377,6 @@ final class ScreenshotPlugin: MacToolsPlugin, PluginActionProviding, PluginActio
         panel.directoryURL = current
         PluginPresentationSafety.prepareForWindowOrdering(panel)
         return panel.runModal() == .OK ? panel.url : nil
-    }
-}
-
-private struct ScreenshotSaveFolderView: View {
-    let folder: URL
-    let title: String
-    let chooseTitle: String
-    let revealTitle: String
-    let copyTitle: String
-    let choose: () -> Void
-    let reveal: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-            ViewThatFits(in: .horizontal) {
-                PluginSettingsItem(title: title, systemImage: "folder") { buttons }
-                VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                    Label(title, systemImage: "folder")
-                        .font(PluginSettingsTheme.Typography.rowTitle)
-                    buttons
-                }
-            }
-            HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                Text(folder.path)
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .truncationMode(.middle)
-                    .textSelection(.enabled)
-                    .help(folder.path)
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(folder.path, forType: .string)
-                } label: {
-                    Label(copyTitle, systemImage: "doc.on.doc")
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .controlSize(.small)
-                .help(copyTitle)
-                .accessibilityLabel(copyTitle)
-                .accessibilityIdentifier("screenshot.settings.copyFolder")
-            }
-        }
-    }
-
-    private var buttons: some View {
-        HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-            Button(chooseTitle, action: choose)
-                .accessibilityIdentifier("screenshot.settings.chooseFolder")
-            Button(revealTitle, action: reveal)
-                .accessibilityIdentifier("screenshot.settings.revealFolder")
-        }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .fixedSize()
     }
 }
 

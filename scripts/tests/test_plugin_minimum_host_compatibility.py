@@ -21,6 +21,8 @@ PLUGIN_SETTINGS_MODELS = REPO_ROOT / "Sources/MacToolsPluginKit/PluginSettingsMo
 PLUGIN_WORKSPACE_WINDOW_MODELS = REPO_ROOT / "Sources/MacToolsPluginKit/PluginWorkspaceWindow.swift"
 APP_VERSION_CONFIG = REPO_ROOT / "Configs/AppVersion.xcconfig"
 NEW_API_MINIMUM_HOSTS = {
+    "PluginSettingsFolderLocation": "2.2.1",
+    ".groupedForm": "2.2.1",
     # Native UI refresh; material and content policy remain independent.
     "PluginPanelContentStyle": "2.2.1",
     "pluginPanelContentStyle": "2.2.1",

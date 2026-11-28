@@ -169,7 +169,14 @@ final class KeyStatsPlugin: MacToolsPlugin, TrackpadInputServiceConsuming, Plugi
         )
         guard case let .form(sections) = workspace.body else { return workspace }
         return .form(description: workspace.description, sections: sections + [
-            PluginSettingsSection(id: "tracking-options", systemImage: "keyboard") { [weak self] _ in
+            PluginSettingsSection(
+                id: "tracking-options",
+                systemImage: "keyboard",
+                footer: localization.string(
+                    "settings.tracking.description",
+                    defaultValue: "统计每个按键和触控板使用次数，数据只保存在本机。"
+                )
+            ) { [weak self] _ in
                 if let self {
                     KeyStatsTrackingPreference(controller: self.controller, localization: self.localization)
                 }

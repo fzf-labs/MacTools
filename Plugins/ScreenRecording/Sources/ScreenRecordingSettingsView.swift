@@ -27,7 +27,7 @@ struct ScreenRecordingSettingsView: View {
     @State private var backHistory: [Destination] = []
     @State private var forwardHistory: [Destination] = []
     @State private var query = ""
-    @State private var folderPath: String
+    @State private var folder: URL
     @State private var autoZoom: Bool
 
     private let text: (String, String) -> String
@@ -45,7 +45,7 @@ struct ScreenRecordingSettingsView: View {
         revealFolder: @escaping () -> Void,
         setAutoZoom: @escaping (Bool) -> Void
     ) {
-        _folderPath = State(initialValue: folder.path)
+        _folder = State(initialValue: folder)
         _autoZoom = State(initialValue: autoZoom)
         self.text = text
         self.currentFolder = currentFolder
@@ -288,57 +288,16 @@ struct ScreenRecordingSettingsView: View {
     }
 
     private var saveFolder: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                folderText
-                folderButtons
-            }
-            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                folderText
-                HStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    folderButtons
-                }
-            }
-        }
-        .settingsDetailRow()
-    }
-
-    private var folderText: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-            Text(text("settings.folder.title", "保存位置"))
-                .font(PluginSettingsTheme.Typography.rowTitle)
-                .lineLimit(1)
-            Text(folderPath)
-                .font(PluginSettingsTheme.Typography.rowDescription)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .textSelection(.enabled)
-                .help(folderPath)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var folderButtons: some View {
-        HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
-            Button(action: copyFolderPath) {
-                Label(text("settings.folder.copy", "复制路径"), systemImage: "doc.on.doc")
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .help(text("settings.folder.copy", "复制路径"))
-            .accessibilityLabel(text("settings.folder.copy", "复制路径"))
-            .accessibilityIdentifier("screen-recording.settings.copyFolder")
-            Button(text("settings.folder.reveal", "在访达中显示"), action: revealFolder)
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("screen-recording.settings.revealFolder")
-            Button(text("settings.folder.choose", "选择文件夹…"), action: chooseAndRefresh)
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("screen-recording.settings.chooseFolder")
-        }
-        .controlSize(.small)
-        .fixedSize(horizontal: true, vertical: false)
+        SaveFolderSettingsRow(
+            folder: folder,
+            title: text("settings.folder.title", "保存位置"),
+            chooseTitle: text("settings.folder.choose", "选择文件夹…"),
+            revealTitle: text("settings.folder.reveal", "在访达中显示"),
+            copyTitle: text("settings.folder.copy", "复制路径"),
+            identifierPrefix: "screen-recording.settings",
+            choose: chooseAndRefresh,
+            reveal: revealFolder
+        )
     }
 
     private var recordingRow: some View {
@@ -364,14 +323,9 @@ struct ScreenRecordingSettingsView: View {
         .settingsDetailRow()
     }
 
-    private func copyFolderPath() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(folderPath, forType: .string)
-    }
-
     private func chooseAndRefresh() {
         chooseFolder()
-        folderPath = currentFolder().path
+        folder = currentFolder()
     }
 
     private func navigate(to item: Destination) {

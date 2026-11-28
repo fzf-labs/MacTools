@@ -2,7 +2,7 @@
 
 Use this layout for every plugin-owned preferences surface. The host page in MacTools Settings is a different surface: it holds permissions, functions, and shortcuts, and is specified in [plugin settings](plugin-settings.md). This document covers the page the user opens from a plugin window or panel to change that plugin's own preferences.
 
-Declare those preferences with `PluginSettingsPage.form`. The host draws the chrome in `PluginSystemSettingsLayout`. A new plugin joins that layout by adding its plugin ID to `usesHostSystemSettingsLayout` in `Sources/Core/Plugins/PluginSettingsHostModels.swift`. Do not draw a second sidebar, a page title, or a full-width back bar in the plugin.
+Declare those preferences with `PluginSettingsPage.form`. The host draws the chrome in `PluginSystemSettingsLayout` for every ordinary preferences form. Do not draw a second sidebar, a page title, or a full-width back bar in the plugin.
 
 Draw the chrome inside the plugin only when the sidebar cannot be a list of declared sections. Translator does this because its sidebar includes services the user adds and removes. Screen Recording does this for its own settings window. Match the layout below. Translator settings are the reference implementation.
 
@@ -64,6 +64,10 @@ Put an action beside the setting it changes. Keep reorder and delete with the it
 ## What a plugin declares
 
 Prefer typed rows: toggles, pickers, steppers, text fields, and sliders. Use one custom section for a region the row types cannot express, such as a preset list. Keep task lists, editors, charts, drag and drop, and session state in the work window.
+
+Screenshot, Screen Recording, and Image Batch share the native folder menu. Use `PluginSettingsControl.folderLocation` for a declarative destination with an optional default. A selected folder supports change, reveal, and path copying. A destination derived from the input can also return to its default.
+
+Use a labeled switch for a Boolean preference. Put a single switch's explanation in the section footer, as in Key Stats. A category with custom bindings and several native groups can declare `.groupedForm` and return one SwiftUI `Form`. The host supplies the grouped style and scrolling area. Let the form draw its own row insets and dividers.
 
 Section titles are the sidebar labels. Give each section a stable ID and an SF Symbol. User-facing copy stays short and in Chinese. A title names the setting. A subtitle states the effect or the current value. Do not write operating instructions into the row.
 

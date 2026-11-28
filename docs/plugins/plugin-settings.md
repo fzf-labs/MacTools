@@ -29,7 +29,7 @@ Recovery links and guidance stay host-owned. Do not repeat permission explanatio
 
 One row for each thing the user can do. A function can be backed by several actions, a panel item, and several shortcuts. Do not list internal actions as separate functions.
 
-The host derives the rows from the plugin's declarations. The list follows the actions the plugin publishes at runtime, including dynamic instances. A template that expands per app or preset needs a declaration; otherwise each instance becomes its own row. A plugin with its own preferences gets an Open Settings row at the top of Functions.
+The host derives the rows from the plugin's declarations. The list follows the actions the plugin publishes at runtime, including dynamic instances. A template that expands per app or preset needs a declaration; otherwise each instance becomes its own row. A plugin with a preferences page gets a row named after the plugin, such as Clipboard Settings, at the end of Functions.
 
 To put a global shortcut on the function row that opens a plugin window, use `PluginWorkspaceWindowControl.openID` as the shortcut definition's action ID and handle it by opening the window. Keep the definition ID stable so existing bindings carry over.
 

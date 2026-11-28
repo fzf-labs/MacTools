@@ -125,35 +125,26 @@ struct VoiceConversationSettings: View {
     @ObservedObject var model: VoiceConversation
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-            PluginSettingsItem(title: model.text("说话后连接")) {
-                Toggle(model.text("说话后连接"), isOn: Binding(
-                    get: { model.connectOnSpeech }, set: { plugin.setConnectOnSpeech($0) }))
-                    .labelsHidden().toggleStyle(.switch)
-                    .disabled(model.active || model.credentialBusy)
-                    .accessibilityIdentifier("voice-control.connect-on-speech")
-            }
-            .help(model.text("先在本机检测语音，再连接 OpenAI。连接后正常传输对话音频。"))
-            PluginSettingsItem(title: model.text("自动结束闲置对话")) {
-                Picker(model.text("自动结束闲置对话"), selection: Binding(
-                    get: { model.idleTimeout }, set: { plugin.setIdleTimeout($0) })) {
-                    ForEach(VoiceIdleTimeout.allCases, id: \.rawValue) { timeout in
-                        Text(timeout.duration.formatted(.units(allowed: [.minutes, .seconds], width: .wide)
-                            .locale(PluginRuntimeLocalization.locale))).tag(timeout)
-                    }
+        Form {
+            Toggle(model.text("说话后连接"), isOn: Binding(
+                get: { model.connectOnSpeech }, set: { plugin.setConnectOnSpeech($0) }))
+                .toggleStyle(.switch)
+                .accessibilityIdentifier("voice-control.connect-on-speech")
+                .help(model.text("先在本机检测语音，再连接 OpenAI。连接后正常传输对话音频。"))
+
+            Picker(model.text("自动结束闲置对话"), selection: Binding(
+                get: { model.idleTimeout }, set: { plugin.setIdleTimeout($0) })) {
+                ForEach(VoiceIdleTimeout.allCases, id: \.rawValue) { timeout in
+                    Text(timeout.duration.formatted(.units(allowed: [.minutes, .seconds], width: .wide)
+                        .locale(PluginRuntimeLocalization.locale))).tag(timeout)
                 }
-                .labelsHidden().pickerStyle(.menu)
-                .frame(minWidth: 110, idealWidth: 150, maxWidth: 180)
-                .disabled(model.active || model.credentialBusy)
-                .accessibilityIdentifier("voice-control.idle-timeout")
             }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("voice-control.idle-timeout")
             .help(model.text("闲置时停止录音并断开连接，浮动面板保持打开。"))
         }
-        .controlSize(.small)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .disabled(model.active || model.credentialBusy)
     }
-
-
 }
 
 @MainActor

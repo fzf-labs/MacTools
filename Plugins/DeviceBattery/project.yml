@@ -4,4 +4,5 @@ settings:
 
 core:
   sources:
+    - ../../Sources/PluginSupport/SettingsSwitchRow.swift
     - ../../Sources/PluginSupport/PortablePreferencesStore.swift

@@ -14,33 +14,12 @@ struct WindowModifierDragSettingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-                    Text(plugin.localizedKey(
-                        "settings.modifierDrag.enabled.title",
-                        "按修饰键拖移窗口"
-                    ))
-                    .font(PluginSettingsTheme.Typography.rowTitle)
-
-                    Text(plugin.localizedKey(
-                        "settings.modifierDrag.enabled.description",
-                        "移动指针即可拖移其下方窗口，不必按住鼠标按钮。"
-                    ))
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.secondary)
-                }
-
-                Spacer(minLength: PluginSettingsTheme.Spacing.rowContentControl)
-
-                Toggle("", isOn: Binding(
-                    get: { plugin.isModifierDragEnabled },
-                    set: { plugin.setModifierDragEnabled($0) }
-                ))
-                .labelsHidden()
-                .toggleStyle(.switch)
-            }
-            .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
-            .padding(.vertical, PluginSettingsTheme.Spacing.interactiveRowVertical)
+            SettingsSwitchRow(
+                title: plugin.localizedKey("settings.modifierDrag.enabled.title", "按修饰键拖移窗口"),
+                description: plugin.localizedKey("settings.modifierDrag.enabled.description", "移动指针即可拖移其下方窗口，不必按住鼠标按钮。"),
+                isOn: Binding(get: { plugin.isModifierDragEnabled }, set: { plugin.setModifierDragEnabled($0) })
+            )
+            .pluginSettingsListRowPadding()
 
             Divider()
                 .padding(.leading, PluginSettingsTheme.Spacing.rowHorizontal)
@@ -98,33 +77,12 @@ struct WindowModifierDragSettingsView: View {
             Divider()
                 .padding(.leading, PluginSettingsTheme.Spacing.rowHorizontal)
 
-            HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-                    Text(plugin.localizedKey(
-                        "settings.modifierDrag.showsIndicator.title",
-                        "显示修饰键拖移指示器"
-                    ))
-                    .font(PluginSettingsTheme.Typography.rowTitle)
-
-                    Text(plugin.localizedKey(
-                        "settings.modifierDrag.showsIndicator.description",
-                        "按住修饰键或拖移窗口时，在指针旁显示状态提示。"
-                    ))
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.secondary)
-                }
-
-                Spacer(minLength: PluginSettingsTheme.Spacing.rowContentControl)
-
-                Toggle("", isOn: Binding(
-                    get: { plugin.showsModifierDragIndicator },
-                    set: { plugin.setShowsModifierDragIndicator($0) }
-                ))
-                .labelsHidden()
-                .toggleStyle(.switch)
-            }
-            .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
-            .padding(.vertical, PluginSettingsTheme.Spacing.interactiveRowVertical)
+            SettingsSwitchRow(
+                title: plugin.localizedKey("settings.modifierDrag.showsIndicator.title", "显示修饰键拖移指示器"),
+                description: plugin.localizedKey("settings.modifierDrag.showsIndicator.description", "按住修饰键或拖移窗口时，在指针旁显示状态提示。"),
+                isOn: Binding(get: { plugin.showsModifierDragIndicator }, set: { plugin.setShowsModifierDragIndicator($0) })
+            )
+            .pluginSettingsListRowPadding()
             .disabled(!plugin.isModifierDragEnabled)
         }
     }

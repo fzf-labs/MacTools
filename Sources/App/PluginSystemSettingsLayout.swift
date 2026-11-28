@@ -3,74 +3,70 @@ import MacToolsPluginKit
 
 /// Host-rendered System Settings chrome for a plugin whose preference sections stay declarative.
 struct PluginSystemSettingsLayout: View {
-    @ObservedObject var host: PluginHost
-    let pluginID: String
+    let host: PluginHost
+    let item: PluginSettingsPageItem
     var onLeave: (() -> Void)? = nil
 
     @Environment(\.pluginSettingsSearchTarget) private var searchTarget
-    @Environment(\.controlActiveState) private var controlActiveState
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
 
     @State private var destinationID: String?
-    @State private var hoveredID: String?
     @State private var backHistory: [String] = []
     @State private var forwardHistory: [String] = []
     @State private var query = ""
     @State private var pendingScrollID: String?
 
-    private var sections: [PluginSettingsSection] {
-        host.pluginSettingsItems.first { $0.pluginID == pluginID }?.preferenceSections ?? []
-    }
-
-    private var filteredSections: [PluginSettingsSection] {
-        sections.filter(matches)
-    }
-
-    private var displayedSection: PluginSettingsSection? {
-        if let destinationID, let match = filteredSections.first(where: { $0.id == destinationID }) {
-            return match
-        }
-        return filteredSections.first
-    }
+    private var pluginID: String { item.pluginID }
+    private var sections: [PluginSettingsSection] { item.preferenceSections }
 
     var body: some View {
-        HStack(spacing: 0) {
-            VStack(spacing: 0) {
-                if onLeave != nil {
-                    leaveButton
-                        .padding(.leading, 4)
-                        .padding(.top, 4)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                searchField
-                    .padding(.horizontal, PluginSettingsTheme.Spacing.rowVertical)
-                    .padding(.top, onLeave == nil ? PluginSettingsTheme.Spacing.rowVertical : 6)
-                    .padding(.bottom, PluginSettingsTheme.Spacing.rowVertical)
-                ScrollView {
-                    sidebar
-                }
-            }
-            .frame(width: 220)
-            .background {
-                if reduceTransparency {
-                    Color(nsColor: .windowBackgroundColor)
-                } else {
-                    Rectangle().fill(.regularMaterial)
-                }
-            }
+        let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let visibleSections = search.isEmpty ? sections : sections.filter { matches($0, search: search) }
+        let selectedSection = visibleSections.first { $0.id == destinationID } ?? visibleSections.first
 
-            Divider()
+        GeometryReader { geometry in
+            let titleBarHeight = geometry.safeAreaInsets.top
+            HStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    if onLeave != nil {
+                        leaveButton
+                            .padding(.leading, 4)
+                            .padding(.top, 4)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    searchField
+                        .padding(.horizontal, PluginSettingsTheme.Spacing.rowVertical)
+                        .padding(.top, onLeave == nil ? PluginSettingsTheme.Spacing.rowVertical : 6)
+                        .padding(.bottom, PluginSettingsTheme.Spacing.rowVertical)
+                    ScrollView {
+                        sidebar(visibleSections, selectedID: selectedSection?.id)
+                    }
+                }
+                .padding(.top, titleBarHeight > 0 ? max(0, 52 - titleBarHeight) : 0)
+                .frame(width: 220)
+                .background {
+                    if reduceTransparency {
+                        Color(nsColor: .windowBackgroundColor)
+                            .ignoresSafeArea(.container, edges: .top)
+                    } else {
+                        Rectangle().fill(.regularMaterial)
+                            .ignoresSafeArea(.container, edges: .top)
+                    }
+                }
 
-            VStack(spacing: 0) {
-                navigationBar
-                    .frame(height: 52)
-                detail
+                Divider()
+                    .ignoresSafeArea(.container, edges: .top)
+
+                VStack(spacing: 0) {
+                    navigationBar(selectedSection)
+                        .frame(height: max(52, titleBarHeight))
+                    detail(selectedSection)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(PluginSettingsTheme.Palette.fieldBackground)
+                .ignoresSafeArea(.container, edges: .top)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(PluginSettingsTheme.Palette.fieldBackground)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
             if destinationID == nil {
                 destinationID = sections.first?.id
@@ -91,7 +87,7 @@ struct PluginSystemSettingsLayout: View {
         }
     }
 
-    private var navigationBar: some View {
+    private func navigationBar(_ selectedSection: PluginSettingsSection?) -> some View {
         HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
             if sections.count > 1 {
                 HStack(spacing: 0) {
@@ -118,12 +114,14 @@ struct PluginSystemSettingsLayout: View {
                 .modifier(PluginSystemSettingsCapsule())
             }
 
-            Text(displayedSection?.title ?? "")
-                .font(PluginSettingsTheme.Typography.sectionTitle)
-                .lineLimit(1)
-                .accessibilityAddTraits(.isHeader)
+            if let selectedSection {
+                Text(categoryTitle(selectedSection))
+                    .font(PluginSettingsTheme.Typography.sectionTitle)
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+            }
             Spacer(minLength: 0)
-            if let section = displayedSection, section.headerAccessory != nil {
+            if let section = selectedSection, section.headerAccessory != nil {
                 host.pluginSettingsHeaderAccessoryViewItem(for: pluginID, sectionID: section.id).content
             }
         }
@@ -132,11 +130,7 @@ struct PluginSystemSettingsLayout: View {
 
     private var leaveTitle: String {
         let back = AppL10n.settings("secondaryPanel.back", defaultValue: "返回")
-        guard let title = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID })?.title,
-              !title.isEmpty else {
-            return back
-        }
-        return "\(back) \(title)"
+        return item.title.isEmpty ? back : "\(back) \(item.title)"
     }
 
     private var leaveButton: some View {
@@ -167,35 +161,153 @@ struct PluginSystemSettingsLayout: View {
         .modifier(PluginSystemSettingsCapsule())
     }
 
-    private var sidebar: some View {
+    private func sidebar(_ visibleSections: [PluginSettingsSection], selectedID: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            ForEach(filteredSections) { section in
-                sidebarItem(section)
+            ForEach(visibleSections) { section in
+                PluginSettingsCategoryButton(
+                    title: categoryTitle(section),
+                    symbol: section.systemImage,
+                    isSelected: selectedID == section.id
+                ) {
+                    navigate(to: section.id)
+                }
             }
         }
         .padding(.horizontal, PluginSettingsTheme.Spacing.controlCluster)
         .padding(.bottom, PluginSettingsTheme.Spacing.controlCluster)
     }
 
-    private func sidebarItem(_ section: PluginSettingsSection) -> some View {
-        let isSelected = displayedSection?.id == section.id
+    private func detail(_ selectedSection: PluginSettingsSection?) -> some View {
+        GeometryReader { geometry in
+            ScrollViewReader { proxy in
+                Group {
+                    if let section = selectedSection, section.presentation == .groupedForm, case .custom = section.content {
+                        host.pluginSettingsContentViewItem(for: pluginID, sectionID: section.id).content
+                    } else {
+                        Form {
+                            if let section = selectedSection {
+                                PluginFormSection(
+                                    pluginHost: host,
+                                    pluginID: pluginID,
+                                    section: section,
+                                    layoutWidths: SettingsGroupedFormWidths(
+                                        viewportWidth: geometry.size.width,
+                                        widthPolicy: .standard
+                                    ),
+                                    showsSectionHeader: false
+                                )
+                            }
+                        }
+                    }
+                }
+                .formStyle(.grouped)
+                .scrollContentBackground(.hidden)
+                .padding(.top, PluginSettingsTheme.Spacing.rowVertical)
+                .task(id: pendingScrollID) {
+                    guard let pendingScrollID else { return }
+                    await Task.yield()
+                    guard !Task.isCancelled else { return }
+                    proxy.scrollTo(pendingScrollID, anchor: .center)
+                }
+            }
+        }
+    }
+
+    private var currentDestination: String {
+        destinationID ?? sections.first?.id ?? ""
+    }
+
+    private func historyButton(
+        _ title: String,
+        symbol: String,
+        enabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .frame(width: 36, height: 36)
+        }
+        .buttonStyle(.borderless)
+        .labelStyle(.iconOnly)
+        .disabled(!enabled)
+        .help(title)
+    }
+
+    private func categoryTitle(_ section: PluginSettingsSection) -> String {
+        if let title = section.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty {
+            return title
+        }
+        return AppL10n.settings("tab.general", defaultValue: "通用")
+    }
+
+    private func navigate(to id: String) {
+        query = ""
+        guard id != currentDestination else { return }
+        backHistory.append(currentDestination)
+        forwardHistory.removeAll()
+        show(id)
+    }
+
+    private func show(_ id: String) {
+        query = ""
+        destinationID = id
+    }
+
+    private func sectionID(matching entryID: String) -> String? {
+        sections.first { section in
+            if section.id == entryID { return true }
+            switch section.content {
+            case let .rows(rows):
+                return rows.contains { $0.isVisible && $0.id == entryID }
+            case let .custom(content):
+                return content.embeddedShortcutGroupIDs.contains(entryID)
+            case .shortcutGroup:
+                return false
+            }
+        }?.id
+    }
+
+    private func matches(_ section: PluginSettingsSection, search: String) -> Bool {
+        if categoryTitle(section).localizedStandardContains(search)
+            || section.footer?.localizedStandardContains(search) == true {
+            return true
+        }
+        guard case let .rows(rows) = section.content else { return false }
+        return rows.contains { row in
+            row.isVisible && (
+                row.title.localizedStandardContains(search)
+                || row.description?.localizedStandardContains(search) == true
+                || row.keywords.contains { $0.localizedStandardContains(search) }
+            )
+        }
+    }
+}
+
+private struct PluginSettingsCategoryButton: View {
+    let title: String
+    let symbol: String?
+    let isSelected: Bool
+    let action: () -> Void
+
+    @Environment(\.controlActiveState) private var controlActiveState
+    @Environment(\.colorSchemeContrast) private var contrast
+    @State private var isHovered = false
+
+    var body: some View {
         let usesAccent = isSelected && controlActiveState != .inactive
         let background = if usesAccent {
             Color(nsColor: .selectedContentBackgroundColor)
         } else if isSelected {
             Color(nsColor: .unemphasizedSelectedContentBackgroundColor)
-        } else if hoveredID == section.id {
+        } else if isHovered {
             PluginSettingsTheme.Palette.sidebarHoverBackground
         } else {
             Color.clear
         }
         let selectionText = Color(nsColor: .alternateSelectedControlTextColor)
-        let title = section.title ?? section.id
-        return Button {
-            navigate(to: section.id)
-        } label: {
+        return Button(action: action) {
             HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
-                settingsIcon(section.systemImage ?? "gearshape", tint: iconTint(section.systemImage))
+                settingsIcon(symbol ?? "gearshape", tint: iconTint(symbol))
                 Text(title)
                     .font(PluginSettingsTheme.Typography.rowTitle)
                     .foregroundStyle(usesAccent ? selectionText : Color.primary)
@@ -217,64 +329,7 @@ struct PluginSystemSettingsLayout: View {
                     .allowsHitTesting(false)
             }
         }
-        .onHover { hovering in
-            if hovering {
-                hoveredID = section.id
-            } else if hoveredID == section.id {
-                hoveredID = nil
-            }
-        }
-    }
-
-    private var detail: some View {
-        GeometryReader { geometry in
-            let widths = SettingsGroupedFormWidths(
-                viewportWidth: geometry.size.width,
-                widthPolicy: .standard
-            )
-            ScrollViewReader { proxy in
-                Form {
-                    if let section = displayedSection {
-                        PluginFormSection(
-                            pluginHost: host,
-                            pluginID: pluginID,
-                            section: section,
-                            layoutWidths: widths,
-                            showsSectionHeader: false
-                        )
-                    }
-                }
-                .formStyle(.grouped)
-                .scrollContentBackground(.hidden)
-                .padding(.top, PluginSettingsTheme.Spacing.rowVertical)
-                .task(id: pendingScrollID) {
-                    guard let pendingScrollID else { return }
-                    await Task.yield()
-                    guard !Task.isCancelled else { return }
-                    proxy.scrollTo(pendingScrollID, anchor: .center)
-                }
-            }
-        }
-    }
-
-    private var currentDestination: String {
-        destinationID ?? displayedSection?.id ?? ""
-    }
-
-    private func historyButton(
-        _ title: String,
-        symbol: String,
-        enabled: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol)
-                .frame(width: 36, height: 36)
-        }
-        .buttonStyle(.borderless)
-        .labelStyle(.iconOnly)
-        .disabled(!enabled)
-        .help(title)
+        .onHover { isHovered = $0 }
     }
 
     private func settingsIcon(_ icon: String, tint: Color) -> some View {
@@ -304,46 +359,6 @@ struct PluginSystemSettingsLayout: View {
         default:
             return .blue
         }
-    }
-
-    private func navigate(to id: String) {
-        guard id != currentDestination else { return }
-        backHistory.append(currentDestination)
-        forwardHistory.removeAll()
-        show(id)
-    }
-
-    private func show(_ id: String) {
-        query = ""
-        destinationID = id
-    }
-
-    private func sectionID(matching entryID: String) -> String? {
-        sections.first { section in
-            if section.id == entryID { return true }
-            switch section.content {
-            case let .rows(rows):
-                return rows.contains { $0.isVisible && $0.id == entryID }
-            case let .custom(content):
-                return content.embeddedShortcutGroupIDs.contains(entryID)
-            case .shortcutGroup:
-                return false
-            }
-        }?.id
-    }
-
-    private func matches(_ section: PluginSettingsSection) -> Bool {
-        let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !search.isEmpty else { return true }
-        var values = [section.title, section.footer].compactMap { $0 }
-        if case let .rows(rows) = section.content {
-            for row in rows where row.isVisible {
-                values.append(row.title)
-                if let description = row.description { values.append(description) }
-                values.append(contentsOf: row.keywords)
-            }
-        }
-        return values.contains { $0.localizedStandardContains(search) }
     }
 }
 

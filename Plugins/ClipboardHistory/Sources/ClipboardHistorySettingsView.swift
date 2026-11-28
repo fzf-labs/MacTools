@@ -511,24 +511,19 @@ struct ClipboardHistorySettingsView: View {
     }
 
     private var collectionSection: some View {
-        PluginSettingsItem(
+        SettingsSwitchRow(
             title: localization.string("settings.collection.toggleTitle", defaultValue: "Enable Clipboard History"),
             description: collectionDescription,
-            systemImage: "clipboard"
-        ) {
-            ClipboardSettingsSwitch(
-                accessibilityLabel: localization.string("settings.collection.toggle", defaultValue: "Enable Clipboard History"),
-                isOn: Binding(
-                    get: { !settings.isPaused && presentation.snapshot.isCollectionOperational },
-                    set: { isEnabled in
-                        guard presentation.snapshot.isCollectionOperational else { return }
-                        settings.setPaused(!isEnabled)
-                    }
-                )
+            isOn: Binding(
+                get: { !settings.isPaused && presentation.snapshot.isCollectionOperational },
+                set: { isEnabled in
+                    guard presentation.snapshot.isCollectionOperational else { return }
+                    settings.setPaused(!isEnabled)
+                }
             )
-            .disabled(!presentation.snapshot.isCollectionOperational)
-        }
-        .pluginSettingsListRowPadding(interactive: true)
+        )
+        .disabled(!presentation.snapshot.isCollectionOperational)
+        .pluginSettingsListRowPadding()
     }
 
     private var clipboardMaintenanceRows: some View {

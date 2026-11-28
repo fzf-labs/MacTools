@@ -96,7 +96,6 @@ struct AIAssistantServiceSettingsView: View {
 
     @State private var serviceMessage: String?
     @State private var serviceMessageIsError = false
-    @State private var serviceCardWidth: CGFloat = 520
 
     let localization: PluginLocalization
     let onSave: ([AIAssistantProviderProfile], String) -> String?
@@ -120,13 +119,13 @@ struct AIAssistantServiceSettingsView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        Form {
             fieldRow(
                 title: localization.string("settings.provider.name.title", defaultValue: "名称"),
                 description: localization.string("settings.provider.name.description", defaultValue: "显示在处理结果卡片上。")
             ) {
                 TextField(
-                    "",
+                    localization.string("settings.provider.name.title", defaultValue: "名称"),
                     text: providerBinding(\.name),
                     prompt: Text(localization.string("settings.provider.name.placeholder", defaultValue: "AI 服务"))
                 )
@@ -134,14 +133,12 @@ struct AIAssistantServiceSettingsView: View {
                 .textFieldStyle(.roundedBorder)
             }
 
-            PluginSettingsListDivider()
-
             fieldRow(
                 title: localization.string("settings.provider.baseURL.title", defaultValue: "服务地址"),
                 description: localization.string("settings.provider.baseURL.description", defaultValue: "OpenAI 或兼容网关地址。")
             ) {
                 TextField(
-                    "",
+                    localization.string("settings.provider.baseURL.title", defaultValue: "服务地址"),
                     text: providerBinding(\.baseURL),
                     prompt: Text(localization.string("settings.provider.baseURL.placeholder", defaultValue: "https://api.deepseek.com/v1"))
                 )
@@ -149,14 +146,12 @@ struct AIAssistantServiceSettingsView: View {
                 .textFieldStyle(.roundedBorder)
             }
 
-            PluginSettingsListDivider()
-
             fieldRow(
                 title: localization.string("settings.provider.apiKey.title", defaultValue: "接口密钥"),
                 description: localization.string("settings.provider.apiKey.description", defaultValue: "留空则保留当前钥匙串内容。")
             ) {
                 SecureField(
-                    "",
+                    localization.string("settings.provider.apiKey.title", defaultValue: "接口密钥"),
                     text: $apiKey,
                     prompt: Text(localization.string("settings.provider.apiKey.placeholder", defaultValue: "sk-..."))
                 )
@@ -167,8 +162,6 @@ struct AIAssistantServiceSettingsView: View {
                     serviceMessageIsError = false
                 }
             }
-
-            PluginSettingsListDivider()
 
             modelRow
 
@@ -181,8 +174,6 @@ struct AIAssistantServiceSettingsView: View {
                     .padding(.bottom, PluginSettingsTheme.Spacing.rowVertical)
             }
 
-            PluginSettingsListDivider()
-
             fieldRow(
                 title: localization.string("settings.provider.reasoning.title", defaultValue: "请求思考过程"),
                 description: localization.string(
@@ -190,24 +181,14 @@ struct AIAssistantServiceSettingsView: View {
                     defaultValue: "为 DeepSeek / Qwen 等推理模型在请求中启用思考字段。"
                 )
             ) {
-                Toggle("", isOn: providerBinding(\.enableReasoning))
+                Toggle(localization.string("settings.provider.reasoning.title", defaultValue: "请求思考过程"), isOn: providerBinding(\.enableReasoning))
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .controlSize(.small)
             }
 
-            PluginSettingsListDivider()
-
             serviceActions
         }
-        .pluginSettingsCardBackground(.standard)
-        .background(
-            GeometryReader { proxy in
-                Color.clear
-                    .onAppear { serviceCardWidth = proxy.size.width }
-                    .onChange(of: proxy.size.width) { serviceCardWidth = proxy.size.width }
-            }
-        )
     }
 
     private var modelRow: some View {
@@ -217,7 +198,7 @@ struct AIAssistantServiceSettingsView: View {
         ) {
             HStack(spacing: 6) {
                 TextField(
-                    "",
+                    localization.string("settings.provider.model.title", defaultValue: "模型"),
                     text: providerBinding(\.model),
                     prompt: Text(localization.string("settings.provider.model.placeholder", defaultValue: "deepseek-flash"))
                 )
@@ -313,11 +294,6 @@ struct AIAssistantServiceSettingsView: View {
                 .controlSize(.small)
             }
         }
-        .pluginSettingsListRowPadding(interactive: true)
-    }
-
-    private var labelColumnWidth: CGFloat {
-        max(140, serviceCardWidth * 0.35)
     }
 
     private func fieldRow<Control: View>(
@@ -325,22 +301,18 @@ struct AIAssistantServiceSettingsView: View {
         description: String,
         @ViewBuilder control: () -> Control
     ) -> some View {
-        HStack(alignment: .top, spacing: PluginSettingsTheme.Spacing.rowContentControl) {
+        LabeledContent {
+            control()
+                .frame(maxWidth: 300, alignment: .trailing)
+        } label: {
             VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
                 Text(title)
-                    .font(PluginSettingsTheme.Typography.rowTitle)
-                    .lineLimit(1)
                 Text(description)
                     .font(PluginSettingsTheme.Typography.rowDescription)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(width: labelColumnWidth, alignment: .leading)
-
-            control()
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .pluginSettingsListRowPadding(interactive: true)
     }
 
     private func providerBinding<Value>(_ keyPath: WritableKeyPath<AIAssistantProviderProfile, Value>) -> Binding<Value> {
@@ -432,18 +404,13 @@ struct AIAssistantPromptSettingsView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
-            VStack(spacing: 0) {
-                ForEach(Array(editor.prompts.enumerated()), id: \.element.id) { index, prompt in
+        Form {
+            Section {
+                ForEach(Array(editor.prompts.enumerated()), id: \.element.id) { index, _ in
                     promptRow(index: index)
-                    if prompt.id != editor.prompts.last?.id {
-                        PluginSettingsListDivider()
-                    }
                 }
             }
-            .pluginSettingsCardBackground(.standard)
 
-            // Align the add button to the trailing edge.
             HStack {
                 Spacer()
                 Button {
@@ -454,7 +421,6 @@ struct AIAssistantPromptSettingsView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
             }
-            .padding(.top, 4)
 
             if let message = editor.message {
                 Text(message)
@@ -499,7 +465,6 @@ struct AIAssistantPromptSettingsView: View {
                 collapsedPromptCard(index: index, prompt: prompt, isDisabled: isDisabled)
             }
         }
-        .pluginSettingsListRowPadding(interactive: true)
     }
 
     // MARK: - Collapsed Card
@@ -507,7 +472,7 @@ struct AIAssistantPromptSettingsView: View {
     private func collapsedPromptCard(index: Int, prompt: AIAssistantPrompt, isDisabled: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                Toggle("", isOn: promptEnabledBinding(for: prompt))
+                Toggle(prompt.normalizedName, isOn: promptEnabledBinding(for: prompt))
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .controlSize(.small)
@@ -585,7 +550,7 @@ struct AIAssistantPromptSettingsView: View {
     private func editingPromptCard(index: Int, prompt: AIAssistantPrompt, isDisabled: Bool) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-                Toggle("", isOn: promptEnabledBinding(for: prompt, isEditing: true))
+                Toggle(prompt.normalizedName, isOn: promptEnabledBinding(for: prompt, isEditing: true))
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .controlSize(.small)

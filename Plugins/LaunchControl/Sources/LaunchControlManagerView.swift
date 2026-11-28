@@ -1139,18 +1139,10 @@ struct LaunchControlBackupPreference: View {
     let localization: PluginLocalization
 
     var body: some View {
-        Toggle(isOn: Binding(
+        Toggle(localization.string("backup.includeNotes", defaultValue: "将备注包含在备份中"), isOn: Binding(
             get: { controller.includesNotesInBackup },
             set: { controller.setIncludesNotesInBackup($0) }
-        )) {
-            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-                Text(localization.string("backup.includeNotes", defaultValue: "将备注包含在备份中"))
-                Text(localization.string("backup.includeNotes.help", defaultValue: "适用于手动备份、自动备份和云同步。默认仅备份关注项。"))
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.secondary)
-            }
-        }
+        ))
         .toggleStyle(.switch)
-        .pluginSettingsListRowPadding(interactive: true)
     }
 }

@@ -168,20 +168,9 @@ struct MenuBarHiddenSettingsView: View {
         isOn: Binding<Bool>,
         isEnabled: Bool = true
     ) -> some View {
-        HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-                Text(title)
-                    .font(PluginSettingsTheme.Typography.emphasizedRowTitle)
-                Text(description)
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Toggle("", isOn: isOn).toggleStyle(.switch).labelsHidden()
-                .disabled(!isEnabled)
-        }
-        .pluginSettingsListRowPadding(interactive: true)
-        .opacity(isEnabled ? 1 : 0.45)
+        SettingsSwitchRow(title: title, description: description, isOn: isOn)
+            .pluginSettingsListRowPadding()
+            .disabled(!isEnabled)
     }
 
 }

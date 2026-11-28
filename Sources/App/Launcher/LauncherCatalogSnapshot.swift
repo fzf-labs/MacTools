@@ -40,9 +40,7 @@ enum LauncherCatalogSnapshot {
         if category == nil || category == .pluginFeatures {
             output += host.launcherWorkspaces.map(workspace)
             output += host.launcherPreferencePages.map { page in
-                let title = AppL10n.settingsFormat(
-                    "plugins.configuration.preferencesTitle", defaultValue: "%@设置", page.title
-                )
+                let title = AppL10n.pluginPreferencesTitle(page.title)
                 return .init(id: "preferences." + page.pluginID, title: title, subtitle: page.description,
                              systemImage: "gearshape", keywords: [page.title, page.pluginID],
                              category: .pluginFeatures, pluginID: page.pluginID, target: .pluginPreferences(page.pluginID))

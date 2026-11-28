@@ -9,6 +9,8 @@ struct PluginSettingsPageItem: Identifiable {
     let iconName: String
     let iconTint: Color
     let page: PluginSettingsPage?
+    let sections: [PluginSettingsSection]
+    let preferenceSections: [PluginSettingsSection]
     let permissionCards: [PluginPermissionCard]
     let missingPermissionCardIDs: Set<String>
     let shortcutItems: [ShortcutSettingsItem]
@@ -22,7 +24,7 @@ struct PluginSettingsPageItem: Identifiable {
         page?.body.layout ?? .form
     }
 
-    var sections: [PluginSettingsSection] {
+    static func sections(in page: PluginSettingsPage?) -> [PluginSettingsSection] {
         guard case let .form(sections) = page?.body else {
             return []
         }
@@ -43,20 +45,7 @@ struct PluginSettingsPageItem: Identifiable {
         return section.id == "translator-split-preferences" || section.id == "screen-recording-system-settings"
     }
 
-    /// Ordinary preference sections rendered with the shared System Settings sidebar.
-    /// Plugins that draw that chrome themselves use `usesSystemSettingsChrome`.
-    var usesHostSystemSettingsLayout: Bool {
-        guard !usesSystemSettingsChrome, !preferenceSections.isEmpty else { return false }
-        switch pluginID {
-        case "image-batch", "invoice-assistant", "color-picker", "lan-file-share", "clipboard",
-             "launchpad", "duo-status", "wallpaper", "auto-input", "voice-control":
-            return true
-        default:
-            return false
-        }
-    }
-
-    var preferenceSections: [PluginSettingsSection] {
+    static func preferenceSections(in sections: [PluginSettingsSection]) -> [PluginSettingsSection] {
         sections.filter { section in
             guard section.isVisible else {
                 return false

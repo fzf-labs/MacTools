@@ -49,24 +49,24 @@ struct WallpaperPreferencesRows: View {
     private func t(_ key: String) -> String { controller.text(key) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowVertical) {
+        Form {
             switch section {
             case .rotation:
-                Picker(t("Collection"), selection: Binding(get: { controller.profile.collection }, set: { value in
-                    controller.configure { $0.collection = value }
-                })) {
-                    Text(t("Local Photos")).tag(WallpaperCollection.local)
-                    Text(t("Favorites")).tag(WallpaperCollection.favorites)
-                    Text(t("Online Wallpapers")).tag(WallpaperCollection.wallhaven)
+                Section {
+                    Picker(t("Collection"), selection: Binding(get: { controller.profile.collection }, set: { value in
+                        controller.configure { $0.collection = value }
+                    })) {
+                        Text(t("Local Photos")).tag(WallpaperCollection.local)
+                        Text(t("Favorites")).tag(WallpaperCollection.favorites)
+                        Text(t("Online Wallpapers")).tag(WallpaperCollection.wallhaven)
+                    }
+                    WallpaperIntervalPicker(controller: controller)
+                    Toggle(t("Shuffle"), isOn: Binding(get: { controller.profile.shuffled }, set: { value in
+                        controller.configure { $0.shuffled = value }
+                    })).toggleStyle(.switch)
+                } footer: {
+                    Text(t("Rotation runs while MacTools is open. External changes pause rotation when detected. Other Spaces and the lock screen are not managed."))
                 }
-                .frame(maxWidth: 440)
-                WallpaperIntervalPicker(controller: controller).frame(maxWidth: 440)
-                Toggle(t("Shuffle"), isOn: Binding(get: { controller.profile.shuffled }, set: { value in
-                    controller.configure { $0.shuffled = value }
-                })).toggleStyle(.switch)
-                Text(t("Rotation runs while MacTools is open. External changes pause rotation when detected. Other Spaces and the lock screen are not managed."))
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.secondary)
             case .display:
                 if controller.displays.count > 1 || controller.state.selectedScope != "all" {
                     displayPicker
@@ -77,13 +77,12 @@ struct WallpaperPreferencesRows: View {
                     Text(t("Fill Screen")).tag(true)
                     Text(t("Fit to Screen")).tag(false)
                 }
-                .frame(maxWidth: 440)
                 if controller.displays.count > 1 || controller.state.independentDisplays {
                     Toggle(t("Independent Displays"), isOn: Binding(get: { controller.state.independentDisplays }, set: controller.setIndependent))
                         .toggleStyle(.switch)
                 }
             case .folders:
-                ForEach(controller.state.folders) { folder in folderRow(folder) }
+                ForEach(controller.state.folders) { folder in folderSection(folder) }
                 Button(t("Add Folder")) { controller.addFolder() }
             case .cache:
                 LabeledContent(t("Managed Images"), value: bytes(controller.usage.managed))
@@ -93,15 +92,9 @@ struct WallpaperPreferencesRows: View {
                     Text("1 GB").tag(Int64(1_024 * 1_024 * 1_024))
                     Text("5 GB").tag(Int64(5 * 1_024 * 1_024 * 1_024))
                 }
-                .frame(maxWidth: 440)
                 Button(t("Clear Cache")) { Task { await controller.cleanCache() } }.disabled(controller.busy)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
-        .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
-        .buttonStyle(.bordered)
-        .controlSize(.small)
         .disabled(!controller.ready)
     }
 
@@ -112,11 +105,11 @@ struct WallpaperPreferencesRows: View {
             if controller.state.selectedScope != "all", !controller.displays.contains(where: { $0.id == controller.state.selectedScope }) {
                 Text(t("Disconnected Display")).tag(controller.state.selectedScope)
             }
-        }.frame(maxWidth: 440)
+        }
     }
 
-    private func folderRow(_ folder: WallpaperFolder) -> some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
+    private func folderSection(_ folder: WallpaperFolder) -> some View {
+        Section {
             HStack {
                 VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
                     Label(folder.url.lastPathComponent, systemImage: "folder").font(PluginSettingsTheme.Typography.rowTitle)

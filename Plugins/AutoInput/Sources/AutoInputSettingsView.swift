@@ -94,7 +94,6 @@ struct AutoInputSettingsView: View {
 
     private var remembersLastInputSourceToggle: some View {
         settingToggle(
-            icon: "arrow.counterclockwise",
             title: localization.string("settings.memory.title", defaultValue: "自动记忆"),
             description: localization.string(
                 "settings.memory.description",
@@ -151,7 +150,6 @@ struct AutoInputSettingsView: View {
     private var hudSection: some View {
         VStack(spacing: 0) {
             settingToggle(
-                icon: "text.cursor",
                 title: localization.string("settings.hud.title", defaultValue: "输入法提示"),
                 description: localization.string(
                     "settings.hud.description",
@@ -189,7 +187,6 @@ struct AutoInputSettingsView: View {
 
     private var reducedHUDFrequencyToggle: some View {
         settingToggle(
-            icon: "timer",
             title: localization.string(
                 "settings.hud.reducedFrequency.title",
                 defaultValue: "减少频繁提示"
@@ -441,7 +438,6 @@ struct AutoInputSettingsView: View {
 
     private var interactiveHUDToggle: some View {
         settingToggle(
-            icon: "hand.tap",
             title: localization.string(
                 "settings.hud.interactive.title",
                 defaultValue: "交互式提示"
@@ -784,37 +780,12 @@ struct AutoInputSettingsView: View {
     }
 
     private func settingToggle(
-        icon: String,
         title: String,
         description: String,
         isOn: Binding<Bool>
     ) -> some View {
-        HStack(spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-            Image(systemName: icon)
-                .pluginSettingsRowIconStyle()
-            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-                Text(title)
-                    .font(PluginSettingsTheme.Typography.emphasizedRowTitle)
-                Text(description)
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: PluginSettingsTheme.Spacing.rowContentControl)
-            Toggle("", isOn: isOn)
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .frame(
-                    minWidth: Layout.trailingControlMinWidth,
-                    idealWidth: Layout.trailingControlIdealWidth,
-                    maxWidth: Layout.trailingControlMaxWidth,
-                    alignment: .trailing
-                )
-                .accessibilityLabel(Text(title))
-                .accessibilityHint(Text(description))
-        }
-        .pluginSettingsListRowPadding(interactive: true)
+        SettingsSwitchRow(title: title, description: description, isOn: isOn)
+            .pluginSettingsListRowPadding()
     }
 
     private func settingPickerRow<Control: View>(

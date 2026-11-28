@@ -440,23 +440,7 @@ struct SystemDataPreferencesView: View {
     let localization: PluginLocalization
 
     var body: some View {
-        Toggle(isOn: $preferences.showAllItems) {
-            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-                Text(localization.string(
-                    "settings.showAllItems",
-                    defaultValue: "显示所有条目"
-                ))
-                .font(PluginSettingsTheme.Typography.rowTitle)
-                Text(localization.string(
-                    "settings.showAllItems.description",
-                    defaultValue: "关闭时隐藏未发现的条目"
-                ))
-                .font(PluginSettingsTheme.Typography.rowDescription)
-                .foregroundStyle(.secondary)
-            }
-        }
-        .toggleStyle(.switch)
-        .padding(PluginSettingsTheme.Spacing.cardContent)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        Toggle(localization.string("settings.showAllItems", defaultValue: "显示所有条目"), isOn: $preferences.showAllItems)
+            .toggleStyle(.switch)
     }
 }

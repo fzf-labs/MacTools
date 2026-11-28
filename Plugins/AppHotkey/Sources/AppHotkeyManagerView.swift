@@ -148,10 +148,6 @@ private struct AppShortcutEntryRow: View {
 
     private var rowActions: some View {
         HStack(alignment: .center, spacing: PluginSettingsTheme.Spacing.controlCluster) {
-            Text(localization.string("settings.configureInActions", defaultValue: "前往“操作与快捷键”设置"))
-                .font(PluginSettingsTheme.Typography.rowDescription)
-                .foregroundStyle(.secondary)
-
             Button(action: onDelete) {
                 Image(systemName: "trash")
                     .pluginSettingsRowIconStyle(.red.opacity(0.8))

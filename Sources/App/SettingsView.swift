@@ -4378,15 +4378,24 @@ final class PluginPreferencesWindow {
     init(host: PluginHost, item: PluginSettingsPageItem, onClose: @escaping () -> Void) {
         let selection = self.selection
         let pluginID = item.pluginID
+        let usesCustomLayout = item.usesSystemSettingsChrome
         presenter = PluginWorkspaceWindowPresenter(
-            title: AppL10n.settingsFormat("plugins.configuration.preferencesTitle", defaultValue: "%@设置", item.title),
+            title: AppL10n.pluginPreferencesTitle(item.title),
             contentSize: NSSize(width: 760, height: 650),
             minimumSize: NSSize(width: 600, height: 420),
-            usesIntegratedToolbar: item.usesSystemSettingsChrome,
+            usesIntegratedToolbar: true,
             onClose: onClose
         ) { [weak host] in
             guard let host else { return AnyView(EmptyView()) }
-            return AnyView(PluginPreferencesWindowContent(host: host, pluginID: pluginID, selection: selection))
+            return AnyView(
+                PluginPreferencesWindowContent(host: host, pluginID: pluginID, selection: selection)
+                    .background {
+                        if !usesCustomLayout {
+                            MenuWindowAccessor { $0?.titleVisibility = .hidden }
+                                .frame(width: 0, height: 0)
+                        }
+                    }
+            )
         }
     }
 
@@ -4420,15 +4429,6 @@ private struct PluginPreferencesWindowContent: View {
     @State private var target: PluginSettingsSearchTarget?
     @State private var clearHighlight: Task<Void, Never>?
 
-    private var leaveTitle: String {
-        let back = AppL10n.settings("secondaryPanel.back", defaultValue: "返回")
-        guard let title = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID })?.title,
-              !title.isEmpty else {
-            return back
-        }
-        return "\(back) \(title)"
-    }
-
     var body: some View {
         preferences
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -4448,33 +4448,11 @@ private struct PluginPreferencesWindowContent: View {
         ScrollViewReader { proxy in
             Group {
                 if let item = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID }),
-                   item.usesSystemSettingsChrome, let section = item.preferenceSections.first {
-                    // The plugin supplies its own sidebar, history, and grouped form.
-                    host.pluginSettingsContentViewItem(for: pluginID, sectionID: section.id).content
-                } else if host.pluginSettingsItems.contains(where: {
-                    $0.pluginID == pluginID && $0.usesHostSystemSettingsLayout
-                }) {
-                    PluginSystemSettingsLayout(host: host, pluginID: pluginID, onLeave: onBack)
-                } else {
-                    VStack(spacing: 0) {
-                        if let onBack {
-                            PluginSettingsLeaveButton(title: leaveTitle, action: onBack)
-                                .padding(.leading, 4)
-                                .padding(.top, 4)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        SettingsGroupedFormLayout { widths in
-                            if let item = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID }) {
-                                ForEach(item.preferenceSections) { section in
-                                    PluginFormSection(
-                                        pluginHost: host,
-                                        pluginID: pluginID,
-                                        section: section,
-                                        layoutWidths: widths
-                                    )
-                                }
-                            }
-                        }
+                   let section = item.preferenceSections.first {
+                    if item.usesSystemSettingsChrome {
+                        host.pluginSettingsContentViewItem(for: pluginID, sectionID: section.id).content
+                    } else {
+                        PluginSystemSettingsLayout(host: host, item: item, onLeave: onBack)
                     }
                 }
             }
@@ -4673,7 +4651,7 @@ struct PluginFormSection: View {
         ).content
             .settingsGroupedFormRowWidth(layoutWidths.sectionLayout)
         switch section.presentation {
-        case .standard:
+        case .standard, .groupedForm:
             content
         case .edgeToEdge:
             content
@@ -4895,8 +4873,29 @@ private struct PluginSettingsRowView: View {
 
     @ViewBuilder
     private var rowContent: some View {
-        if case let .choiceGroup(selectionID, options) = row.control {
+        if case let .folderLocation(location) = row.control {
+            SaveFolderSettingsRow(
+                folder: location.folder, title: row.title,
+                chooseTitle: location.chooseTitle, revealTitle: location.revealTitle, copyTitle: location.copyTitle,
+                identifierPrefix: "\(pluginID).settings",
+                choose: { onAction(.invoke(controlID: row.id)) },
+                reveal: { onAction(.invoke(controlID: location.revealActionID)) },
+                defaultTitle: location.defaultTitle,
+                reset: (location.resetTitle, { onAction(.invoke(controlID: location.resetActionID)) })
+            )
+        } else if case let .status(text, symbol, tone, nil) = row.control, text == row.title {
+            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
+                Label(row.title, systemImage: symbol)
+                    .foregroundStyle(statusColor(for: tone))
+                if let description = row.description {
+                    Text(description)
+                        .font(PluginSettingsTheme.Typography.rowDescription)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } else if case let .choiceGroup(selectionID, options) = row.control {
             PluginSettingsChoiceGroupControl(
+                title: row.title,
                 selectionID: selectionID,
                 options: options,
                 onSelect: {
@@ -4904,12 +4903,18 @@ private struct PluginSettingsRowView: View {
                 }
             )
         } else {
-            PluginSettingsItem(
-                title: row.title,
-                description: row.description,
-                systemImage: row.systemImage
-            ) {
+            LabeledContent {
                 control
+            } label: {
+                VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
+                    Text(row.title)
+                    if let description = row.description, !description.isEmpty {
+                        Text(description)
+                            .font(PluginSettingsTheme.Typography.rowDescription)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
         }
     }
@@ -4919,7 +4924,7 @@ private struct PluginSettingsRowView: View {
         switch row.control {
         case let .toggle(isOn):
             Toggle(
-                "",
+                row.title,
                 isOn: Binding(
                     get: { isOn },
                     set: { onAction(.setBoolean(controlID: row.id, value: $0)) }
@@ -4929,6 +4934,7 @@ private struct PluginSettingsRowView: View {
             .toggleStyle(.switch)
         case let .picker(selectionID, options, style):
             PluginSettingsPickerControl(
+                title: row.title,
                 selectionID: selectionID,
                 options: options,
                 style: style,
@@ -4936,10 +4942,11 @@ private struct PluginSettingsRowView: View {
                     onAction(.setSelection(controlID: row.id, optionID: $0))
                 }
             )
-        case .choiceGroup:
+        case .choiceGroup, .folderLocation:
             EmptyView()
         case let .slider(value, range, step, valueFormat):
             PluginSettingsSliderControl(
+                title: row.title,
                 controlID: row.id,
                 value: value,
                 range: range,
@@ -4949,6 +4956,7 @@ private struct PluginSettingsRowView: View {
             )
         case let .textField(value, prompt, isRequired):
             PluginSettingsTextControl(
+                title: row.title,
                 controlID: row.id,
                 value: value,
                 prompt: prompt,
@@ -4958,6 +4966,7 @@ private struct PluginSettingsRowView: View {
             )
         case let .secureField(value, prompt, isRequired):
             PluginSettingsTextControl(
+                title: row.title,
                 controlID: row.id,
                 value: value,
                 prompt: prompt,
@@ -5026,6 +5035,7 @@ private struct PluginSettingsHelpList: View {
 }
 
 private struct PluginSettingsPickerControl: View {
+    let title: String
     let selectionID: String
     let options: [PluginSettingsOption]
     let style: PluginSettingsPickerStyle
@@ -5044,7 +5054,7 @@ private struct PluginSettingsPickerControl: View {
 
     private var picker: some View {
         Picker(
-            "",
+            title,
             selection: Binding(
                 get: { selectionID },
                 set: { selection in onSelect(selection) }
@@ -5055,106 +5065,36 @@ private struct PluginSettingsPickerControl: View {
             }
         }
         .labelsHidden()
-        .frame(minWidth: 120, idealWidth: 180, maxWidth: 240, alignment: .trailing)
+        .frame(maxWidth: 240, alignment: .trailing)
     }
 }
 
 private struct PluginSettingsChoiceGroupControl: View {
+    let title: String
     let selectionID: String
     let options: [PluginSettingsOption]
     let onSelect: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowContentControl) {
-            ViewThatFits(in: .horizontal) {
-                horizontalChoices
-                verticalChoices
+            Picker(title, selection: Binding(get: { selectionID }, set: { onSelect($0) })) {
+                ForEach(options) { option in
+                    Text(option.title).tag(option.id)
+                }
             }
+            .labelsHidden()
+            .pickerStyle(.radioGroup)
 
-            if let description = selectedOption?.description {
+            if let option = options.first(where: { $0.id == selectionID }),
+               let description = option.description {
                 Text(description)
                     .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(statusColor(for: selectedOption?.descriptionTone ?? .neutral))
+                    .foregroundStyle(statusColor(for: option.descriptionTone ?? .neutral))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .contain)
-    }
-
-    private var horizontalChoices: some View {
-        HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
-            ForEach(options) { option in
-                choiceButton(option: option)
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private var verticalChoices: some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.controlCluster) {
-            ForEach(options) { option in
-                choiceButton(option: option)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var selectedOption: PluginSettingsOption? {
-        options.first { $0.id == selectionID }
-    }
-
-    @ViewBuilder
-    private func choiceButton(option: PluginSettingsOption) -> some View {
-        let isSelected = selectionID == option.id
-        Button {
-            onSelect(option.id)
-        } label: {
-            HStack(spacing: 6) {
-                Text(option.title)
-                    .font(PluginSettingsTheme.Typography.rowTitle)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity)
-
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.caption.weight(.semibold))
-                        .accessibilityHidden(true)
-                }
-            }
-            .foregroundStyle(isSelected ? Color.white : Color.primary)
-            .frame(minWidth: 132, maxWidth: .infinity, minHeight: PluginSettingsTheme.Size.controlHeight + 8)
-            .padding(.horizontal, PluginSettingsTheme.Spacing.controlCluster)
-            .background {
-                RoundedRectangle(
-                    cornerRadius: PluginSettingsTheme.Radius.control,
-                    style: .continuous
-                )
-                .fill(
-                    isSelected
-                        ? Color.accentColor
-                        : PluginSettingsTheme.Palette.recessedControlBackground
-                )
-            }
-            .overlay {
-                RoundedRectangle(
-                    cornerRadius: PluginSettingsTheme.Radius.control,
-                    style: .continuous
-                )
-                .stroke(
-                    isSelected ? Color.accentColor : PluginSettingsTheme.Palette.separator,
-                    lineWidth: PluginSettingsTheme.Stroke.hairline
-                )
-            }
-            .contentShape(RoundedRectangle(cornerRadius: PluginSettingsTheme.Radius.control))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(option.title)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
-
 
 struct PluginSettingsSliderInteractionState: Sendable {
     private(set) var currentValue: Double
@@ -5211,6 +5151,7 @@ struct PluginSettingsSliderInteractionState: Sendable {
 }
 
 private struct PluginSettingsSliderControl: View {
+    let title: String
     let controlID: String
     let value: Double
     let range: ClosedRange<Double>
@@ -5220,6 +5161,7 @@ private struct PluginSettingsSliderControl: View {
     @State private var interactionState: PluginSettingsSliderInteractionState
 
     init(
+        title: String,
         controlID: String,
         value: Double,
         range: ClosedRange<Double>,
@@ -5227,6 +5169,7 @@ private struct PluginSettingsSliderControl: View {
         valueFormat: PluginSettingsSliderValueFormat?,
         onAction: @escaping (PluginSettingsAction) -> Void
     ) {
+        self.title = title
         self.controlID = controlID
         self.value = value
         self.range = range
@@ -5258,6 +5201,7 @@ private struct PluginSettingsSliderControl: View {
                     actions.forEach(onAction)
                 }
             )
+            .accessibilityLabel(title)
 
             if let valueFormat {
                 Text(valueFormat.text(for: interactionState.currentValue))
@@ -5266,7 +5210,7 @@ private struct PluginSettingsSliderControl: View {
                     .frame(minWidth: 44, alignment: .trailing)
             }
         }
-        .frame(minWidth: 180, idealWidth: 240, maxWidth: 320)
+        .frame(minWidth: 90, idealWidth: 180, maxWidth: 240)
         .onChange(of: value) { _, newValue in
             interactionState.modelValueChanged(newValue)
         }
@@ -5274,6 +5218,7 @@ private struct PluginSettingsSliderControl: View {
 }
 
 private struct PluginSettingsTextControl: View {
+    let title: String
     let controlID: String
     let value: String
     let prompt: String?
@@ -5281,9 +5226,11 @@ private struct PluginSettingsTextControl: View {
     let isSecure: Bool
     let onAction: (PluginSettingsAction) -> Void
     @State private var text: String
+    @State private var hasUncommittedEdit = false
     @FocusState private var isFocused: Bool
 
     init(
+        title: String,
         controlID: String,
         value: String,
         prompt: String?,
@@ -5291,6 +5238,7 @@ private struct PluginSettingsTextControl: View {
         isSecure: Bool,
         onAction: @escaping (PluginSettingsAction) -> Void
     ) {
+        self.title = title
         self.controlID = controlID
         self.value = value
         self.prompt = prompt
@@ -5303,33 +5251,42 @@ private struct PluginSettingsTextControl: View {
     var body: some View {
         Group {
             if isSecure {
-                SecureField(prompt ?? "", text: $text)
+                SecureField(title, text: editableText, prompt: prompt.map { Text($0) })
             } else {
-                TextField(prompt ?? "", text: $text)
+                TextField(title, text: editableText, prompt: prompt.map { Text($0) })
             }
         }
-        .frame(minWidth: 180, idealWidth: 240, maxWidth: 320)
+        .labelsHidden()
+        .textFieldStyle(.roundedBorder)
+        .frame(minWidth: 80, idealWidth: 200, maxWidth: 320)
         .focused($isFocused)
-        .onChange(of: text) { _, value in
-            onAction(.setText(controlID: controlID, value: value, phase: .changed))
-        }
         .onChange(of: value) { _, value in
             if text != value {
                 text = value
             }
         }
         .onChange(of: isFocused) { wasFocused, isFocused in
-            if wasFocused && !isFocused {
+            if wasFocused && !isFocused && hasUncommittedEdit {
                 commit()
             }
         }
         .onSubmit(commit)
     }
 
+    private var editableText: Binding<String> {
+        Binding(get: { text }, set: { value in
+            guard value != text else { return }
+            text = value
+            hasUncommittedEdit = true
+            onAction(.setText(controlID: controlID, value: value, phase: .changed))
+        })
+    }
+
     private func commit() {
         guard !isRequired || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return
         }
+        hasUncommittedEdit = false
         onAction(.setText(controlID: controlID, value: text, phase: .committed))
     }
 }

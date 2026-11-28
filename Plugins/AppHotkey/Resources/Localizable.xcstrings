@@ -392,73 +392,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "قم بالإعداد في «الإجراءات والاختصارات»"
+            "value": "عيّن الاختصارات في إعدادات MacTools ضمن اختصارات التطبيقات ← الوظائف."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unter „Aktionen & Kurzbefehle“ konfigurieren"
+            "value": "Kurzbefehle lassen sich in den MacTools-Einstellungen unter App-Kurzbefehle → Funktionen zuweisen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configure in Actions & Shortcuts"
+            "value": "Assign shortcuts in MacTools Settings under App Hotkeys → Functions."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configurar en Acciones y atajos"
+            "value": "Asigna atajos en Ajustes de MacTools → Atajos de aplicaciones → Funciones."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configurer dans Actions et raccourcis"
+            "value": "Attribuez les raccourcis dans Réglages de MacTools → Raccourcis des apps → Fonctions."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "「アクションとショートカット」で設定"
+            "value": "MacTools 設定の「アプリのショートカット」→「機能」でショートカットを設定します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "‘동작 및 단축키’에서 구성"
+            "value": "MacTools 설정의 앱 단축키 → 기능에서 단축키를 지정하세요."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configure em Ações e Atalhos"
+            "value": "Atribua atalhos em Ajustes do MacTools → Atalhos de apps → Funções."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Настроить в разделе «Действия и сочетания клавиш»"
+            "value": "Назначайте сочетания клавиш в настройках MacTools в разделе «Горячие клавиши приложений» → «Функции»."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eylemler ve Kısayollar'da Yapılandır"
+            "value": "Kısayolları MacTools Ayarları → Uygulama Kısayolları → İşlevler bölümünden atayın."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "前往“操作与快捷键”设置"
+            "value": "在 MacTools 设置的「应用快捷键」→「功能」中设置快捷键。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "前往「操作與快速鍵」設定"
+            "value": "在 MacTools 設定的「應用程式快速鍵」→「功能」中設定快速鍵。"
           }
         }
       }

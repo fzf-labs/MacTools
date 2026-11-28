@@ -227,7 +227,7 @@ struct LaunchpadSettingsView: View {
             VStack(spacing: PluginSettingsTheme.Spacing.rowVertical) {
                 LaunchpadLayoutPreviewView(preferences: preferences, localization: localization)
                 Divider()
-                row(
+                SettingsSwitchRow(
                     title: localization.string(
                         "settings.appearance.showNames.title",
                         defaultValue: "显示应用名称"
@@ -235,12 +235,9 @@ struct LaunchpadSettingsView: View {
                     description: localization.string(
                         "settings.appearance.showNames.description",
                         defaultValue: "关闭后仅显示图标，排列更紧凑"
-                    )
-                ) {
-                    Toggle("", isOn: showsAppNamesBinding)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                }
+                    ),
+                    isOn: showsAppNamesBinding
+                )
                 Divider()
                 row(
                     title: localization.string(
@@ -482,17 +479,14 @@ struct LaunchpadSettingsView: View {
     private var gridSection: some View {
         section(title: localization.string("settings.grid.title", defaultValue: "网格"), icon: "square.grid.3x3") {
             VStack(spacing: PluginSettingsTheme.Spacing.rowVertical) {
-                row(
+                SettingsSwitchRow(
                     title: localization.string("settings.grid.autoColumns.title", defaultValue: "自动列数"),
                     description: localization.string(
                         "settings.grid.autoColumns.description",
                         defaultValue: "按窗口宽度自动排布"
-                    )
-                ) {
-                    Toggle("", isOn: isAutoColumns)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                }
+                    ),
+                    isOn: isAutoColumns
+                )
                 if preferences.columns != LaunchpadPreferences.autoColumns {
                     Divider()
                     row(
@@ -548,6 +542,7 @@ struct LaunchpadSettingsView: View {
             }
             Spacer(minLength: PluginSettingsTheme.Spacing.rowContentControl)
             control()
+                .accessibilityLabel(title)
         }
     }
 }

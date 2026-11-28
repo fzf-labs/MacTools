@@ -106,12 +106,50 @@ final class PluginHostSliderActionTests: XCTestCase {
         XCTAssertGreaterThan(plugin.primaryPanelStateReadCount, readCountAfterInitialBuild)
     }
 
-    private func makeHost(plugin: MockSliderPlugin) -> PluginHost {
+    func testSettingsCommitRefreshesOnlyAffectedPlugins() {
+        let edited = MockSliderPlugin()
+        let linked = MockSliderPlugin(id: "linked")
+        let unrelated = MockSliderPlugin(id: "unrelated")
+        let host = makeHost(plugin: edited, additionalPlugins: [linked, unrelated])
+        let unrelatedPanelReads = unrelated.primaryPanelStateReadCount
+        let unrelatedSettingsReads = unrelated.settingsPageReadCount
+
+        edited.onSettingsAction = {
+            edited.setLevelVisibility(false)
+            linked.setLevelVisibility(false)
+        }
+        defer { edited.onSettingsAction = nil }
+        host.performSettingsAction(
+            pluginID: edited.metadata.id,
+            action: .setBoolean(controlID: "visibility", value: false)
+        )
+
+        XCTAssertFalse(host.hasPluginSettingsSearchTarget(.init(pluginID: edited.metadata.id, entryID: "level")))
+        XCTAssertFalse(host.hasPluginSettingsSearchTarget(.init(pluginID: linked.metadata.id, entryID: "level")))
+        XCTAssertEqual(unrelated.primaryPanelStateReadCount, unrelatedPanelReads)
+        XCTAssertEqual(unrelated.settingsPageReadCount, unrelatedSettingsReads)
+    }
+
+    func testSettingsSearchFlushesPendingVisibilityChangeOnce() {
+        let plugin = MockSliderPlugin()
+        let host = makeHost(plugin: plugin)
+        let target = PluginSettingsSearchTarget(pluginID: plugin.metadata.id, entryID: "level")
+        XCTAssertTrue(host.hasPluginSettingsSearchTarget(target))
+
+        plugin.setLevelVisibility(false)
+
+        XCTAssertFalse(host.hasPluginSettingsSearchTarget(target))
+        let readsAfterFlush = plugin.settingsPageReadCount
+        XCTAssertFalse(host.hasPluginSettingsSearchTarget(target))
+        XCTAssertEqual(plugin.settingsPageReadCount, readsAfterFlush)
+    }
+
+    private func makeHost(plugin: MockSliderPlugin, additionalPlugins: [MockSliderPlugin] = []) -> PluginHost {
         let defaults = UserDefaults(suiteName: suiteName)!
         defaults.removePersistentDomain(forName: suiteName)
 
         return PluginHost(
-            plugins: [plugin],
+            plugins: [plugin] + additionalPlugins,
             shortcutStore: ShortcutStore(userDefaults: defaults),
             pluginOrderingStore: PluginOrderingStore(userDefaults: defaults),
             preferencesBackupStore: PreferencesBackupStore(userDefaults: defaults),
@@ -130,14 +168,32 @@ private final class MockSliderPlugin: MacToolsPlugin {
         ]
     }
 
-    let metadata = PluginMetadata(
-        id: "mock-slider",
-        title: "Mock Slider",
-        iconName: "sun.max",
-        iconTint: Color(nsColor: .systemYellow),
-        order: 1,
-        defaultDescription: "Mock slider plugin"
-    )
+    let metadata: PluginMetadata
+
+    init(id: String = "mock-slider") {
+        metadata = PluginMetadata(
+            id: id,
+            title: "Mock Slider",
+            iconName: "sun.max",
+            iconTint: Color(nsColor: .systemYellow),
+            order: 1,
+            defaultDescription: "Mock slider plugin"
+        )
+    }
+
+    var settingsPage: PluginSettingsPage? {
+        settingsPageReadCount += 1
+        return .form(description: "Mock slider plugin", sections: [
+            .init(id: "general", title: "General", rows: [
+                .init(id: "level", title: "Level", isVisible: isLevelVisible, control: .toggle(isOn: true)),
+            ]),
+        ])
+    }
+
+    func setLevelVisibility(_ isVisible: Bool) {
+        isLevelVisible = isVisible
+        onStateChange?()
+    }
 
     let rowDescriptor = PluginPanelRowDescriptor(
         controlStyle: .disclosure,
@@ -150,6 +206,9 @@ private final class MockSliderPlugin: MacToolsPlugin {
     var receivedActions: [PluginPanelAction] = []
     var receivedSettingsActions: [PluginSettingsAction] = []
     var primaryPanelStateReadCount = 0
+    var settingsPageReadCount = 0
+    var onSettingsAction: (() -> Void)?
+    private var isLevelVisible = true
 
     var rowState: PluginPanelRowState {
         primaryPanelStateReadCount += 1
@@ -179,6 +238,7 @@ private final class MockSliderPlugin: MacToolsPlugin {
     func handlePermissionAction(id: String) {}
     func handleSettingsAction(_ action: PluginSettingsAction) {
         receivedSettingsActions.append(action)
+        onSettingsAction?()
     }
     func handleShortcutAction(id: String) {}
 }

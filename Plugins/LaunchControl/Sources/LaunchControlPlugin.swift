@@ -184,7 +184,11 @@ final class LaunchControlPlugin:
         )
         guard case let .form(sections) = workspace.body else { return workspace }
         return .form(description: workspace.description, sections: sections + [
-            PluginSettingsSection(id: "backup-options", systemImage: "externaldrive") { [weak self] _ in
+            PluginSettingsSection(
+                id: "backup-options",
+                systemImage: "externaldrive",
+                footer: localization.string("backup.includeNotes.help", defaultValue: "适用于手动备份、自动备份和云同步。默认仅备份关注项。")
+            ) { [weak self] _ in
                 if let self {
                     LaunchControlBackupPreference(controller: self.controller, localization: self.localization)
                 }

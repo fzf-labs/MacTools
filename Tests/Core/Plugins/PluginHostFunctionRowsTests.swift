@@ -182,15 +182,14 @@ final class PluginHostFunctionRowsTests: XCTestCase {
         XCTAssertEqual(rows.first?.opensPreferences, true)
         XCTAssertEqual(rows.first?.opensWorkspace, false)
         XCTAssertEqual(rows.first?.references, [])
-        XCTAssertEqual(rows.first?.title, "打开设置")
+        XCTAssertTrue(rows.first?.title.contains(preferencesOnly.metadata.title) == true)
         XCTAssertTrue(host.hasPluginSettingsSearchTarget(
             PluginSettingsSearchTarget(pluginID: "trackpad-gestures", entryID: "trackpad-gestures.function.preferences")
         ))
 
         let actionRows = host.pluginSettingsItems.first { $0.pluginID == "middle-click" }?.functionRows ?? []
-        XCTAssertEqual(actionRows.map(\.opensPreferences), [true, false])
-        XCTAssertEqual(actionRows.first?.id, "middle-click.function.preferences")
-        XCTAssertEqual(actionRows.first?.title, "打开设置")
+        XCTAssertEqual(actionRows.map(\.opensPreferences), [false, true])
+        XCTAssertEqual(actionRows.last?.id, "middle-click.function.preferences")
     }
 
     private func makeDefinition(
@@ -261,6 +260,10 @@ private class FunctionRowsTestPlugin:
 
 @MainActor
 private final class WorkspaceFunctionRowsTestPlugin: FunctionRowsTestPlugin, PluginWorkspaceWindowPresenting {
+    override var settingsPage: PluginSettingsPage? {
+        PluginWorkspaceWindowControl.settingsPage(localization: PluginLocalization(bundle: .main), description: nil)
+    }
+
     func presentPluginWorkspaceWindow() {}
     func closePluginWorkspaceWindow() {}
 }
