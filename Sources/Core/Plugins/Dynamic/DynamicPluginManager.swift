@@ -220,6 +220,7 @@ final class DynamicPluginManager: ObservableObject {
     private let pluginLoader: any DynamicPluginLoading
     private var loadedPluginsByID: [String: [any MacToolsPlugin]] = [:]
     private var loadedPluginIDs: Set<String> = []
+    private var workspacePlaceholdersByID: [String: DeferredPluginWorkspace] = [:]
     private var deferredPluginIDs: Set<String> = []
     private var catalogSnapshot: PluginCatalogSnapshot?
     private var managementResults: [DynamicPluginLoadResult] = []
@@ -228,7 +229,8 @@ final class DynamicPluginManager: ObservableObject {
     private var packageMutationGenerationsByPluginID: [String: UInt64] = [:]
 
     @Published private(set) var pluginManagementItems: [PluginManagementItem] = []
-    var onPluginsChanged: (([any MacToolsPlugin]) -> Void)?
+    var onPluginsChanged: (([any MacToolsPlugin], InstalledPluginMetadata) -> Void)?
+    var onDeferredWorkspaceRequested: ((String) -> Void)?
     /// Revoke host-owned capabilities before plugin teardown or package removal.
     var onPluginWillDeactivate: ((String, PluginDeactivationReason) -> Void)?
     /// Supply host capabilities before activation, including temporary migration preflight.
@@ -300,20 +302,38 @@ final class DynamicPluginManager: ObservableObject {
         if enabled, let error = latestLoadErrorsByID[pluginID] {
             packageStore.setPluginEnabled(false, pluginID: pluginID)
             rebuildManagementItems(results: managementResults, catalogSnapshot: catalogSnapshot)
-            onPluginsChanged?(activePlugins(from: packageStore.installedRecords()))
+            let records = packageStore.installedRecords()
+            onPluginsChanged?(activePlugins(from: records), InstalledPluginMetadata(records: records))
             throw DynamicPluginManagerOperationError.pluginRuntimeValidationFailed(pluginID, error)
         }
     }
 
     func loadInstalledPluginsAndMetadata() -> (plugins: [any MacToolsPlugin], metadata: InstalledPluginMetadata) {
+        loadInstalledPluginsAndMetadata(activatingWorkspaceID: nil)
+    }
+
+    func loadDeferredWorkspace(pluginID: String) -> Bool {
+        guard let placeholder = workspacePlaceholdersByID[pluginID],
+              catalogSnapshot?.catalog.revoked.contains(where: {
+                  $0.matches(pluginID: pluginID, version: placeholder.record.manifest.version)
+              }) != true else { return false }
+        let loaded = loadInstalledPluginsAndMetadata(activatingWorkspaceID: pluginID)
+        onPluginsChanged?(loaded.plugins, loaded.metadata)
+        return loadedPluginsByID[pluginID] != nil
+    }
+
+    private func loadInstalledPluginsAndMetadata(
+        activatingWorkspaceID: String?
+    ) -> (plugins: [any MacToolsPlugin], metadata: InstalledPluginMetadata) {
         let records = packageStore.installedRecords()
         deactivateMissingPlugins(records: records)
+        var placeholders: [String: DeferredPluginWorkspace] = [:]
 
         let extractionPolicy = PluginExtractionMigrationPolicy.mouseEnhancerMiddleClick
         let extractionHasPersistedJournal = packageStore
             .featureExtractionMigrationHasPersistedJournal()
         let extractionHasInferredUnsafeState = !extractionHasPersistedJournal
-            && packageStore.featureExtractionMigrationHasUnsafeInstalledState()
+            && packageStore.featureExtractionMigrationHasUnsafeInstalledState(records: records)
         let extractionRequiresRuntimeArbitration = extractionHasPersistedJournal
             || extractionHasInferredUnsafeState
         let legacySourceIsAlreadyLoaded = loadedPluginsByID[extractionPolicy.sourcePluginID] != nil
@@ -338,8 +358,25 @@ final class DynamicPluginManager: ObservableObject {
                 return false
             }
 
-            return loadedPluginsByID[record.id] == nil && !deferredPluginIDs.contains(record.id)
+            guard loadedPluginsByID[record.id] == nil,
+                  !deferredPluginIDs.contains(record.id) else { return false }
+            if record.id == activatingWorkspaceID,
+               catalogSnapshot?.catalog.revoked.contains(where: {
+                   $0.matches(pluginID: record.id, version: record.manifest.version)
+               }) == true { return false }
+            if record.manifest.workspaceThatCanDeferLoading != nil,
+               record.id != extractionPolicy.sourcePluginID,
+               record.id != extractionPolicy.destinationPluginID,
+               record.id != activatingWorkspaceID {
+                let previous = workspacePlaceholdersByID[record.id]
+                placeholders[record.id] = previous?.record == record ? previous : DeferredPluginWorkspace(
+                    record: record, present: { [weak self, id = record.id] in self?.onDeferredWorkspaceRequested?(id) }
+                )
+                return false
+            }
+            return true
         }
+        workspacePlaceholdersByID = placeholders
         var loadedResults = recordsToLoad.isEmpty
             ? []
             : pluginLoader.loadInstalledPlugins(from: recordsToLoad)
@@ -481,8 +518,8 @@ final class DynamicPluginManager: ObservableObject {
     }
 
     func reloadInstalledPlugins() {
-        let plugins = loadInstalledPlugins()
-        onPluginsChanged?(plugins)
+        let loaded = loadInstalledPluginsAndMetadata()
+        onPluginsChanged?(loaded.plugins, loaded.metadata)
     }
 
     func installPluginPackage(
@@ -970,7 +1007,8 @@ final class DynamicPluginManager: ObservableObject {
 
     private func activePlugins(from records: [PluginPackageRecord]) -> [any MacToolsPlugin] {
         records.flatMap { record in
-            loadedPluginsByID[record.id] ?? []
+            if let plugins = loadedPluginsByID[record.id] { return plugins }
+            return workspacePlaceholdersByID[record.id].map { [$0 as any MacToolsPlugin] } ?? []
         }
     }
 
@@ -989,6 +1027,7 @@ final class DynamicPluginManager: ObservableObject {
     ) {
         for plugin in plugins {
             plugin.onStateChange = nil
+            (plugin as? any PluginPanelStateChangeProviding)?.onPanelStateChange = nil
             plugin.requestPermissionGuidance = nil
             plugin.shortcutBindingResolver = nil
             if case let .failure(failure) = PluginInvocationGuard.run(operation: "deactivate plugin \(plugin.metadata.id)", {

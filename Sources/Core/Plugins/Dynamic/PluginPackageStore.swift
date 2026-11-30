@@ -139,6 +139,9 @@ final class PluginPackageStore {
     }
 
     func installedRecords() -> [PluginPackageRecord] {
+        let signposter = AppLog.performance
+        let inventory = signposter.beginInterval("Installed plugin inventory", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("Installed plugin inventory", inventory) }
         createBaseDirectories()
         recoverPendingPrivateUninstallsIfNeeded()
         recoverFeatureExtractionSourceUninstallIfNeeded()
@@ -247,11 +250,10 @@ final class PluginPackageStore {
             userDefaults.set(installedAtTimestamps, forKey: DefaultsKey.installedAtByPluginID)
         }
 
-        return records.sorted { lhs, rhs in
-            lhs.manifest.localizedDisplayName.localizedCompare(
-                rhs.manifest.localizedDisplayName
-            ) == .orderedAscending
-        }
+        return records
+            .map { (record: $0, title: $0.manifest.localizedDisplayName) }
+            .sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
+            .map(\.record)
     }
 
     func featureExtractionMigrationIsInProgress() -> Bool {
@@ -278,14 +280,14 @@ final class PluginPackageStore {
         )
     }
 
-    func featureExtractionMigrationHasUnsafeInstalledState() -> Bool {
+    func featureExtractionMigrationHasUnsafeInstalledState(records: [PluginPackageRecord]? = nil) -> Bool {
         let policy = PluginExtractionMigrationPolicy.mouseEnhancerMiddleClick
         guard userDefaults.object(forKey: policy.completionKey) == nil else {
             return false
         }
 
         let installedRecordsByID = Dictionary(
-            installedRecords().compactMap { record -> (String, PluginPackageRecord)? in
+            (records ?? installedRecords()).compactMap { record -> (String, PluginPackageRecord)? in
                 guard case .installed = record.state else { return nil }
                 return (record.id, record)
             },

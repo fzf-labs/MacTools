@@ -21,6 +21,7 @@ enum AppLog {
     static let preferencesBackup = Logger(subsystem: subsystem, category: "PreferencesBackup")
     static let launchAtLogin = Logger(subsystem: subsystem, category: "LaunchAtLogin")
     static let appUpdates = Logger(subsystem: subsystem, category: "AppUpdates")
+    static let performance = OSSignposter(subsystem: subsystem, category: .pointsOfInterest)
 
     static var isVerboseLoggingEnabled: Bool {
         #if DEBUG

@@ -525,6 +525,9 @@ final class PluginHost: ObservableObject {
 
     @discardableResult
     func presentPluginWorkspaceWindow(pluginID: String) -> Bool {
+        if corePlugin(for: pluginID) is DeferredPluginWorkspace {
+            guard dynamicPluginManager?.loadDeferredWorkspace(pluginID: pluginID) == true else { return false }
+        }
         guard let plugin = corePlugin(for: pluginID), !isPluginIsolated(plugin) else { return false }
         if let presenter = plugin as? any PluginWorkspaceWindowPresenting {
             return guardPluginCall(plugin, operation: "present workspace window") {
@@ -553,7 +556,7 @@ final class PluginHost: ObservableObject {
     private let disabledPreferences: DisabledPluginPreferencesStore
     private let pluginOrderingStore: PluginOrderingStore
     let menuBarPanelStore: MenuBarPanelStore
-    private let hadStarterPackSetup: Bool
+    private var hadStarterPackSetup: Bool
     @Published private(set) var isImportingPreferences = false
     var isCatalogMutationActive: Bool { hasActiveMarketplaceOperation || isImportingPreferences }
     lazy var starterPacks = StarterPackController(
@@ -623,7 +626,10 @@ final class PluginHost: ObservableObject {
     private var preferencesBackupRestoreContext: PreferencesActionRestoreContext?
     private var isRestoringPendingPluginPreferences = false
 
-    private var dynamicPlugins: [any MacToolsPlugin] = []
+    private var dynamicPlugins: [any MacToolsPlugin] = [] {
+        didSet { pluginInstancesByID = nil }
+    }
+    private var pluginInstancesByID: [String: [any MacToolsPlugin]]?
     private var dynamicPluginCapabilitiesByID: [String: PluginPackageManifest.Capabilities] = [:]
     private var dynamicPluginCategoriesByID: [String: String?] = [:]
     private var dynamicPluginReleaseChannelsByID: [String: String?] = [:]
@@ -644,6 +650,7 @@ final class PluginHost: ObservableObject {
     private var runtimeLocaleCancellable: AnyCancellable?
     private var applicationActivityState: PluginApplicationActivityState
     private var dirtyPluginIDs: Set<String> = []
+    private var dirtyPanelPluginIDs: Set<String> = []
     private var builtInCapabilitiesByID: [String: PluginHostCapabilities] = [:]
     private var dynamicResolvedCapabilitiesByID: [String: PluginHostCapabilities] = [:]
 
@@ -806,7 +813,6 @@ final class PluginHost: ObservableObject {
         let preferencesBackupChangeReporter = providedPreferencesBackupChangeReporter
             ?? PreferencesBackupChangeReporter()
         hadStarterPackSetup = StarterPackController.hasExistingPreferences(in: shortcutStore.userDefaults)
-            || !(dynamicPluginManager?.installedPackageVersionsByID().isEmpty ?? true)
             || !plugins.isEmpty
         shortcutStore.preferencesBackupChangeReporter = preferencesBackupChangeReporter
         pluginOrderingStore.preferencesBackupChangeReporter =
@@ -912,6 +918,9 @@ final class PluginHost: ObservableObject {
         configureCallbacks(for: self.builtInPlugins)
 
         if let dynamicPluginManager {
+            dynamicPluginManager.onDeferredWorkspaceRequested = { [weak self] pluginID in
+                self?.presentPluginWorkspaceWindow(pluginID: pluginID)
+            }
             dynamicPluginManager.preparePluginForActivation = { [weak self] plugin in
                 guard let self else { return }
                 self.deactivatedPluginInstances.remove(ObjectIdentifier(plugin))
@@ -938,6 +947,7 @@ final class PluginHost: ObservableObject {
             if loadDynamicPluginsOnInit {
                 let loaded = dynamicPluginManager.loadInstalledPluginsAndMetadata()
                 self.dynamicPlugins = loaded.plugins
+                pluginInstancesByID = nil
                 self.didLoadDynamicPlugins = true
                 installedMetadata = loaded.metadata
             } else {
@@ -947,11 +957,12 @@ final class PluginHost: ObservableObject {
             self.dynamicPluginCategoriesByID = installedMetadata.categoriesByID
             self.dynamicPluginReleaseChannelsByID = installedMetadata.releaseChannelsByID
             self.dynamicPluginManifestsByID = installedMetadata.manifestsByID
+            hadStarterPackSetup = hadStarterPackSetup || !installedMetadata.manifestsByID.isEmpty
             self.pluginManagementItems = dynamicPluginManager.pluginManagementItems
             self.pluginCatalogStatus = pluginCatalogManager?.status ?? .unavailable
             configureCallbacks(for: self.dynamicPlugins)
-            dynamicPluginManager.onPluginsChanged = { [weak self] plugins in
-                self?.replaceDynamicPlugins(plugins)
+            dynamicPluginManager.onPluginsChanged = { [weak self] plugins, metadata in
+                self?.replaceDynamicPlugins(plugins, installedMetadata: metadata)
             }
         }
 
@@ -1124,16 +1135,17 @@ final class PluginHost: ObservableObject {
         trackpadInputService.shutdown()
         menuBarIconCoordinator.deactivateAll(reason: reason)
         appMenuBarIconHiddenRequesters.removeAll()
-        pluginStateChangeRebuildTask?.cancel()
-        pluginStateChangeRebuildTask = nil
+        cancelScheduledPluginStateRebuild()
         hideAllPanelItems()
 
         for plugin in activePlugins {
+            (plugin as? any PluginPanelStateChangeProviding)?.onPanelStateChange = nil
             guardPluginCall(plugin, operation: "deactivate plugin") {
                 (plugin as? any PluginWorkspaceWindowPresenting)?.closePluginWorkspaceWindow()
                 plugin.deactivate(reason: reason)
             }
         }
+        cancelScheduledPluginStateRebuild()
     }
 
     /// Cached permission providers need a live check when their settings are revisited.
@@ -1147,6 +1159,9 @@ final class PluginHost: ObservableObject {
     }
 
     func refreshAll() {
+        let signposter = AppLog.performance
+        let refresh = signposter.beginInterval("Refresh all plugins", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("Refresh all plugins", refresh) }
         handlePluginAction(rebuildAfterAction: false) {
             for plugin in activePlugins {
                 guardPluginCall(plugin, operation: "refresh") {
@@ -1838,7 +1853,8 @@ final class PluginHost: ObservableObject {
 
     func setDisclosureExpanded(_ isExpanded: Bool, for itemID: String) {
         panelCoordinator.setExpanded(isExpanded, id: itemID)
-        performPanelAction(.setDisclosureExpanded(panelCoordinator.hasExpandedPlacement(for: itemID)), itemID: itemID)
+        performPanelAction(.setDisclosureExpanded(panelCoordinator.hasExpandedPlacement(for: itemID)),
+                           itemID: itemID, presentationOnly: true)
     }
 
     func setPanelSelectionValue(_ optionID: String, controlID: String, for itemID: String) {
@@ -1847,12 +1863,14 @@ final class PluginHost: ObservableObject {
 
     func setPanelNavigationSelectionValue(_ optionID: String, controlID: String, for itemID: String) {
         panelCoordinator.setNavigationSelection(optionID, controlID: controlID, id: itemID)
-        performPanelAction(.setNavigationSelection(controlID: controlID, optionID: optionID), itemID: itemID)
+        performPanelAction(.setNavigationSelection(controlID: controlID, optionID: optionID),
+                           itemID: itemID, presentationOnly: true)
     }
 
     func clearPanelNavigationSelection(controlID: String, for itemID: String) {
         panelCoordinator.setNavigationSelection(nil, controlID: controlID, id: itemID)
-        performPanelAction(.clearNavigationSelection(controlID: controlID), itemID: itemID)
+        performPanelAction(.clearNavigationSelection(controlID: controlID),
+                           itemID: itemID, presentationOnly: true)
     }
 
     func setPanelDateValue(_ date: Date, controlID: String, for itemID: String) {
@@ -1869,15 +1887,27 @@ final class PluginHost: ObservableObject {
         performPanelAction(.invokeAction(controlID: controlID), itemID: itemID)
     }
 
-    private func performPanelAction(_ action: PluginPanelAction, itemID: String, rebuild: Bool = true) {
+    private func performPanelAction(
+        _ action: PluginPanelAction, itemID: String, rebuild: Bool = true, presentationOnly: Bool = false
+    ) {
         guard let item = panelCoordinator.item(for: itemID),
               let plugin = corePlugin(for: item.key.pluginID),
               !isPluginIsolated(plugin), case let .row(row) = item.definition.content else { return }
+        let canRefreshPanelOnly = presentationOnly && !isHandlingPluginAction
+            && plugin is any PluginPanelStateChangeProviding
+        let revisionBeforeAction = shortcutDefinitionRevision
         handlePluginAction(rebuildAfterAction: false) {
             guardPluginCall(plugin, operation: "perform panel item action") { row.action(action) }
         }
-        if rebuild || isPluginIsolated(plugin) {
-            rebuildDerivedState(dirtyPluginIDs: [item.key.pluginID])
+        let pluginID = item.key.pluginID
+        // A general state notification invalidates shortcut definitions even
+        // inside an action. Respect that notification before using the panel path.
+        let generalStateChanged = revisionBeforeAction != shortcutDefinitionRevision
+        if canRefreshPanelOnly, !generalStateChanged, !isPluginIsolated(plugin) {
+            rebuildPanelOnlyState(pluginIDs: [pluginID])
+        } else if rebuild || isPluginIsolated(plugin) {
+            rebuildDerivedState(dirtyPluginIDs: [pluginID],
+                                synchronizingShortcuts: canRefreshPanelOnly && generalStateChanged)
         }
     }
 
@@ -2822,7 +2852,7 @@ final class PluginHost: ObservableObject {
     }
 
     func loadDynamicPluginsIfNeeded() {
-        guard !didLoadDynamicPlugins, let dynamicPluginManager else {
+        guard !Task.isCancelled, !didLoadDynamicPlugins, let dynamicPluginManager else {
             return
         }
 
@@ -2863,6 +2893,7 @@ final class PluginHost: ObservableObject {
         )
 
         await refreshPluginCatalog()
+        guard !Task.isCancelled else { return false }
 
         if let errorMessage = pluginCatalogManager.status.errorMessage {
             automaticPluginUpdateStatus = PluginAutomaticUpdateStatus(
@@ -2911,6 +2942,7 @@ final class PluginHost: ObservableObject {
                     )
                 )
             }
+            guard !Task.isCancelled else { return false }
             syncPluginManagementState()
             automaticPluginUpdateStatus = PluginAutomaticUpdateStatus(
                 phase: .completed,
@@ -3668,8 +3700,11 @@ final class PluginHost: ObservableObject {
 
     private func corePlugin(for pluginID: String) -> (any MacToolsPlugin)? {
         guard isolatedPluginFailures[pluginID] == nil else { return nil }
-        return plugins.first {
-            !deactivatedPluginInstances.contains(ObjectIdentifier($0)) && $0.metadata.id == pluginID
+        if pluginInstancesByID == nil {
+            pluginInstancesByID = Dictionary(grouping: plugins, by: { $0.metadata.id })
+        }
+        return pluginInstancesByID?[pluginID]?.first {
+            !deactivatedPluginInstances.contains(ObjectIdentifier($0))
         }
     }
 
@@ -3723,6 +3758,17 @@ final class PluginHost: ObservableObject {
             plugin.onStateChange = { [weak self, weak plugin] in
                 guard let self, let plugin, self.corePlugin(for: pluginID) === plugin else { return }
                 self.rebuildDerivedStateAfterPluginChange(plugin)
+            }
+            if let panelProvider = plugin as? any PluginPanelStateChangeProviding {
+                panelProvider.onPanelStateChange = { [weak self, weak plugin] in
+                    guard let self, let plugin, self.corePlugin(for: pluginID) === plugin else { return }
+                    guard !self.isHandlingPluginAction else {
+                        self.settingsActionAffectedPluginIDs?.insert(pluginID)
+                        return
+                    }
+                    self.dirtyPanelPluginIDs.insert(pluginID)
+                    self.schedulePluginStateChangeRebuild()
+                }
             }
             plugin.requestPermissionGuidance = { [weak self] permissionID in
                 self?.requestPermissionGuidance(forPluginID: pluginID, permissionID: permissionID)
@@ -3985,13 +4031,13 @@ final class PluginHost: ObservableObject {
         }
     }
 
-    private func replaceDynamicPlugins(_ plugins: [any MacToolsPlugin]) {
+    private func replaceDynamicPlugins(_ plugins: [any MacToolsPlugin], installedMetadata: InstalledPluginMetadata) {
         hideAllPanelItems()
         for plugin in dynamicPlugins { panelCoordinator.removePlugin(plugin.metadata.id) }
         discardComponentViews()
         settingsViewCache.removeAll()
         dynamicResolvedCapabilitiesByID.removeAll()
-        syncPluginManagementState()
+        syncPluginManagementState(installedMetadata: installedMetadata)
         dynamicPlugins = plugins.sorted {
             if $0.metadata.order == $1.metadata.order {
                 return $0.metadata.title.localizedCompare($1.metadata.title) == .orderedAscending
@@ -4118,10 +4164,63 @@ final class PluginHost: ObservableObject {
         return missingPermissionCardIDs
     }
 
+    private func rebuildPanelProjections(
+        descriptors: [PluginDescriptor],
+        dirtyPluginIDs: Set<String>?,
+        preservingWidgetContentFor panelOnlyPluginIDs: Set<String> = []
+    ) {
+        let signposter = AppLog.performance
+        let interval = signposter.beginInterval(
+            "Panel projections", id: signposter.makeSignpostID(),
+            "\(dirtyPluginIDs?.count ?? descriptors.count) plugins"
+        )
+        defer { signposter.endInterval("Panel projections", interval) }
+        for descriptor in descriptors {
+            let id = descriptor.metadata.id
+            if let dirtyPluginIDs, !dirtyPluginIDs.contains(id), panelCoordinator.hasSnapshot(for: id) {
+                continue
+            }
+            guard let items = guardedValue(for: descriptor.plugin, operation: "read panel items",
+                                           descriptor.plugin.panelItems) else { continue }
+            let compactSwitchIDs = guardedValue(for: descriptor.plugin, operation: "read compact switch items",
+                (descriptor.plugin as? PluginPanelCompactSwitchProviding)?.compactSwitchItemIDs ?? []) ?? []
+            do {
+                try panelCoordinator.update(pluginID: id, metadata: descriptor.metadata,
+                    definitions: items, allowedKinds: descriptor.capabilities.panelKinds,
+                    sourceDefaultDescription: descriptor.plugin.metadata.defaultDescription,
+                    compactSwitchItemIDs: compactSwitchIDs,
+                    preservingWidgetContent: panelOnlyPluginIDs.contains(id))
+            } catch {
+                // Keep the last validated snapshot and its identity contract until
+                // the plugin publishes valid definitions or is actually unloaded.
+                AppLog.pluginHost.error("Invalid panel items for \(id, privacy: .public): \(String(describing: error), privacy: .public)")
+            }
+        }
+        synchronizePanelLayout(pluginOrder: descriptors.map(\.metadata.id))
+        let newHasActivePlugin = panelCoordinator.catalog.contains {
+            switch $0.definition.content {
+            case .row(let row): row.state.isOn
+            case .widget(let widget): widget.state.isActive
+            }
+        }
+        if hasActivePlugin != newHasActivePlugin {
+            hasActivePlugin = newHasActivePlugin
+        }
+    }
+
     private func rebuildDerivedState(
         dirtyPluginIDs: Set<String>? = nil,
-        synchronizingShortcuts: Bool = false
+        synchronizingShortcuts: Bool = false,
+        panelOnlyPluginIDs: Set<String> = []
     ) {
+        let signposter = AppLog.performance
+        let scope = dirtyPluginIDs == nil ? "full" : "incremental"
+        let pluginIDs = dirtyPluginIDs?.sorted().joined(separator: ", ") ?? ""
+        let interval = signposter.beginInterval(
+            "Host projections", id: signposter.makeSignpostID(),
+            "\(scope, privacy: .public) \(dirtyPluginIDs?.count ?? 0) dirty plugins \(pluginIDs, privacy: .public)"
+        )
+        defer { signposter.endInterval("Host projections", interval) }
         shortcutDefinitionRevision &+= 1
         if dirtyPluginIDs == nil {
             cancelScheduledPluginStateRebuild()
@@ -4134,26 +4233,11 @@ final class PluginHost: ObservableObject {
         let orderedDescriptors = descriptors.ordered
         derivedStateReadCache.beginUpdate(plugins: orderedDescriptors.map(\.plugin), dirtyPluginIDs: dirtyPluginIDs)
         defer { derivedStateReadCache.endUpdate() }
-        for descriptor in orderedDescriptors {
-            let id = descriptor.metadata.id
-            guard dirtyPluginIDs == nil || dirtyPluginIDs!.contains(id) ||
-                    !panelCoordinator.hasSnapshot(for: id) else { continue }
-            guard let items = guardedValue(for: descriptor.plugin, operation: "read panel items",
-                                           descriptor.plugin.panelItems) else { continue }
-            let compactSwitchIDs = guardedValue(for: descriptor.plugin, operation: "read compact switch items",
-                (descriptor.plugin as? PluginPanelCompactSwitchProviding)?.compactSwitchItemIDs ?? []) ?? []
-            do {
-                try panelCoordinator.update(pluginID: id, metadata: descriptor.metadata,
-                    definitions: items, allowedKinds: descriptor.capabilities.panelKinds,
-                    sourceDefaultDescription: descriptor.plugin.metadata.defaultDescription,
-                    compactSwitchItemIDs: compactSwitchIDs)
-            } catch {
-                // Keep the last validated snapshot and its identity contract until
-                // the plugin publishes valid definitions or is actually unloaded.
-                AppLog.pluginHost.error("Invalid panel items for \(id, privacy: .public): \(String(describing: error), privacy: .public)")
-            }
-        }
-        synchronizePanelLayout(pluginOrder: orderedDescriptors.map(\.metadata.id))
+        rebuildPanelProjections(
+            descriptors: orderedDescriptors,
+            dirtyPluginIDs: dirtyPluginIDs?.union(panelOnlyPluginIDs),
+            preservingWidgetContentFor: panelOnlyPluginIDs
+        )
         let missingPermissionCardIDs = rebuildPermissionProjections(descriptors: orderedDescriptors)
 
         synchronizeActionRegistry(descriptors: orderedDescriptors)
@@ -4289,20 +4373,10 @@ final class PluginHost: ObservableObject {
             }
         }
 
-        let newHasActivePlugin = panelCoordinator.catalog.contains {
-            switch $0.definition.content {
-            case .row(let row): row.state.isOn
-            case .widget(let widget): widget.state.isActive
-            }
-        }
-        if hasActivePlugin != newHasActivePlugin {
-            hasActivePlugin = newHasActivePlugin
-        }
-
         // Publish the presentation once, after registry consumers and shortcut
         // registrations have settled. Consumers above read the live registry.
         if synchronizingShortcuts {
-            syncGlobalShortcuts()
+            syncGlobalShortcuts(using: (orderedDescriptors, shortcutSnapshot))
         } else {
             updateActionShortcutCatalog(descriptors: orderedDescriptors, shortcuts: shortcutSnapshot)
         }
@@ -4414,7 +4488,7 @@ final class PluginHost: ObservableObject {
         derivedStateReadCache.invalidate(plugin)
         let pluginID = plugin.metadata.id
         dirtyPluginIDs.remove(pluginID)
-        if dirtyPluginIDs.isEmpty {
+        if dirtyPluginIDs.isEmpty && dirtyPanelPluginIDs.isEmpty {
             pluginStateChangeRebuildTask?.cancel()
             pluginStateChangeRebuildTask = nil
         }
@@ -4448,6 +4522,7 @@ final class PluginHost: ObservableObject {
     }
 
     private func flushPendingSettingsChanges() {
+        // Panel-only updates do not affect whether a settings destination is available.
         guard !dirtyPluginIDs.isEmpty, !isHandlingPluginAction else { return }
         pluginStateChangeRebuildTask?.cancel()
         rebuildPendingPluginState()
@@ -4456,12 +4531,28 @@ final class PluginHost: ObservableObject {
     private func rebuildPendingPluginState(additionalPluginIDs: Set<String> = []) {
         let synchronizeShortcuts = !dirtyPluginIDs.isEmpty
         let pluginIDs = dirtyPluginIDs.union(additionalPluginIDs)
+        let panelOnlyIDs = dirtyPanelPluginIDs.subtracting(pluginIDs)
         dirtyPluginIDs.removeAll()
+        dirtyPanelPluginIDs.removeAll()
         pluginStateChangeRebuildTask = nil
 
         if !pluginIDs.isEmpty {
             actionRegistry.invalidateAvailability()
-            rebuildDerivedState(dirtyPluginIDs: pluginIDs, synchronizingShortcuts: synchronizeShortcuts)
+            rebuildDerivedState(dirtyPluginIDs: pluginIDs, synchronizingShortcuts: synchronizeShortcuts,
+                                panelOnlyPluginIDs: panelOnlyIDs)
+        } else if !panelOnlyIDs.isEmpty {
+            rebuildPanelOnlyState(pluginIDs: panelOnlyIDs)
+        }
+    }
+
+    private func rebuildPanelOnlyState(pluginIDs: Set<String>) {
+        let isolationCount = isolatedPluginFailures.count
+        rebuildPanelProjections(descriptors: orderedPluginDescriptors(), dirtyPluginIDs: pluginIDs,
+                                preservingWidgetContentFor: pluginIDs)
+        if isolatedPluginFailures.count != isolationCount {
+            rebuildDerivedState(synchronizingShortcuts: true)
+        } else {
+            menuBarPanelContentDidChange.send()
         }
     }
 
@@ -4475,6 +4566,7 @@ final class PluginHost: ObservableObject {
         pluginStateChangeRebuildTask?.cancel()
         pluginStateChangeRebuildTask = nil
         dirtyPluginIDs.removeAll()
+        dirtyPanelPluginIDs.removeAll()
     }
 
     private func synchronizeActionRegistry(descriptors: [PluginDescriptor]) {
@@ -4684,7 +4776,7 @@ final class PluginHost: ObservableObject {
         let ownerTitle = actionSurfaceOwnerTitle(providerID: reference.key.providerID)
         var entry = action.catalogEntry
         if livePresentation {
-            guard let plugin = activePlugins.first(where: { $0.metadata.id == reference.key.providerID }),
+            guard let plugin = corePlugin(for: reference.key.providerID),
                   let provider = plugin as? any PluginActionProviding else { return nil }
             // Composed settings verify immediately after execution, before the UI rebuild debounce.
             // Read the provider's current snapshot instead of the registry's presentation cache.
@@ -4768,9 +4860,7 @@ final class PluginHost: ObservableObject {
         case AutomationController.providerID:
             return FeatureL10n.string("自动化")
         default:
-            guard let metadata = activePlugins.first(where: {
-                $0.metadata.id == providerID
-            })?.metadata else {
+            guard let metadata = corePlugin(for: providerID)?.metadata else {
                 return providerID
             }
             return localizedMetadata(for: metadata).title
@@ -5238,6 +5328,7 @@ final class PluginHost: ObservableObject {
         }
 
         plugin.onStateChange = nil
+        (plugin as? any PluginPanelStateChangeProviding)?.onPanelStateChange = nil
         (plugin as? any PluginActionSafetyStateChangeProviding)?.onActionSafetyStateChange = nil
         plugin.requestPermissionGuidance = nil
         (plugin as? any PluginActionInputPresentationRequesting)?.requestActionInput = nil
@@ -6483,10 +6574,19 @@ final class PluginHost: ObservableObject {
         return (registrations, conflictOwners)
     }
 
-    private func syncGlobalShortcuts() {
+    private func syncGlobalShortcuts(
+        using prepared: (descriptors: [PluginDescriptor], snapshot: ShortcutResolutionSnapshot)? = nil
+    ) {
         let previousShortcutBindingRevision = shortcutBindingRevision
-        let plugins = orderedPluginDescriptors()
-        let snapshot = makeShortcutResolutionSnapshot(from: plugins)
+        let plugins: [PluginDescriptor]
+        let snapshot: ShortcutResolutionSnapshot
+        if let prepared, prepared.snapshot.revision == shortcutDefinitionRevision {
+            plugins = prepared.descriptors
+            snapshot = prepared.snapshot
+        } else {
+            plugins = orderedPluginDescriptors()
+            snapshot = makeShortcutResolutionSnapshot(from: plugins)
+        }
         let descriptors = snapshot.descriptors
         let liveIDs = Set(descriptors.map(\.itemID))
         shortcutBindingDeliveries.retain(shortcutIDs: liveIDs)

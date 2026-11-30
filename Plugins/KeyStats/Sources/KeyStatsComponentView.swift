@@ -11,7 +11,7 @@ private struct KeyStatsContentHeightPreferenceKey: PreferenceKey {
 }
 
 struct KeyStatsComponentView: View {
-    @ObservedObject var controller: KeyStatsController
+    let controller: KeyStatsController
     let localization: PluginLocalization
     let openSettings: () -> Void
     let onContentHeightChange: (CGFloat) -> Void
@@ -31,6 +31,12 @@ struct KeyStatsComponentView: View {
     }
 
     var body: some View {
+        PluginObservedContent(controller) { _ in
+            card
+        }
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
             metrics

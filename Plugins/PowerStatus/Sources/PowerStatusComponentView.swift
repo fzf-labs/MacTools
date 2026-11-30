@@ -2,7 +2,7 @@ import SwiftUI
 import MacToolsPluginKit
 
 struct PowerStatusComponentView: View {
-    @ObservedObject var viewModel: PowerStatusViewModel
+    let viewModel: PowerStatusViewModel
     let localization: PluginLocalization
     var onContentHeightChange: (CGFloat) -> Void = { _ in }
     @Environment(\.pluginComponentTheme) private var theme
@@ -902,6 +902,7 @@ private struct PowerFlowLine: View {
     let powerW: Double
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pluginPresentationIsVisible) private var isVisible
 
     private static let dashPattern: [CGFloat] = [3, 5]
     private static let dashPeriod: CGFloat = 8
@@ -910,8 +911,8 @@ private struct PowerFlowLine: View {
     var body: some View {
         // Canvas closures are not re-evaluated per animation frame, so the
         // dash phase is derived from the timeline instead of animated state.
-        // One dash period per cycle loops seamlessly; reduced motion pauses.
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
+        // One dash period per cycle loops seamlessly.
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || !isVisible)) { timeline in
             Canvas { context, size in
                 let midY = size.height / 2
                 let endX = max(6, size.width - 9)
@@ -983,6 +984,7 @@ private struct PowerFlowJunctionLine: View {
     let bottomPowerW: Double
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pluginPresentationIsVisible) private var isVisible
 
     private static let dashPattern: [CGFloat] = [3, 5]
     private static let dashPeriod: CGFloat = 8
@@ -992,8 +994,8 @@ private struct PowerFlowJunctionLine: View {
     var body: some View {
         // Canvas closures are not re-evaluated per animation frame, so the
         // dash phase is derived from the timeline instead of animated state.
-        // One dash period per cycle loops seamlessly; reduced motion pauses.
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
+        // One dash period per cycle loops seamlessly.
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || !isVisible)) { timeline in
             Canvas { context, size in
                 let dashPhase = Self.dashPhase(at: timeline.date)
                 let trunkY = size.height / 2

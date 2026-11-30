@@ -175,6 +175,7 @@ final class AutoInputController: ObservableObject {
 
     private let store: AutoInputStore
     private let sourceController: AutoInputSourceControlling
+    private var lastReportedSourceID: String?
     private let applicationMonitor: AutoInputApplicationMonitoring
     private let focusObserver: AutoInputFocusObserving
     private let browserObserver: AutoInputBrowserObserving?
@@ -256,6 +257,8 @@ final class AutoInputController: ObservableObject {
         self.keyboardModeErrorMessage = keyboardModeErrorMessage
         self.keyboardModeRetryDelays = keyboardModeRetryDelays
         self.sources = sourceController.sources
+        let currentSourceID = sourceController.currentSourceID
+        self.lastReportedSourceID = currentSourceID
         self.isAccessibilityGranted = accessibilityCheck.isTrusted
         self.appliedHUDReminderPreferences = AutoInputHUDReminderPreferences(
             reducesFrequency: store.reducesFrequentHUDPresentations,
@@ -263,7 +266,7 @@ final class AutoInputController: ObservableObject {
             appSwitchCount: store.inputHUDAppSwitchReminderCount
         )
         self.hudTriggerPolicy = AutoInputHUDTriggerPolicy(
-            currentSourceID: sourceController.currentSourceID
+            currentSourceID: currentSourceID
         )
     }
 
@@ -348,7 +351,7 @@ final class AutoInputController: ObservableObject {
         refreshAccessibilityPermission(prompt: promptForAccessibility && (store.isInputHUDEnabled || store.hasEnabledWebsiteRules))
         reconcilePermissionObservation()
         reconcileActiveServices()
-        onStateChange?()
+        publishStateChange()
     }
 
     func configurationDidRestore() {
@@ -366,7 +369,7 @@ final class AutoInputController: ObservableObject {
         refreshAccessibilityPermission(prompt: false)
         reconcilePermissionObservation()
         reconcileActiveServices(processCurrentApplication: false)
-        onStateChange?()
+        publishStateChange()
     }
 
     func refresh() {
@@ -375,21 +378,21 @@ final class AutoInputController: ObservableObject {
         sourceController.refresh()
         sources = sourceController.sources
         reconcileActiveServices()
-        onStateChange?()
+        publishStateChange()
     }
 
     func refreshAccessibilityPermissionState() {
         refreshAccessibilityPermission(prompt: false)
         reconcilePermissionObservation()
         reconcileActiveServices()
-        onStateChange?()
+        publishStateChange()
     }
 
     func settingsVisibilityDidChange(_ isVisible: Bool) {
         guard isVisible else { return }
         sourceController.refresh()
         sources = sourceController.sources
-        onStateChange?()
+        publishStateChange()
     }
 
     func selectSource(id: String) throws {
@@ -402,14 +405,14 @@ final class AutoInputController: ObservableObject {
         }
 
         try sourceController.selectSource(id: id)
-        handleSourcesChanged()
+        handleSourcesChanged(forcePublication: true)
     }
 
     @discardableResult
     func requestAccessibilityPermission() -> Bool {
         refreshAccessibilityPermission(prompt: true)
         reconcileActiveServices()
-        onStateChange?()
+        publishStateChange()
         return isAccessibilityGranted
     }
 
@@ -453,7 +456,7 @@ final class AutoInputController: ObservableObject {
             isAccessibilityGranted = false
             browserObserver?.stop()
             browserContext = nil
-            onStateChange?()
+            publishStateChange()
         } else {
             guard isAccessibilityGranted else { return }
             browserContext = context
@@ -473,7 +476,7 @@ final class AutoInputController: ObservableObject {
         } catch {
             errorMessage = switchErrorMessage()
         }
-        onStateChange?()
+        publishStateChange()
     }
 
     private func hasWebsiteRules(for bundleIdentifier: String) -> Bool {
@@ -497,24 +500,37 @@ final class AutoInputController: ObservableObject {
         browserObserver?.observe(application)
     }
 
-    private func handleSourcesChanged() {
-        let previousSourceIDs = Set(sources.map(\.id))
-        sources = sourceController.sources
+    private func publishStateChange() {
+        lastReportedSourceID = sourceController.currentSourceID
+        onStateChange?()
+    }
+
+    private func handleSourcesChanged(forcePublication: Bool = false) {
+        let previousSources = sources
+        let nextSources = sourceController.sources
+        let catalogChanged = previousSources != nextSources
+        if catalogChanged { sources = nextSources }
         rememberCurrentSourceIfNeeded()
-        if previousSourceIDs != Set(sources.map(\.id)), let browserContext {
+        if catalogChanged, Set(previousSources.map(\.id)) != Set(nextSources.map(\.id)), let browserContext {
             handleBrowserContextChanged(browserContext)
         }
-        let sourceChanged = hudTriggerPolicy.inputSourceDidChange(
-            to: sourceController.currentSourceID
-        )
-        if store.isInputHUDEnabled && !accessibilityCheck.isTrusted {
-            handleAccessibilityInvalidated()
-            return
+        let currentSourceID = sourceController.currentSourceID
+        let sourceChanged = hudTriggerPolicy.inputSourceDidChange(to: currentSourceID)
+        let selectionChanged = lastReportedSourceID != currentSourceID
+        if selectionChanged && !catalogChanged {
+            objectWillChange.send()
         }
-        if sourceChanged {
+        if store.isInputHUDEnabled && !accessibilityCheck.isTrusted {
+            if isAccessibilityGranted {
+                handleAccessibilityInvalidated()
+                return
+            }
+        } else if sourceChanged {
             refreshPendingHUDFromAccessibility()
         }
-        onStateChange?()
+        if catalogChanged || selectionChanged || forcePublication {
+            publishStateChange()
+        }
     }
 
     private func handleApplicationActivated(_ application: AutoInputApplication) {
@@ -593,12 +609,12 @@ final class AutoInputController: ObservableObject {
                 store.remember(inputSourceID: target.source.id, for: application.bundleIdentifier)
             }
             if target.reason != .websiteRule { browserRestoreSourceID = nil }
-            onStateChange?()
+            publishStateChange()
         } catch {
             guard generation == operationGeneration else { return }
             logger.error("Failed to select input source: \(error.localizedDescription, privacy: .public)")
             errorMessage = switchErrorMessage()
-            onStateChange?()
+            publishStateChange()
         }
     }
 
@@ -638,7 +654,7 @@ final class AutoInputController: ObservableObject {
     private func clearErrorIfNeeded() {
         guard errorMessage != nil else { return }
         errorMessage = nil
-        onStateChange?()
+        publishStateChange()
     }
 
     private var autoSwitchActive: Bool {
@@ -776,7 +792,7 @@ final class AutoInputController: ObservableObject {
                 restoreStandardFunctionKeys = nil
             }
             keyboardModeError = keyboardModeErrorMessage()
-            onStateChange?()
+            publishStateChange()
             scheduleKeyboardModeRetry()
             return
         }
@@ -800,7 +816,7 @@ final class AutoInputController: ObservableObject {
             // Keep the original value so a later refresh can retry the restore.
             logger.error("Failed to restore the standard function key preference")
             keyboardModeError = keyboardModeErrorMessage()
-            onStateChange?()
+            publishStateChange()
             scheduleKeyboardModeRetry()
             return
         }
@@ -867,7 +883,7 @@ final class AutoInputController: ObservableObject {
     private func clearKeyboardModeErrorIfNeeded() {
         guard keyboardModeError != nil else { return }
         keyboardModeError = nil
-        onStateChange?()
+        publishStateChange()
     }
 
     private func handleEditableFocusChanged(_ focus: AutoInputEditableFocus?) {
@@ -928,13 +944,13 @@ final class AutoInputController: ObservableObject {
             if store.remembersLastInputSource, target.reason != .websiteRule {
                 store.remember(inputSourceID: target.source.id, for: bundleIdentifier)
             }
-            onStateChange?()
+            publishStateChange()
         } catch {
             logger.error(
                 "Failed to select input source for focused application: \(error.localizedDescription, privacy: .public)"
             )
             errorMessage = switchErrorMessage()
-            onStateChange?()
+            publishStateChange()
         }
     }
 
@@ -993,7 +1009,7 @@ final class AutoInputController: ObservableObject {
                 ?? AutoInputHUDPresentationID()
             rememberCurrentSourceIfNeeded()
             errorMessage = nil
-            onStateChange?()
+            publishStateChange()
             if hudActive,
                let focusedElement,
                hudFrequencyPolicy.shouldPresent(
@@ -1012,7 +1028,7 @@ final class AutoInputController: ObservableObject {
         } catch {
             logger.error("Failed to select input source from HUD: \(error.localizedDescription, privacy: .public)")
             errorMessage = switchErrorMessage()
-            onStateChange?()
+            publishStateChange()
         }
     }
 
@@ -1070,7 +1086,7 @@ final class AutoInputController: ObservableObject {
             ? accessibilityCheck.requestTrust(prompt: true)
             : accessibilityCheck.isTrusted
         if previous != isAccessibilityGranted {
-            onStateChange?()
+            publishStateChange()
         }
     }
 
@@ -1080,7 +1096,7 @@ final class AutoInputController: ObservableObject {
         hudTriggerPolicy.reset(currentSourceID: sourceController.currentSourceID)
         hudFrequencyPolicy.reset()
         reconcileActiveServices()
-        onStateChange?()
+        publishStateChange()
     }
 
     private func reconcilePermissionObservation() {

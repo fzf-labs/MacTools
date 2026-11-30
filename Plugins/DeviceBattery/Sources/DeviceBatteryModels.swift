@@ -545,7 +545,7 @@ struct DeviceBatterySnapshot: Equatable, Sendable {
     }
 
     var lowBatteryCount: Int {
-        visibleItems.filter(\.isDisplayLowBattery).count
+        items.count(where: \.isDisplayLowBattery)
     }
 
     func lowBatteryItems(threshold: Int) -> [DeviceBatteryItem] {
@@ -560,18 +560,19 @@ struct DeviceBatterySnapshot: Equatable, Sendable {
         case .scanning:
             return localization.string("snapshot.subtitle.scanning", defaultValue: "正在读取设备电量")
         case .ready:
+            let lowBatteryCount = self.lowBatteryCount
             if lowBatteryCount > 0 {
                 return localization.format(
                     "snapshot.subtitle.readyWithLowBattery",
                     defaultValue: "%d 台设备，%d 台低电量",
-                    visibleItems.count,
+                    items.count,
                     lowBatteryCount
                 )
             }
             return localization.format(
                 "snapshot.subtitle.ready",
                 defaultValue: "%d 台设备",
-                visibleItems.count
+                items.count
             )
         case .noDevices:
             return localization.string("snapshot.subtitle.noDevices", defaultValue: "未检测到可显示电量")

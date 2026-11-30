@@ -91,7 +91,8 @@ final class PluginPanelCoordinator {
 
     func update(pluginID: String, metadata: PluginMetadata, definitions: [PluginPanelItem],
                 allowedKinds: Set<PluginPanelItemKind>, sourceDefaultDescription: String? = nil,
-                compactSwitchItemIDs: Set<String> = []) throws {
+                compactSwitchItemIDs: Set<String> = [],
+                preservingWidgetContent: Bool = false) throws {
         guard definitions.count <= 256 else { throw CatalogError.tooManyItems }
         var seen: Set<String> = []
         for item in definitions {
@@ -111,13 +112,29 @@ final class PluginPanelCoordinator {
                              sourceDefaultDescription: sourceDefaultDescription,
                              supportsCompactSwitch: compactSwitchItemIDs.contains($0.id))
         }
+        let previousRevision = revisions[pluginID, default: 0]
+        let revision = previousRevision &+ 1
+        if preservingWidgetContent {
+            let reusableKeys = Set(items.compactMap { item -> PluginPanelItemKey? in
+                guard case let .widget(widget) = item.definition.content,
+                      let previous = itemsByKey[item.key],
+                      case let .widget(previousWidget) = previous.definition.content,
+                      widget.descriptor.span == previousWidget.descriptor.span else { return nil }
+                return item.key
+            })
+            for (id, session) in widgetSessions where session.revision == previousRevision {
+                if let key = placementsByID[id]?.key, reusableKeys.contains(key) {
+                    session.revision = revision
+                }
+            }
+        }
         for key in keysByPluginID[pluginID, default: []] { itemsByKey.removeValue(forKey: key) }
         keysByPluginID[pluginID] = items.map(\.key)
         for item in items {
             itemsByKey[item.key] = item
             knownKinds[item.key] = item.kind
         }
-        revisions[pluginID, default: 0] &+= 1
+        revisions[pluginID] = revision
     }
 
     func synchronize(configuration: MenuBarPanelConfiguration, pluginOrder: [String], visiblePanelID: String?) {

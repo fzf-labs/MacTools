@@ -22,6 +22,15 @@ public protocol MacToolsPlugin: AnyObject {
     func handleShortcutAction(id: String)
 }
 
+/// Publishes changes confined to panel items. Use `onStateChange` when a change
+/// also affects settings, permissions, actions, shortcuts, or other declarations.
+/// Widgets should observe live presentation data directly. The host may reuse
+/// a mounted widget with the same item ID and span after this notification.
+@MainActor
+public protocol PluginPanelStateChangeProviding: AnyObject {
+    var onPanelStateChange: (() -> Void)? { get set }
+}
+
 
 /// Opt-in for simple switch rows that remain usable without a subtitle or detail.
 /// IDs refer to stable row items. The host retains the original row as a fallback.

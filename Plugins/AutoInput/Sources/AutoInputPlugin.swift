@@ -493,6 +493,7 @@ final class AutoInputPlugin: MacToolsPlugin, PluginApplicationActivityStateHandl
                 title: "\(metadata.title) · \(localization.string("panel.subtitle.paused", defaultValue: "已暂停"))"
             ),
         ]
+        let currentSourceID = controller.currentSourceID
         let sourceActions = controller.sources.map { source in
             ActionCatalogEntry(
                 reference: sourceActionReference(sourceID: source.id),
@@ -502,7 +503,7 @@ final class AutoInputPlugin: MacToolsPlugin, PluginApplicationActivityStateHandl
                     source.name
                 ),
                 subtitle: metadata.title,
-                presentationState: controller.currentSourceID == source.id ? .active : .inactive
+                presentationState: currentSourceID == source.id ? .active : .inactive
             )
         }
         return stateActions + sourceActions

@@ -319,7 +319,9 @@ final class StarterPackControllerTests: XCTestCase {
         let controller = StarterPackController(defaults: defaults(), hasExistingSetup: true, services: fixture.services)
         controller.selectPack(.everyday, isSelected: true)
         controller.selectPack(.windows, isSelected: true)
-        XCTAssertEqual(controller.selectedIDs.count, 11)
+        let expectedIDs = Set(StarterPack.everyday.pluginIDs).union(StarterPack.windows.pluginIDs)
+        XCTAssertEqual(Set(controller.selectedIDs), expectedIDs)
+        XCTAssertEqual(controller.selectedIDs.count, expectedIDs.count)
         XCTAssertTrue(controller.draft.addToPanel)
         controller.updateDraft { $0.selectedPluginIDs.remove("night-shift") }
         controller.selectPack(.meetings, isSelected: true)

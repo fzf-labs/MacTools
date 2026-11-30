@@ -2,6 +2,7 @@ import AppKit
 import Darwin
 import Foundation
 import MacToolsFileSystem
+import OSLog
 
 /// Read-only measurement of the catalog. Blocking filesystem work runs on
 /// bounded GCD workers outside Swift's cooperative executor.
@@ -12,6 +13,11 @@ public protocol SystemDataScanning: Sendable {
 }
 
 public struct SystemDataScanner: SystemDataScanning {
+    private static let performance = OSSignposter(
+        subsystem: Bundle.main.bundleIdentifier ?? "com.example.mactools",
+        category: .pointsOfInterest
+    )
+
     public struct Configuration: Sendable {
         public let catalog: [SystemDataGroupDefinition]
         public let homeDirectory: String
@@ -22,7 +28,7 @@ public struct SystemDataScanner: SystemDataScanning {
             catalog: [SystemDataGroupDefinition] = SystemDataCatalog.groups,
             homeDirectory: String = FileManager.default.homeDirectoryForCurrentUser.path,
             workerCount: Int? = nil,
-            progressInterval: TimeInterval = 0.25
+            progressInterval: TimeInterval = 1
         ) {
             self.catalog = catalog
             self.homeDirectory = homeDirectory
@@ -41,6 +47,8 @@ public struct SystemDataScanner: SystemDataScanning {
     public func scan(
         progress: @escaping @Sendable (SystemDataScanProgress) -> Void
     ) async throws -> SystemDataScanResult {
+        let scan = Self.performance.beginInterval("System data scan", id: Self.performance.makeSignpostID())
+        defer { Self.performance.endInterval("System data scan", scan) }
         try Task.checkCancellation()
         let jobs = Self.makeJobs(catalog: configuration.catalog)
         guard !jobs.isEmpty else {

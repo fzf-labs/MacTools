@@ -23,7 +23,7 @@ private struct KeyStatsPluginProvider: PluginProvider {
 }
 
 @MainActor
-final class KeyStatsPlugin: MacToolsPlugin, TrackpadInputServiceConsuming, PluginSettingsPresenting, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting {
+final class KeyStatsPlugin: MacToolsPlugin, TrackpadInputServiceConsuming, PluginSettingsPresenting, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting, PluginPanelStateChangeProviding {
     private enum ControlID {
         static let trackingEnabled = "tracking-enabled"
         static let openSettings = "open-settings"
@@ -35,6 +35,7 @@ final class KeyStatsPlugin: MacToolsPlugin, TrackpadInputServiceConsuming, Plugi
     }
 
     var onStateChange: (() -> Void)?
+    var onPanelStateChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
     var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
     var requestSettingsPresentation: (() -> Void)?
@@ -78,7 +79,7 @@ final class KeyStatsPlugin: MacToolsPlugin, TrackpadInputServiceConsuming, Plugi
             else {
                 return
             }
-            self.onStateChange?()
+            (self.onPanelStateChange ?? self.onStateChange)?()
         }
     }
 
@@ -266,7 +267,7 @@ final class KeyStatsPlugin: MacToolsPlugin, TrackpadInputServiceConsuming, Plugi
             controller.setTrackingEnabled(isEnabled)
         case let .setDisclosureExpanded(expanded):
             isExpanded = expanded
-            onStateChange?()
+            (onPanelStateChange ?? onStateChange)?()
         case let .invokeAction(controlID):
             handleInvoke(controlID: controlID)
         case .setSelection, .setNavigationSelection,

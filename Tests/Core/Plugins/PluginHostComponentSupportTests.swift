@@ -15,6 +15,23 @@ final class PluginHostComponentSupportTests: XCTestCase {
         super.tearDown()
     }
 
+    func testPanelOnlyChangePreservesMountedWidgetAndActionAvailability() async throws {
+        let plugin = MockComponentPanelPlugin(id: "telemetry")
+        let host = makeHost(plugins: [plugin], pluginStateChangeRebuildDelay: .zero)
+        let widget = try XCTUnwrap(host.componentItems.first)
+        _ = host.componentViewItem(for: widget.id, dismiss: {})
+        XCTAssertEqual(plugin.makeViewCallCount, 1)
+        let availabilityRevision = host.actionRegistry.availabilityRevision
+
+        plugin.isActive = true
+        plugin.onPanelStateChange?()
+        await host.waitForScheduledPluginStateRebuildForTests()
+        XCTAssertEqual(host.componentItems.first?.isActive, true)
+        XCTAssertEqual(host.actionRegistry.availabilityRevision, availabilityRevision)
+        _ = host.componentViewItem(for: widget.id, dismiss: {})
+        XCTAssertEqual(plugin.makeViewCallCount, 1)
+    }
+
     func testGestureClaimChangesUpdateAnotherPluginsSettingsGuidance() async throws {
         let owner = GestureConflictTestPlugin(id: "gesture-owner")
         let consumer = GestureConflictTestPlugin(id: "gesture-consumer")
@@ -678,7 +695,7 @@ private final class StubDynamicPluginLoader: DynamicPluginLoading {
 }
 
 @MainActor
-private final class MockComponentPanelPlugin: MacToolsPlugin, PluginActionProviding, PluginRuntimeLocalizationRefreshing, PluginShortcutBindingChangeHandling, PluginGroupedShortcutSettingsProviding, PluginDashboardPresenting {
+private final class MockComponentPanelPlugin: MacToolsPlugin, PluginActionProviding, PluginRuntimeLocalizationRefreshing, PluginShortcutBindingChangeHandling, PluginGroupedShortcutSettingsProviding, PluginDashboardPresenting, PluginPanelStateChangeProviding {
     var panelItems: [PluginPanelItem] {
         return [
             .widget(id: "widget", initialPlacement: .dashboard,
@@ -710,6 +727,7 @@ private final class MockComponentPanelPlugin: MacToolsPlugin, PluginActionProvid
     let settingsPage: PluginSettingsPage?
     let shortcutSettingsGroups: [PluginShortcutSettingsGroupConfiguration]
     var onStateChange: (() -> Void)?
+    var onPanelStateChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
     var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
     var requestDashboardPresentation: (() -> Void)?

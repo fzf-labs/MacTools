@@ -23,6 +23,7 @@ final class MacToolsAppRuntime {
     private var statusItemController: MenuBarStatusItemController?
     private var appIntentCatalogCancellable: AnyCancellable?
     private var cliBrokerActivationCancellable: AnyCancellable?
+    private var pluginBootstrapTask: Task<Void, Never>?
     private lazy var cliDiscovery = CLIActionDiscovery(
         registry: pluginHost.actionRegistry,
         workflows: { [weak self] in self?.pluginHost.automationController.workflows ?? [] }
@@ -62,7 +63,7 @@ final class MacToolsAppRuntime {
         }
     )
 
-    func start(notificationDelegate: UNUserNotificationCenterDelegate) {
+    func start(notificationDelegate: UNUserNotificationCenterDelegate, menuBarReady: () -> Void) {
         AppAppearancePreference.applyStoredPreference(userDefaults: appearanceUserDefaults)
         launchAtLoginController.refreshStatus()
         UNUserNotificationCenter.current().delegate = notificationDelegate
@@ -111,9 +112,18 @@ final class MacToolsAppRuntime {
             iconSettings: menuBarIconSettings,
             menuBarPanelThemeStore: menuBarPanelThemeStore
         )
+        menuBarReady()
 
         startCLIHostIfAvailable()
-        bootstrapDynamicPlugins()
+        // Give AppKit a run-loop turn to present the menu bar before mapping plugin bundles.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.statusItemController != nil else { return }
+            self.pluginBootstrapTask = Task { [weak self] in
+                guard let self, !Task.isCancelled else { return }
+                await self.bootstrapDynamicPlugins()
+                self.pluginBootstrapTask = nil
+            }
+        }
         if pluginHost.starterPacks.needsOnboarding {
             windowRouter.showOnboarding()
         }
@@ -131,6 +141,8 @@ final class MacToolsAppRuntime {
     }
 
     func terminate() {
+        pluginBootstrapTask?.cancel()
+        pluginBootstrapTask = nil
         settingsRecoveryScheduler.cancel()
         cliBrokerActivationCancellable?.cancel()
         cliBrokerActivationCancellable = nil
@@ -138,6 +150,7 @@ final class MacToolsAppRuntime {
         pluginHost.flushAutomaticPreferencesBackupBeforeTermination()
         pluginHost.automationController.stopAutomaticRules()
         statusItemController?.dismissPanels()
+        statusItemController = nil
         pluginHost.deactivateAllPlugins()
     }
 
@@ -161,7 +174,11 @@ final class MacToolsAppRuntime {
         }
     }
 
-    private func bootstrapDynamicPlugins() {
+    private func bootstrapDynamicPlugins() async {
+        let bootstrap = AppLog.performance.beginInterval(
+            "Plugin bootstrap", id: AppLog.performance.makeSignpostID()
+        )
+        defer { AppLog.performance.endInterval("Plugin bootstrap", bootstrap) }
         let currentAppVersion = AppMetadata.versionDescription
 
         guard pluginHost.hasInstalledDynamicPlugins else {
@@ -184,20 +201,16 @@ final class MacToolsAppRuntime {
             return
         }
 
-        Task { @MainActor in
-            await automationStartupCoordinator.startAfterActionRegistryPreparation {
-                let updateSucceeded = await pluginHost
-                    .automaticUpdateInstalledPluginsBeforeLoading()
-                if updateSucceeded {
-                    pluginAutomaticUpdateVersionStore.markAutomaticUpdateChecked(
-                        currentAppVersion: currentAppVersion
-                    )
-                }
+        await automationStartupCoordinator.startAfterActionRegistryPreparation {
+            let updateSucceeded = await pluginHost.automaticUpdateInstalledPluginsBeforeLoading()
+            if updateSucceeded {
+                pluginAutomaticUpdateVersionStore.markAutomaticUpdateChecked(
+                    currentAppVersion: currentAppVersion
+                )
             }
-            appIntentCoordinator.actionRegistryDidBecomeReady()
-            cliDiscovery.markReady()
-            activateAppURLRouter()
         }
+        guard !Task.isCancelled else { return }
+        completeBootstrap()
     }
 
     private func completeBootstrap() {

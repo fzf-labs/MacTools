@@ -21,7 +21,8 @@ private struct SystemDataPluginProvider: PluginProvider {
 }
 
 @MainActor
-public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting {
+public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginWorkspaceWindowPresenting,
+    PluginPreferencesPagePresenting, PluginPanelStateChangeProviding {
     public let metadata: PluginMetadata
 
     let controller: SystemDataController
@@ -29,11 +30,13 @@ public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting, P
     let preferences = SystemDataDisplayPreferences()
 
     public var onStateChange: (() -> Void)?
+    public var onPanelStateChange: (() -> Void)?
     public var requestPermissionGuidance: ((String) -> Void)?
     public var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
     public var requestSettingsPresentation: (() -> Void)?
 
     private var isExpanded = false
+    private var isActivated = false
 
     private enum ControlID {
         static let rescan = "system-data-rescan"
@@ -62,7 +65,7 @@ public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting, P
             )
         )
         controller.onStateChange = { [weak self] in
-            self?.onStateChange?()
+            self?.notifyPanelChange()
         }
     }
 
@@ -96,7 +99,10 @@ public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting, P
                         )
                     )
                 }
-            ),
+            )
+            .onVisibilityChange { [weak self] visible in
+                if visible { self?.startInitialScanIfNeeded() }
+            },
         ]
     }
 
@@ -246,7 +252,8 @@ public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting, P
         switch action {
         case let .setDisclosureExpanded(expanded):
             isExpanded = expanded
-            onStateChange?()
+            if expanded { startInitialScanIfNeeded() }
+            notifyPanelChange()
         case let .invokeAction(controlID):
             switch controlID {
             case ControlID.rescan:
@@ -305,7 +312,7 @@ public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting, P
 
     public func handleSettingsAction(_ action: PluginSettingsAction) {
         guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
-        workspacePresenter.present()
+        presentPluginWorkspaceWindow()
     }
 
     public func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
@@ -313,6 +320,7 @@ public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting, P
     }
 
     public func presentPluginWorkspaceWindow() {
+        startInitialScanIfNeeded()
         workspacePresenter.present()
     }
 
@@ -364,11 +372,21 @@ public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting, P
 
     public func activate(context: PluginRuntimeContext) {
         preferences.attach(storage: context.storage)
-        controller.scan()
+        isActivated = true
     }
 
     public func deactivate(reason: PluginDeactivationReason) {
+        isActivated = false
         controller.cancel()
+    }
+
+    private func startInitialScanIfNeeded() {
+        guard isActivated, case .idle = controller.state else { return }
+        controller.scan()
+    }
+
+    private func notifyPanelChange() {
+        (onPanelStateChange ?? onStateChange)?()
     }
 }
 

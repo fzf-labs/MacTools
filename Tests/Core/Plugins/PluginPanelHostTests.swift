@@ -60,6 +60,27 @@ final class PluginPanelHostTests: XCTestCase {
         XCTAssertEqual(requests, [chart.id, chartCopy.id])
     }
 
+    func testDisclosureKeepsMountedWidgetAndAppliesGeneralStateChanges() throws {
+        let plugin = PanelTestPlugin()
+        let host = host([plugin])
+        let row = try XCTUnwrap(host.panelEntries(in: "features").first)
+        let widget = try XCTUnwrap(host.panelEntries(in: "components").first)
+        _ = host.componentViewItem(for: widget.id, dismiss: {})
+
+        host.setDisclosureExpanded(true, for: row.id)
+
+        XCTAssertTrue(host.panelItems.first { $0.id == row.id }?.isExpanded == true)
+        _ = host.componentViewItem(for: widget.id, dismiss: {})
+        XCTAssertEqual(plugin.factoryCalls, 1)
+
+        plugin.disclosureActionTitle = "Updated action"
+        host.setDisclosureExpanded(false, for: row.id)
+
+        XCTAssertFalse(host.panelItems.first { $0.id == row.id }?.isExpanded == true)
+        let action = host.actionCatalogEntries.first { $0.reference.key == plugin.actionKey }
+        XCTAssertEqual(action?.title, "Updated action")
+    }
+
     func testMovingAndRemovingCopiesPreservesSharedPluginLifecycle() throws {
         let plugin = PanelTestPlugin()
         let host = host([plugin])
@@ -136,15 +157,18 @@ final class PluginPanelHostTests: XCTestCase {
 }
 
 @MainActor
-private final class PanelTestPlugin: MacToolsPlugin {
+private final class PanelTestPlugin: MacToolsPlugin, PluginPanelStateChangeProviding, PluginActionProviding {
     let metadata: PluginMetadata
     var onStateChange: (() -> Void)?
+    var onPanelStateChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
     var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
     var readCount = 0
     var factoryCalls = 0
     var deactivationCount = 0
     var subtitle = "Ready"
+    var disclosureActionTitle: String?
+    private var actionTitle = "Open"
     var changesFirstItemKind = false
     var states: [String: Bool] = [:]
     var actions: [(String, PluginPanelAction)] = []
@@ -162,14 +186,40 @@ private final class PanelTestPlugin: MacToolsPlugin {
                 row("second"), widget("chart", initial: .dashboard), widget("history", initial: nil)]
     }
 
+    var actionKey: ActionKey {
+        .init(providerID: metadata.id, actionID: "open")
+    }
+
+    var actionDefinitions: [ActionDefinition] {
+        [.init(key: actionKey, title: actionTitle, description: "", systemImage: "star",
+               capabilities: [.foregroundInteractive])]
+    }
+
+    func beginAction(_ invocation: ActionInvocation) throws -> ActionExecutionHandle {
+        ActionExecutionHandle { .succeeded() }
+    }
+
     private func row(_ id: String) -> PluginPanelItem {
         .row(id: id, title: id, initialPlacement: .featurePanel,
              descriptor: .init(controlStyle: .disclosure, menuActionBehavior: .keepPresented),
              state: .init(subtitle: subtitle, isOn: states[id] == true, isEnabled: true,
                           isAvailable: true, detail: nil, errorMessage: nil),
              action: { [weak self] action in
-                 self?.actions.append((id, action))
-                 if case let .setSwitch(value) = action { self?.states[id] = value }
+                 guard let self else { return }
+                 actions.append((id, action))
+                 switch action {
+                 case let .setSwitch(value):
+                     states[id] = value
+                 case .setDisclosureExpanded:
+                     if let disclosureActionTitle {
+                         actionTitle = disclosureActionTitle
+                         onStateChange?()
+                     } else {
+                         onPanelStateChange?()
+                     }
+                 default:
+                     break
+                 }
              })
             .onVisibilityChange { [weak self] in self?.events.append("\(id):\($0)") }
     }

@@ -26,6 +26,14 @@ enum DeviceBatteryInputMonitoringAuthorizationStatus {
 
 @MainActor
 final class DeviceBatteryPlugin: MacToolsPlugin, PluginApplicationActivityStateHandling {
+    private struct PanelPresentation: Equatable {
+        let subtitle: String
+        let error: String?
+        let span: PluginPanelWidgetSpan
+        let vendorHIDState: VendorHIDBatteryAccessState
+        let authorization: DeviceBatteryInputMonitoringAuthorizationStatus
+    }
+
     var panelItems: [PluginPanelItem] {
         return [
             .widget(id: "widget", initialPlacement: .dashboard,
@@ -71,9 +79,10 @@ final class DeviceBatteryPlugin: MacToolsPlugin, PluginApplicationActivityStateH
     private let localization: PluginLocalization
     private let inputMonitoringAuthorizationStatus: () -> DeviceBatteryInputMonitoringAuthorizationStatus
     private let lowBatteryNotificationController: DeviceBatteryLowBatteryNotificationController
+    private var lastPanelPresentation: PanelPresentation?
 
     private var componentSpan: PluginPanelWidgetSpan {
-        let visibleItemCount = viewModel.snapshot.visibleItems.count
+        let visibleItemCount = viewModel.snapshot.items.count
         return PluginPanelWidgetSpan(
             width: DeviceBatteryComponentLayout.width,
             height: DeviceBatteryComponentLayout.spanHeight(
@@ -144,7 +153,7 @@ final class DeviceBatteryPlugin: MacToolsPlugin, PluginApplicationActivityStateH
     var widgetState: PluginPanelWidgetState {
         PluginPanelWidgetState(
             subtitle: viewModel.snapshot.subtitle(localization: localization),
-            isActive: !viewModel.snapshot.visibleItems.isEmpty,
+            isActive: !viewModel.snapshot.items.isEmpty,
             isEnabled: true,
             isAvailable: true,
             errorMessage: viewModel.snapshot.errorMessage(localization: localization)
@@ -258,6 +267,7 @@ final class DeviceBatteryPlugin: MacToolsPlugin, PluginApplicationActivityStateH
 
     func deactivate(reason: PluginDeactivationReason) {
         viewModel.stop()
+        lastPanelPresentation = nil
         onStateChange?()
     }
 
@@ -335,6 +345,14 @@ final class DeviceBatteryPlugin: MacToolsPlugin, PluginApplicationActivityStateH
             threshold: store.lowBatteryNotificationThreshold,
             localization: localization
         )
+        let state = widgetState
+        let presentation = PanelPresentation(
+            subtitle: state.subtitle, error: state.errorMessage, span: componentSpan,
+            vendorHIDState: viewModel.snapshot.vendorHIDState,
+            authorization: inputMonitoringAuthorizationStatus()
+        )
+        guard lastPanelPresentation != presentation else { return }
+        lastPanelPresentation = presentation
         onStateChange?()
     }
 

@@ -123,6 +123,29 @@ final class DynamicPluginManagerTests: XCTestCase {
         XCTAssertTrue(plugin.deactivationReasons.isEmpty)
     }
 
+    func testDeferredWorkspaceLoadsOnceThroughLauncherEntry() throws {
+        let id = "com.example.workspace"
+        let store = makeStore()
+        _ = try store.installPackage(from: makePackage(
+            id: id, capabilities: .init(settings: .form),
+            deferredWorkspace: .init(systemImage: "internaldrive", order: 55)
+        ))
+        let workspace = TestDeferredWorkspace(id: id)
+        let loader = StubDynamicPluginLoader { records in
+            records.map { DynamicPluginLoadResult(record: $0, plugins: [workspace], errorMessage: nil) }
+        }
+        let manager = DynamicPluginManager(packageStore: store, pluginLoader: loader)
+        let host = makePluginHostForTests(plugins: [], dynamicPluginManager: manager)
+
+        XCTAssertTrue(host.canOpenLauncherWorkspace(id))
+        XCTAssertFalse(manager.isPluginLoaded(id))
+        XCTAssertTrue(loader.receivedRecordIDBatches.isEmpty)
+        XCTAssertTrue(host.presentPluginWorkspaceWindow(pluginID: id))
+        XCTAssertTrue(host.presentPluginWorkspaceWindow(pluginID: id))
+        XCTAssertEqual(workspace.presentationCount, 2)
+        XCTAssertEqual(loader.receivedRecordIDBatches, [[id]])
+    }
+
     func testDisabledPluginStaysStoppedAcrossUpdateAndRestartAndReinstallDefaultsToEnabled() throws {
         let id = "com.example.demo"
         let store = makeStore()
@@ -633,7 +656,7 @@ final class DynamicPluginManagerTests: XCTestCase {
         }
         let manager = DynamicPluginManager(packageStore: store, pluginLoader: loader)
         var pluginChangeBatches: [[String]] = []
-        manager.onPluginsChanged = { plugins in
+        manager.onPluginsChanged = { plugins, _ in
             pluginChangeBatches.append(plugins.map(\.metadata.id))
         }
 
@@ -770,7 +793,8 @@ final class DynamicPluginManagerTests: XCTestCase {
         releaseChannel: String? = nil,
         uninstallDataPolicy: PluginPackageManifest.UninstallDataPolicy? = nil,
         localizedMetadata: [String: PluginLocalizedMetadata]? = nil,
-        capabilities: PluginPackageManifest.Capabilities = .init()
+        capabilities: PluginPackageManifest.Capabilities = .init(),
+        deferredWorkspace: PluginPackageManifest.DeferredWorkspace? = nil
     ) throws -> URL {
         let packageURL = temporaryRoot
             .appendingPathComponent("Source", isDirectory: true)
@@ -790,7 +814,9 @@ final class DynamicPluginManagerTests: XCTestCase {
             capabilities: capabilities,
             releaseChannel: releaseChannel,
             localizedMetadata: localizedMetadata,
-            uninstallDataPolicy: uninstallDataPolicy
+            uninstallDataPolicy: uninstallDataPolicy,
+            preferencesBackup: deferredWorkspace.map { _ in .init(status: .none, exclusions: []) },
+            deferredWorkspace: deferredWorkspace
         )
         let data = try JSONEncoder().encode(manifest)
         try data.write(to: packageURL.appendingPathComponent("plugin.json"))
@@ -953,6 +979,23 @@ private final class StubDynamicPluginLoader: DynamicPluginLoading {
         receivedRecordIDBatches.append(records.map(\.id))
         return handler(records)
     }
+}
+
+@MainActor
+private final class TestDeferredWorkspace: MacToolsPlugin, PluginWorkspaceWindowPresenting {
+    let metadata: PluginMetadata
+    var onStateChange: (() -> Void)?
+    var requestPermissionGuidance: ((String) -> Void)?
+    var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
+    private(set) var presentationCount = 0
+
+    init(id: String) {
+        metadata = .init(id: id, title: "Workspace", iconName: "internaldrive", iconTint: .blue,
+                         order: 55, defaultDescription: "")
+    }
+
+    func presentPluginWorkspaceWindow() { presentationCount += 1 }
+    func closePluginWorkspaceWindow() {}
 }
 
 @MainActor

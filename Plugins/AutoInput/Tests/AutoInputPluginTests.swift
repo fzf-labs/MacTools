@@ -243,6 +243,38 @@ final class AutoInputControllerTests: XCTestCase {
         XCTAssertEqual(fixture.store.rememberedInputSourceID(for: fixture.app.bundleIdentifier), "zh")
     }
 
+    func testSourceNotificationsPublishOnlyWhenCatalogOrSelectionChanges() {
+        let fixture = makeFixture(currentSourceID: "en")
+        fixture.controller.start()
+        var publishedChanges = 0
+        fixture.controller.onStateChange = { publishedChanges += 1 }
+
+        fixture.sources.emitChange()
+        XCTAssertEqual(publishedChanges, 0)
+
+        fixture.sources.currentSourceID = "zh"
+        fixture.sources.emitChange()
+        fixture.sources.emitChange()
+        XCTAssertEqual(publishedChanges, 1)
+
+        fixture.sources.sources.append(AutoInputSource(id: "ja", name: "Japanese"))
+        fixture.sources.emitChange()
+        fixture.sources.emitChange()
+        XCTAssertEqual(publishedChanges, 2)
+        XCTAssertEqual(fixture.controller.sources.last?.id, "ja")
+
+        fixture.sources.currentSourceID = "en"
+        fixture.sources.emitChange()
+        fixture.store.upsertRule(makeRule(bundleID: fixture.app.bundleIdentifier, sourceID: "zh"))
+        fixture.applications.activate(fixture.app)
+        XCTAssertEqual(fixture.sources.currentSourceID, "zh")
+
+        let changesAfterAutomaticSwitch = publishedChanges
+        fixture.sources.currentSourceID = "en"
+        fixture.sources.emitChange()
+        XCTAssertEqual(publishedChanges, changesAfterAutomaticSwitch + 1)
+    }
+
     func testSelectionFailurePublishesError() {
         let fixture = makeFixture(currentSourceID: "en")
         fixture.sources.sources.append(AutoInputSource(id: "ja", name: "Japanese"))

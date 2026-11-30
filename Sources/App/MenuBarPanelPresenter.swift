@@ -695,6 +695,10 @@ final class MenuBarPanelPresenter: NSObject {
     }
 
     private func present(_ panel: PanelKind, relativeTo anchorView: NSView, animates: Bool = false) {
+        let presentation = AppLog.performance.beginInterval(
+            "Panel presentation", id: AppLog.performance.makeSignpostID()
+        )
+        defer { AppLog.performance.endInterval("Panel presentation", presentation) }
         let action = MenuBarPanelPresentationAction.resolve(
             isPanelShown: popover.isShown,
             selectedTab: tab(for: selectedPanel),
@@ -1262,6 +1266,7 @@ extension MenuBarPanelPresenter: NSPopoverDelegate {
             return
         }
 
+        AppLog.performance.emitEvent("Panel shown")
         synchronizePopoverSafeAreaInsets()
     }
 

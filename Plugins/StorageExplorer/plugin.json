@@ -9,6 +9,10 @@
     "settings": "form"
   },
   "category": "storage",
+  "deferredWorkspace": {
+    "systemImage": "internaldrive",
+    "order": 55
+  },
   "discovery": {
     "keywords": [
       "storage",

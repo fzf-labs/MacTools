@@ -52,3 +52,56 @@ Do not interpret microsecond cache lookups as microsecond window rendering.
 
 See [the August 28 comparison](../../docs/performance/clipboard-2026-08-28.md) for
 measured results, remaining bottlenecks, and regression coverage.
+
+## MacTools runtime profiling
+
+The Debug host probe runs the production projection code with 0, 10, 30, and 66
+synthetic plugins. It uses a disposable preferences suite, calls no native
+plugin code, and keeps windows closed. It reports full refresh, a general
+plugin change, and a panel-only change with the same debounce setting.
+
+```sh
+make test TEST_FILTER=PluginHostComponentSupportTests
+bash scripts/benchmarks/plugin-host.sh
+```
+
+These are model update timings within one build. The probe sets the debounce to
+zero and observes the committed snapshots. It does not time AppKit drawing,
+dynamic loading, or the production debounce.
+
+One arm64 Debug run with 30 measured updates per path yielded these times in
+milliseconds.
+
+| Synthetic plugins | General update median / P95 | Panel-only median / P95 |
+| ---: | ---: | ---: |
+| 10 | 0.865 / 0.945 | 0.130 / 0.143 |
+| 30 | 2.041 / 2.217 | 0.313 / 0.347 |
+| 66 | 4.251 / 4.331 | 0.815 / 0.855 |
+
+Use a signed Release host and matching plugin packages on the same Mac with a
+dedicated test account. Keep the macOS build, power source, displays, permissions,
+plugin versions, enabled features, and fixture data fixed between builds.
+Record the default starter pack and a larger pack separately. Use 0, 10, 30, and
+all compatible plugins for scaling runs.
+
+1. Record process launch with Instruments' **App Launch** template. Use Points
+   of Interest to identify `Runtime to menu bar`, `Installed plugin inventory`,
+   and `Plugin bootstrap`. The first interval ends after the status item is
+   configured in AppKit. Record process launch and readiness separately.
+2. Use **Time Profiler** with Points of Interest for the first dashboard open,
+   repeated panel opens, settings navigation, and a telemetry refresh. Compare
+   `Panel presentation` and `Panel shown` with `Host projections` and
+   `Panel projections`. Each `Plugin load` identifies the package. Its nested
+   `Plugin trust` and `Plugin activation` intervals identify where time goes.
+   Open Power Status and System Data to collect their `Power status sample` and
+   `System data scan` intervals.
+3. Leave all MacTools windows closed for five minutes after startup settles.
+   Record average process CPU, wakeups per second, and physical memory footprint
+   with the same configuration. For memory growth, open and close the dashboard,
+   Clipboard, and Storage Explorer repeatedly and compare the settled footprint.
+
+Run both builds under the same recording configuration. Report medians and P95
+with sample counts. Collect 20 or more runs for percentile comparisons and
+keep first launch after upgrade separate from ordinary cold launches. Track
+menu-bar readiness and usable plugin actions separately to expose any work moved
+from launch to first use.

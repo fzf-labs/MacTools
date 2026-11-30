@@ -504,6 +504,19 @@ def validate_runtime_envelope(
         invalid_permissions = sorted(set(manifest["permissions"]) - VALID_PERMISSION_IDS)
         if invalid_permissions:
             _fail(plugin_id, "permissions", "unknown: " + ", ".join(invalid_permissions))
+    if "deferredWorkspace" in manifest:
+        workspace = manifest["deferredWorkspace"]
+        if not isinstance(workspace, dict) or set(workspace) != {"systemImage", "order"}:
+            _fail(plugin_id, "deferredWorkspace", "must declare systemImage and order")
+        _non_empty_string(workspace["systemImage"], plugin_id, "deferredWorkspace.systemImage")
+        if type(workspace["order"]) is not int:
+            _fail(plugin_id, "deferredWorkspace.order", "must be an integer")
+        if (manifest.get("capabilities") != {"panelItems": [], "settings": "form"}
+            or manifest.get("permissions") != []
+            or "actions" in manifest
+            or manifest.get("preferencesBackup", {}).get("status") != "none"
+            or manifest.get("uninstallDataPolicy", "preserve") != "preserve"):
+            _fail(plugin_id, "deferredWorkspace", "requires a workspace-only plugin without runtime declarations")
     if "category" in manifest:
         category = manifest["category"]
         if not isinstance(category, str) or category not in VALID_CATEGORIES:

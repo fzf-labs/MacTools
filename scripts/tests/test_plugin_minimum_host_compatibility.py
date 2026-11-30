@@ -27,6 +27,7 @@ NEW_API_MINIMUM_HOSTS = {
     "PluginPanelContentStyle": "2.2.1",
     "pluginPanelContentStyle": "2.2.1",
     "PluginPanelCardBackground": "2.2.1",
+    "PluginPanelStateChangeProviding": "2.2.1",
     "PluginWorkspacePage": "2.2.1",
     "PluginWorkspaceSectionHeader": "2.2.1",
     "PluginWorkspaceNavigationLabel": "2.2.1",

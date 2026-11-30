@@ -43,6 +43,15 @@
       ]
     },
     "uninstallDataPolicy": {"enum": ["preserve", "removePrivateData"]},
+    "deferredWorkspace": {
+      "type": "object",
+      "required": ["systemImage", "order"],
+      "additionalProperties": false,
+      "properties": {
+        "systemImage": {"type": "string", "minLength": 1},
+        "order": {"type": "integer"}
+      }
+    },
     "releaseChannel": {"type": "string", "minLength": 1},
     "releaseNotesURL": {"type": "string", "format": "uri", "pattern": "^https://"},
     "localizedMetadata": {"$ref": "#/$defs/localizedMetadata"},

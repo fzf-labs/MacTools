@@ -61,6 +61,8 @@ Migrating an existing ad-hoc installation to a stable identity can require grant
 
 Keep local configuration, credentials, generated projects, and build products out of commits. See [local plugin development](docs/plugins/local-native-plugins.md) for package setup and debugging.
 
+When a plugin only opens a work window, consult the [deferred workspace contract](docs/plugins/development-guidelines.md#protocols-and-ownership) before declaring it in the manifest. Use the [runtime profiling protocol](scripts/benchmarks/README.md#mactools-runtime-profiling) for startup, panel, and idle performance changes.
+
 Stable plugin publication reuses one aggregate `Release` build for package signing, avoiding separate clean builds of shared dependencies. Preserve the release plan's package selection and the check for missing prebuilt bundles when changing this flow. See [plugin release and recovery instructions](docs/github-actions.md#plugin-releases).
 
 ## Where changes belong

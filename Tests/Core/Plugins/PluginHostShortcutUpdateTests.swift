@@ -100,7 +100,7 @@ final class PluginHostShortcutUpdateTests: XCTestCase {
         await host.waitForScheduledPluginStateRebuildForTests()
 
         XCTAssertEqual(plugin.availabilityReads, 1)
-        XCTAssertEqual(plugin.definitionReads, 2)
+        XCTAssertEqual(plugin.definitionReads, 1)
         XCTAssertEqual(host.actionShortcutCatalogItems.first { $0.reference == plugin.reference }?.status, .unassigned)
     }
 
@@ -145,13 +145,13 @@ final class PluginHostShortcutUpdateTests: XCTestCase {
         XCTAssertNil(plugin.shortcutBindingResolver?("exit"))
     }
 
-    func testPhaseShortcutsReadDefinitionsOncePerHostPhase() async {
+    func testPhaseShortcutsShareOneDefinitionSnapshotPerUpdate() async {
         let plugin = ShortcutPlugin(scope: .whilePluginActive)
         let host = makePluginHostForTests(plugins: [plugin])
         plugin.definitionReads = 0
         plugin.onStateChange?()
         await host.waitForScheduledPluginStateRebuildForTests()
-        XCTAssertEqual(plugin.definitionReads, 2, "Rebuild and registration each read one fresh snapshot")
+        XCTAssertEqual(plugin.definitionReads, 1)
         XCTAssertEqual(host.shortcutItems.filter { $0.pluginID == plugin.metadata.id }.count, 16)
     }
 

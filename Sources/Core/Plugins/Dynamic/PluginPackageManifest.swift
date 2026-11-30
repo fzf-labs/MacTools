@@ -2,6 +2,11 @@ import Foundation
 import MacToolsPluginKit
 
 struct PluginPackageManifest: Codable, Equatable {
+    struct DeferredWorkspace: Codable, Equatable {
+        let systemImage: String
+        let order: Int
+    }
+
     enum UninstallDataPolicy: String, Codable, Equatable {
         case preserve
         case removePrivateData
@@ -99,6 +104,16 @@ struct PluginPackageManifest: Codable, Equatable {
     let setup: PluginProductMetadata.Setup?
     let relationships: PluginProductMetadata.Relationships?
     let preferencesBackup: PluginPreferencesBackupCoverage?
+    let deferredWorkspace: DeferredWorkspace?
+
+    var workspaceThatCanDeferLoading: DeferredWorkspace? {
+        guard capabilities.panelItems.isEmpty, capabilities.settings == .form,
+              permissions.isEmpty, actions == nil,
+              preferencesBackup?.status == PluginPreferencesBackupCoverage.Status.none,
+              effectiveUninstallDataPolicy == .preserve,
+              let deferredWorkspace, !deferredWorkspace.systemImage.isEmpty else { return nil }
+        return deferredWorkspace
+    }
 
     init(
         id: String,
@@ -121,7 +136,8 @@ struct PluginPackageManifest: Codable, Equatable {
         actions: PluginProductMetadata.Actions? = nil,
         setup: PluginProductMetadata.Setup? = nil,
         relationships: PluginProductMetadata.Relationships? = nil,
-        preferencesBackup: PluginPreferencesBackupCoverage? = nil
+        preferencesBackup: PluginPreferencesBackupCoverage? = nil,
+        deferredWorkspace: DeferredWorkspace? = nil
     ) {
         self.id = id
         self.displayName = displayName
@@ -144,6 +160,7 @@ struct PluginPackageManifest: Codable, Equatable {
         self.setup = setup
         self.relationships = relationships
         self.preferencesBackup = preferencesBackup
+        self.deferredWorkspace = deferredWorkspace
     }
 
     var effectiveUninstallDataPolicy: UninstallDataPolicy {

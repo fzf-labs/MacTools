@@ -20,6 +20,8 @@ final class PowerStatusViewModel: ObservableObject {
     private nonisolated(unsafe) var powerSourceNotifier: CFRunLoopSource?
     private nonisolated(unsafe) var iopsRetainedContext: UnsafeMutableRawPointer?
     private let updateInterval: TimeInterval = 2.0
+    private var sampleTask: Task<Void, Never>?
+    private var activityState: PluginApplicationActivityState = .interactive
 
     /// ~60 s effective window at 2 s sampling, matching PowerTop's estimator
     /// so the locally computed remaining time does not jump between samples.
@@ -29,7 +31,11 @@ final class PowerStatusViewModel: ObservableObject {
     private let energyMonitor = PowerStatusAppEnergyMonitor()
     private nonisolated(unsafe) var energyTask: Task<Void, Never>?
     private var energySession = 0
-    private var appIconCache: [String: NSImage] = [:]
+    private let appIconCache: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
+        cache.countLimit = 32
+        return cache
+    }()
 
     private let sensorMonitor = PowerStatusSensorMonitor()
     private nonisolated(unsafe) var sensorTask: Task<Void, Never>?
@@ -75,6 +81,7 @@ final class PowerStatusViewModel: ObservableObject {
             guard self.sensorGeneration == generation else { return }
             self.sensorSnapshot = readings
             self.sensorTask = nil
+            self.onSnapshotChange?()
         }
     }
 
@@ -120,16 +127,43 @@ final class PowerStatusViewModel: ObservableObject {
         }
     }
 
+    func setApplicationActivityState(_ state: PluginApplicationActivityState) {
+        let wasInteractive = activityState.allowsBackgroundWork
+        activityState = state
+        guard wasInteractive != state.allowsBackgroundWork else { return }
+        if state.allowsBackgroundWork {
+            if isPanelVisible {
+                startMonitoring()
+            } else if !snapshot.isDataAvailable {
+                updateData()
+            }
+        } else {
+            stopMonitoring()
+            cancelSample()
+        }
+    }
+
     // MARK: - Manual refresh
 
     func refresh() {
         updateData()
     }
 
+    func stop() {
+        setPanelVisible(false)
+        cancelSample()
+        appIconCache.removeAllObjects()
+    }
+
+    private func cancelSample() {
+        sampleTask?.cancel()
+        sampleTask = nil
+    }
+
     // MARK: - Monitoring control
 
     private func startMonitoring() {
-        guard timer == nil else { return }
+        guard timer == nil, activityState.allowsBackgroundWork else { return }
         energySession += 1
         energyTask?.cancel()
         energyTask = nil
@@ -174,6 +208,7 @@ final class PowerStatusViewModel: ObservableObject {
                 self?.updateData()
             }
         }
+        newTimer.tolerance = updateInterval / 10
         RunLoop.main.add(newTimer, forMode: .common)
         timer = newTimer
     }
@@ -205,7 +240,17 @@ final class PowerStatusViewModel: ObservableObject {
     // MARK: - Data update
 
     private func updateData() {
-        var newSnapshot = PowerStatusSampler.readSnapshot()
+        guard sampleTask == nil, activityState.allowsBackgroundWork else { return }
+        sampleTask = Task { [weak self] in
+            let snapshot = await PowerStatusSampler.readSnapshotInBackground()
+            guard let self, !Task.isCancelled else { return }
+            self.sampleTask = nil
+            self.applySnapshot(snapshot)
+        }
+    }
+
+    private func applySnapshot(_ reading: PowerStatusSnapshot) {
+        var newSnapshot = reading
         newSnapshot.smoothedDischargePowerW = updateSmoothedDischargePower(from: newSnapshot)
         // Keep the last list visible while a new background sample is in
         // flight instead of clearing it every two seconds.
@@ -217,7 +262,7 @@ final class PowerStatusViewModel: ObservableObject {
             onSnapshotChange?()
         }
         sampleEnergyAppsIfNeeded(timestamp: newSnapshot.timestamp)
-        updateSensorsIfNeeded()
+        if isPanelVisible { updateSensorsIfNeeded() }
     }
 
     // MARK: - App energy
@@ -278,14 +323,14 @@ final class PowerStatusViewModel: ObservableObject {
     /// Loads and caches icons only for the ranked apps, after sampling has
     /// finished off the main actor.
     private func appIcon(for bundleID: String) -> NSImage? {
-        if let cached = appIconCache[bundleID] {
+        if let cached = appIconCache.object(forKey: bundleID as NSString) {
             return cached
         }
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
             return nil
         }
         let icon = NSWorkspace.shared.icon(forFile: url.path)
-        appIconCache[bundleID] = icon
+        appIconCache.setObject(icon, forKey: bundleID as NSString)
         return icon
     }
 

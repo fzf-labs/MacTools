@@ -94,9 +94,14 @@ final class MacToolsAppDelegate: NSObject, NSApplicationDelegate, UNUserNotifica
         // XCTest. Its synthetic primary disposition must not start live plugins,
         // clipboard capture, Keychain access, or preference backups in test hosts.
         guard !isRunningTests, runtime == nil else { return }
+        let launch = AppLog.performance.beginInterval(
+            "Runtime to menu bar", id: AppLog.performance.makeSignpostID()
+        )
         let runtime = MacToolsAppRuntime()
         self.runtime = runtime
-        runtime.start(notificationDelegate: self)
+        runtime.start(notificationDelegate: self) {
+            AppLog.performance.endInterval("Runtime to menu bar", launch)
+        }
         let urls = pendingURLs
         pendingURLs.removeAll()
         runtime.handle(urls: urls)
@@ -279,6 +284,7 @@ final class AutomationStartupCoordinator {
         isPreparing = true
         await prepare()
         isPreparing = false
+        guard !Task.isCancelled else { return }
         actionRegistryDidBecomeReady()
     }
 }

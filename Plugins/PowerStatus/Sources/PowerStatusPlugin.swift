@@ -17,7 +17,12 @@ private struct PowerStatusPluginProvider: PluginProvider {
 }
 
 @MainActor
-final class PowerStatusPlugin: MacToolsPlugin {
+final class PowerStatusPlugin: MacToolsPlugin, PluginPanelStateChangeProviding, PluginApplicationActivityStateHandling {
+    private struct PanelPresentation: Equatable {
+        let subtitle: String
+        let isAvailable: Bool
+        let span: PluginPanelWidgetSpan
+    }
     var panelItems: [PluginPanelItem] {
         [
             .widget(
@@ -71,6 +76,7 @@ final class PowerStatusPlugin: MacToolsPlugin {
 
     private let viewModel: PowerStatusViewModel
     private let localization: PluginLocalization
+    private var lastPanelPresentation: PanelPresentation?
 
     init(
         context: PluginRuntimeContext,
@@ -79,17 +85,12 @@ final class PowerStatusPlugin: MacToolsPlugin {
         self.viewModel = PowerStatusViewModel()
         self.localization = localization
         viewModel.onSnapshotChange = { [weak self] in
-            self?.onStateChange?()
+            self?.publishPanelChangeIfNeeded()
         }
     }
 
-    var onStateChange: (() -> Void)? {
-        didSet {
-            viewModel.onSnapshotChange = { [weak self] in
-                self?.onStateChange?()
-            }
-        }
-    }
+    var onStateChange: (() -> Void)?
+    var onPanelStateChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
     var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
 
@@ -108,13 +109,16 @@ final class PowerStatusPlugin: MacToolsPlugin {
     }
 
     func deactivate(reason: PluginDeactivationReason) {
-        viewModel.setPanelVisible(false)
-        onStateChange?()
+        viewModel.stop()
+        lastPanelPresentation = nil
     }
 
     func refresh() {
         viewModel.refresh()
-        onStateChange?()
+    }
+
+    func applicationActivityStateDidChange(_ state: PluginApplicationActivityState) {
+        viewModel.setApplicationActivityState(state)
     }
 
     func makeView(context: PluginPanelWidgetContext) -> AnyView {
@@ -128,6 +132,15 @@ final class PowerStatusPlugin: MacToolsPlugin {
     }
 
     // MARK: - Private
+
+    private func publishPanelChangeIfNeeded() {
+        let presentation = PanelPresentation(
+            subtitle: subtitle, isAvailable: viewModel.snapshot.isDataAvailable, span: descriptor.span
+        )
+        guard lastPanelPresentation != presentation else { return }
+        lastPanelPresentation = presentation
+        (onPanelStateChange ?? onStateChange)?()
+    }
 
     private var subtitle: String {
         guard viewModel.snapshot.isDataAvailable else { return "" }
@@ -144,7 +157,7 @@ extension PowerStatusPlugin: PluginVoiceQueryProviding {
     }
     func readVoiceQuery(id: String) async throws -> String {
         guard id == "power-state" else { throw VoicePowerStateError.unknownQuery }
-        let sample = PowerStatusSampler.readSnapshot()
+        let sample = await PowerStatusSampler.readSnapshotInBackground()
         let value = VoicePowerState(sampledAt: Date.now.ISO8601Format(), available: sample.isDataAvailable,
             batteryPercent: sample.isDataAvailable ? sample.batteryPercent : nil,
             charging: sample.isDataAvailable ? sample.isCharging : nil,

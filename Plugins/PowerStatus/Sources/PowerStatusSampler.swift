@@ -1,17 +1,24 @@
 import Foundation
 import IOKit
+import OSLog
 
 /// Reads battery and power telemetry from IOKit.
 ///
 /// Adapted from PowerTop's PowerMonitor, simplified for plugin use.
 /// All methods are `nonisolated` because IOKit calls are thread-safe.
 enum PowerStatusSampler {
+    private static let performance = OSSignposter(
+        subsystem: Bundle.main.bundleIdentifier ?? "com.example.mactools",
+        category: .pointsOfInterest
+    )
 
     // MARK: - Public API
 
     /// Reads the current power/battery snapshot from IOKit.
     /// Returns `.empty` with `isDataAvailable = false` when IOKit data is unavailable.
     static func readSnapshot() -> PowerStatusSnapshot {
+        let sample = performance.beginInterval("Power status sample", id: performance.makeSignpostID())
+        defer { performance.endInterval("Power status sample", sample) }
         guard let props = getIOServiceProperties(className: "AppleSmartBattery") else {
             return .empty
         }
@@ -90,6 +97,14 @@ enum PowerStatusSampler {
             flowState: flowState,
             isDataAvailable: true
         )
+    }
+
+    static func readSnapshotInBackground() async -> PowerStatusSnapshot {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .utility).async {
+                continuation.resume(returning: readSnapshot())
+            }
+        }
     }
 
     /// Reads only the AC connection status (lightweight, for power source notifications).

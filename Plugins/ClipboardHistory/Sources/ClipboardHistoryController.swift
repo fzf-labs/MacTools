@@ -1195,7 +1195,11 @@ final class ClipboardHistoryController: NSObject, ObservableObject {
     private func scheduleEventAssistedCapture() {
         guard isLoaded, errorMessage == nil, !settings.isPaused else { return }
         eventAssistedCaptureTask?.cancel()
+        eventAssistedCaptureTask = nil
         let initialChangeCount = pasteboard.changeCount
+        if initialChangeCount != lastSeenChangeCount, pasteboardPayloadReadTask == nil {
+            processPasteboardChange()
+        }
         eventAssistedCaptureTask = Task { @MainActor [weak self] in
             guard let self else { return }
             for delay in [10, 30, 80, 160] {
@@ -2153,6 +2157,7 @@ final class ClipboardHistoryController: NSObject, ObservableObject {
         _ applications: [ClipboardSourceApplication],
         now: Date
     ) {
+        guard !recentSourceApplicationAttribution.isEmpty || !applications.isEmpty else { return }
         recentSourceApplicationAttribution = recentSourceApplicationAttribution.filter {
             $0.value.expiresAt >= now
         }

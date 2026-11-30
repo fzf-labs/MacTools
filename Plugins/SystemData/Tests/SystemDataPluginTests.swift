@@ -193,7 +193,7 @@ final class SystemDataPluginTests: XCTestCase {
 
     // MARK: - Lifecycle
 
-    func testActivateStartsScanAndDeactivateCancels() async throws {
+    func testFirstVisibleWidgetStartsScanAndDeactivateCancels() async throws {
         let scanner = SystemDataManualScanner()
         let plugin = makePlugin(scanner: scanner)
         let context = PluginRuntimeContext(
@@ -202,6 +202,13 @@ final class SystemDataPluginTests: XCTestCase {
         )
 
         plugin.activate(context: context)
+        XCTAssertEqual(plugin.controller.state, .idle)
+        XCTAssertTrue(scanner.ids.isEmpty)
+        let widget = try XCTUnwrap(plugin.panelItems.first { $0.kind == .widget })
+        let setVisible = try XCTUnwrap(widget.visibilityHandler)
+        setVisible(true)
+        setVisible(false)
+        setVisible(true)
         try await waitUntil { scanner.ids.count == 1 }
         XCTAssertTrue(plugin.panelItems.contains { item in
             if case let .row(row) = item.content { return row.state.isOn }

@@ -33,16 +33,20 @@ final class DynamicPluginLoader: DynamicPluginLoading {
                 return DynamicPluginLoadResult(record: record, plugins: [], errorMessage: nil)
             }
 
+            let signposter = AppLog.performance
+            let preparation = signposter.beginInterval(
+                "Plugin load", id: signposter.makeSignpostID(), "\(record.id, privacy: .public)"
+            )
+            defer { signposter.endInterval("Plugin load", preparation) }
             var plugins: [any MacToolsPlugin] = []
             var activationAttemptedCount = 0
             do {
                 try packageStore.requirementChecker.validate(record.manifest.requirements)
-                let provider = try PluginInvocationGuard
+                let (provider, context) = try PluginInvocationGuard
                     .value(operation: "load provider for \(record.id)") {
                         try loadProvider(for: record)
                     }
                     .get()
-                let context = packageStore.runtimeContext(for: record)
                 plugins = try PluginInvocationGuard
                     .value(operation: "make plugins for \(record.id)") {
                         provider.makePlugins()
@@ -71,6 +75,11 @@ final class DynamicPluginLoader: DynamicPluginLoading {
     }
 
     func activatePlugin(_ plugin: any MacToolsPlugin, context: PluginRuntimeContext) throws {
+        let signposter = AppLog.performance
+        let activation = signposter.beginInterval(
+            "Plugin activation", id: signposter.makeSignpostID(), "\(context.pluginID, privacy: .public)"
+        )
+        defer { signposter.endInterval("Plugin activation", activation) }
         try PluginInvocationGuard
             .run(operation: "activate plugin \(plugin.metadata.id)") {
                 self.preparePluginForActivation?(plugin)
@@ -89,13 +98,17 @@ final class DynamicPluginLoader: DynamicPluginLoading {
                     plugin.deactivate(reason: .disabled)
                 }
             plugin.onStateChange = nil
+            (plugin as? any PluginPanelStateChangeProviding)?.onPanelStateChange = nil
             plugin.requestPermissionGuidance = nil
             plugin.shortcutBindingResolver = nil
         }
     }
 
-    private func loadProvider(for record: PluginPackageRecord) throws -> any PluginProvider {
-        try trustValidator.validatePluginBundle(at: record.bundleURL)
+    private func loadProvider(for record: PluginPackageRecord) throws -> (any PluginProvider, PluginRuntimeContext) {
+        let signposter = AppLog.performance
+        try signposter.withIntervalSignpost("Plugin trust", id: signposter.makeSignpostID()) {
+            try trustValidator.validatePluginBundle(at: record.bundleURL)
+        }
 
         guard let bundle = Bundle(url: record.bundleURL) else {
             throw DynamicPluginLoaderError.unreadableBundle(record.bundleURL)
@@ -111,17 +124,16 @@ final class DynamicPluginLoader: DynamicPluginLoading {
         }
 
         let context = packageStore.runtimeContext(for: record)
-
         if let className = record.manifest.factoryClass,
            let factoryClass = NSClassFromString(className) as? MacToolsPluginBundleFactory.Type {
-            return try factoryClass.makeProvider(context: context)
+            return (try factoryClass.makeProvider(context: context), context)
         }
 
         guard let factoryClass = bundle.principalClass as? MacToolsPluginBundleFactory.Type else {
             throw DynamicPluginLoaderError.missingFactory(record.manifest.displayName)
         }
 
-        return try factoryClass.makeProvider(context: context)
+        return (try factoryClass.makeProvider(context: context), context)
     }
 
     static func validateLoadedPlugins(
@@ -145,6 +157,23 @@ final class DynamicPluginLoader: DynamicPluginLoading {
                 actual: plugin.metadata.id
             )
         }
+        if record.manifest.workspaceThatCanDeferLoading != nil {
+            let isWorkspaceOnly = try PluginInvocationGuard
+                .value(operation: "validate deferred workspace \(record.id)") {
+                    plugin is any PluginWorkspaceWindowPresenting
+                        && !(plugin is any PluginActionProviding)
+                        && !(plugin is any PluginCommandProviding)
+                        && !(plugin is any PluginPortablePreferencesProviding)
+                        && plugin.shortcutDefinitions.isEmpty
+                        && plugin.permissionRequirements.isEmpty
+                        && plugin.panelItems.isEmpty
+                }
+                .get()
+            guard isWorkspaceOnly else {
+                AppLog.pluginHost.error("Invalid deferred workspace declaration for \(record.id, privacy: .public)")
+                throw DynamicPluginLoaderError.invalidDeferredWorkspace
+            }
+        }
     }
 }
 
@@ -154,9 +183,12 @@ enum DynamicPluginLoaderError: LocalizedError, Equatable {
     case missingFactory(String)
     case invalidPluginCount(expected: String, actual: Int)
     case pluginIdentifierMismatch(expected: String, actual: String)
+    case invalidDeferredWorkspace
 
     var errorDescription: String? {
         switch self {
+        case .invalidDeferredWorkspace:
+            return PluginKitLocalization.actionUnavailable
         case let .unreadableBundle(url):
             return AppL10n.pluginsFormat("plugin.error.loader.unreadableBundleFormat", defaultValue: "无法读取插件 bundle：%@", url.path)
         case let .loadFailed(url, reason):
