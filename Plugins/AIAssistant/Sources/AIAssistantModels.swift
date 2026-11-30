@@ -133,6 +133,7 @@ enum AIAssistantPanelAction: Equatable, Sendable {
     case stop
     /// Hides the panel without cancelling the task or discarding the session.
     case hide
+    case minimize
     /// Cancels the task, discards the session, and closes the panel.
     case discard
     case close

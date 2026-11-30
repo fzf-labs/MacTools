@@ -54,10 +54,11 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
         guard !panel.isVisible else { return }
 
         panel.markPresented()
-        let targetFrame = lastFrame ?? defaultFrame(for: panel)
+        let targetFrame = panel.isMiniaturized ? panel.frame : lastFrame ?? defaultFrame(for: panel)
         panel.setFrame(clampedFrame(for: targetFrame, panel: panel), display: true)
 
         PluginPresentationSafety.prepareForWindowOrdering(panel)
+        if panel.isMiniaturized { panel.deminiaturize(nil) }
         panel.orderFrontRegardless()
 
         if snapshot.phase != .capturing {
@@ -74,7 +75,7 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
 
         preferencesNavigation.showWorkspace()
         lastFrame = panelWindow.frame
-        panelWindow.performProgrammaticClose {
+        panelWindow.withoutFocusLossDismissal {
             panelWindow.orderOut(nil)
         }
     }
@@ -84,8 +85,8 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
 
         preferencesNavigation.showWorkspace()
         lastFrame = panelWindow.frame
-        panelWindow.performProgrammaticClose {
-            panelWindow.orderOut(nil)
+        panelWindow.withoutFocusLossDismissal {
+            panelWindow.close()
         }
         self.panelWindow = nil
     }
@@ -102,28 +103,21 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
     private func makePanel() -> AIAssistantPanelWindow {
         let panel = AIAssistantPanelWindow(size: Self.panelSize)
         panel.onDismissRequest = { [weak self] in
-            // Esc and focus loss hide the panel non-destructively; the
-            // session stays available for reopening.
             self?.onAction?(.hide)
         }
-
-        let effectView = NSVisualEffectView(frame: NSRect(origin: .zero, size: Self.panelSize))
-        effectView.material = .popover
-        effectView.blendingMode = .behindWindow
-        effectView.state = .active
-        effectView.maskImage = Self.roundedMaskImage(size: Self.panelSize, cornerRadius: 18)
+        panel.onMiniaturize = { [weak self] in self?.onAction?(.minimize) }
 
         let rootView = AIAssistantPanelHostView(model: model, localization: localization) { [weak self] action in
             self?.onAction?(action)
         }
         panel.preferencesNavigation = preferencesNavigation
-        let hostingView = NSHostingView(rootView: preferencesNavigation.pages { rootView })
-        hostingView.frame = effectView.bounds
-        hostingView.autoresizingMask = [.width, .height]
-        effectView.addSubview(hostingView)
-
-        panel.contentView = effectView
-        panel.setContentSize(Self.panelSize)
+        let hostingView = NSHostingView(rootView: preferencesNavigation.pages { rootView }
+            .background {
+                PluginPaletteSurface(reducesTransparency: false)
+                    .ignoresSafeArea(edges: .top)
+            })
+        hostingView.sizingOptions = []
+        panel.contentView = hostingView
         let initialFrame = lastFrame ?? defaultFrame(for: panel)
         panel.setFrame(clampedFrame(for: initialFrame, panel: panel), display: true)
         return panel
@@ -137,10 +131,11 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
 
     private func defaultFrame(for panel: NSPanel) -> NSRect {
         let visibleFrame = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
-        let x = visibleFrame.maxX - Self.panelSize.width - Self.screenPadding
-        let y = visibleFrame.maxY - Self.panelSize.height - Self.screenPadding
+        let size = panel.frame.size
+        let x = visibleFrame.maxX - size.width - Self.screenPadding
+        let y = visibleFrame.maxY - size.height - Self.screenPadding
         return clampedFrame(
-            NSRect(origin: CGPoint(x: x, y: y), size: Self.panelSize),
+            NSRect(origin: CGPoint(x: x, y: y), size: size),
             within: visibleFrame
         )
     }
@@ -160,21 +155,5 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
     private func clampedFrame(for frame: NSRect, panel: NSPanel) -> NSRect {
         let visibleFrame = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
         return clampedFrame(frame, within: visibleFrame)
-    }
-
-    private static func roundedMaskImage(size: NSSize, cornerRadius: CGFloat) -> NSImage {
-        let image = NSImage(size: size, flipped: false) { rect in
-            NSColor.black.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
-            return true
-        }
-        image.capInsets = NSEdgeInsets(
-            top: cornerRadius,
-            left: cornerRadius,
-            bottom: cornerRadius,
-            right: cornerRadius
-        )
-        image.resizingMode = .stretch
-        return image
     }
 }

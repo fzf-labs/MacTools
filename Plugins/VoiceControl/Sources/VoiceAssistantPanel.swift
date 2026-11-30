@@ -5,6 +5,8 @@ import SwiftUI
 
 @MainActor
 final class VoiceAssistantPanel: ObservableObject {
+    private static let compactSize = NSSize(width: 380, height: 290)
+
     @Published private(set) var visible = false
     @Published private(set) var expanded = false
     private var panel: AssistantWindow?
@@ -13,19 +15,42 @@ final class VoiceAssistantPanel: ObservableObject {
     var openSettings: (() -> Void)?
 
     init(conversation: VoiceConversation) { self.conversation = conversation }
-    func toggle() { visible ? dismiss() : present() }
+    func toggle() {
+        if visible, panel?.isMiniaturized != true {
+            dismiss()
+        } else {
+            present()
+        }
+    }
+
     func present() {
+        if let panel, panel.isMiniaturized {
+            PluginPresentationSafety.prepareForWindowOrdering(panel)
+            panel.deminiaturize(nil)
+            panel.orderFront(nil)
+            return
+        }
         guard !visible else { panel?.orderFront(nil); return }
         if panel == nil {
-            let panel = AssistantWindow(contentRect: .zero, styleMask: PluginPanelPresentation.styleMask,
-                                        backing: .buffered, defer: false)
+            let panel = AssistantWindow(
+                contentRect: NSRect(origin: .zero, size: Self.compactSize),
+                styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView, .nonactivatingPanel],
+                backing: .buffered,
+                defer: false
+            )
             PluginPanelPresentation.configure(panel)
             panel.title = conversation.text("语音助手")
+            panel.titleVisibility = .hidden
+            panel.titlebarAppearsTransparent = true
+            panel.titlebarSeparatorStyle = .none
+            panel.contentMinSize = Self.compactSize
             panel.identifier = NSUserInterfaceItemIdentifier("voice-control.assistant")
             panel.level = .floating
             panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = true
             panel.isMovableByWindowBackground = true
             panel.onDismiss = { [weak self] in self?.dismiss() }
+            panel.onMiniaturize = { [weak self] in self?.conversation.stop() }
+            panel.delegate = panel
             panel.preferencesNavigation = preferencesNavigation
             let hostingView = NSHostingView(rootView: VoiceAssistantWindowContent(
                 presenter: self,
@@ -50,7 +75,7 @@ final class VoiceAssistantPanel: ObservableObject {
     }
     func dismiss() {
         conversation.stop()
-        panel?.orderOut(nil)
+        panel?.close()
         visible = false
         preferencesNavigation.showWorkspace()
     }
@@ -60,7 +85,9 @@ final class VoiceAssistantPanel: ObservableObject {
             conversation.stop()
             panel.makeFirstResponder(nil)
         }
-        PluginPanelPresentation.present(panel)
+        PluginPresentationSafety.prepareForWindowOrdering(panel)
+        if panel.isMiniaturized { panel.deminiaturize(nil) }
+        panel.makeKeyAndOrderFront(nil)
         return preferencesNavigation
     }
 
@@ -72,10 +99,11 @@ final class VoiceAssistantPanel: ObservableObject {
     func refreshLocalization() { panel?.title = conversation.text("语音助手") }
     func toggleExpanded() { expanded.toggle(); resize() }
     private func resize() {
-        guard let panel else { return }
-        var size = preferencesNavigation.isShowingPreferences
-            ? NSSize(width: 650, height: 520)
-            : (expanded ? NSSize(width: 440, height: 520) : NSSize(width: 380, height: 290))
+        guard let panel, !panel.isZoomed else { return }
+        let workSize = expanded ? NSSize(width: 440, height: 520) : Self.compactSize
+        let contentSize = preferencesNavigation.isShowingPreferences ? NSSize(width: 650, height: 520) : workSize
+        let titlebarHeight = max(0, panel.frame.height - panel.contentLayoutRect.maxY)
+        var size = NSSize(width: contentSize.width, height: contentSize.height + titlebarHeight)
         if let screen = panel.screen ?? NSScreen.main {
             size.width = min(size.width, screen.visibleFrame.width)
             size.height = min(size.height, screen.visibleFrame.height)
@@ -92,8 +120,9 @@ final class VoiceAssistantPanel: ObservableObject {
 }
 
 @MainActor
-private final class AssistantWindow: NSPanel {
+private final class AssistantWindow: NSPanel, NSWindowDelegate {
     var onDismiss: (() -> Void)?
+    var onMiniaturize: (() -> Void)?
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
     weak var preferencesNavigation: PluginWindowPageNavigation?
@@ -104,7 +133,10 @@ private final class AssistantWindow: NSPanel {
             onDismiss?()
         }
     }
-    override func close() { onDismiss?() }
+    override func performClose(_ sender: Any?) { onDismiss?() }
+    func windowWillMiniaturize(_ notification: Notification) {
+        onMiniaturize?()
+    }
 }
 
 private struct VoiceAssistantWindowContent: View {
@@ -114,6 +146,10 @@ private struct VoiceAssistantWindowContent: View {
 
     var body: some View {
         navigation.pages { VoiceAssistantView(presenter: presenter, model: presenter.conversation) }
+            .background {
+                PluginPaletteSurface(reducesTransparency: false)
+                    .ignoresSafeArea(edges: .top)
+            }
             .onChange(of: navigation.isShowingPreferences) { _, _ in onPageChange() }
     }
 }
@@ -142,7 +178,6 @@ private struct VoiceAssistantView: View {
                 iconButton(presenter.expanded ? "收起对话" : "展开对话", symbol: presenter.expanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right") {
                     presenter.toggleExpanded()
                 }
-                iconButton("关闭", symbol: "xmark") { presenter.dismiss() }
             }
             HStack(spacing: 8) {
                 if model.active && !model.connected && !model.listeningLocally {
@@ -210,8 +245,6 @@ private struct VoiceAssistantView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(PluginPaletteSurface(reducesTransparency: false))
-        .clipShape(RoundedRectangle(cornerRadius: PluginPaletteMetrics.surfaceCornerRadius, style: .continuous))
         .environment(\.locale, runtimeLocale.locale)
         .environment(\.layoutDirection, runtimeLocale.locale.language.characterDirection == .rightToLeft ? .rightToLeft : .leftToRight)
         .onChange(of: runtimeLocale.revision) { _, _ in presenter.refreshLocalization() }

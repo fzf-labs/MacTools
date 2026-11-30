@@ -8,7 +8,7 @@ import SwiftUI
 /// Owns the single configuration window. The window observes the controller, so
 /// it keeps showing live numbers while it stays open.
 @MainActor
-final class ContainerIndicatorDetailPresenter {
+final class ContainerIndicatorDetailPresenter: NSObject, NSWindowDelegate {
     private var window: ContainerIndicatorDetailWindow?
 
     /// Called when the window appears and when the user closes it, so the
@@ -24,6 +24,10 @@ final class ContainerIndicatorDetailPresenter {
         controller: ContainerIndicatorController,
         localization: PluginLocalization
     ) {
+        if let window, window.containerID == container.id {
+            raise(window)
+            return
+        }
         close()
 
         let window = ContainerIndicatorDetailWindow(
@@ -36,17 +40,15 @@ final class ContainerIndicatorDetailPresenter {
             self?.window = nil
             self?.onVisibilityChange?(false)
         }
+        window.delegate = self
 
         // The card lives in a menu-bar popover, whose window is ordered above
         // ordinary floating panels. Without lifting the inspector above that
         // level it opens behind the popover the user just clicked.
         window.level = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue + 1)
-        PluginPresentationSafety.prepareForWindowOrdering(window)
         position(window)
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
-        window.orderFrontRegardless()
         self.window = window
+        raise(window)
         onVisibilityChange?(true)
     }
 
@@ -55,8 +57,25 @@ final class ContainerIndicatorDetailPresenter {
     func close() {
         guard let window else { return }
         window.onDismiss = nil
-        window.orderOut(nil)
+        window.delegate = nil
+        window.close()
         self.window = nil
+    }
+
+    func windowDidMiniaturize(_ notification: Notification) {
+        onVisibilityChange?(false)
+    }
+
+    func windowDidDeminiaturize(_ notification: Notification) {
+        onVisibilityChange?(true)
+    }
+
+    private func raise(_ window: NSWindow) {
+        PluginPresentationSafety.prepareForWindowOrdering(window)
+        NSApp.activate(ignoringOtherApps: true)
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
     }
 
     private func position(_ window: NSWindow) {
@@ -76,6 +95,7 @@ final class ContainerIndicatorDetailPresenter {
 
 @MainActor
 final class ContainerIndicatorDetailWindow: NSPanel {
+    let containerID: String
     var onDismiss: (() -> Void)?
 
     init(
@@ -84,10 +104,11 @@ final class ContainerIndicatorDetailWindow: NSPanel {
         controller: ContainerIndicatorController,
         localization: PluginLocalization
     ) {
+        self.containerID = containerID
         let size = NSSize(width: 520, height: 620)
         super.init(
             contentRect: NSRect(origin: .zero, size: size),
-            styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
@@ -142,7 +163,7 @@ final class ContainerIndicatorDetailWindow: NSPanel {
     override var canBecomeMain: Bool { false }
 
     override func performClose(_ sender: Any?) {
-        orderOut(nil)
+        close()
         onDismiss?()
     }
 

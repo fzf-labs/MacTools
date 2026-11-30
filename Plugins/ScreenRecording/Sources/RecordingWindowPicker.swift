@@ -58,8 +58,9 @@ final class RecordingTargetPickerPanel: NSPanel {
         preferredDisplayID = displayID
         activeDisplayID = displayID
         super.init(contentRect: NSRect(x: 0, y: 0, width: 840, height: 600),
-                   styleMask: [.titled, .closable, .fullSizeContentView],
+                   styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                    backing: .buffered, defer: false)
+        minSize = frame.size
         switch kind {
         case .display:
             title = environment.string("record.display.choose", "选择要录制的显示器")

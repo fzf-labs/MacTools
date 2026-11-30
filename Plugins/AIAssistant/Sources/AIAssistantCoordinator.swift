@@ -124,6 +124,8 @@ final class AIAssistantCoordinator {
             stop()
         case .hide:
             hide()
+        case .minimize:
+            isPanelDismissedByUser = true
         case .discard:
             discard()
         case .close:

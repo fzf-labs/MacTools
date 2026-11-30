@@ -137,11 +137,6 @@ struct TranslatorPanelView: View {
             toolbarButton("gearshape", title: localization.string("panel.settingsHelp", defaultValue: "设置")) {
                 onAction(.openSettings)
             }
-            toolbarButton(
-                "xmark", title: localization.string("panel.closeHelp", defaultValue: "关闭"),
-                shortcut: "⌘W"
-            ) { onAction(.close) }
-                .keyboardShortcut("w", modifiers: .command)
         }
         .foregroundStyle(.secondary)
         .frame(height: 26)

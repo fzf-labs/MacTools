@@ -13,6 +13,11 @@ key status but refuse main-window status. Preserve each surface's intentional le
 geometry, and content. A persistent workspace may retain its move-to-active-Space
 policy instead of joining every Space.
 
+Persistent plugin work windows use the native close, minimize, and zoom controls.
+Restore a minimized window when the user reopens it from the plugin. Transient
+palettes, capture overlays, and HUDs use the dismissal behavior of their
+respective workflows.
+
 `PluginPanelDismissalMonitor` handles panel focus loss, local/global outside clicks,
 and application switches without depending on host activation. Dismissal is deferred
 and generation-checked so a temporary focus transfer or an old event cannot close a

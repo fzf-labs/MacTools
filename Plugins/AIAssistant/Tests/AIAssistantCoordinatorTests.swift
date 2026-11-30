@@ -384,18 +384,24 @@ final class AIAssistantCoordinatorTests: XCTestCase {
 
     // MARK: - Hidden panel completions
 
-    func testCompletionWhileHiddenKeepsPanelHiddenUntilReopen() async {
+    func testCompletionWhileHiddenOrMinimizedWaitsForReopen() async {
+        await assertCompletionWaitsForReopen(after: .hide)
+        await assertCompletionWaitsForReopen(after: .minimize)
+    }
+
+    private func assertCompletionWaitsForReopen(after action: AIAssistantPanelAction) async {
+        panelController = RecordingPanelController()
         let client = StubProcessingClient(result: .success(Self.makeResult()))
-        // The result lands well after the hide so the completion genuinely
-        // happens for a hidden panel.
         client.resultDelay = 0.3
         let coordinator = makeCoordinator(client: client)
 
         coordinator.startProcessing(prompt: Self.makePrompt())
         await waitForPhase(coordinator) { $0 == .processing }
 
-        coordinator.handle(.hide)
+        if action == .minimize { panelController.isVisible = false }
+        coordinator.handle(action)
         XCTAssertFalse(panelController.isVisible)
+        XCTAssertEqual(panelController.hiddenCount, action == .hide ? 1 : 0)
 
         await waitForPhase(coordinator) { $0 == .success }
 

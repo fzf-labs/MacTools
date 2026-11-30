@@ -17,9 +17,6 @@ final class ClipboardHistoryHostingContainer<Content: View>: NSView {
     init(rootView: Content) {
         hostingView = NSHostingView(rootView: rootView)
         super.init(frame: .zero)
-        // The custom surface already owns its padding and drag handle. Keep native
-        // resizing, but do not reserve an invisible title-bar strip in SwiftUI.
-        hostingView.safeAreaRegions = []
         hostingView.sizingOptions = []
         hostingView.autoresizingMask = [.width, .height]
         addSubview(hostingView)
@@ -34,10 +31,9 @@ final class ClipboardHistoryHostingContainer<Content: View>: NSView {
     }
 }
 
-/// History and its companion palettes use the host's system-managed surface.
+/// Clipboard History's companion palettes use the host's system-managed surface.
 struct ClipboardHistoryWindowSurface: View {
     enum Role {
-        case history
         case actions
         case queue
     }

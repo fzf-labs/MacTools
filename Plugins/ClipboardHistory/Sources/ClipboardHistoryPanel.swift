@@ -2016,12 +2016,11 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     static let panelStyleMask: NSWindow.StyleMask = [
         .nonactivatingPanel,
         .titled,
+        .closable,
+        .miniaturizable,
         .resizable,
         .fullSizeContentView,
     ]
-    static func restrictMovementToExplicitDragRegions(_ window: NSWindow) {
-        window.isMovableByWindowBackground = false
-    }
 
     enum KeyboardCommand: Equatable {
         case close
@@ -2065,10 +2064,6 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     private let model = ClipboardHistoryPanelModel()
     private var panel: KeyablePanel?
     private let preferencesNavigation = PluginWindowPageNavigation()
-    private var isPositioningPanel = false
-    private var positionTracker = ClipboardHistoryPanelPositionTracker()
-    private var pendingPanelPosition: (screenID: String, position: ClipboardHistoryPanelPosition)?
-    private var positionSaveTask: Task<Void, Never>?
     private let previewCache = ClipboardEmbeddedPreviewCache()
     private let richTextPreviewCache = ClipboardRichTextPreviewCache()
     private var itemSubscriptions = Set<AnyCancellable>()
@@ -2208,7 +2203,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
             isKeyWindow: panel?.isKeyWindow == true
         ) {
             close()
-        } else if let panel, panel.isVisible {
+        } else if let panel, panel.isVisible || panel.isMiniaturized {
             refreshFiltersAfterExternalInteraction()
             previousApplicationState.beginPresentation(
                 frontmostApplication: NSWorkspace.shared.frontmostApplication,
@@ -2276,80 +2271,35 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
 
     private func presentPanel(_ panel: NSPanel) {
         windowSnapCoordinator.cancelDragging()
-        savePendingPanelPosition()
-        isPositioningPanel = true
-        defer { isPositioningPanel = false }
-        let screens = ClipboardHistoryPanelScreen.currentScreens()
-        if let screen = ClipboardHistoryPanelPlacement.targetScreen(
-            pointer: NSEvent.mouseLocation,
-            screens: screens
-        ) {
-            panel.minSize = NSSize(
-                width: min(860, screen.visibleFrame.width),
-                height: min(540, screen.visibleFrame.height)
-            )
-            let frame = ClipboardHistoryPanelPlacement.frame(
-                size: panel.frame.size,
-                on: screen,
-                savedPosition: historyController.settings.panelPosition(for: screen.id)
-            )
-            if panel.frame != frame { panel.setFrame(frame, display: false) }
+        fitPanel(panel, centering: !panel.isVisible && !panel.isMiniaturized)
+        if panel.isMiniaturized {
+            PluginPresentationSafety.prepareForWindowOrdering(panel)
+            panel.deminiaturize(nil)
         }
         PluginPanelPresentation.present(panel)
-        positionTracker.reset(frame: panel.frame, screens: screens)
     }
 
-    private func beginPanelUserMovement() {
-        // The drag handle and AppKit can both announce the same movement.
-        guard let panel, panel.isVisible, !isPositioningPanel, positionSaveTask == nil else { return }
-        positionTracker.beginUserMovement(
-            frame: panel.frame,
-            screens: ClipboardHistoryPanelScreen.currentScreens()
+    private func fitPanel(_ panel: NSPanel, centering: Bool) {
+        let pointer = NSEvent.mouseLocation
+        let pointerScreen = NSScreen.screens.first { $0.frame.contains(pointer) }
+        let screen = (centering ? pointerScreen : panel.screen) ?? pointerScreen ?? NSScreen.main
+        guard let visibleFrame = screen?.visibleFrame else { return }
+
+        panel.minSize = NSSize(
+            width: min(860, visibleFrame.width),
+            height: min(540, visibleFrame.height)
         )
-        positionSaveTask = Task { @MainActor [weak self] in
-            // WindowServer may consume mouse-up. Wait for the snap coordinator to apply
-            // its final frame before recording the completed user movement.
-            repeat {
-                do { try await Task.sleep(for: .milliseconds(150)) }
-                catch { return }
-            } while self?.windowSnapCoordinator.isDragging == true
-                || CGEventSource.buttonState(.combinedSessionState, button: .left)
-            self?.rememberPanelPosition()
-            self?.savePendingPanelPosition()
-        }
-    }
-
-    private func rememberPanelPosition() {
-        guard let panel, panel.isVisible, !isPositioningPanel else { return }
-        let screens = ClipboardHistoryPanelScreen.currentScreens()
-        guard !endPanelMovementIfDisplaysChanged(frame: panel.frame, screens: screens),
-              let position = positionTracker.positionToRemember(frame: panel.frame, screens: screens)
-        else { return }
-        pendingPanelPosition = position
+        let frame = centering
+            ? WindowSnapGeometry.defaultFrame(contentSize: panel.frame.size, visibleFrame: visibleFrame)
+            : WindowSnapGeometry.clampedFrame(panel.frame, in: visibleFrame)
+        if frame != panel.frame { panel.setFrame(frame, display: false) }
     }
 
     func refreshDisplayTopology() {
         guard let panel else { return }
-        endPanelMovementIfDisplaysChanged(frame: panel.frame, screens: ClipboardHistoryPanelScreen.currentScreens())
-        actionPaletteController.reposition(relativeTo: panel)
-    }
-
-    @discardableResult
-    private func endPanelMovementIfDisplaysChanged(frame: NSRect, screens: [ClipboardHistoryPanelScreen]) -> Bool {
-        guard positionTracker.refreshScreens(frame: frame, screens: screens) else { return false }
-        // A move notification can arrive before the host's display-topology notification.
         windowSnapCoordinator.cancelDragging()
-        savePendingPanelPosition()
-        return true
-    }
-
-    private func savePendingPanelPosition() {
-        positionTracker.endUserMovement()
-        positionSaveTask?.cancel()
-        positionSaveTask = nil
-        guard let pendingPanelPosition else { return }
-        historyController.settings.setPanelPosition(pendingPanelPosition.position, for: pendingPanelPosition.screenID)
-        self.pendingPanelPosition = nil
+        if panel.isVisible { fitPanel(panel, centering: false) }
+        actionPaletteController.reposition(relativeTo: panel)
     }
 
     func showSnippets() {
@@ -2360,7 +2310,6 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         let shouldRestore = restorePreviousApplication && NSApp.isActive
             && (panel?.isKeyWindow == true || actionPaletteController.isKeyWindow)
         windowSnapCoordinator.cancelDragging()
-        savePendingPanelPosition()
         model.cancelPresentationPreparation()
         model.resetPreviewPresentation()
         if discardsPreviews {
@@ -2379,43 +2328,31 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         historyController.releasePayloadIfReloadable(id: model.selectedItemID)
         actionPaletteController.dismiss(notify: false)
         model.dismissActionMenu()
-        panel?.orderOut(nil)
+        panel?.close()
         preferencesNavigation.showWorkspace()
         removeKeyMonitor()
         if shouldRestore { previousApplication?.activate(options: []) }
     }
 
-    func windowWillClose(_ notification: Notification) {
-        let shouldRestore = NSApp.isActive && panel?.isKeyWindow == true
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        close()
+        return false
+    }
+
+    func windowWillMiniaturize(_ notification: Notification) {
         windowSnapCoordinator.cancelDragging()
-        savePendingPanelPosition()
-        model.resetPreviewPresentation()
-        previewCache.cancelPendingLoads()
-        richTextPreviewCache.invalidatePendingLoad()
-        exportCoordinator.cancel()
-        shareCoordinator.cancel()
-        combinedExportCoordinator.cancel()
         invalidatePendingItemAction()
-        actionState.invalidatePresentation()
-        historyController.releasePayloadIfReloadable(id: model.selectedItemID)
         actionPaletteController.dismiss(notify: false)
         model.dismissActionMenu()
-        preferencesNavigation.showWorkspace()
         removeKeyMonitor()
-        let previousApplication = previousApplicationState.consume()
-        if shouldRestore { previousApplication?.activate(options: []) }
     }
 
-    func windowWillMove(_ notification: Notification) {
-        guard let panel, notification.object as? NSWindow === panel,
-              CGEventSource.buttonState(.combinedSessionState, button: .left)
-        else { return }
-        beginPanelUserMovement()
+    func windowDidDeminiaturize(_ notification: Notification) {
+        installKeyMonitor()
     }
 
     func windowDidMove(_ notification: Notification) {
         guard let panel, notification.object as? NSWindow === panel else { return }
-        rememberPanelPosition()
         actionPaletteController.reposition(relativeTo: panel)
     }
 
@@ -2424,20 +2361,9 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         actionPaletteController.reposition(relativeTo: panel)
     }
 
-    func windowWillStartLiveResize(_ notification: Notification) {
-        guard let panel, notification.object as? NSWindow === panel else { return }
-        beginPanelUserMovement()
-    }
-
-    func windowDidEndLiveResize(_ notification: Notification) {
-        guard let panel, notification.object as? NSWindow === panel else { return }
-        rememberPanelPosition()
-        savePendingPanelPosition()
-    }
-
     func windowDidChangeScreen(_ notification: Notification) {
         guard let panel, notification.object as? NSWindow === panel else { return }
-        refreshDisplayTopology()
+        actionPaletteController.reposition(relativeTo: panel)
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
@@ -2520,14 +2446,11 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
         panel.titlebarSeparatorStyle = .none
-        panel.standardWindowButton(.closeButton)?.isHidden = true
-        panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
-        panel.standardWindowButton(.zoomButton)?.isHidden = true
         panel.backgroundColor = .clear
         panel.isOpaque = false
         panel.hasShadow = true
         panel.isReleasedWhenClosed = false
-        Self.restrictMovementToExplicitDragRegions(panel)
+        panel.isMovableByWindowBackground = false
         PluginPanelPresentation.configure(panel)
         panel.level = .floating
         // This persistent workspace follows the chosen Space when summoned.
@@ -2612,11 +2535,6 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
                 )
             },
             onDismissActionPalette: { [weak self] in self?.actionPaletteController.dismiss() },
-            onDragBegan: { [weak self] in
-                guard let self else { return }
-                self.beginPanelUserMovement()
-                self.windowSnapCoordinator.startDragging()
-            },
             shortcutTextProvider: { [weak self] shortcutID in
                 guard let binding = self?.shortcutBindingProvider(shortcutID) else {
                     return nil
@@ -2635,6 +2553,10 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         )
         panel.contentView = ClipboardHistoryWindowContent.makeHostingView(
             rootView: ClipboardHistoryLocalizedRoot(content: preferencesNavigation.pages { workspace })
+                .background {
+                    PluginPaletteSurface(reducesTransparency: false)
+                        .ignoresSafeArea(edges: .top)
+                }
         )
         return panel
     }
@@ -3500,37 +3422,6 @@ struct ClipboardRichTextPreviewView: View {
     }
 }
 
-@MainActor
-private struct ClipboardWindowDragRegion: NSViewRepresentable {
-    final class DragView: NSView {
-        var onDragBegan: (() -> Void)?
-
-        override func resetCursorRects() {
-            addCursorRect(bounds, cursor: .openHand)
-        }
-
-        override func mouseDown(with event: NSEvent) {
-            guard let window else { return }
-            onDragBegan?()
-            NSCursor.closedHand.push()
-            defer { NSCursor.pop() }
-            window.performDrag(with: event)
-        }
-    }
-
-    let onDragBegan: () -> Void
-
-    func makeNSView(context: Context) -> DragView {
-        let view = DragView(frame: .zero)
-        view.onDragBegan = onDragBegan
-        return view
-    }
-
-    func updateNSView(_ nsView: DragView, context: Context) {
-        nsView.onDragBegan = onDragBegan
-    }
-}
-
 private struct ClipboardRelativeTimestamp: View {
     let date: Date
 
@@ -3685,7 +3576,6 @@ struct ClipboardHistoryPanelView: View {
         @escaping (ClipboardHistoryExportMenuEntry.Action) -> Void
     ) -> Void
     let onDismissActionPalette: () -> Void
-    let onDragBegan: () -> Void
     let shortcutTextProvider: (String) -> String?
     let onClose: () -> Void
     let onOpenSettings: () -> Void
@@ -3693,7 +3583,6 @@ struct ClipboardHistoryPanelView: View {
     let localization: PluginLocalization
 
     @ObservedObject private var settings: ClipboardHistorySettingsStore
-    @Environment(\.accessibilityReduceTransparency) private var accessibilityReduceTransparency
     @Environment(\.colorSchemeContrast) private var surfaceContrast
     @Environment(\.locale) private var locale
     @Environment(\.layoutDirection) private var layoutDirection
@@ -3729,7 +3618,6 @@ struct ClipboardHistoryPanelView: View {
             @escaping (ClipboardHistoryExportMenuEntry.Action) -> Void
         ) -> Void,
         onDismissActionPalette: @escaping () -> Void,
-        onDragBegan: @escaping () -> Void,
         shortcutTextProvider: @escaping (String) -> String?,
         onClose: @escaping () -> Void,
         onOpenSettings: @escaping () -> Void = {},
@@ -3759,7 +3647,6 @@ struct ClipboardHistoryPanelView: View {
         self.onCopySavedItem = onCopySavedItem
         self.onPresentActionPalette = onPresentActionPalette
         self.onDismissActionPalette = onDismissActionPalette
-        self.onDragBegan = onDragBegan
         self.shortcutTextProvider = shortcutTextProvider
         self.onClose = onClose
         self.onOpenSettings = onOpenSettings
@@ -3830,24 +3717,8 @@ struct ClipboardHistoryPanelView: View {
             footer
                 .disabled(model.isPreparingPresentation)
         }
-        .padding(PluginPaletteMetrics.contentPadding)
-        .background {
-            ClipboardHistoryWindowSurface(role: .history, reducesTransparency: accessibilityReduceTransparency)
-        }
-        .overlay(alignment: .top) {
-            ClipboardWindowDragRegion(onDragBegan: onDragBegan)
-                .frame(width: 72, height: 15)
-                .overlay {
-                    Capsule()
-                        .fill(Color(nsColor: .separatorColor))
-                        .frame(width: 28, height: 3)
-                        .allowsHitTesting(false)
-                }
-                .help(localization.string("panel.drag.help", defaultValue: "拖动以移动窗口"))
-                .accessibilityLabel(
-                    localization.string("panel.drag.help", defaultValue: "拖动以移动窗口")
-                )
-        }
+        .padding([.horizontal, .bottom], PluginPaletteMetrics.contentPadding)
+        .padding(.top, PluginPaletteMetrics.contentSpacing / 2)
         .overlay(alignment: .bottomTrailing) {
             // Export must remain available even when its footer hint does not fit.
             ClipboardHistoryExportMenuPresenter(

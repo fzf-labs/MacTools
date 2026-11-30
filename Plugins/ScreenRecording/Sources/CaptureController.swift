@@ -274,6 +274,7 @@ final class CaptureController {
             return
         }
         if let targetPicker {
+            if targetPicker.isMiniaturized { targetPicker.deminiaturize(nil) }
             targetPicker.orderFrontRegardless()
             targetPicker.makeKey()
             return

@@ -61,8 +61,7 @@ struct AIAssistantPanelView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .frame(width: 606)
-        .frame(minHeight: 280, maxHeight: 460, alignment: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onAppear {
             syncSourceText()
         }
@@ -121,17 +120,6 @@ struct AIAssistantPanelView: View {
                 .help(localization.string("panel.action.discard", defaultValue: "丢弃会话并关闭"))
             }
 
-            Button {
-                onAction(.hide)
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 20, height: 20)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help(localization.string("panel.action.hide", defaultValue: "隐藏 (Esc)"))
         }
         .padding(.horizontal, 2)
     }

@@ -13,6 +13,7 @@ final class TranslatorPanelController: TranslatorPanelControlling {
 
     private var panelWindow: TranslatorPanelWindow?
     private var lastFrame: NSRect?
+    private var presentedQueryID: UUID?
     private let preferencesNavigation = PluginWindowPageNavigation()
     private let model = TranslatorPanelModel()
     private let localization: PluginLocalization
@@ -37,10 +38,14 @@ final class TranslatorPanelController: TranslatorPanelControlling {
         model.snapshot = snapshot
         let panel = panelWindow ?? makePanel()
         panelWindow = panel
+        // Results from the current query can arrive after the user minimizes the window.
+        guard !panel.isMiniaturized || snapshot.queryID != presentedQueryID else { return }
+        presentedQueryID = snapshot.queryID
         refreshPanelLocalization()
         resizeVisiblePanel(includingHidden: true)
 
         PluginPresentationSafety.prepareForWindowOrdering(panel)
+        if panel.isMiniaturized { panel.deminiaturize(nil) }
         panel.orderFrontRegardless()
 
         // Keep the panel non-key while capturing so the frontmost app keeps keyboard focus
@@ -60,8 +65,8 @@ final class TranslatorPanelController: TranslatorPanelControlling {
 
         preferencesNavigation.showWorkspace()
         lastFrame = panelWindow.frame
-        panelWindow.performProgrammaticClose {
-            panelWindow.orderOut(nil)
+        panelWindow.withoutFocusLossDismissal {
+            panelWindow.close()
         }
     }
 
@@ -79,10 +84,11 @@ final class TranslatorPanelController: TranslatorPanelControlling {
         guard let panelWindow, panelWindow.isVisible else { return nil }
         if !preferencesNavigation.isShowingPreferences {
             panelWindow.makeFirstResponder(nil)
-            if let visibleFrame = panelWindow.screen?.visibleFrame {
+            if !panelWindow.isZoomed, let visibleFrame = panelWindow.screen?.visibleFrame {
+                let size = frameSize(for: Self.preferencesSize, in: panelWindow)
                 var frame = panelWindow.frame
-                frame.origin.y += max(0, visibleFrame.midY + Self.preferencesSize.height / 2 - frame.maxY)
-                panelWindow.setFrame(clampedFrame(frame, size: Self.preferencesSize, within: visibleFrame), display: true)
+                frame.origin.y += max(0, visibleFrame.midY + size.height / 2 - frame.maxY)
+                panelWindow.setFrame(clampedFrame(frame, size: size, within: visibleFrame), display: true)
             }
         }
         PluginPanelPresentation.present(panelWindow)
@@ -100,6 +106,7 @@ final class TranslatorPanelController: TranslatorPanelControlling {
             panelWidth = width
             resizeVisiblePanel()
         }
+        panel.onRestore = { [weak self] in self?.resizeVisiblePanel(includingHidden: true) }
 
         let rootView = TranslatorPanelHostView(model: model, localization: localization, onHeightChange: { [weak self] height in
             guard let self, height.isFinite, height > 0 else { return }
@@ -118,11 +125,14 @@ final class TranslatorPanelController: TranslatorPanelControlling {
         }
         panel.preferencesNavigation = preferencesNavigation
         let hostingView = NSHostingView(rootView: preferencesNavigation.pages { rootView }
-            .background { PluginPaletteSurface(reducesTransparency: false) }
-            .clipShape(RoundedRectangle(cornerRadius: PluginPaletteMetrics.surfaceCornerRadius)))
+            .background {
+                PluginPaletteSurface(reducesTransparency: false)
+                    .ignoresSafeArea(edges: .top)
+            })
         hostingView.sizingOptions = []
         panel.contentView = hostingView
         if let visibleFrame = (panel.screen ?? NSScreen.main)?.visibleFrame {
+            let size = frameSize(for: size, in: panel)
             let initialFrame = lastFrame ?? NSRect(
                 x: visibleFrame.maxX - size.width - Self.screenPadding,
                 y: visibleFrame.maxY - size.height - Self.screenPadding,
@@ -144,11 +154,17 @@ final class TranslatorPanelController: TranslatorPanelControlling {
     }
 
     private func resizeVisiblePanel(includingHidden: Bool = false) {
-        guard let panel = panelWindow, !panel.inLiveResize, includingHidden || panel.isVisible,
+        guard let panel = panelWindow, !panel.inLiveResize, !panel.isZoomed, includingHidden || panel.isVisible,
               let visibleFrame = (panel.screen ?? NSScreen.main)?.visibleFrame else { return }
-        let size = preferencesNavigation.isShowingPreferences ? Self.preferencesSize : translationSize
+        let contentSize = preferencesNavigation.isShowingPreferences ? Self.preferencesSize : translationSize
+        let size = frameSize(for: contentSize, in: panel)
         let frame = clampedFrame(panel.frame, size: size, within: visibleFrame)
         if frame != panel.frame { panel.setFrame(frame, display: true) }
+    }
+
+    private func frameSize(for contentSize: NSSize, in panel: NSPanel) -> NSSize {
+        let titlebarHeight = max(0, panel.frame.height - panel.contentLayoutRect.maxY)
+        return NSSize(width: contentSize.width, height: contentSize.height + titlebarHeight)
     }
 
     private func clampedFrame(_ frame: NSRect, size desiredSize: NSSize, within visibleFrame: NSRect) -> NSRect {
