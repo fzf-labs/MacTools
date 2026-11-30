@@ -19,6 +19,7 @@ struct PluginSettingsPageItem: Identifiable {
     /// Host-derived function rows. They are rendered by the host even when the plugin
     /// returned no settings page.
     let functionRows: [PluginFunctionRowItem]
+    var collectionSectionIDs: Set<String> = []
 
     var layout: PluginSettingsLayout {
         page?.body.layout ?? .form
@@ -34,18 +35,10 @@ struct PluginSettingsPageItem: Identifiable {
         }
     }
 
-    /// One edge-to-edge custom section that draws the System Settings sidebar itself.
-    var usesSystemSettingsChrome: Bool {
-        guard preferenceSections.count == 1,
-              let section = preferenceSections.first,
-              section.presentation == .edgeToEdge,
-              case .custom = section.content else {
-            return false
-        }
-        return section.id == "translator-split-preferences" || section.id == "screen-recording-system-settings"
-    }
-
-    static func preferenceSections(in sections: [PluginSettingsSection]) -> [PluginSettingsSection] {
+    static func preferenceSections(
+        in sections: [PluginSettingsSection],
+        collectionSectionIDs: Set<String> = []
+    ) -> [PluginSettingsSection] {
         sections.filter { section in
             guard section.isVisible else {
                 return false
@@ -53,6 +46,7 @@ struct PluginSettingsPageItem: Identifiable {
             switch section.content {
             case let .rows(rows):
                 return rows.contains(where: \.isVisible) || section.headerAccessory != nil
+                    || collectionSectionIDs.contains(section.id)
             case .custom:
                 return true
             case .shortcutGroup:

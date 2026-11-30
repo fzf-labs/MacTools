@@ -316,13 +316,18 @@ final class PluginHost: ObservableObject {
         let page: PluginSettingsPage?
         let sections: [PluginSettingsSection]
         let preferenceSections: [PluginSettingsSection]
+        let collectionSectionIDs: Set<String>
 
-        init(layout: PluginSettingsLayout?, shortcutGroupIDs: Set<String>, page: PluginSettingsPage?) {
+        init(layout: PluginSettingsLayout?, shortcutGroupIDs: Set<String>, page: PluginSettingsPage?,
+             collectionSectionIDs: Set<String>) {
             self.layout = layout
             self.shortcutGroupIDs = shortcutGroupIDs
             self.page = page
             sections = PluginSettingsPageItem.sections(in: page)
-            preferenceSections = PluginSettingsPageItem.preferenceSections(in: sections)
+            self.collectionSectionIDs = collectionSectionIDs
+            preferenceSections = PluginSettingsPageItem.preferenceSections(
+                in: sections, collectionSectionIDs: collectionSectionIDs
+            )
         }
     }
 
@@ -2485,11 +2490,24 @@ final class PluginHost: ObservableObject {
         return true
     }
 
-    func openPluginPreferencesNavigation(pluginID: String) -> PluginWindowPageNavigation? {
+    func makeSettingsCollection(pluginID: String, sectionID: String) -> PluginSettingsCollectionAccess? {
         guard let plugin = corePlugin(for: pluginID),
-              let presenter = plugin as? any PluginPreferencesPagePresenting else { return nil }
-        return guardedOptionalValue(for: plugin, operation: "open workspace preferences",
-            presenter.openPluginPreferencesNavigation())
+              let provider = plugin as? any PluginSettingsCollectionProviding,
+              let session = guardedOptionalValue(for: plugin, operation: "open settings collection",
+                  provider.makeSettingsCollectionSession(sectionID: sectionID)) else { return nil }
+        let pluginInstance = ObjectIdentifier(plugin)
+        return PluginSettingsCollectionAccess(
+            snapshot: { [weak self] in
+                guard let self, let current = self.corePlugin(for: pluginID),
+                      ObjectIdentifier(current) == pluginInstance else { return nil }
+                return self.guardedOptionalValue(for: current, operation: "read settings collection", session.snapshot)
+            },
+            send: { [weak self] action in
+                guard let self, let current = self.corePlugin(for: pluginID),
+                      ObjectIdentifier(current) == pluginInstance else { return }
+                self.guardPluginCall(current, operation: "edit settings collection") { session.handle(action) }
+            }
+        )
     }
 
     func installFocusedHostWindowProvider(_ provider: @escaping () -> NSWindow?) {
@@ -5441,7 +5459,15 @@ final class PluginHost: ObservableObject {
                 }
                 page = nil
             }
-            return SettingsPageProjection(layout: layout, shortcutGroupIDs: shortcutGroupIDs, page: page)
+            let collectionSectionIDs: Set<String>
+            if let provider = plugin as? any PluginSettingsCollectionProviding {
+                collectionSectionIDs = guardedValue(for: plugin, operation: "read settings collection IDs",
+                    provider.settingsCollectionSectionIDs) ?? []
+            } else {
+                collectionSectionIDs = []
+            }
+            return SettingsPageProjection(layout: layout, shortcutGroupIDs: shortcutGroupIDs, page: page,
+                collectionSectionIDs: collectionSectionIDs)
         }
     }
 
@@ -5565,7 +5591,8 @@ final class PluginHost: ObservableObject {
                     ? actionShortcutSettingsConfiguration
                     : nil,
                 shortcutSettingsGroups: shortcutSettingsGroups,
-                functionRows: matchingFunctionRows
+                functionRows: matchingFunctionRows,
+                collectionSectionIDs: settings?.collectionSectionIDs ?? []
             )
         }
     }

@@ -883,13 +883,9 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
     private func presentPluginPreferences(_ pluginID: String, entryID: String?) {
         guard let item = pluginHost.pluginSettingsItems.first(where: { $0.pluginID == pluginID }),
               !item.preferenceSections.isEmpty else { return }
+        let sourceWindow = NSApp.keyWindow ?? NSApp.mainWindow
         dismissCommandPalette(restoringFocus: false)
         onProgrammaticSettingsPresentation()
-        if let navigation = pluginHost.openPluginPreferencesNavigation(pluginID: pluginID) {
-            pluginPreferencesWindows[pluginID]?.close()
-            showPluginPreferencesPage(host: pluginHost, item: item, navigation: navigation, entryID: entryID)
-            return
-        }
         if pluginPreferencesAvailability == nil {
             pluginPreferencesAvailability = pluginHost.$pluginSettingsItems.sink { [weak self] items in
                 self?.closeUnavailablePluginPreferences(items: items)
@@ -901,7 +897,7 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
             onClose: { [weak self] in self?.pluginPreferencesWindows.removeValue(forKey: pluginID) }
         )
         pluginPreferencesWindows[pluginID] = window
-        window.present(entryID: entryID)
+        window.present(entryID: entryID, from: sourceWindow)
     }
 
     private func closeUnavailablePluginPreferences(items: [PluginSettingsPageItem]) {
