@@ -1,5 +1,6 @@
 @testable import AIPromptsPlugin
 import AppKit
+import ApplicationServices
 import XCTest
 
 @MainActor
@@ -14,6 +15,118 @@ final class PromptPasteTests: XCTestCase {
         XCTAssertEqual(access.frontmostPID, 2)
         XCTAssertEqual(access.pastedTo, [2])
         XCTAssertEqual(access.clipboard, "Prompt")
+    }
+
+    func testUninterruptedNativeCaretAcceptsPasteWithoutAnAccessibilityTextRange() async {
+        let access = FakePasteAccess()
+        let paste = PromptPaste(access: access)
+        var pickerVisible = true
+        access.nativePasteAllowed = { !pickerVisible }
+
+        let outcome = await paste.output(
+            "Prompt", target: nil, nativeOrigin: 2,
+            isNativeOriginCurrent: { true }, releaseKeyboardFocus: { pickerVisible = false },
+            isCurrent: { true }, isTargetCurrent: { false }
+        )
+
+        XCTAssertEqual(outcome, .pasteDispatched)
+        XCTAssertFalse(pickerVisible)
+        XCTAssertEqual(access.pastedTo, [2])
+        XCTAssertEqual(access.clipboard, "Prompt")
+    }
+
+    func testOutsideInputDuringNativeHandoffLeavesOnlyCopyAvailable() async {
+        let access = FakePasteAccess()
+        let paste = PromptPaste(access: access)
+        var originCurrent = true
+        access.onWrite = { originCurrent = false }
+
+        let outcome = await paste.output(
+            "Prompt", target: nil, nativeOrigin: 2,
+            isNativeOriginCurrent: { originCurrent }, isCurrent: { true }, isTargetCurrent: { false }
+        )
+
+        XCTAssertEqual(outcome, .copied)
+        XCTAssertTrue(access.pastedTo.isEmpty)
+        XCTAssertEqual(access.clipboard, "Prompt")
+    }
+
+    func testProtectedNativeDestinationNeverReceivesPaste() async {
+        let access = FakePasteAccess()
+        access.nativePasteAllowed = { false }
+        let paste = PromptPaste(access: access)
+
+        let outcome = await paste.output(
+            "Prompt", target: nil, nativeOrigin: 2,
+            isNativeOriginCurrent: { true }, isCurrent: { true }, isTargetCurrent: { false }
+        )
+
+        XCTAssertEqual(outcome, .copied)
+        XCTAssertTrue(access.pastedTo.isEmpty)
+    }
+
+    func testCannotPasteIntoAnUnrestorableCaretAfterActivation() async {
+        let access = FakePasteAccess()
+        let paste = PromptPaste(access: access)
+        let target = await paste.captureTarget()
+        access.frontmostPID = access.hostPID
+        access.caretConfirmed = false
+
+        let outcome = await paste.output("Prompt", target: target, isCurrent: { true }, isTargetCurrent: { true })
+
+        XCTAssertEqual(outcome, .copied)
+        XCTAssertTrue(access.pastedTo.isEmpty)
+        XCTAssertEqual(access.clipboard, "Prompt")
+    }
+
+    func testCanPasteIntoVerifiedOriginalFieldWhenMacToolsOwnsFocusAtOpen() async {
+        let access = FakePasteAccess()
+        access.frontmostPID = access.hostPID
+        let paste = PromptPaste(access: access)
+        let target = await paste.captureTarget(in: 2)
+
+        let outcome = await paste.output("Prompt", target: target, isCurrent: { true }, isTargetCurrent: { true })
+
+        XCTAssertEqual(outcome, .pasted)
+        XCTAssertEqual(access.pastedTo, [2])
+    }
+
+    func testAnotherApplicationTakingFocusDuringCaptureLeavesOnlyCopyAvailable() async {
+        let access = FakePasteAccess()
+        let paste = PromptPaste(access: access)
+        access.onVerifyCapturedFocus = { [weak access] in access?.frontmostPID = 3 }
+        let target = await paste.captureTarget(in: 2)
+
+        let outcome = await paste.output("Prompt", target: target, isCurrent: { true }, isTargetCurrent: { true })
+
+        XCTAssertNil(target)
+        XCTAssertEqual(outcome, .copied)
+        XCTAssertEqual(access.frontmostPID, 3)
+        XCTAssertTrue(access.pastedTo.isEmpty)
+    }
+
+    func testRichWebEditorUsesKeyboardPasteWhenOnlyItsSelectionIsWritable() {
+        let attributes = [kAXNumberOfCharactersAttribute, "AXSelectedTextMarkerRange"]
+        let writable = [kAXSelectedTextRangeAttribute]
+        XCTAssertEqual(PromptInputMethod.resolve(
+            role: kAXGroupRole,
+            isUnprotected: { true },
+            isSettable: writable.contains,
+            webAttributes: { attributes }
+        ), .keyboardPaste)
+
+        XCTAssertNil(PromptInputMethod.resolve(
+            role: kAXGroupRole,
+            isUnprotected: { true },
+            isSettable: { _ in false },
+            webAttributes: { attributes }
+        ))
+        XCTAssertNil(PromptInputMethod.resolve(
+            role: kAXGroupRole,
+            isUnprotected: { false },
+            isSettable: writable.contains,
+            webAttributes: { attributes }
+        ))
     }
 
     func testPermissionDeniedCopiesWithoutActivatingOrPasting() async {
@@ -89,6 +202,20 @@ final class PromptPasteTests: XCTestCase {
         )
         XCTAssertEqual(outcome, .cancelled)
         XCTAssertNil(access.clipboard)
+        XCTAssertTrue(access.pastedTo.isEmpty)
+    }
+
+    func testKeyboardFallbackDoesNotPasteClipboardTextCopiedDuringInsertion() async {
+        let access = FakePasteAccess()
+        let paste = PromptPaste(access: access)
+        let target = await paste.captureTarget()
+        access.frontmostPID = access.hostPID
+        access.onInsert = { [weak access] in access?.externalCopy() }
+
+        let outcome = await paste.output("Prompt", target: target, isCurrent: { true }, isTargetCurrent: { true })
+
+        XCTAssertEqual(outcome, .clipboardChanged)
+        XCTAssertEqual(access.clipboard, "External")
         XCTAssertTrue(access.pastedTo.isEmpty)
     }
 
@@ -179,17 +306,22 @@ private final class FakePasteAccess: PromptPasteAccess {
     var focus = "Original input"
     var pastedTo: [pid_t] = []
     var onActivate: (() -> Void)?
+    var onVerifyCapturedFocus: (() -> Void)?
     var onWrite: (() -> Void)?
+    var onInsert: (() -> Void)?
     var acceptAccessibilityInsert = false
     var confirmInsertion = true
     var failWrite = false
+    var caretConfirmed = true
+    var nativePasteAllowed: () -> Bool = { true }
     private var didInsert = false
     private var didPaste = false
 
     func focusedInput(in pid: pid_t) async -> String? { focus }
 
     func elementStillFocused(_ focus: String, in pid: pid_t) async -> Bool {
-        self.focus == focus
+        onVerifyCapturedFocus?()
+        return self.focus == focus
     }
 
     func discard(_ focus: String) {}
@@ -206,11 +338,14 @@ private final class FakePasteAccess: PromptPasteAccess {
 
     func textValue(_ focus: String) async -> String? { "before" }
 
-    func insert(_ text: String, into focus: String) async -> Bool {
-        guard acceptAccessibilityInsert else { return false }
-        didInsert = true
-        return true
+    func insert(_ text: String, into focus: String) async -> PromptInsertionAttempt {
+        guard caretConfirmed else { return .caretUnavailable }
+        onInsert?()
+        didInsert = acceptAccessibilityInsert
+        return .ready(previous: "before", accepted: didInsert)
     }
+
+    func originalCaretMatches(_ focus: String, allowingUnreportedSelection: Bool) async -> Bool { caretConfirmed }
 
     func insertionLanded(_ text: String, in focus: String, previous: String?) async -> Bool {
         confirmInsertion && (didInsert || didPaste)
@@ -221,6 +356,10 @@ private final class FakePasteAccess: PromptPasteAccess {
         frontmostPID = pid
         onActivate?()
         return true
+    }
+
+    func allowsNativePaste(in pid: pid_t) async -> Bool {
+        isTrusted && frontmostPID == pid && nativePasteAllowed()
     }
 
     func writeClipboard(_ text: String, replacing version: Int) -> PromptClipboardWrite {

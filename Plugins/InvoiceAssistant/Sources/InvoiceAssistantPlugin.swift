@@ -23,7 +23,7 @@ private struct InvoiceAssistantPluginProvider: PluginProvider {
 }
 
 @MainActor
-final class InvoiceAssistantPlugin: MacToolsPlugin, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting, PluginSettingsPresenting, PluginRuntimeLocalizationRefreshing {
+final class InvoiceAssistantPlugin: MacToolsPlugin, PluginWorkspaceWindowPresenting, PluginSettingsPresenting, PluginRuntimeLocalizationRefreshing {
     private enum ControlID {
         static let filenameTemplate = "filename-template"
     }
@@ -139,10 +139,6 @@ final class InvoiceAssistantPlugin: MacToolsPlugin, PluginWorkspaceWindowPresent
 
     func closePluginWorkspaceWindow() {
         workspacePresenter?.close()
-    }
-
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        ensurePresenter().openPluginPreferencesNavigation()
     }
 
     func deactivate(reason: PluginDeactivationReason) {

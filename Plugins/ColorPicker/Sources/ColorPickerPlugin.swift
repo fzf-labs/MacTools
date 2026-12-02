@@ -18,7 +18,7 @@ private struct ColorPickerPluginProvider: PluginProvider {
 }
 
 @MainActor
-final class ColorPickerPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginLauncherActionProviding, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting, PluginActionShortcutSettingsProviding, PluginRuntimeLocalizationRefreshing {
+final class ColorPickerPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginLauncherActionProviding, PluginWorkspaceWindowPresenting, PluginActionShortcutSettingsProviding, PluginRuntimeLocalizationRefreshing {
     private enum ActionID {
         static let pick = "pick"
     }
@@ -270,11 +270,6 @@ final class ColorPickerPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginA
 
     func closePluginWorkspaceWindow() {
         workspacePresenter?.close()
-    }
-
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        guard onPresentWindow == nil else { return nil }
-        return ensurePresenter().openPluginPreferencesNavigation()
     }
 
     private var rowState: PluginPanelRowState {

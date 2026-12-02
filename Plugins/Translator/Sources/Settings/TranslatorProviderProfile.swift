@@ -203,7 +203,7 @@ extension TranslatorProviderProfileValidationError: LocalizedError {
 }
 
 struct TranslatorProviderSaveFailure: Error, Equatable {
-    enum Field: Hashable {
+    enum Field: String {
         case name, address, model, apiKey, prompt, applicationID, azureRegion, apiFormat
 
         init(validationError: TranslatorProviderProfileValidationError) {
@@ -258,23 +258,6 @@ struct TranslatorProviderProfileStore {
             else { storage.removeObject(forKey: TranslatorConstants.StorageKey.providerProfiles) }
             throw CocoaError(.fileWriteUnknown)
         }
-    }
-
-    func makeNewProfile(existingProfiles: [TranslatorProviderProfile]) -> TranslatorProviderProfile {
-        var index = existingProfiles.count + 1
-        var name = "OpenAI \(index)"
-        let existingNames = Set(existingProfiles.map(\.normalizedName))
-
-        while existingNames.contains(name) {
-            index += 1
-            name = "OpenAI \(index)"
-        }
-
-        return TranslatorProviderProfile(
-            name: name,
-            isEnabled: false,
-            promptTemplate: OpenAICompatibleConfiguration.defaultPromptTemplate(localization: localization)
-        )
     }
 
     private func legacyProfile() -> TranslatorProviderProfile {

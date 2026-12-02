@@ -1,20 +1,25 @@
 import SwiftUI
 import MacToolsPluginKit
 
+struct PluginPreferencesReveal: Equatable {
+    let entryID: String
+    private let token = UUID()
+}
+
 /// Host-rendered System Settings chrome for a plugin whose preference sections stay declarative.
 struct PluginSystemSettingsLayout: View {
     let host: PluginHost
     let item: PluginSettingsPageItem
-    var onLeave: (() -> Void)? = nil
+    let reveal: PluginPreferencesReveal?
 
-    @Environment(\.pluginSettingsSearchTarget) private var searchTarget
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     @State private var destinationID: String?
     @State private var backHistory: [String] = []
     @State private var forwardHistory: [String] = []
     @State private var query = ""
-    @State private var pendingScrollID: String?
+    @State private var highlightedTarget: PluginSettingsSearchTarget?
+    @State private var collections: [String: PluginSettingsCollectionAccess] = [:]
 
     private var pluginID: String { item.pluginID }
     private var sections: [PluginSettingsSection] { item.preferenceSections }
@@ -28,15 +33,9 @@ struct PluginSystemSettingsLayout: View {
             let titleBarHeight = geometry.safeAreaInsets.top
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
-                    if onLeave != nil {
-                        leaveButton
-                            .padding(.leading, 4)
-                            .padding(.top, 4)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
                     searchField
                         .padding(.horizontal, PluginSettingsTheme.Spacing.rowVertical)
-                        .padding(.top, onLeave == nil ? PluginSettingsTheme.Spacing.rowVertical : 6)
+                        .padding(.top, PluginSettingsTheme.Spacing.rowVertical)
                         .padding(.bottom, PluginSettingsTheme.Spacing.rowVertical)
                     ScrollView {
                         sidebar(visibleSections, selectedID: selectedSection?.id)
@@ -78,12 +77,15 @@ struct PluginSystemSettingsLayout: View {
             backHistory.removeAll()
             forwardHistory.removeAll()
         }
-        .onChange(of: searchTarget, initial: true) { _, target in
-            guard let target, target.pluginID == pluginID else { return }
-            query = ""
-            guard let id = sectionID(matching: target.entryID) else { return }
+        .onChange(of: selectedSection?.id, initial: true) { _, id in
+            guard let id, item.collectionSectionIDs.contains(id) else { return }
+            if collections[id]?.snapshot() == nil {
+                collections[id] = host.makeSettingsCollection(pluginID: pluginID, sectionID: id)
+            }
+        }
+        .onChange(of: reveal, initial: true) { _, reveal in
+            guard let reveal, let id = item.preferenceSectionID(for: reveal.entryID) else { return }
             navigate(to: id)
-            pendingScrollID = target.scrollID
         }
     }
 
@@ -126,15 +128,6 @@ struct PluginSystemSettingsLayout: View {
             }
         }
         .padding(.horizontal, PluginSettingsTheme.Spacing.controlCluster)
-    }
-
-    private var leaveTitle: String {
-        let back = AppL10n.settings("secondaryPanel.back", defaultValue: "返回")
-        return item.title.isEmpty ? back : "\(back) \(item.title)"
-    }
-
-    private var leaveButton: some View {
-        PluginSettingsLeaveButton(title: leaveTitle) { onLeave?() }
     }
 
     private var searchField: some View {
@@ -181,7 +174,12 @@ struct PluginSystemSettingsLayout: View {
         GeometryReader { geometry in
             ScrollViewReader { proxy in
                 Group {
-                    if let section = selectedSection, section.presentation == .groupedForm, case .custom = section.content {
+                    if let section = selectedSection, item.collectionSectionIDs.contains(section.id) {
+                        PluginSettingsCollectionView(pluginID: pluginID, access: collections[section.id]) {
+                            collections[section.id] = host.makeSettingsCollection(pluginID: pluginID, sectionID: section.id)
+                        }
+                        .id(section.id)
+                    } else if let section = selectedSection, section.presentation == .groupedForm, case .custom = section.content {
                         host.pluginSettingsContentViewItem(for: pluginID, sectionID: section.id).content
                     } else {
                         Form {
@@ -203,11 +201,18 @@ struct PluginSystemSettingsLayout: View {
                 .formStyle(.grouped)
                 .scrollContentBackground(.hidden)
                 .padding(.top, PluginSettingsTheme.Spacing.rowVertical)
-                .task(id: pendingScrollID) {
-                    guard let pendingScrollID else { return }
+                .environment(\.pluginSettingsSearchTarget, highlightedTarget)
+                .task(id: reveal) {
+                    guard let reveal else { return }
+                    let target = PluginSettingsSearchTarget(pluginID: pluginID, entryID: reveal.entryID)
+                    highlightedTarget = target
                     await Task.yield()
                     guard !Task.isCancelled else { return }
-                    proxy.scrollTo(pendingScrollID, anchor: .center)
+                    proxy.scrollTo(target.scrollID, anchor: .center)
+                    do {
+                        try await Task.sleep(for: .seconds(2))
+                        highlightedTarget = nil
+                    } catch {}
                 }
             }
         }
@@ -253,23 +258,12 @@ struct PluginSystemSettingsLayout: View {
         destinationID = id
     }
 
-    private func sectionID(matching entryID: String) -> String? {
-        sections.first { section in
-            if section.id == entryID { return true }
-            switch section.content {
-            case let .rows(rows):
-                return rows.contains { $0.isVisible && $0.id == entryID }
-            case let .custom(content):
-                return content.embeddedShortcutGroupIDs.contains(entryID)
-            case .shortcutGroup:
-                return false
-            }
-        }?.id
-    }
-
     private func matches(_ section: PluginSettingsSection, search: String) -> Bool {
         if categoryTitle(section).localizedStandardContains(search)
             || section.footer?.localizedStandardContains(search) == true {
+            return true
+        }
+        if collections[section.id]?.snapshot()?.items.contains(where: { $0.title.localizedStandardContains(search) }) == true {
             return true
         }
         guard case let .rows(rows) = section.content else { return false }
@@ -359,22 +353,6 @@ private struct PluginSettingsCategoryButton: View {
         default:
             return .blue
         }
-    }
-}
-
-struct PluginSettingsLeaveButton: View {
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Label(title, systemImage: "chevron.backward")
-                .frame(width: 36, height: 36)
-        }
-        .buttonStyle(.borderless)
-        .labelStyle(.iconOnly)
-        .help(title)
-        .keyboardShortcut(.cancelAction)
     }
 }
 

@@ -16,7 +16,7 @@ private struct WallpaperProvider: PluginProvider {
 
 @MainActor
 final class WallpaperPlugin: MacToolsPlugin, PluginActionProviding, PluginSettingsPresenting,
-                             DisplayTopologyRefreshing, PluginRuntimeLocalizationRefreshing, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting {
+                             DisplayTopologyRefreshing, PluginRuntimeLocalizationRefreshing, PluginWorkspaceWindowPresenting {
     let controller: WallpaperController
     private let localization: PluginLocalization
     var onStateChange: (() -> Void)?
@@ -119,10 +119,6 @@ final class WallpaperPlugin: MacToolsPlugin, PluginActionProviding, PluginSettin
     func handleSettingsAction(_ action: PluginSettingsAction) {
         guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
         workspacePresenter.present()
-    }
-
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        workspacePresenter.openPluginPreferencesNavigation()
     }
 
     func presentPluginWorkspaceWindow() {

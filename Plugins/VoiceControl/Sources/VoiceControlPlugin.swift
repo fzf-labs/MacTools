@@ -15,7 +15,7 @@ public final class VoiceControlPluginFactory: NSObject, MacToolsPluginBundleFact
 }
 
 @MainActor
-final class VoiceControlPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginPreferencesPagePresenting,
+final class VoiceControlPlugin: MacToolsPlugin, PluginSettingsPresenting,
     PluginVoiceControlHostContextConsuming, PluginApplicationActivityStateHandling,
     PluginActionProviding, PluginActionExposureProviding, PluginVoiceSelfActionProviding,
     PluginPortablePreferencesProviding, PluginPortablePreferencesRestorationReporting,
@@ -86,10 +86,6 @@ final class VoiceControlPlugin: MacToolsPlugin, PluginSettingsPresenting, Plugin
         }
     }
     func refresh() { onStateChange?() }
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        assistant.openPluginPreferencesNavigation()
-    }
-
     func deactivate(reason: PluginDeactivationReason) { assistant.tearDown() }
     func applicationActivityStateDidChange(_ state: PluginApplicationActivityState) {
         allowsRecording = state.allowsBackgroundWork

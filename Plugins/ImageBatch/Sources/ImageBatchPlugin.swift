@@ -23,7 +23,7 @@ private struct ImageBatchPluginProvider: PluginProvider {
 }
 
 @MainActor
-final class ImageBatchPlugin: MacToolsPlugin, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting, PluginSettingsPresenting, PluginRuntimeLocalizationRefreshing {
+final class ImageBatchPlugin: MacToolsPlugin, PluginWorkspaceWindowPresenting, PluginSettingsPresenting, PluginRuntimeLocalizationRefreshing {
     private enum ControlID {
         static let filenameSuffix = "filename-suffix"
         static let chooseOutputFolder = "choose-output-folder"
@@ -197,10 +197,6 @@ final class ImageBatchPlugin: MacToolsPlugin, PluginWorkspaceWindowPresenting, P
 
     func closePluginWorkspaceWindow() {
         workspacePresenter?.close()
-    }
-
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        ensurePresenter().openPluginPreferencesNavigation()
     }
 
     func deactivate(reason: PluginDeactivationReason) {

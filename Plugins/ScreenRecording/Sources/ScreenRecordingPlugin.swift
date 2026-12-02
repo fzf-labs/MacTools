@@ -34,6 +34,8 @@ final class ScreenRecordingPlugin: MacToolsPlugin, PluginActionProviding, Plugin
         static let execute = "execute"
         static let permission = "screen-recording"
         static let folder = "save-folder"
+        static let revealFolder = "reveal-save-folder"
+        static let autoZoom = "auto-zoom"
     }
 
     var metadata: PluginMetadata {
@@ -157,21 +159,28 @@ final class ScreenRecordingPlugin: MacToolsPlugin, PluginActionProviding, Plugin
         .form(description: metadata.defaultDescription, sections: [
             PluginSettingsSection(id: ID.shortcutPlacement, rows: []),
             PluginSettingsSection(
-                id: ScreenRecordingSettingsView.sectionID,
-                presentation: .edgeToEdge
-            ) { [weak self, session] _ in
-                if let self {
-                    ScreenRecordingSettingsView(
-                        folder: session.saveFolder,
-                        autoZoom: session.recordingAutoZoom,
-                        text: { session.string($0, $1) },
-                        currentFolder: { session.saveFolder },
-                        chooseFolder: { self.handleSettingsAction(.invoke(controlID: ID.folder)) },
-                        revealFolder: { self.showSaveFolder() },
-                        setAutoZoom: { session.recordingAutoZoom = $0 }
-                    )
-                }
-            },
+                id: "save", title: session.string("settings.output.title", "保存"), systemImage: "folder",
+                footer: session.string("record.settings.output", "录像自动保存为 MOV。"),
+                rows: [
+                    PluginSettingsRow(id: ID.folder, title: session.string("settings.folder.title", "保存位置"),
+                        control: .folderLocation(.init(
+                            folder: session.saveFolder, defaultTitle: "",
+                            chooseTitle: session.string("settings.folder.choose", "选择文件夹…"),
+                            revealTitle: session.string("settings.folder.reveal", "在访达中显示"),
+                            copyTitle: session.string("settings.folder.copy", "复制路径"),
+                            resetTitle: "", revealActionID: ID.revealFolder, resetActionID: ""
+                        )))
+                ]
+            ),
+            PluginSettingsSection(
+                id: "recording", title: session.string("settings.recording.title", "录制"),
+                systemImage: "record.circle", rows: [
+                    PluginSettingsRow(id: ID.autoZoom, title: session.string("overlay.record.autoZoom", "自动缩放"),
+                        description: session.string("settings.autoZoom.description",
+                            "仅区域和显示器录制可用。点击或滚动时放大该位置，随后恢复全景。"),
+                        control: .toggle(isOn: session.recordingAutoZoom))
+                ]
+            ),
         ])
     }
 
@@ -280,9 +289,17 @@ final class ScreenRecordingPlugin: MacToolsPlugin, PluginActionProviding, Plugin
 
     func handleSettingsAction(_ action: PluginSettingsAction) {
         guard isActive else { return }
-        guard case .invoke(ID.folder) = action,
-              let folder = folderPicker(session.saveFolder), isActive, folder.isFileURL else { return }
-        session.saveFolder = folder
+        switch action {
+        case .invoke(ID.folder):
+            guard let folder = folderPicker(session.saveFolder), isActive, folder.isFileURL else { return }
+            session.saveFolder = folder
+        case .invoke(ID.revealFolder):
+            showSaveFolder()
+        case let .setBoolean(ID.autoZoom, value):
+            session.recordingAutoZoom = value
+        default:
+            break
+        }
     }
 
     private func showSaveFolder() {

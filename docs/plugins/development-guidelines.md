@@ -81,6 +81,10 @@ Before implementing a UI change, identify the surface below and inspect a compar
 | Custom settings content | `PluginSettingsTheme.Typography` and `.Spacing`, `PluginSettingsItem`, and `.pluginSettingsCardBackground(.standard/.recessed)`. |
 | Floating palettes | `PluginPaletteSurface`, the [shared palette appearance](palette-appearance.md), and the [global presentation contract](global-panel-presentation.md). Keep app activation separate from keyboard focus. |
 
+For pickers that paste into another app, follow the
+[cross-application insertion contract](global-panel-presentation.md#cross-application-text-insertion)
+when changing presentation, search focus, or keyboard submission.
+
 The panel host owns outer insets and gaps between widgets. Widget surfaces align
 to the top of their allocated bounds in normal panels, layout editing, and library
 previews; unused height stays below the surface. Preserve padding and alignment

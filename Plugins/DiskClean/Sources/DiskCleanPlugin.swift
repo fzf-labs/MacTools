@@ -66,7 +66,7 @@ private struct DiskCleanPluginProvider: PluginProvider {
 }
 
 @MainActor
-final class DiskCleanPlugin: MacToolsPlugin, PluginActionProviding, PluginPreferencesPagePresenting, PluginWorkspaceWindowPresenting {
+final class DiskCleanPlugin: MacToolsPlugin, PluginActionProviding, PluginWorkspaceWindowPresenting {
     var panelItems: [PluginPanelItem] {
         return [
             .row(id: "control", initialPlacement: .featurePanel,
@@ -400,10 +400,6 @@ final class DiskCleanPlugin: MacToolsPlugin, PluginActionProviding, PluginPrefer
     func handleSettingsAction(_ action: PluginSettingsAction) {
         guard case .invoke(ControlID.openWindow) = action else { return }
         presentPluginWorkspaceWindow()
-    }
-
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        (workspacePresenter as? PluginWorkspaceWindowPresenter)?.openPluginPreferencesNavigation()
     }
 
     func presentPluginWorkspaceWindow() {

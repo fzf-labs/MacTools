@@ -1,5 +1,4 @@
 import AppKit
-import MacToolsPluginKit
 
 @MainActor
 final class AIAssistantPanelWindow: NSPanel, NSWindowDelegate {
@@ -7,7 +6,6 @@ final class AIAssistantPanelWindow: NSPanel, NSWindowDelegate {
     var onDismissRequest: (() -> Void)?
     var onMiniaturize: (() -> Void)?
 
-    weak var preferencesNavigation: PluginWindowPageNavigation?
     private var suppressesFocusLossDismissal = false
 
     init(size: NSSize) {
@@ -58,18 +56,13 @@ final class AIAssistantPanelWindow: NSPanel, NSWindowDelegate {
     }
 
     override func cancelOperation(_ sender: Any?) {
-        if let preferencesNavigation, preferencesNavigation.isShowingPreferences {
-            preferencesNavigation.showWorkspace()
-        } else {
-            requestClose()
-        }
+        requestClose()
     }
 
     override func resignKey() {
         super.resignKey()
 
-        guard isVisible, !isMiniaturized, !suppressesFocusLossDismissal,
-              preferencesNavigation?.isShowingPreferences != true else { return }
+        guard isVisible, !isMiniaturized, !suppressesFocusLossDismissal else { return }
         guard Date().timeIntervalSince(presentationTime) > 0.4 else { return }
         requestClose()
     }

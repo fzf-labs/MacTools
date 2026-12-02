@@ -21,7 +21,7 @@ private struct LaunchControlPluginProvider: PluginProvider {
 
 @MainActor
 final class LaunchControlPlugin:
-    MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting {
+    MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginWorkspaceWindowPresenting {
     var panelItems: [PluginPanelItem] {
         return [
             .row(id: "control", initialPlacement: .featurePanel,
@@ -194,10 +194,6 @@ final class LaunchControlPlugin:
                 }
             },
         ])
-    }
-
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        workspacePresenter.openPluginPreferencesNavigation()
     }
 
     func presentPluginWorkspaceWindow() {

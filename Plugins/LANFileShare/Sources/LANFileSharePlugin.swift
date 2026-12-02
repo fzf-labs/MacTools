@@ -20,7 +20,7 @@ private struct LANFileSharePluginProvider: PluginProvider {
 
 @MainActor
 final class LANFileSharePlugin: MacToolsPlugin, PluginSettingsPresenting, PluginWorkspaceWindowPresenting,
-    PluginPreferencesPagePresenting, PluginRuntimeLocalizationRefreshing, PluginPortablePreferencesProviding,
+    PluginRuntimeLocalizationRefreshing, PluginPortablePreferencesProviding,
     PluginPortablePreferencesRestorationReporting, PluginPersistentPreferencesChangeSignaling {
     let model: LANFileShareModel
     private let localization: PluginLocalization
@@ -140,10 +140,6 @@ final class LANFileSharePlugin: MacToolsPlugin, PluginSettingsPresenting, Plugin
 
     func closePluginWorkspaceWindow() {
         workspacePresenter.close()
-    }
-
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        workspacePresenter.openPluginPreferencesNavigation()
     }
 
     func makePortablePreferencesBackup() -> Data? {

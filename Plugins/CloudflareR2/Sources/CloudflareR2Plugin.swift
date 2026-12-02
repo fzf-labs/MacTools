@@ -100,7 +100,7 @@ private struct CloudflareR2PluginProvider: PluginProvider {
 }
 
 @MainActor
-final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting {
+final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginWorkspaceWindowPresenting {
     var panelItems: [PluginPanelItem] {
         let state = rowState
         let descriptor = rowDescriptor
@@ -337,10 +337,6 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
     func handleSettingsAction(_ action: PluginSettingsAction) {
         guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
         workspacePresenter.present()
-    }
-
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        workspacePresenter.openPluginPreferencesNavigation()
     }
 
     func presentPluginWorkspaceWindow() {

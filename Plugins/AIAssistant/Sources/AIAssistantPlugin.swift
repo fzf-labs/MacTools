@@ -21,7 +21,7 @@ private struct AIAssistantPluginProvider: PluginProvider {
 @MainActor
 final class AIAssistantPlugin:
     MacToolsPlugin,
-    PluginSettingsPresenting, PluginPreferencesPagePresenting,
+    PluginSettingsPresenting,
     PluginActionProviding,
     PluginActionPermissionProviding,
     PluginShortcutEventHandling,
@@ -483,10 +483,6 @@ final class AIAssistantPlugin:
             onPersistentPreferencesChange?()
         } else { storage.set(value, forKey: controlID) }
         onStateChange?()
-    }
-
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        (panelController as? AIAssistantPanelController)?.openPluginPreferencesNavigation()
     }
 
     func deactivate(reason: PluginDeactivationReason) {

@@ -458,22 +458,19 @@ final class FixDamagedAppPlugin: MacToolsPlugin, DropZoneAnchorProviding, Plugin
     }
 
     private func positionDropZonePanel(_ panel: NSPanel) {
-        let panelSize = panel.frame.size
-
-        if let anchorRect = anchorRectProvider?() {
-            let screenMaxX = NSScreen.main?.frame.maxX ?? 1440
-            let rawX = anchorRect.midX - panelSize.width / 2
-            let x = max(8, min(rawX, screenMaxX - panelSize.width - 8))
-            let y = anchorRect.minY - panelSize.height - 4
-            panel.setFrameOrigin(NSPoint(x: x, y: y))
-            return
+        let anchorRect = anchorRectProvider?()
+        let screen = anchorRect.flatMap { PluginWindowPlacement.screen(intersecting: $0) }
+            ?? PluginWindowPlacement.screenUnderPointer()
+        guard let screen else { return }
+        let anchor: PluginWindowPlacement.Anchor = if let anchorRect {
+            .belowAnchor(anchorRect, gap: 4, margin: 8)
+        } else {
+            .topCenter(12)
         }
-
-        guard let screen = NSScreen.main else { return }
-        let menuBarThickness = NSStatusBar.system.thickness
-        let x = screen.frame.midX - panelSize.width / 2
-        let y = screen.frame.maxY - menuBarThickness - panelSize.height - 12
-        panel.setFrameOrigin(NSPoint(x: x, y: y))
+        panel.setFrame(
+            PluginWindowPlacement.frame(size: panel.frame.size, anchor: anchor, on: screen),
+            display: false
+        )
     }
 }
 

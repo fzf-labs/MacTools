@@ -21,7 +21,7 @@ private struct ClipboardHistoryPluginProvider: PluginProvider {
 
 @MainActor
 final class ClipboardHistoryPlugin:
-    MacToolsPlugin, PluginActionProviding, PluginLauncherActionProviding, PluginInlineShortcutSettingsContextConsuming, PluginWindowLayoutTargetProviding, PluginSettingsPresenting, PluginPreferencesPagePresenting, AccessibilityPermissionRefreshing, DisplayTopologyRefreshing {
+    MacToolsPlugin, PluginActionProviding, PluginLauncherActionProviding, PluginInlineShortcutSettingsContextConsuming, PluginWindowLayoutTargetProviding, PluginSettingsPresenting, AccessibilityPermissionRefreshing, DisplayTopologyRefreshing {
     var panelItems: [PluginPanelItem] {
         let state = rowState
         let descriptor = rowDescriptor
@@ -994,10 +994,6 @@ final class ClipboardHistoryPlugin:
               controller.isLoaded, savedLibraryController.isLoaded else { return }
         isPanelPreparationPending = false
         panelController.prepareForNextPresentation()
-    }
-
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        panelController.openPluginPreferencesNavigation()
     }
 
     func deactivate(reason: PluginDeactivationReason) {

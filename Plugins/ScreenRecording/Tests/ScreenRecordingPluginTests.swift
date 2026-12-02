@@ -6,6 +6,40 @@ import XCTest
 
 @MainActor
 final class ScreenRecordingPluginTests: XCTestCase {
+    func testDeclaredSettingsEditRecordingPreferences() throws {
+        let storage = RecordingTestStorage()
+        let folder = URL(fileURLWithPath: "/tmp/recording-settings-test", isDirectory: true)
+        var selection = folder
+        var revealed: URL?
+        let plugin = ScreenRecordingPlugin(
+            context: context(storage), defaults: emptyDefaults(), screenAccess: { true },
+            folderPicker: { _ in selection }, revealFolder: { revealed = $0 }
+        )
+        let page = try XCTUnwrap(plugin.settingsPage)
+        guard case let .form(sections) = page.body,
+              let saveSection = sections.first(where: { $0.id == "save" }),
+              case let .rows(saveRows) = saveSection.content,
+              let folderRow = saveRows.first,
+              case let .folderLocation(location) = folderRow.control,
+              let recordingSection = sections.first(where: { $0.id == "recording" }),
+              case let .rows(recordingRows) = recordingSection.content,
+              let zoomRow = recordingRows.first,
+              case let .toggle(zoomEnabled) = zoomRow.control else {
+            return XCTFail("Expected the shared folder and toggle settings controls")
+        }
+
+        plugin.handleSettingsAction(.invoke(controlID: folderRow.id))
+        plugin.handleSettingsAction(.invoke(controlID: location.revealActionID))
+        plugin.handleSettingsAction(.setBoolean(controlID: zoomRow.id, value: !zoomEnabled))
+        XCTAssertEqual(revealed, folder)
+        XCTAssertEqual(storage.string(forKey: "saveFolder"), folder.path)
+        XCTAssertEqual(storage.object(forKey: "recordingAutoZoom") as? Bool, !zoomEnabled)
+
+        selection = try XCTUnwrap(URL(string: "https://example.com/"))
+        plugin.handleSettingsAction(.invoke(controlID: folderRow.id))
+        XCTAssertEqual(storage.string(forKey: "saveFolder"), folder.path)
+    }
+
     func testRecordingPreferencesMigrateFromScreenshotAndStayPortable() throws {
         let suite = "ScreenRecordingMigration-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!

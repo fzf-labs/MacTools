@@ -35,23 +35,6 @@
         "zh-Hant": {"stringUnit": {"state": "translated", "value": "取消"}}
       }
     },
-    "action.copy": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {"stringUnit": {"state": "translated", "value": "نسخ"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Kopieren"}},
-        "en": {"stringUnit": {"state": "translated", "value": "Copy"}},
-        "es": {"stringUnit": {"state": "translated", "value": "Copiar"}},
-        "fr": {"stringUnit": {"state": "translated", "value": "Copier"}},
-        "ja": {"stringUnit": {"state": "translated", "value": "コピー"}},
-        "ko": {"stringUnit": {"state": "translated", "value": "복사"}},
-        "pt": {"stringUnit": {"state": "translated", "value": "Copiar"}},
-        "ru": {"stringUnit": {"state": "translated", "value": "Копировать"}},
-        "tr": {"stringUnit": {"state": "translated", "value": "Kopyala"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "复制"}},
-        "zh-Hant": {"stringUnit": {"state": "translated", "value": "複製"}}
-      }
-    },
     "action.delete": {
       "extractionState": "manual",
       "localizations": {

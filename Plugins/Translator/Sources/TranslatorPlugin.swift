@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import Carbon
+import Combine
 import Foundation
 import SwiftUI
 import MacToolsPluginKit
@@ -24,9 +25,9 @@ typealias ScreenshotRegionCapturerFactory = @MainActor (@escaping () -> Bool) ->
 
 @MainActor
 final class TranslatorPlugin:
-    MacToolsPlugin, PluginSettingsPresenting, PluginPreferencesPagePresenting, PluginActionProviding,
+    MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding,
     PluginActionPermissionProviding, PluginLegacyActionShortcutProviding, PluginLauncherActionProviding,
-    PluginSettingsSearchProviding, PluginLauncherContentMatching {
+    PluginSettingsSearchProviding, PluginLauncherContentMatching, PluginSettingsCollectionProviding {
     private typealias SettingsKey = TranslatorConstants.StorageKey
     var panelItems: [PluginPanelItem] {
         let state = rowState
@@ -78,6 +79,9 @@ final class TranslatorPlugin:
     var onPersistentPreferencesChange: (() -> Void)?
     private let storage: PluginStorage
     private var providerEditorRevision = 0
+    private var settingsActivation: AnyCancellable?
+    private var appleLanguagePacksTask: Task<Void, Never>?
+    private var appleLanguagePacksStatus: AppleTranslationLanguagePackStatus?
     private var credentialAuthorization: PortableCredentialAuthorization { .init(storage: storage) }
     private let accessibilityTrustProvider: () -> Bool
     private let accessibilityTrustRequester: (Bool) -> Bool
@@ -389,68 +393,68 @@ final class TranslatorPlugin:
         return ActionExecutionHandle { .succeeded() }
     }
 
+    private static let servicesSectionID = "translator-settings"
+
     var settingsPage: PluginSettingsPage? {
-        .form(description: metadata.defaultDescription, sections: [
-            PluginSettingsSection(
-                id: TranslatorSettingsView.splitSectionID,
-                presentation: .edgeToEdge
-            ) { [weak self] _ in
-                if let self {
-                    TranslatorSettingsView(
-                        preferenceSections: self.preferenceSections,
-                        onPreferenceAction: { [weak self] in self?.handleSettingsAction($0) },
-                        profiles: self.providerProfiles,
-                        storedKeyProfileIDs: self.storedAPIKeyProfileIDs(),
-                        canUseStoredKey: { [weak self] profile in
-                            self?.isCredentialAuthorized(for: profile) == true
-                        },
-                        languagePair: self.languagePair,
-                        appleEnabled: self.isAppleTranslationEnabled,
-                        onToggleApple: { [weak self] in self?.setAppleTranslationEnabled($0) },
-                        localization: self.localization,
-                        onSave: { [weak self] profiles, apiKeys, clearedAPIKeyProfileIDs in
-                            guard let self else { return nil }
-                            return self.persistProviderSettings(
-                                profiles: profiles,
-                                apiKeys: apiKeys,
-                                languagePair: self.languagePair,
-                                clearedAPIKeyProfileIDs: clearedAPIKeyProfileIDs
-                            )
-                        },
-                        onMakeNewProfile: { [weak self] profiles in
-                            self?.providerProfileStore.makeNewProfile(existingProfiles: profiles)
-                                ?? TranslatorProviderProfile(
-                                    name: self?.localization.string("openAIClient.providerTitle", defaultValue: "OpenAI 翻译")
-                                        ?? "OpenAI",
-                                    isEnabled: false
-                                )
-                        },
-                        onLeave: (self.panelController as? TranslatorPanelController)?.preferencesLeaveAction()
-                    )
-                    .id(self.providerEditorRevision)
-                }
-            },
-        ])
+        .form(description: metadata.defaultDescription, sections: preferenceSections)
+            .onVisibilityChange { [weak self] visible in self?.settingsVisibilityChanged(visible) }
+    }
+
+    var settingsCollectionSectionIDs: Set<String> { [Self.servicesSectionID] }
+
+    func makeSettingsCollectionSession(sectionID: String) -> (any PluginSettingsCollectionSession)? {
+        guard sectionID == Self.servicesSectionID else { return nil }
+        let revision = providerEditorRevision
+        return TranslatorServiceEditor(
+            profiles: providerProfiles, storedKeyIDs: storedAPIKeyProfileIDs(), localization: localization,
+            isCurrent: { [weak self] in self?.providerEditorRevision == revision },
+            canUseStoredKey: { [weak self] in self?.isCredentialAuthorized(for: $0) == true },
+            appleEnabled: { [weak self] in self?.isAppleTranslationEnabled == true },
+            appleLanguagePacksStatus: { [weak self] in self?.appleLanguagePacksStatus },
+            setAppleEnabled: { [weak self] in self?.setAppleTranslationEnabled($0) },
+            save: { [weak self] profiles, keys, clears in
+                guard let self else { return nil }
+                return self.persistProviderSettings(profiles: profiles, apiKeys: keys, languagePair: self.languagePair,
+                    clearedAPIKeyProfileIDs: clears)
+            }
+        )
+    }
+
+    private func settingsVisibilityChanged(_ visible: Bool) {
+        settingsActivation = visible
+            ? NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+                .sink { [weak self] _ in self?.refreshAppleLanguagePacks() }
+            : nil
+        refreshAppleLanguagePacks()
+    }
+
+    private func refreshAppleLanguagePacks() {
+        appleLanguagePacksTask?.cancel()
+        appleLanguagePacksStatus = nil
+        guard settingsActivation != nil, isAppleTranslationEnabled, #available(macOS 26.0, *) else { return }
+        let pair = languagePair
+        appleLanguagePacksTask = Task { [weak self] in
+            let status = await AppleTranslationLanguagePackStatus.check(pair)
+            guard !Task.isCancelled, let self else { return }
+            appleLanguagePacksStatus = status
+            onStateChange?()
+        }
     }
 
     private var preferenceSections: [PluginSettingsSection] {
-        [preferredLanguagesSection, ocrSection, promptBackupSection]
+        [
+            PluginSettingsSection(id: Self.servicesSectionID,
+                title: localization.string("settings.providerList.title", defaultValue: "翻译服务"),
+                systemImage: "network", rows: []),
+            preferredLanguagesSection, ocrSection, promptBackupSection
+        ]
     }
 
     var settingsSearchEntries: [PluginSettingsSearchEntry] {
-        let services = PluginSettingsSearchEntry(
-            id: TranslatorSettingsView.sectionID,
-            title: localization.string("settings.providerList.title", defaultValue: "翻译服务"),
-            description: "",
-            systemImage: "network"
-        )
-        return [services] + preferenceSections.flatMap { section -> [PluginSettingsSearchEntry] in
-            guard let title = section.title, case let .rows(rows) = section.content else { return [] }
-            return [.init(id: section.id, title: title, description: "", systemImage: section.systemImage ?? "gearshape")]
-                + rows.map { row in
-                    .init(id: row.id, title: row.title, description: row.description ?? "",
-                          keywords: [title], systemImage: section.systemImage ?? "gearshape")
-                }
+        // The host indexes each declarative row. Supply category results as well.
+        preferenceSections.compactMap { section in
+            guard let title = section.title else { return nil }
+            return .init(id: section.id, title: title, description: "", systemImage: section.systemImage ?? "gearshape")
         }
     }
 
@@ -515,6 +519,9 @@ final class TranslatorPlugin:
         guard portableStore.commit(values) else { return }
         if values[SettingsKey.firstPreferredLanguage] != nil {
             languagePair = languagePreferenceStore.loadPair()
+        }
+        if values[SettingsKey.appleTranslationEnabled] != nil || values[SettingsKey.firstPreferredLanguage] != nil {
+            refreshAppleLanguagePacks()
         }
         if previous != makePortablePreferencesBackup() { onPersistentPreferencesChange?() }
         onStateChange?()
@@ -616,11 +623,9 @@ final class TranslatorPlugin:
         }
     }
 
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        (panelController as? TranslatorPanelController)?.openPluginPreferencesNavigation()
-    }
-
     func deactivate(reason: PluginDeactivationReason) {
+        providerEditorRevision &+= 1
+        settingsVisibilityChanged(false)
         guard reason.requiresStateCleanup else {
             return
         }
@@ -787,7 +792,14 @@ final class TranslatorPlugin:
                 endpoints[profile.id] = profile.credentialDestination
                 replacements.append(.init(profileIDs: [profile.id],
                     load: { try self.loadRawAPIKey(forProfileID: profile.id) },
-                    save: { try self.secretStore.saveAPIKey(key, forProfileID: profile.id) }))
+                    save: {
+                        do {
+                            try self.secretStore.saveAPIKey(key, forProfileID: profile.id)
+                        } catch {
+                            throw TranslatorProviderSaveFailure(message: error.localizedDescription,
+                                profileID: profile.id, field: .apiKey)
+                        }
+                    }))
             }
             for id in removedIDs {
                 replacements.append(deleteCredentialReplacement(profileID: id))
@@ -817,6 +829,8 @@ final class TranslatorPlugin:
             if previousBackup != makePortablePreferencesBackup() { onPersistentPreferencesChange?() }
             onStateChange?()
             return nil
+        } catch let failure as TranslatorProviderSaveFailure {
+            return failure
         } catch {
             return .init(message: error.localizedDescription)
         }
@@ -841,10 +855,15 @@ final class TranslatorPlugin:
             profileIDs: [profileID],
             load: { try self.loadRawAPIKey(forProfileID: profileID) },
             save: {
-                if profileID == TranslatorProviderProfile.defaultID, try self.secretStore.containsAPIKey() {
-                    try self.secretStore.deleteAPIKey()
+                do {
+                    if profileID == TranslatorProviderProfile.defaultID, try self.secretStore.containsAPIKey() {
+                        try self.secretStore.deleteAPIKey()
+                    }
+                    try self.secretStore.deleteAPIKey(forProfileID: profileID)
+                } catch {
+                    throw TranslatorProviderSaveFailure(message: error.localizedDescription,
+                        profileID: profileID, field: .apiKey)
                 }
-                try self.secretStore.deleteAPIKey(forProfileID: profileID)
             }
         )
     }
@@ -1288,7 +1307,6 @@ extension TranslatorPlugin: PluginPortablePreferencesProviding, PluginPortablePr
     func restorePortablePreferencesReportingResult(from data: Data) -> Bool {
         guard credentialAuthorization.isInitialized, let payload = decodedPortable(data) else { return false }
         let before = makePortablePreferencesBackup()
-        let previousProfiles = providerProfiles
         let defaultTemplate = OpenAICompatibleConfiguration.defaultPromptTemplate(localization: localization)
         let privateProfiles = providerProfiles.filter { $0.promptTemplate != defaultTemplate }
         let protected = includesPromptText ? [] : privateProfiles
@@ -1326,10 +1344,11 @@ extension TranslatorPlugin: PluginPortablePreferencesProviding, PluginPortablePr
         guard portableStore.commit(values) else { return false }
         providerProfiles = providerProfileStore.loadProfiles()
         languagePair = payload.languagePair
+        refreshAppleLanguagePacks()
         providerConfiguration = providerProfiles.first?.configuration ?? OpenAICompatibleConfiguration()
         if let coordinator { coordinator.close() } else { panelController.close() }
         coordinator = nil
-        if providerProfiles != previousProfiles { providerEditorRevision += 1 }
+        providerEditorRevision &+= 1
         if !providerProfiles.contains(where: { $0.isEnabled && isCredentialAuthorized(for: $0) }) {
             apiKeyState = .missing
         }

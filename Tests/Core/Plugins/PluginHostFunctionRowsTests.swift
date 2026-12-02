@@ -187,6 +187,25 @@ final class PluginHostFunctionRowsTests: XCTestCase {
             PluginSettingsSearchTarget(pluginID: "trackpad-gestures", entryID: "trackpad-gestures.function.preferences")
         ))
 
+        var openedEntries: [String?] = []
+        host.appPresentationHandler = { presentation in
+            if case let .settings(.pluginPreferences(pluginID, entryID)) = presentation,
+               pluginID == "trackpad-gestures" {
+                openedEntries.append(entryID)
+            }
+        }
+        let navigation = SettingsNavigationCoordinator(pluginHost: host)
+        for entryID in ["trackpad-gestures.function.preferences", "enabled"] {
+            XCTAssertTrue(navigation.navigateFromSearch(
+                to: .plugins(.configuration("trackpad-gestures")),
+                target: .plugin(.init(pluginID: "trackpad-gestures", entryID: entryID)),
+                openPluginPreferences: host.presentPluginPreferences(for:)
+            ))
+        }
+        XCTAssertEqual(openedEntries, [nil, "enabled"])
+        XCTAssertEqual(navigation.destination, .general)
+        XCTAssertNil(navigation.searchRevealRequest)
+
         let actionRows = host.pluginSettingsItems.first { $0.pluginID == "middle-click" }?.functionRows ?? []
         XCTAssertEqual(actionRows.map(\.opensPreferences), [false, true])
         XCTAssertEqual(actionRows.last?.id, "middle-click.function.preferences")

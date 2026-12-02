@@ -5,16 +5,42 @@ import XCTest
 
 @MainActor
 final class PromptLibraryTests: XCTestCase {
-    func testSearchRanksTitleBeforeBodyThenFavoritesAndRecency() {
+    func testSearchRanksTitleBeforeBodyThenFavoritesUsageAndLastEdit() {
+        let locale = Locale(identifier: "en")
         let old = Date(timeIntervalSince1970: 100)
         let recent = Date(timeIntervalSince1970: 200)
-        let title = SavedPrompt(title: "Ｃafé 摘要", body: "Notes", editedAt: old)
-        let used = SavedPrompt(title: "Cafe 摘要 for work", body: "Notes", editedAt: old, usedAt: recent)
+        let latestUse = Date(timeIntervalSince1970: 300)
+        let title = SavedPrompt(title: "Ｃafé 摘要", body: "Notes", editedAt: recent)
+        let used = SavedPrompt(title: "Cafe 摘要 for work", body: "Notes", editedAt: old)
+        let legacy = SavedPrompt(title: "Cafe 摘要 archive", body: "Notes", editedAt: old, usedAt: latestUse)
         let favorite = SavedPrompt(title: "Cafe 摘要 template", body: "Notes", isFavorite: true, editedAt: old)
         let body = SavedPrompt(title: "Other", body: "cafe 摘要", isFavorite: true, editedAt: recent)
-        let prompts = [body, title, favorite, used]
-        let result = SavedPrompt.search(prompts, query: "cafe 摘要", locale: Locale(identifier: "en"))
-        XCTAssertEqual(result.map(\.id), [favorite.id, used.id, title.id, body.id])
+        let prompts = [body, title, favorite, legacy, used]
+        let scores = [used.id: 2.0, body.id: 3.0]
+
+        let result = SavedPrompt.search(prompts, query: "cafe 摘要", locale: locale, usageScores: scores)
+        XCTAssertEqual(result.map(\.id), [favorite.id, used.id, title.id, legacy.id, body.id])
+        let library = SavedPrompt.search(prompts, query: "", locale: locale, usageScores: scores)
+        XCTAssertEqual(library.map(\.id), [body.id, favorite.id, used.id, title.id, legacy.id])
+    }
+
+    func testLegacyUsageStartsAtZeroAndNewUsageDecaysAcrossExportAndImport() throws {
+        let start = Date(timeIntervalSince1970: 300)
+        let monthLater = start.addingTimeInterval(30 * 24 * 60 * 60)
+        let twoMonthsLater = monthLater.addingTimeInterval(30 * 24 * 60 * 60)
+        let legacy = SavedPrompt(title: "Legacy", body: "Text", usedAt: start)
+
+        let legacyData = try PromptLibrary.exportData([legacy])
+        var prompt = try XCTUnwrap(PromptLibrary.prompts(from: legacyData).first)
+        XCTAssertEqual(prompt.decayedUsageScore(at: start), 0)
+
+        prompt.recordUse(at: start)
+        prompt.recordUse(at: monthLater)
+        XCTAssertEqual(prompt.decayedUsageScore(at: monthLater), 1.5, accuracy: 0.0001)
+
+        let scoredData = try PromptLibrary.exportData([prompt])
+        let imported = try XCTUnwrap(PromptLibrary.prompts(from: scoredData).first)
+        XCTAssertEqual(imported.decayedUsageScore(at: twoMonthsLater), 0.75, accuracy: 0.0001)
     }
 
     func testRepeatedFieldsRenderMultilineValuesAsLiteralText() {
@@ -115,21 +141,26 @@ final class PromptLibraryTests: XCTestCase {
         XCTAssertEqual(PromptLibrary.copiedTitle("Note", suffix: "Copy", taken: taken), "Note Copy 3")
     }
 
-    func testDuplicatePromptKeepsTheOriginal() async throws {
+    func testDuplicatePromptStartsWithNoUsageAndKeepsTheOriginal() async throws {
         let directory = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
+        var original = SavedPrompt(title: "Example", body: "Text", isFavorite: true)
+        original.recordUse(at: .now)
+        let library = PromptLibrary(directory: directory)
+        try await library.save([original])
         let plugin = AIPromptsPlugin(context: PluginRuntimeContext(pluginID: "ai-prompts", supportDirectory: directory))
         await plugin.load()
-        let original = try XCTUnwrap(plugin.prompts.first)
-        let count = plugin.prompts.count
+
         await plugin.duplicate(original)
-        XCTAssertEqual(plugin.prompts.count, count + 1)
+
+        XCTAssertEqual(plugin.prompts.count, 2)
         let copy = try XCTUnwrap(plugin.prompts.first { $0.id != original.id && $0.body == original.body && $0.title != original.title })
         XCTAssertFalse(copy.isFavorite)
         XCTAssertNil(copy.usedAt)
-        let reopened = try await PromptLibrary(directory: directory).load(examples: [])
-        XCTAssertTrue(reopened.contains { $0.id == original.id && $0.title == original.title })
-        XCTAssertTrue(reopened.contains { $0.id == copy.id })
+        XCTAssertNil(copy.usageScore)
+        let reopened = try await library.load(examples: [])
+        XCTAssertTrue(reopened.contains(original))
+        XCTAssertTrue(reopened.contains(copy))
     }
 
     private func temporaryDirectory() throws -> URL {

@@ -63,13 +63,11 @@ The declaration is optional and additive. It does not change the PluginKit ABI; 
 
 ## Plugin settings page
 
-A plugin with preferences has a settings page, even when it has only one preference. For a plugin with a dedicated work window, Settings switches that window to the preferences page. Place a borderless Back control at the top-left of the sidebar, above search. Back returns to the work page with its search, selection, and scroll position intact. Keep the work page mounted and suspend its input while settings are visible.
+A plugin with preferences has one host-owned settings window, even when it has only one preference. The Launcher, MacTools Settings, settings search, and the plugin's work window all open that same preferences window. The work window keeps its search, selection, and scroll position. Closing preferences returns focus to an available source window when MacTools is active.
 
-Open a work window from the Launcher or the plugin’s panel and action entry points. Open its preferences from the Settings control in that window or panel. Settings search may also navigate directly to a matching preference. An open floating work panel switches pages in place. Opening settings while a temporary tool panel is closed can use a native settings window without starting a tool session.
+Use the callback from `PluginSettingsPresenting.requestSettingsPresentation` for a Settings button in a plugin window.
 
-For configuration-first plugins, such as Auto Input and Right Click, the standalone window is the settings surface and opens directly to its first settings category. Plugins without preferences omit the Settings entry.
-
-Follow the [plugin settings layout](plugin-settings-layout.md) for this page. The sidebar contains the work-page Back control, search, and categories. The detail column contains category history, the current category title, and a scrollable grouped form. Keep the work-page Back action distinct from category history.
+Follow the [plugin settings layout](plugin-settings-layout.md). The host draws the sidebar search and categories, the detail toolbar, and the grouped form. Plugins declare their preferences and handle their edits. Plugins without preferences omit the Settings entry.
 
 Use the existing preference storage and apply behavior. Preserve saved values and function shortcut bindings. Keep permissions and global shortcut editors on the host page. Use the Launcher for discovery preferences. A workflow may show a related binding as a read-only hint.
 

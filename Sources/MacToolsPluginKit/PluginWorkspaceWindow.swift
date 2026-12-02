@@ -4,8 +4,8 @@ import SwiftUI
 /// A plugin whose task UI lives in its own window instead of inside Settings.
 ///
 /// The host presents this window for Launcher workspace entries and menu-bar
-/// actions. Plugin preferences use a form and the shared in-window navigation;
-/// the host hides the legacy "Open Window" settings row.
+/// actions. Plugin preferences use a form in a separate host window. The host
+/// hides the legacy "Open Window" settings row.
 ///
 /// This is an additive optional protocol: plugins that do not host task UI need
 /// no change. Adopting plugins raise `minHostVersion` to the first host that
@@ -16,13 +16,13 @@ public protocol PluginWorkspaceWindowPresenting: AnyObject {
     func closePluginWorkspaceWindow()
 }
 
-/// Opens or raises the plugin's work surface for in-window preferences.
+/// Compatibility API for hosts with in-window preferences.
 @MainActor
 public protocol PluginPreferencesPagePresenting: AnyObject {
     func openPluginPreferencesNavigation() -> PluginWindowPageNavigation?
 }
 
-/// Keeps the work view mounted while a settings page is visible.
+/// Keeps the work view mounted while a legacy in-window settings page is visible.
 @MainActor
 public final class PluginWindowPageNavigation: ObservableObject {
     @Published fileprivate var preferences: AnyView?

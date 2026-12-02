@@ -85,22 +85,18 @@ final class XcodeCleanConfirmWindowPresenter: XcodeCleanConfirmationPresenting {
     }
 
     private func position(window: NSWindow, anchorRect: NSRect?) {
-        let windowSize = window.frame.size
-
-        if let anchorRect {
-            let screenMaxX = NSScreen.main?.frame.maxX ?? 1440
-            let rawX = anchorRect.midX - windowSize.width / 2
-            let x = max(8, min(rawX, screenMaxX - windowSize.width - 8))
-            let y = anchorRect.minY - windowSize.height - 4
-            window.setFrameOrigin(NSPoint(x: x, y: y))
-            return
+        let screen = anchorRect.flatMap { PluginWindowPlacement.screen(intersecting: $0) }
+            ?? PluginWindowPlacement.screenUnderPointer()
+        guard let screen else { return }
+        let anchor: PluginWindowPlacement.Anchor = if let anchorRect {
+            .belowAnchor(anchorRect, gap: 4, margin: 8)
+        } else {
+            .topCenter(12)
         }
-
-        guard let screen = NSScreen.main else { return }
-        let menuBarThickness = NSStatusBar.system.thickness
-        let x = screen.frame.midX - windowSize.width / 2
-        let y = screen.frame.maxY - menuBarThickness - windowSize.height - 12
-        window.setFrameOrigin(NSPoint(x: x, y: y))
+        window.setFrame(
+            PluginWindowPlacement.frame(size: window.frame.size, anchor: anchor, on: screen),
+            display: false
+        )
     }
 }
 

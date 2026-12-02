@@ -171,11 +171,24 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
         panel.level = .floating
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        panel.center()
         return panel
     }
 
+    private func place(_ panel: NSPanel) {
+        guard let screen = PluginWindowPlacement.screenUnderPointer() else {
+            panel.center()
+            return
+        }
+        panel.setFrame(
+            PluginWindowPlacement.frame(size: panel.frame.size, anchor: .center, on: screen),
+            display: false
+        )
+    }
+
     private func show(_ panel: NSPanel) {
+        if !panel.isVisible {
+            place(panel)
+        }
         PluginPresentationSafety.prepareForWindowOrdering()
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)

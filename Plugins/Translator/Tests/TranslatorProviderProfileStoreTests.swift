@@ -78,20 +78,6 @@ final class TranslatorProviderProfileStoreTests: XCTestCase {
         XCTAssertNotNil(profile.validationError)
     }
 
-    func testMakeNewProfileUsesNextAvailableNameAndStartsDisabled() {
-        let storage = TranslatorInMemoryPluginStorage()
-        let store = TranslatorProviderProfileStore(storage: storage)
-        let existing = [
-            TranslatorProviderProfile(id: "one", name: "OpenAI 2"),
-            TranslatorProviderProfile(id: "two", name: "OpenAI 3"),
-        ]
-
-        let profile = store.makeNewProfile(existingProfiles: existing)
-
-        XCTAssertEqual(profile.name, "OpenAI 4")
-        XCTAssertFalse(profile.isEnabled)
-    }
-
     func testLegacyProfileJSONRemainsOpenAICompatible() throws {
         let json = """
         [{"id":"openai","name":"OpenAI","isEnabled":true,"baseURL":"https://api.openai.com","model":"gpt-5.4-mini","promptTemplate":"{{text}}"}]

@@ -8,17 +8,15 @@ final class TranslatorPanelController: TranslatorPanelControlling {
     private static let defaultPanelWidth: CGFloat = 520
     private static let initialHeight: CGFloat = 192
     private static let maximumHeight: CGFloat = 760
-    private static let preferencesSize = NSSize(width: 760, height: 560)
     private static let screenPadding: CGFloat = 16
 
     private var panelWindow: TranslatorPanelWindow?
-    private var lastFrame: NSRect?
+    private var framesByScreen: [UInt32: NSRect] = [:]
+    private var placementScreenID: UInt32?
     private var presentedQueryID: UUID?
-    private let preferencesNavigation = PluginWindowPageNavigation()
     private let model = TranslatorPanelModel()
     private let localization: PluginLocalization
     private var localeSubscription: AnyCancellable?
-    private var navigationSubscription: AnyCancellable?
     private var panelWidth = TranslatorPanelController.defaultPanelWidth
     private var contentHeight = TranslatorPanelController.initialHeight
 
@@ -29,9 +27,6 @@ final class TranslatorPanelController: TranslatorPanelControlling {
         localeSubscription = PluginRuntimeLocalization.source.$revision.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { [weak self] in self?.refreshPanelLocalization() }
         }
-        navigationSubscription = preferencesNavigation.objectWillChange.sink { [weak self] in
-            DispatchQueue.main.async { [weak self] in self?.resizeVisiblePanel() }
-        }
     }
 
     func show(snapshot: TranslatorPanelSnapshot) {
@@ -40,8 +35,14 @@ final class TranslatorPanelController: TranslatorPanelControlling {
         panelWindow = panel
         // Results from the current query can arrive after the user minimizes the window.
         guard !panel.isMiniaturized || snapshot.queryID != presentedQueryID else { return }
+        // A new invocation moves the window even when it is already visible on another display.
+        // Later snapshots of the same query only resize, so a result update cannot pull it back.
+        let isNewPresentation = !panel.isVisible || snapshot.queryID != presentedQueryID
         presentedQueryID = snapshot.queryID
         refreshPanelLocalization()
+        if isNewPresentation {
+            placeOnPointerScreen(panel)
+        }
         resizeVisiblePanel(includingHidden: true)
 
         PluginPresentationSafety.prepareForWindowOrdering(panel)
@@ -63,36 +64,10 @@ final class TranslatorPanelController: TranslatorPanelControlling {
     func close() {
         guard let panelWindow else { return }
 
-        preferencesNavigation.showWorkspace()
-        lastFrame = panelWindow.frame
+        rememberFrame(of: panelWindow)
         panelWindow.withoutFocusLossDismissal {
             panelWindow.close()
         }
-    }
-
-    func preferencesLeaveAction() -> (() -> Void)? {
-        guard preferencesNavigation.isShowingPreferences else { return nil }
-        return { [weak self] in self?.dismissPreferences() }
-    }
-
-    func dismissPreferences() {
-        preferencesNavigation.showWorkspace()
-        resizeVisiblePanel()
-    }
-
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        guard let panelWindow, panelWindow.isVisible else { return nil }
-        if !preferencesNavigation.isShowingPreferences {
-            panelWindow.makeFirstResponder(nil)
-            if !panelWindow.isZoomed, let visibleFrame = panelWindow.screen?.visibleFrame {
-                let size = frameSize(for: Self.preferencesSize, in: panelWindow)
-                var frame = panelWindow.frame
-                frame.origin.y += max(0, visibleFrame.midY + size.height / 2 - frame.maxY)
-                panelWindow.setFrame(clampedFrame(frame, size: size, within: visibleFrame), display: true)
-            }
-        }
-        PluginPanelPresentation.present(panelWindow)
-        return preferencesNavigation
     }
 
     private func makePanel() -> TranslatorPanelWindow {
@@ -107,6 +82,7 @@ final class TranslatorPanelController: TranslatorPanelControlling {
             resizeVisiblePanel()
         }
         panel.onRestore = { [weak self] in self?.resizeVisiblePanel(includingHidden: true) }
+        panel.onFrameChange = { [weak self] in self?.syncPlacementScreen() }
 
         let rootView = TranslatorPanelHostView(model: model, localization: localization, onHeightChange: { [weak self] height in
             guard let self, height.isFinite, height > 0 else { return }
@@ -119,28 +95,59 @@ final class TranslatorPanelController: TranslatorPanelControlling {
             if action == .togglePin, let panelWindow {
                 panelWindow.isPinned.toggle()
                 model.isPinned = panelWindow.isPinned
+            } else if action == .openSettings, let panelWindow {
+                panelWindow.withoutFocusLossDismissal { onAction?(action) }
             } else {
                 onAction?(action)
             }
         }
-        panel.preferencesNavigation = preferencesNavigation
-        let hostingView = NSHostingView(rootView: preferencesNavigation.pages { rootView }
+        let hostingView = NSHostingView(rootView: rootView
             .background {
                 PluginPaletteSurface(reducesTransparency: false)
                     .ignoresSafeArea(edges: .top)
             })
         hostingView.sizingOptions = []
         panel.contentView = hostingView
-        if let visibleFrame = (panel.screen ?? NSScreen.main)?.visibleFrame {
-            let size = frameSize(for: size, in: panel)
-            let initialFrame = lastFrame ?? NSRect(
-                x: visibleFrame.maxX - size.width - Self.screenPadding,
-                y: visibleFrame.maxY - size.height - Self.screenPadding,
-                width: size.width, height: size.height
-            )
-            panel.setFrame(clampedFrame(initialFrame, size: size, within: visibleFrame), display: true)
-        }
         return panel
+    }
+
+    /// Moves the panel onto the display under the pointer and keeps later resizes on that display.
+    private func placeOnPointerScreen(_ panel: NSWindow) {
+        guard let screen = PluginWindowPlacement.screenUnderPointer() else { return }
+        placementScreenID = PluginWindowPlacement.displayID(of: screen)
+        let remembered = placementScreenID.flatMap { framesByScreen[$0] }
+        let size = frameSize(for: translationSize, in: panel)
+        panel.setFrame(
+            PluginWindowPlacement.frame(
+                size: size,
+                anchor: .topTrailing(Self.screenPadding),
+                remembered: remembered,
+                on: screen
+            ),
+            display: true
+        )
+    }
+
+    private func syncPlacementScreen() {
+        guard let panelWindow,
+              let screen = PluginWindowPlacement.screen(intersecting: panelWindow.frame),
+              let displayID = PluginWindowPlacement.displayID(of: screen) else { return }
+        placementScreenID = displayID
+    }
+
+    private func placementScreen() -> NSScreen? {
+        if let placementScreenID,
+           let screen = NSScreen.screens.first(where: { PluginWindowPlacement.displayID(of: $0) == placementScreenID }) {
+            return screen
+        }
+        guard let panelWindow else { return nil }
+        return PluginWindowPlacement.screen(intersecting: panelWindow.frame) ?? panelWindow.screen
+    }
+
+    private func rememberFrame(of panel: NSWindow) {
+        let screen = panel.screen ?? PluginWindowPlacement.screen(intersecting: panel.frame)
+        guard let screen, let displayID = PluginWindowPlacement.displayID(of: screen) else { return }
+        framesByScreen[displayID] = panel.frame
     }
 
     private func refreshPanelLocalization() {
@@ -155,14 +162,13 @@ final class TranslatorPanelController: TranslatorPanelControlling {
 
     private func resizeVisiblePanel(includingHidden: Bool = false) {
         guard let panel = panelWindow, !panel.inLiveResize, !panel.isZoomed, includingHidden || panel.isVisible,
-              let visibleFrame = (panel.screen ?? NSScreen.main)?.visibleFrame else { return }
-        let contentSize = preferencesNavigation.isShowingPreferences ? Self.preferencesSize : translationSize
-        let size = frameSize(for: contentSize, in: panel)
+              let visibleFrame = placementScreen()?.visibleFrame else { return }
+        let size = frameSize(for: translationSize, in: panel)
         let frame = clampedFrame(panel.frame, size: size, within: visibleFrame)
         if frame != panel.frame { panel.setFrame(frame, display: true) }
     }
 
-    private func frameSize(for contentSize: NSSize, in panel: NSPanel) -> NSSize {
+    private func frameSize(for contentSize: NSSize, in panel: NSWindow) -> NSSize {
         let titlebarHeight = max(0, panel.frame.height - panel.contentLayoutRect.maxY)
         return NSSize(width: contentSize.width, height: contentSize.height + titlebarHeight)
     }

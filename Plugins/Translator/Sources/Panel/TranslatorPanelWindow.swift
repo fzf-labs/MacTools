@@ -6,8 +6,8 @@ final class TranslatorPanelWindow: NSPanel, NSWindowDelegate {
     var onCloseRequest: (() -> Void)?
     var onResizeEnd: ((CGFloat) -> Void)?
     var onRestore: (() -> Void)?
+    var onFrameChange: (() -> Void)?
 
-    weak var preferencesNavigation: PluginWindowPageNavigation?
     var isPinned = false
     private var suppressesFocusLossDismissal = false
 
@@ -33,20 +33,31 @@ final class TranslatorPanelWindow: NSPanel, NSWindowDelegate {
         delegate = self
     }
 
+    /// `setFrame` otherwise keeps the window on its current display. A frame that
+    /// already lies on another display must stay there.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        let resolved = PluginWindowPlacement.screen(intersecting: frameRect) ?? screen
+        return super.constrainFrameRect(frameRect, to: resolved)
+    }
+
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
     func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
         guard sender.inLiveResize else { return frameSize }
-        guard preferencesNavigation?.isShowingPreferences != true else { return sender.frame.size }
         let maximumWidth = min(960, sender.screen?.visibleFrame.width ?? 960)
         let minimumWidth = min(380, maximumWidth)
         return NSSize(width: min(max(frameSize.width, minimumWidth), maximumWidth), height: sender.frame.height)
     }
 
     func windowDidEndLiveResize(_ notification: Notification) {
-        guard preferencesNavigation?.isShowingPreferences != true else { return }
         onResizeEnd?(frame.width)
+        onFrameChange?()
+    }
+
+    func windowDidMove(_ notification: Notification) {
+        guard !inLiveResize else { return }
+        onFrameChange?()
     }
 
     func windowDidDeminiaturize(_ notification: Notification) {
@@ -77,18 +88,13 @@ final class TranslatorPanelWindow: NSPanel, NSWindowDelegate {
     }
 
     override func cancelOperation(_ sender: Any?) {
-        if let preferencesNavigation, preferencesNavigation.isShowingPreferences {
-            preferencesNavigation.showWorkspace()
-        } else {
-            requestClose()
-        }
+        requestClose()
     }
 
     override func resignKey() {
         super.resignKey()
 
-        guard isVisible, !isMiniaturized, !suppressesFocusLossDismissal, !isPinned,
-              preferencesNavigation?.isShowingPreferences != true else { return }
+        guard isVisible, !isMiniaturized, !suppressesFocusLossDismissal, !isPinned else { return }
         requestClose()
     }
 

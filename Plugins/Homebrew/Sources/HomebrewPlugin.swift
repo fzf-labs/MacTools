@@ -24,7 +24,7 @@ private struct HomebrewPluginProvider: PluginProvider {
 }
 
 @MainActor
-public final class HomebrewPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting {
+public final class HomebrewPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginWorkspaceWindowPresenting {
     public var panelItems: [PluginPanelItem] {
         let state = rowState
         let descriptor = rowDescriptor
@@ -246,10 +246,6 @@ public final class HomebrewPlugin: MacToolsPlugin, PluginSettingsPresenting, Plu
                 }
             },
         ])
-    }
-
-    public func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        workspacePresenter.openPluginPreferencesNavigation()
     }
 
     public func presentPluginWorkspaceWindow() {

@@ -22,6 +22,15 @@ PLUGIN_WORKSPACE_WINDOW_MODELS = REPO_ROOT / "Sources/MacToolsPluginKit/PluginWo
 APP_VERSION_CONFIG = REPO_ROOT / "Configs/AppVersion.xcconfig"
 NEW_API_MINIMUM_HOSTS = {
     "PluginSettingsFolderLocation": "2.2.1",
+    "PluginSettingsCollectionProviding": "2.2.1",
+    "PluginSettingsCollectionSession": "2.2.1",
+    "PluginSettingsCollectionAction": "2.2.1",
+    "PluginSettingsCollectionCommand": "2.2.1",
+    "PluginSettingsCollectionItem": "2.2.1",
+    "PluginSettingsCollectionField": "2.2.1",
+    "PluginSettingsCollectionEditor": "2.2.1",
+    "PluginSettingsCollectionError": "2.2.1",
+    "PluginSettingsCollectionSnapshot": "2.2.1",
     ".groupedForm": "2.2.1",
     # Native UI refresh; material and content policy remain independent.
     "PluginPanelContentStyle": "2.2.1",
@@ -122,6 +131,7 @@ NEW_API_MINIMUM_HOSTS = {
     "WindowSnapGuide": "1.3.1",
     "WindowSnapResult": "1.3.1",
     "WindowSnapGeometry": "1.3.1",
+    "PluginWindowPlacement": "2.2.1",
     "WindowSnapOverlayController": "1.3.1",
     "PluginWindowSnapCoordinator": "1.3.1",
 
@@ -555,6 +565,15 @@ class PluginMinimumHostCompatibilityTests(unittest.TestCase):
             self.assertEqual(NEW_API_MINIMUM_HOSTS[symbol], "1.3.1")
             self.assertTrue(minimum_host_violations("probe", "1.3.0", symbol))
             self.assertEqual(minimum_host_violations("probe", "1.3.1", symbol), [])
+
+    def test_window_placement_requires_host_2_2_1(self) -> None:
+        source = (REPO_ROOT / "Sources/MacToolsPluginKit/PluginWindowPlacement.swift").read_text(
+            encoding="utf-8"
+        )
+        self.assertEqual(public_top_level_type_names(source), {"PluginWindowPlacement"})
+        self.assertEqual(NEW_API_MINIMUM_HOSTS["PluginWindowPlacement"], "2.2.1")
+        self.assertTrue(minimum_host_violations("probe", "2.2.0", "PluginWindowPlacement"))
+        self.assertEqual(minimum_host_violations("probe", "2.2.1", "PluginWindowPlacement"), [])
 
     def test_centered_window_snap_inventory_requires_host_1_3_1(self) -> None:
         for filename in ("WindowSnapGeometry.swift", "WindowSnapOverlayController.swift", "PluginWindowSnapCoordinator.swift"):

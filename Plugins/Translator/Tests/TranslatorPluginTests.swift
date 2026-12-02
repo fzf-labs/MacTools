@@ -6,6 +6,77 @@ import XCTest
 
 @MainActor
 final class TranslatorPluginTests: XCTestCase {
+    func testServiceEditorPreservesDraftAndLocatesCredentialError() throws {
+        let storage = TranslatorInMemoryPluginStorage()
+        let secrets = ValidationScopedTranslatorSecrets(legacy: nil, scoped: [:])
+        let plugin = makePlugin(storage: storage, secretStore: secrets)
+        let editor = try XCTUnwrap(plugin.makeSettingsCollectionSession(sectionID: "translator-settings"))
+        let id = TranslatorProviderProfile.defaultID
+
+        editor.handle(.select(itemID: id))
+        editor.handle(.field(itemID: id, action: .setText(controlID: "name", value: "Work", phase: .changed)))
+        editor.handle(.command(id: "save", itemID: nil))
+
+        let failed = try XCTUnwrap(editor.snapshot)
+        XCTAssertEqual(failed.error?.itemID, id)
+        XCTAssertEqual(failed.error?.fieldID, "apiKey")
+        XCTAssertEqual(failed.editor?.itemID, id)
+        XCTAssertEqual(failed.items.first { $0.id == id }?.title, "Work")
+        XCTAssertEqual(secrets.scopedWriteCount, 0)
+
+        let key = "test-key"
+        secrets.writeMode = .failBeforeWrite
+        editor.handle(.field(itemID: id, action: .setText(controlID: "apiKey", value: key, phase: .changed)))
+        editor.handle(.command(id: "save", itemID: nil))
+        XCTAssertEqual(editor.snapshot?.error?.fieldID, "apiKey")
+        XCTAssertNil(try secrets.loadAPIKey(forProfileID: id))
+
+        secrets.writeMode = .success
+        editor.handle(.command(id: "save", itemID: nil))
+        editor.handle(.field(itemID: id, action: .setText(controlID: "apiKey", value: key, phase: .committed)))
+
+        let saved = try XCTUnwrap(editor.snapshot)
+        XCTAssertNil(saved.error)
+        XCTAssertEqual(saved.footerCommands.first { $0.id == "save" }?.isEnabled, false)
+        XCTAssertEqual(try secrets.loadAPIKey(forProfileID: id), key)
+        XCTAssertEqual(TranslatorProviderProfileStore(storage: storage).loadProfiles().first?.name, "Work")
+    }
+
+    func testServiceEditorStagesListChangesAndStopsWritingAfterRestore() throws {
+        let storage = TranslatorInMemoryPluginStorage()
+        let secrets = ValidationScopedTranslatorSecrets(legacy: nil, scoped: [:])
+        let plugin = makePlugin(storage: storage, secretStore: secrets)
+        let backup = try XCTUnwrap(plugin.makePortablePreferencesBackup())
+        let editor = try XCTUnwrap(plugin.makeSettingsCollectionSession(sectionID: "translator-settings"))
+        let original = TranslatorProviderProfile.defaultID
+
+        editor.handle(.command(id: "add", itemID: nil))
+        editor.handle(.field(itemID: nil, action: .setSelection(controlID: "preset", optionID: "deepl")))
+        editor.handle(.field(itemID: nil, action: .setText(controlID: "apiKey", value: "test-key", phase: .changed)))
+        editor.handle(.command(id: "commit-add", itemID: nil))
+        let added = try XCTUnwrap(editor.snapshot?.editor?.itemID)
+        XCTAssertNotEqual(added, original)
+        XCTAssertEqual(TranslatorProviderProfileStore(storage: storage).loadProfiles().map(\.id), [original])
+        XCTAssertEqual(secrets.scopedWriteCount, 0)
+
+        editor.handle(.command(id: "up", itemID: added))
+        XCTAssertEqual(editor.snapshot?.items.dropFirst().map(\.id), [added, original])
+        editor.handle(.field(itemID: added, action: .setBoolean(controlID: "enabled", value: false)))
+        editor.handle(.command(id: "save", itemID: nil))
+        XCTAssertEqual(TranslatorProviderProfileStore(storage: storage).loadProfiles().map(\.isEnabled), [false, false])
+        editor.handle(.command(id: "delete", itemID: original))
+        XCTAssertEqual(editor.snapshot?.items.dropFirst().map(\.id), [added])
+        editor.handle(.command(id: "save", itemID: nil))
+        XCTAssertEqual(TranslatorProviderProfileStore(storage: storage).loadProfiles().map(\.id), [added])
+
+        editor.handle(.field(itemID: added, action: .setBoolean(controlID: "enabled", value: true)))
+        XCTAssertTrue(plugin.restorePortablePreferencesReportingResult(from: backup))
+        XCTAssertNil(editor.snapshot)
+        editor.handle(.command(id: "save", itemID: nil))
+        XCTAssertEqual(TranslatorProviderProfileStore(storage: storage).loadProfiles().map(\.id), [original])
+        XCTAssertEqual(secrets.scopedWriteCount, 0)
+    }
+
     func testCoreSettingsRoundTripWithoutRemoteCredentials() throws {
         let storage = TranslatorInMemoryPluginStorage()
         let secrets = CountingTranslatorSecretStore(apiKey: nil)

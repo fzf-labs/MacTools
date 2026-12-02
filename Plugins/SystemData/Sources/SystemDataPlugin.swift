@@ -22,7 +22,7 @@ private struct SystemDataPluginProvider: PluginProvider {
 
 @MainActor
 public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting, PluginWorkspaceWindowPresenting,
-    PluginPreferencesPagePresenting, PluginPanelStateChangeProviding {
+    PluginPanelStateChangeProviding {
     public let metadata: PluginMetadata
 
     let controller: SystemDataController
@@ -313,10 +313,6 @@ public final class SystemDataPlugin: MacToolsPlugin, PluginSettingsPresenting, P
     public func handleSettingsAction(_ action: PluginSettingsAction) {
         guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
         presentPluginWorkspaceWindow()
-    }
-
-    public func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        workspacePresenter.openPluginPreferencesNavigation()
     }
 
     public func presentPluginWorkspaceWindow() {

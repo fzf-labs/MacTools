@@ -7,12 +7,28 @@ struct SavedPrompt: Codable, Identifiable, Equatable, Sendable {
     var isFavorite = false
     var editedAt = Date.now
     var usedAt: Date?
+    var usageScore: Double?
+
+    private static let usageHalfLife: TimeInterval = 30 * 24 * 60 * 60
 
     var summary: String {
         String(body.prefix(240)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
-    static func search(_ prompts: [Self], query: String, locale: Locale) -> [Self] {
+    mutating func recordUse(at date: Date) {
+        usageScore = decayedUsageScore(at: date) + 1
+        usedAt = date
+    }
+
+    func decayedUsageScore(at date: Date) -> Double {
+        guard let usageScore, usageScore > 0, let usedAt else { return 0 }
+        let elapsed = max(0, date.timeIntervalSince(usedAt))
+        return usageScore * pow(0.5, elapsed / Self.usageHalfLife)
+    }
+
+    static func search(
+        _ prompts: [Self], query: String, locale: Locale, usageScores: [UUID: Double]
+    ) -> [Self] {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
         return prompts.compactMap { prompt -> (prompt: Self, rank: Int)? in
@@ -24,8 +40,11 @@ struct SavedPrompt: Codable, Identifiable, Equatable, Sendable {
         }.sorted { lhs, rhs in
             if lhs.rank != rhs.rank { return lhs.rank < rhs.rank }
             if lhs.prompt.isFavorite != rhs.prompt.isFavorite { return lhs.prompt.isFavorite }
-            let lhsDate = lhs.prompt.usedAt ?? lhs.prompt.editedAt
-            let rhsDate = rhs.prompt.usedAt ?? rhs.prompt.editedAt
+            let lhsScore = usageScores[lhs.prompt.id, default: 0]
+            let rhsScore = usageScores[rhs.prompt.id, default: 0]
+            if lhsScore != rhsScore { return lhsScore > rhsScore }
+            let lhsDate = lhs.prompt.editedAt
+            let rhsDate = rhs.prompt.editedAt
             if lhsDate != rhsDate { return lhsDate > rhsDate }
             return lhs.prompt.id.uuidString < rhs.prompt.id.uuidString
         }.map(\.prompt)

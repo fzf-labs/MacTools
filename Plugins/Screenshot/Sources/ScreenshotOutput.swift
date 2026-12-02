@@ -99,7 +99,7 @@ enum ScreenshotOutput {
             return
         }
         copyToPasteboard(png)
-        guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
+        guard let screen = PluginWindowPlacement.screenUnderPointer() else { return }
         let room = screen.visibleFrame
         let fit = min(1, room.width * 0.85 / points.width, room.height * 0.85 / points.height)
         let size = NSSize(width: points.width * fit, height: points.height * fit)

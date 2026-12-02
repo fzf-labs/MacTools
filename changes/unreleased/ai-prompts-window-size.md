@@ -3,4 +3,4 @@ release: plugin
 type: changed
 ---
 
-The AI Prompts window opens at the same size as the Launcher panel.
+AI Prompts opens in a larger window with more room for the prompt list and preview.

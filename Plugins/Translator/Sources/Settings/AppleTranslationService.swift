@@ -1,7 +1,6 @@
 import AppKit
 import Foundation
 import MacToolsPluginKit
-import SwiftUI
 import Translation
 
 enum AppleTranslationAvailability {
@@ -66,64 +65,31 @@ struct AppleTranslationService: TranslationProviding {
     }
 }
 
-@available(macOS 26.0, *)
-struct AppleTranslationLanguagePackStatus: View {
-    private static let languageSettingsURL = URL(string: "x-apple.systempreferences:com.apple.Localization-Settings.extension")!
+enum AppleTranslationLanguagePackStatus {
+    case installed, supported, unsupported
 
-    let pair: TranslatorLanguagePair
-    let localization: PluginLocalization
-    @State private var statusRefreshID = UUID()
-    @State private var availabilityStatus: LanguageAvailability.Status?
+    static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.Localization-Settings.extension")!
 
-    var body: some View {
-        VStack(alignment: .trailing, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
-            if availabilityStatus == .supported {
-                Link(destination: Self.languageSettingsURL) {
-                    Text(localization.string("settings.appleTranslation.openLanguageSettings", defaultValue: "前往系统设置"))
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .fixedSize()
-            }
-            if let statusText {
-                Text(statusText)
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.trailing)
-            } else {
-                ProgressView().controlSize(.small)
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            statusRefreshID = UUID()
-        }
-        .task(id: statusRefreshID) {
-            let source = Locale.Language(identifier: pair.first.rawValue)
-            let target = Locale.Language(identifier: pair.second.rawValue)
-            let availability = AppleTranslationAvailability.languageAvailability()
-            let forward = await availability.status(from: source, to: target)
-            let reverse = await availability.status(from: target, to: source)
-            guard !Task.isCancelled else { return }
-            if forward == .installed && reverse == .installed {
-                availabilityStatus = .installed
-            } else if forward == .supported || reverse == .supported {
-                availabilityStatus = forward == .unsupported || reverse == .unsupported ? .unsupported : .supported
-            } else {
-                availabilityStatus = .unsupported
-            }
-        }
+    @available(macOS 26.0, *)
+    static func check(_ pair: TranslatorLanguagePair) async -> Self {
+        let source = Locale.Language(identifier: pair.first.rawValue)
+        let target = Locale.Language(identifier: pair.second.rawValue)
+        let availability = AppleTranslationAvailability.languageAvailability()
+        let forward = await availability.status(from: source, to: target)
+        let reverse = await availability.status(from: target, to: source)
+        if forward == .installed && reverse == .installed { return .installed }
+        if forward == .unsupported || reverse == .unsupported { return .unsupported }
+        return forward == .supported || reverse == .supported ? .supported : .unsupported
     }
 
-    private var statusText: String? {
-        switch availabilityStatus {
+    func title(localization: PluginLocalization) -> String {
+        switch self {
         case .installed:
             return localization.string("settings.appleTranslation.ready", defaultValue: "语种已就绪")
         case .supported:
             return localization.string("settings.appleTranslation.notInstalled", defaultValue: "语言包尚未安装")
         case .unsupported:
             return localization.string("appleTranslation.error.unsupported", defaultValue: "Apple 翻译不支持此语言组合。")
-        default:
-            return nil
         }
     }
 }

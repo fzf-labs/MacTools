@@ -22,8 +22,7 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
     private static let screenPadding: CGFloat = 16
 
     private var panelWindow: AIAssistantPanelWindow?
-    private var lastFrame: NSRect?
-    private let preferencesNavigation = PluginWindowPageNavigation()
+    private var framesByScreen: [UInt32: NSRect] = [:]
     private let model = AIAssistantPanelModel()
     private let localization: PluginLocalization
     private var localeSubscription: AnyCancellable?
@@ -54,8 +53,9 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
         guard !panel.isVisible else { return }
 
         panel.markPresented()
-        let targetFrame = panel.isMiniaturized ? panel.frame : lastFrame ?? defaultFrame(for: panel)
-        panel.setFrame(clampedFrame(for: targetFrame, panel: panel), display: true)
+        if !panel.isMiniaturized {
+            place(panel)
+        }
 
         PluginPresentationSafety.prepareForWindowOrdering(panel)
         if panel.isMiniaturized { panel.deminiaturize(nil) }
@@ -73,8 +73,7 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
     func hide() {
         guard let panelWindow else { return }
 
-        preferencesNavigation.showWorkspace()
-        lastFrame = panelWindow.frame
+        rememberFrame(of: panelWindow)
         panelWindow.withoutFocusLossDismissal {
             panelWindow.orderOut(nil)
         }
@@ -83,21 +82,11 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
     func close() {
         guard let panelWindow else { return }
 
-        preferencesNavigation.showWorkspace()
-        lastFrame = panelWindow.frame
+        rememberFrame(of: panelWindow)
         panelWindow.withoutFocusLossDismissal {
             panelWindow.close()
         }
         self.panelWindow = nil
-    }
-
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        guard let panelWindow, panelWindow.isVisible else { return nil }
-        if !preferencesNavigation.isShowingPreferences {
-            panelWindow.makeFirstResponder(nil)
-        }
-        PluginPanelPresentation.present(panelWindow)
-        return preferencesNavigation
     }
 
     private func makePanel() -> AIAssistantPanelWindow {
@@ -107,20 +96,41 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
         }
         panel.onMiniaturize = { [weak self] in self?.onAction?(.minimize) }
 
-        let rootView = AIAssistantPanelHostView(model: model, localization: localization) { [weak self] action in
-            self?.onAction?(action)
+        let rootView = AIAssistantPanelHostView(model: model, localization: localization) { [weak self, weak panel] action in
+            if action == .openSettings, let panel {
+                panel.withoutFocusLossDismissal { self?.onAction?(action) }
+            } else {
+                self?.onAction?(action)
+            }
         }
-        panel.preferencesNavigation = preferencesNavigation
-        let hostingView = NSHostingView(rootView: preferencesNavigation.pages { rootView }
+        let hostingView = NSHostingView(rootView: rootView
             .background {
                 PluginPaletteSurface(reducesTransparency: false)
                     .ignoresSafeArea(edges: .top)
             })
         hostingView.sizingOptions = []
         panel.contentView = hostingView
-        let initialFrame = lastFrame ?? defaultFrame(for: panel)
-        panel.setFrame(clampedFrame(for: initialFrame, panel: panel), display: true)
         return panel
+    }
+
+    private func place(_ panel: NSPanel) {
+        guard let screen = PluginWindowPlacement.screenUnderPointer() else { return }
+        let remembered = PluginWindowPlacement.displayID(of: screen).flatMap { framesByScreen[$0] }
+        panel.setFrame(
+            PluginWindowPlacement.frame(
+                size: panel.frame.size,
+                anchor: .topTrailing(Self.screenPadding),
+                remembered: remembered,
+                on: screen
+            ),
+            display: true
+        )
+    }
+
+    private func rememberFrame(of panel: NSWindow) {
+        let screen = panel.screen ?? PluginWindowPlacement.screen(intersecting: panel.frame)
+        guard let screen, let displayID = PluginWindowPlacement.displayID(of: screen) else { return }
+        framesByScreen[displayID] = panel.frame
     }
 
     private func refreshPanelLocalization() {
@@ -129,31 +139,4 @@ final class AIAssistantPanelController: AIAssistantPanelControlling {
         panelWindow.setAccessibilityTitle(panelWindow.title)
     }
 
-    private func defaultFrame(for panel: NSPanel) -> NSRect {
-        let visibleFrame = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
-        let size = panel.frame.size
-        let x = visibleFrame.maxX - size.width - Self.screenPadding
-        let y = visibleFrame.maxY - size.height - Self.screenPadding
-        return clampedFrame(
-            NSRect(origin: CGPoint(x: x, y: y), size: size),
-            within: visibleFrame
-        )
-    }
-
-    private func clampedFrame(_ frame: NSRect, within visibleFrame: NSRect) -> NSRect {
-        guard !visibleFrame.isEmpty else { return frame }
-
-        let minX = visibleFrame.minX + Self.screenPadding
-        let maxX = visibleFrame.maxX - frame.width - Self.screenPadding
-        let minY = visibleFrame.minY + Self.screenPadding
-        let maxY = visibleFrame.maxY - frame.height - Self.screenPadding
-        let x = maxX >= minX ? min(max(frame.minX, minX), maxX) : visibleFrame.midX - frame.width / 2
-        let y = maxY >= minY ? min(max(frame.minY, minY), maxY) : visibleFrame.midY - frame.height / 2
-        return NSRect(origin: CGPoint(x: x, y: y), size: frame.size)
-    }
-
-    private func clampedFrame(for frame: NSRect, panel: NSPanel) -> NSRect {
-        let visibleFrame = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
-        return clampedFrame(frame, within: visibleFrame)
-    }
 }

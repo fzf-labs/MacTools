@@ -871,6 +871,10 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
         guard validator.canNavigateFromSearch(to: destination, target: target) else {
             return false
         }
+        if case let .plugin(pluginTarget) = target,
+           pluginHost.presentPluginPreferences(for: pluginTarget) {
+            return true
+        }
 
         dismissCommandPalette(restoringFocus: false)
         presentSettings(.settings)
@@ -883,7 +887,11 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
     private func presentPluginPreferences(_ pluginID: String, entryID: String?) {
         guard let item = pluginHost.pluginSettingsItems.first(where: { $0.pluginID == pluginID }),
               !item.preferenceSections.isEmpty else { return }
-        let sourceWindow = NSApp.keyWindow ?? NSApp.mainWindow
+        let focusedWindow = NSApp.keyWindow ?? pluginHost.focusedPluginWindowLayoutTarget()
+        let event = NSApp.currentEvent
+        let clickedWindow = event?.type == .leftMouseUp ? event?.window : nil
+        let source = clickedWindow?.isKeyWindow == true ? clickedWindow : focusedWindow
+        let sourceWindow = source === commandPalettePanel ? NSApp.mainWindow : (source ?? NSApp.mainWindow)
         dismissCommandPalette(restoringFocus: false)
         onProgrammaticSettingsPresentation()
         if pluginPreferencesAvailability == nil {

@@ -2063,7 +2063,6 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     private let onOpenSettings: () -> Void
     private let model = ClipboardHistoryPanelModel()
     private var panel: KeyablePanel?
-    private let preferencesNavigation = PluginWindowPageNavigation()
     private let previewCache = ClipboardEmbeddedPreviewCache()
     private let richTextPreviewCache = ClipboardRichTextPreviewCache()
     private var itemSubscriptions = Set<AnyCancellable>()
@@ -2228,7 +2227,6 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     }
 
     func show(initialMode: ClipboardPanelMode = .all) {
-        preferencesNavigation.showWorkspace()
         invalidatePendingItemAction()
         actionState.beginPresentation()
         model.activatePreviewPresentation()
@@ -2252,21 +2250,6 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         needsFilterRefreshOnActivation = false
         installKeyMonitor()
         presentPanel(panel)
-    }
-
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation {
-        if let panel, panel.isVisible {
-            if !panel.isKeyWindow { PluginPanelPresentation.present(panel) }
-        } else {
-            show()
-        }
-
-        if !preferencesNavigation.isShowingPreferences {
-            actionPaletteController.dismiss(notify: false)
-            model.dismissActionMenu()
-            panel?.makeFirstResponder(nil)
-        }
-        return preferencesNavigation
     }
 
     private func presentPanel(_ panel: NSPanel) {
@@ -2329,7 +2312,6 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
         actionPaletteController.dismiss(notify: false)
         model.dismissActionMenu()
         panel?.close()
-        preferencesNavigation.showWorkspace()
         removeKeyMonitor()
         if shouldRestore { previousApplication?.activate(options: []) }
     }
@@ -2552,7 +2534,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
             }
         )
         panel.contentView = ClipboardHistoryWindowContent.makeHostingView(
-            rootView: ClipboardHistoryLocalizedRoot(content: preferencesNavigation.pages { workspace })
+            rootView: ClipboardHistoryLocalizedRoot(content: workspace)
                 .background {
                     PluginPaletteSurface(reducesTransparency: false)
                         .ignoresSafeArea(edges: .top)
@@ -2752,7 +2734,7 @@ final class ClipboardHistoryPanelController: NSObject, NSWindowDelegate {
     private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, let panel = self.panel, !self.preferencesNavigation.isShowingPreferences else {
+            guard let self, let panel = self.panel else {
                 return event
             }
             let isActionPaletteEvent = self.actionPaletteController.ownsKeyEvent(event)

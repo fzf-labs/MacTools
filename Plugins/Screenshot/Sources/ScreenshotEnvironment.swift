@@ -107,7 +107,7 @@ public final class ScreenshotEnvironment: NSObject {
     public func showToast(_ message: String) {
         toastTask?.cancel()
         toast?.orderOut(nil)
-        guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
+        guard let screen = PluginWindowPlacement.screenUnderPointer() else { return }
         let box = NSStackView()
         box.orientation = .horizontal
         box.spacing = 8
@@ -133,8 +133,10 @@ public final class ScreenshotEnvironment: NSObject {
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = Glass.wrap(box, radius: size.height / 2, blending: .behindWindow)
-        panel.setFrameOrigin(NSPoint(x: screen.visibleFrame.midX - size.width / 2,
-                                     y: screen.visibleFrame.minY + 80))
+        panel.setFrame(
+            PluginWindowPlacement.frame(size: size, anchor: .bottomCenter(80), on: screen),
+            display: false
+        )
         toast = panel
         PluginPresentationSafety.prepareForWindowOrdering(panel)
         panel.orderFrontRegardless()

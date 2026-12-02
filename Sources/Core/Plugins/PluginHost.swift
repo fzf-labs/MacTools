@@ -324,9 +324,13 @@ final class PluginHost: ObservableObject {
             self.shortcutGroupIDs = shortcutGroupIDs
             self.page = page
             sections = PluginSettingsPageItem.sections(in: page)
-            self.collectionSectionIDs = collectionSectionIDs
+            self.collectionSectionIDs = Set(sections.compactMap { section in
+                guard section.isVisible, collectionSectionIDs.contains(section.id),
+                      case let .rows(rows) = section.content, rows.isEmpty else { return nil }
+                return section.id
+            })
             preferenceSections = PluginSettingsPageItem.preferenceSections(
-                in: sections, collectionSectionIDs: collectionSectionIDs
+                in: sections, collectionSectionIDs: self.collectionSectionIDs
             )
         }
     }
@@ -2481,6 +2485,23 @@ final class PluginHost: ObservableObject {
     }
 
     @discardableResult
+    func presentPluginPreferences(for target: PluginSettingsSearchTarget) -> Bool {
+        guard let item = pluginSettingsItems.first(where: { $0.pluginID == target.pluginID }),
+              !item.preferenceSections.isEmpty else { return false }
+        if item.functionRows.contains(where: { $0.id == target.entryID && $0.opensPreferences }) {
+            return presentPluginPreferences(pluginID: target.pluginID)
+        }
+        let entryID = target.entryID
+        if item.preferenceSectionID(for: entryID) == nil {
+            guard !item.hasHostSearchAnchor(for: entryID),
+                  pluginSettingsSearchItems.contains(where: {
+                      $0.pluginID == target.pluginID && $0.entry.id == entryID
+                  }) else { return false }
+        }
+        return presentPluginPreferences(pluginID: target.pluginID, entryID: entryID)
+    }
+
+    @discardableResult
     func presentPluginPreferences(pluginID: String, entryID: String? = nil) -> Bool {
         guard let appPresentationHandler,
               hasPluginPreferences(pluginID: pluginID) else {
@@ -2505,7 +2526,10 @@ final class PluginHost: ObservableObject {
             send: { [weak self] action in
                 guard let self, let current = self.corePlugin(for: pluginID),
                       ObjectIdentifier(current) == pluginInstance else { return }
-                self.guardPluginCall(current, operation: "edit settings collection") { session.handle(action) }
+                self.guardPluginCall(current, operation: "edit settings collection") {
+                    guard session.snapshot != nil else { return }
+                    session.handle(action)
+                }
             }
         )
     }

@@ -481,10 +481,14 @@ final class SettingsNavigationCoordinator: ObservableObject {
     @discardableResult
     func navigateFromSearch(
         to destination: SettingsNavigationDestination,
-        target: SettingsSearchRevealTarget?
+        target: SettingsSearchRevealTarget?,
+        openPluginPreferences: (PluginSettingsSearchTarget) -> Bool = { _ in false }
     ) -> Bool {
         guard canNavigateFromSearch(to: destination, target: target) else {
             return false
+        }
+        if case let .plugin(pluginTarget) = target, openPluginPreferences(pluginTarget) {
+            return true
         }
 
         if case let .starterPacks(step) = destination {

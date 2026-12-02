@@ -23,7 +23,7 @@ private struct KeyStatsPluginProvider: PluginProvider {
 }
 
 @MainActor
-final class KeyStatsPlugin: MacToolsPlugin, TrackpadInputServiceConsuming, PluginSettingsPresenting, PluginWorkspaceWindowPresenting, PluginPreferencesPagePresenting, PluginPanelStateChangeProviding {
+final class KeyStatsPlugin: MacToolsPlugin, TrackpadInputServiceConsuming, PluginSettingsPresenting, PluginWorkspaceWindowPresenting, PluginPanelStateChangeProviding {
     private enum ControlID {
         static let trackingEnabled = "tracking-enabled"
         static let openSettings = "open-settings"
@@ -188,10 +188,6 @@ final class KeyStatsPlugin: MacToolsPlugin, TrackpadInputServiceConsuming, Plugi
     func handleSettingsAction(_ action: PluginSettingsAction) {
         guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
         workspacePresenter.present()
-    }
-
-    func openPluginPreferencesNavigation() -> PluginWindowPageNavigation? {
-        workspacePresenter.openPluginPreferencesNavigation()
     }
 
     func presentPluginWorkspaceWindow() {

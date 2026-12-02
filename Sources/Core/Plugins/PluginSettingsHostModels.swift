@@ -1,6 +1,12 @@
 import SwiftUI
 import MacToolsPluginKit
 
+@MainActor
+struct PluginSettingsCollectionAccess {
+    let snapshot: () -> PluginSettingsCollectionSnapshot?
+    let send: (PluginSettingsCollectionAction) -> Void
+}
+
 struct PluginSettingsPageItem: Identifiable {
     let id: String
     let pluginID: String
@@ -60,16 +66,16 @@ struct PluginSettingsPageItem: Identifiable {
         return sections.filter { $0.isVisible && !preferenceIDs.contains($0.id) }
     }
 
-    func preferenceAnchor(for entryID: String) -> String? {
+    func preferenceSectionID(for entryID: String) -> String? {
         for section in preferenceSections {
             if section.id == entryID {
-                return entryID
+                return section.id
             }
             switch section.content {
             case let .rows(rows):
-                if rows.contains(where: { $0.isVisible && $0.id == entryID }) { return entryID }
+                if rows.contains(where: { $0.isVisible && $0.id == entryID }) { return section.id }
             case let .custom(content):
-                if content.embeddedShortcutGroupIDs.contains(entryID) { return entryID }
+                if content.embeddedShortcutGroupIDs.contains(entryID) { return section.id }
             case .shortcutGroup:
                 break
             }
@@ -110,7 +116,6 @@ struct PluginSettingsPageItem: Identifiable {
         let rowShortcutIDs = Set(functionRows.flatMap(\.shortcutDefinitionIDs).map { "\(pluginID).shortcut.\($0)" })
         return shortcutItems.filter { !rowShortcutIDs.contains($0.id) }
     }
-
 }
 
 struct PluginSettingsContentViewItem: Identifiable {

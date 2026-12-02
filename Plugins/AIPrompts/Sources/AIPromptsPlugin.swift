@@ -20,7 +20,7 @@ private struct AIPromptsPluginProvider: PluginProvider {
 
 @MainActor
 final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWindowPresenting,
-    AccessibilityPermissionRefreshing {
+    AccessibilityPermissionRefreshing, PluginFocusedWindowTargetConsuming {
     private enum ID {
         static let openShortcut = "open-library"
         static let rowAction = "execute"
@@ -49,6 +49,8 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
 
     let localization: PluginLocalization
     private let library: PromptLibrary
+    private var saveTask: Task<Bool, Never>?
+    private var presentationUsageScores: [UUID: Double] = [:]
     private let paste = PromptPaste(access: SystemPromptPasteAccess())
     private var target: PromptPaste<SystemPromptPasteAccess>.Target?
     private var originPID: pid_t?
@@ -57,6 +59,9 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
     private var captureToken = UUID()
     private var pasteResolution: Task<Void, Never>?
     private var activationObserver: NSObjectProtocol?
+    private var panel: AIPromptsPanel?
+    private var nativeOriginPID: pid_t?
+    private var outsideInputMonitor: Any?
 
     @Published private(set) var prompts: [SavedPrompt] = []
     @Published private(set) var isLoaded = false
@@ -76,30 +81,11 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
     var onStateChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
     var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
+    var focusedWindowTargetProvider: (() -> PluginFocusedWindowTarget?)?
 
     init(context: PluginRuntimeContext) {
         localization = PluginLocalization(bundle: context.resourceBundle)
         library = PromptLibrary(directory: context.supportDirectory)
-    }
-
-    private lazy var presenter = PluginWorkspaceWindowPresenter(
-        title: metadata.title,
-        contentSize: Self.launcherContentSize(),
-        minimumSize: NSSize(width: 520, height: 340),
-        onClose: { [weak self] in self?.endPresentation() },
-        content: { [weak self] in
-            guard let self else { return AnyView(EmptyView()) }
-            return AnyView(AIPromptsView(plugin: self))
-        }
-    )
-
-    /// Outer frame matches `LauncherWindowLayout`: 680×440.
-    private static func launcherContentSize() -> NSSize {
-        let frame = NSRect(x: 0, y: 0, width: 680, height: 440)
-        return NSWindow.contentRect(
-            forFrameRect: frame,
-            styleMask: [.titled, .closable, .miniaturizable, .resizable]
-        ).size
     }
 
     var metadata: PluginMetadata {
@@ -175,8 +161,9 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
             return
         }
         if paste.access.isTrusted {
-            if target != nil { pasteReadiness = .ready }
-        } else if target != nil || pasteReadiness == .ready {
+            if target != nil || nativeOriginPID != nil { pasteReadiness = .ready }
+        } else {
+            discardNativeOrigin()
             discardTarget()
             pasteReadiness = .needsPermission
         }
@@ -195,34 +182,46 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
 
     func presentPluginWorkspaceWindow() {
         guard handoffPID == nil else { return }
-        if presentationID == nil {
+        if panel?.isKeyWindow == true {
+            requestSearchFocus()
+            return
+        }
+        let startsPresentation = presentationID == nil
+        if startsPresentation {
             presentationID = UUID()
             beginObservingActivation()
         }
         captureToken = UUID()
         let token = captureToken
         let frontPID = paste.access.frontmostPID
+        let sourcePID = startsPresentation && frontPID == paste.access.hostPID
+            ? focusedWindowTargetProvider?()?.application.processIdentifier : frontPID
         let trusted = paste.access.isTrusted
+        discardNativeOrigin()
+        if let frontPID, frontPID != paste.access.hostPID, trusted, !paste.access.secureInputEnabled {
+            trackNativeOrigin(frontPID)
+        }
         pasteReadiness = .checking
         pasteResolution?.cancel()
-        // Read the caret before the window activates MacTools and the other app hides it.
+        // Read the caret before the picker becomes the key window.
         pasteResolution = Task { @MainActor [weak self] in
             guard let self else { return }
-            await self.resolvePasteTarget(token, frontPID: frontPID, trusted: trusted)
-            guard self.presentationID != nil else { return }
-            self.presenter.present()
-            self.requestSearchFocus()
+            await self.resolvePasteTarget(token, sourcePID: sourcePID, trusted: trusted)
+            // Include a usage save still finishing from the previous window.
+            if self.panel == nil { _ = await self.saveTask?.value }
+            guard !Task.isCancelled, self.presentationID != nil else { return }
+            self.presentPanel()
             if !self.isLoaded && !self.loadFailed { Task { await self.load() } }
         }
     }
 
     func closePluginWorkspaceWindow() {
-        presenter.close()
+        if let panel { panel.close() } else { endPresentation() }
     }
 
     func cancelPresentation() {
         let origin = originPID
-        presenter.close()
+        closePluginWorkspaceWindow()
         if let origin, paste.access.frontmostPID == paste.access.hostPID {
             _ = paste.access.activate(origin)
         }
@@ -232,6 +231,46 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
         closePluginWorkspaceWindow()
     }
 
+    func activateForManagement() {
+        discardNativeOrigin()
+        if paste.access.frontmostPID != paste.access.hostPID {
+            NSApp.activate(ignoringOtherApps: true)
+        }
+    }
+
+    private func presentPanel() {
+        let isNew = panel == nil
+        let window = panel ?? AIPromptsPanel(plugin: self)
+        if isNew {
+            updatePresentationUsageScores()
+            reconcileSelection()
+            window.onClose = { [weak self] in self?.endPresentation() }
+            window.onResignKey = { [weak self] in
+                guard let self, handoffPID == nil else { return }
+                discardNativeOrigin()
+            }
+            panel = window
+        }
+        window.present(centering: isNew)
+        requestSearchFocus()
+    }
+
+    private func trackNativeOrigin(_ pid: pid_t) {
+        let mask: NSEvent.EventTypeMask = [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
+        guard let monitor = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] _ in
+            MainActor.assumeIsolated { self?.discardNativeOrigin() }
+        }) else { return }
+        outsideInputMonitor = monitor
+        nativeOriginPID = pid
+    }
+
+    private func discardNativeOrigin() {
+        if let outsideInputMonitor { NSEvent.removeMonitor(outsideInputMonitor) }
+        outsideInputMonitor = nil
+        nativeOriginPID = nil
+        if pasteReadiness == .ready, target == nil { pasteReadiness = .noField }
+    }
+
     private func beginObservingActivation() {
         activationObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
@@ -239,8 +278,11 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
             let pid = (notification.userInfo?[NSWorkspace.applicationUserInfoKey]
                 as? NSRunningApplication)?.processIdentifier
             MainActor.assumeIsolated {
-                guard let self, let pid, pid != self.paste.access.hostPID, pid != self.handoffPID,
+                guard let self, let pid,
                       self.paste.access.frontmostPID == pid else { return }
+                guard pid != self.nativeOriginPID else { return }
+                self.discardNativeOrigin()
+                guard pid != self.paste.access.hostPID, pid != self.handoffPID else { return }
                 self.captureToken = UUID()
                 self.discardTarget()
                 self.originPID = nil
@@ -254,6 +296,8 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
             NSWorkspace.shared.notificationCenter.removeObserver(activationObserver)
         }
         activationObserver = nil
+        panel = nil
+        discardNativeOrigin()
         presentationID = nil
         captureToken = UUID()
         pasteResolution?.cancel()
@@ -267,9 +311,9 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
         notice = nil
     }
 
-    private func resolvePasteTarget(_ token: UUID, frontPID: pid_t?, trusted: Bool) async {
+    private func resolvePasteTarget(_ token: UUID, sourcePID: pid_t?, trusted: Bool) async {
         guard captureToken == token, presentationID != nil else { return }
-        guard let pid = frontPID, pid != paste.access.hostPID else {
+        guard let pid = sourcePID, pid != paste.access.hostPID else {
             if trusted, target != nil {
                 pasteReadiness = .ready
             } else if !trusted {
@@ -287,34 +331,20 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
             return
         }
         originPID = pid
-        guard let focus = await paste.access.focusedInput(in: pid) else {
-            guard captureToken == token, presentationID != nil else { return }
-            replaceTarget(nil)
-            return
+        let captured = await paste.captureTarget(in: pid) {
+            captureToken == token && presentationID != nil
         }
         guard captureToken == token, presentationID != nil, !Task.isCancelled else {
-            paste.access.discard(focus)
+            if let captured { paste.access.discard(captured.focus) }
             return
         }
-        if let front = paste.access.frontmostPID, front != paste.access.hostPID, front != pid {
-            paste.access.discard(focus)
-            discardTarget()
-            originPID = nil
-            pasteReadiness = .noField
-            return
-        }
-        guard await paste.access.elementStillFocused(focus, in: pid) else {
-            paste.access.discard(focus)
-            replaceTarget(nil)
-            return
-        }
-        replaceTarget(.init(pid: pid, focus: focus))
+        replaceTarget(captured)
     }
 
     private func replaceTarget(_ captured: PromptPaste<SystemPromptPasteAccess>.Target?) {
         if let target { paste.access.discard(target.focus) }
         target = captured
-        pasteReadiness = captured == nil ? .noField : .ready
+        pasteReadiness = captured != nil || nativeOriginPID != nil ? .ready : .noField
     }
 
     private func discardTarget() {
@@ -327,7 +357,17 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
     }
 
     var matches: [SavedPrompt] {
-        SavedPrompt.search(prompts, query: query, locale: PluginRuntimeLocalization.locale)
+        SavedPrompt.search(
+            prompts, query: query, locale: PluginRuntimeLocalization.locale,
+            usageScores: presentationUsageScores
+        )
+    }
+
+    private func updatePresentationUsageScores() {
+        let now = Date.now
+        presentationUsageScores = Dictionary(uniqueKeysWithValues: prompts.map {
+            ($0.id, $0.decayedUsageScore(at: now))
+        })
     }
 
     func load() async {
@@ -336,6 +376,7 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
         defer { busy = false }
         do {
             prompts = try await library.load(examples: examples)
+            updatePresentationUsageScores()
             isLoaded = true
             loadFailed = false
             loadFailure = nil
@@ -421,6 +462,7 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
         )
         copy.isFavorite = false
         copy.usedAt = nil
+        copy.usageScore = nil
         copy.editedAt = .now
         var updated = prompts
         updated.append(copy)
@@ -450,6 +492,7 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
 
     func beginEditing(_ prompt: SavedPrompt? = nil) {
         guard isLoaded, !busy else { return }
+        activateForManagement()
         notice = nil
         editor = prompt ?? SavedPrompt(title: "", body: "")
     }
@@ -501,21 +544,36 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
         guard !busy, self.presentationID == presentationID else { return }
         busy = true
         let pasteTarget = copyOnly || !canPaste ? nil : target
-        handoffPID = pasteTarget?.pid
+        let nativePID = copyOnly || panel?.isKeyWindow != true ? nil : nativeOriginPID
+        let destinationPID = nativePID ?? pasteTarget?.pid
+        handoffPID = destinationPID
         let outcome = await paste.output(
             content, target: pasteTarget,
+            nativeOrigin: nativePID,
+            isNativeOriginCurrent: { [weak self] in self?.nativeOriginPID == nativePID && nativePID != nil },
+            releaseKeyboardFocus: { [weak self] in self?.panel?.orderOut(nil) },
             isCurrent: { [weak self] in self?.presentationID == presentationID },
             isTargetCurrent: { [weak self] in self?.target != nil }
         )
         handoffPID = nil
         busy = false
         guard self.presentationID == presentationID else { return }
-        switch outcome {
-        case .pasted, .copied:
-            if outcome == .pasted {
-                presenter.close()
+        if outcome != .pasted, outcome != .pasteDispatched, panel?.isVisible == false {
+            let frontPID = paste.access.frontmostPID
+            if frontPID == destinationPID || frontPID == paste.access.hostPID {
+                presentPanel()
             } else {
-                if pasteTarget != nil {
+                closePluginWorkspaceWindow()
+                return
+            }
+        }
+        switch outcome {
+        case .pasted, .pasteDispatched, .copied:
+            if outcome != .copied {
+                closePluginWorkspaceWindow()
+            } else {
+                if destinationPID != nil {
+                    discardNativeOrigin()
                     discardTarget()
                     pasteReadiness = .noField
                 }
@@ -523,7 +581,7 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
             }
             var updated = prompts
             if let index = updated.firstIndex(where: { $0.id == prompt.id }) {
-                updated[index].usedAt = .now
+                updated[index].recordUse(at: .now)
                 if !(await persist(updated)), self.presentationID == presentationID {
                     notice = .copiedUsageNotSaved
                 }
@@ -544,6 +602,7 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
             if loadFailed { try await library.quarantineIfPresent() }
             try await library.save(imported)
             prompts = imported
+            updatePresentationUsageScores()
             isLoaded = true
             loadFailed = false
             loadFailure = nil
@@ -557,14 +616,21 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
     private func persist(_ updated: [SavedPrompt]) async -> Bool {
         guard isLoaded, !busy else { return false }
         busy = true
-        defer { busy = false }
-        do {
-            try await library.save(updated)
-            prompts = updated
-            return true
-        } catch {
-            return false
+        let save = Task {
+            defer {
+                saveTask = nil
+                busy = false
+            }
+            do {
+                try await library.save(updated)
+                prompts = updated
+                return true
+            } catch {
+                return false
+            }
         }
+        saveTask = save
+        return await save.value
     }
 
     private var examples: [SavedPrompt] {

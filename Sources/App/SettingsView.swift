@@ -3398,8 +3398,10 @@ private struct SettingsSidebar: View {
     }
 
     private func openSearchResult(_ result: MacToolsSearchResult) {
-        guard case let .navigate(destination, target) = result.action else { return }
-        guard navigationCoordinator.navigateFromSearch(to: destination, target: target) else { return }
+        guard case let .navigate(destination, target) = result.action,
+              navigationCoordinator.navigateFromSearch(
+                  to: destination, target: target, openPluginPreferences: pluginHost.presentPluginPreferences(for:)
+              ) else { return }
         searchModel.updateQuery("")
     }
 
@@ -4324,17 +4326,6 @@ private struct PluginSettingsDetailPane: View {
             return nil
         }
 
-        if let item, !item.preferenceSections.isEmpty {
-            let entryID = item.preferenceAnchor(for: target.entryID)
-                ?? (item.hasHostSearchAnchor(for: target.entryID) ? nil : pluginHost.pluginSettingsSearchItems.first {
-                    $0.pluginID == pluginID && $0.entry.id == target.entryID
-                }?.entry.id)
-            if let entryID, pluginHost.presentPluginPreferences(pluginID: pluginID, entryID: entryID) {
-                navigationCoordinator.clearSearchRevealRequest(request)
-                return nil
-            }
-        }
-
         clearSearchTargetTask?.cancel()
         activeSearchTarget = target
         clearSearchTargetTask = Task { @MainActor in
@@ -4352,126 +4343,132 @@ private struct PluginSettingsDetailPane: View {
 }
 
 @MainActor
-func showPluginPreferencesPage(
-    host: PluginHost,
-    item: PluginSettingsPageItem,
-    navigation: PluginWindowPageNavigation,
-    entryID: String?
-) {
-    let selection = PluginPreferencesSelection()
-    selection.reveal = entryID.map { PluginPreferencesSelection.Reveal(entryID: $0) }
-    navigation.showPreferences(AnyView(
-        PluginPreferencesWindowContent(
-            host: host,
-            pluginID: item.pluginID,
-            selection: selection,
-            onBack: { [weak navigation] in navigation?.showWorkspace() }
-        )
-    ))
-}
-
-@MainActor
 final class PluginPreferencesWindow {
     private let selection = PluginPreferencesSelection()
+    private let focus = PluginPreferencesFocus()
     private let presenter: PluginWorkspaceWindowPresenter
 
     init(host: PluginHost, item: PluginSettingsPageItem, onClose: @escaping () -> Void) {
         let selection = self.selection
+        let focus = self.focus
         let pluginID = item.pluginID
-        let usesCustomLayout = item.usesSystemSettingsChrome
         presenter = PluginWorkspaceWindowPresenter(
             title: AppL10n.pluginPreferencesTitle(item.title),
             contentSize: NSSize(width: 760, height: 650),
             minimumSize: NSSize(width: 600, height: 420),
             usesIntegratedToolbar: true,
-            onClose: onClose
+            onClose: {
+                onClose()
+                focus.restore()
+            }
         ) { [weak host] in
             guard let host else { return AnyView(EmptyView()) }
             return AnyView(
                 PluginPreferencesWindowContent(host: host, pluginID: pluginID, selection: selection)
                     .background {
-                        if !usesCustomLayout {
-                            MenuWindowAccessor { $0?.titleVisibility = .hidden }
-                                .frame(width: 0, height: 0)
+                        MenuWindowAccessor { window in
+                            guard let window else { return }
+                            focus.attach(to: window)
                         }
+                        .frame(width: 0, height: 0)
+                    }
+                    .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { notification in
+                        focus.windowWillClose(notification.object as? NSWindow)
                     }
             )
         }
     }
 
-    func present(entryID: String?) {
-        presenter.present()
+    func present(entryID: String?, from source: NSWindow?) {
+        focus.capture(source)
         if let entryID {
-            selection.reveal = PluginPreferencesSelection.Reveal(entryID: entryID)
+            selection.reveal = PluginPreferencesReveal(entryID: entryID)
         }
+        presenter.present()
     }
 
     func close() {
+        focus.source = nil
         presenter.close()
     }
 }
 
 @MainActor
-private final class PluginPreferencesSelection: ObservableObject {
-    struct Reveal: Equatable {
-        let entryID: String
-        private let token = UUID()
+private final class PluginPreferencesFocus {
+    private weak var window: NSWindow?
+    weak var source: NSWindow?
+    private weak var responder: NSResponder?
+    private var shouldRestore = false
+
+    func attach(to window: NSWindow) {
+        if self.window !== window {
+            self.window = window
+            window.titleVisibility = .hidden
+        }
+        updateWindowLevel()
     }
 
-    @Published var reveal: Reveal?
+    func capture(_ candidate: NSWindow?) {
+        defer { updateWindowLevel() }
+        guard let candidate, candidate !== window, candidate.isVisible, candidate.canBecomeKey else { return }
+        source = candidate
+        let current = candidate.firstResponder
+        responder = (current as? NSTextView).flatMap { $0.isFieldEditor ? $0.delegate as? NSResponder : nil }
+            ?? current
+    }
+
+    func windowWillClose(_ closing: NSWindow?) {
+        guard let closing, closing === window else { return }
+        shouldRestore = NSApp.isActive && (closing.isKeyWindow || NSApp.currentEvent?.window === closing)
+    }
+
+    private func updateWindowLevel() {
+        guard let window else { return }
+        let hasFloatingSource = source.map { $0.isVisible && $0.level.rawValue >= NSWindow.Level.floating.rawValue } ?? false
+        let level: NSWindow.Level = hasFloatingSource ? .floating : .normal
+        if window.level != level { window.level = level }
+    }
+
+    func restore() {
+        guard shouldRestore, let source else { return }
+        restoreFocus(to: source)
+        // AppKit can pick a new key window after the close callback returns.
+        Task { @MainActor [weak source] in
+            guard let source, !source.isKeyWindow else { return }
+            restoreFocus(to: source)
+        }
+    }
+
+    private func restoreFocus(to source: NSWindow) {
+        guard NSApp.isActive, source.isVisible, !source.isMiniaturized else { return }
+        source.makeKeyAndOrderFront(nil)
+        if let responder {
+            source.makeFirstResponder(responder)
+        }
+    }
+}
+
+@MainActor
+private final class PluginPreferencesSelection: ObservableObject {
+    @Published var reveal: PluginPreferencesReveal?
 }
 
 private struct PluginPreferencesWindowContent: View {
     @ObservedObject var host: PluginHost
     let pluginID: String
     @ObservedObject var selection: PluginPreferencesSelection
-    var onBack: (() -> Void)? = nil
-    @State private var target: PluginSettingsSearchTarget?
-    @State private var clearHighlight: Task<Void, Never>?
-
     var body: some View {
         preferences
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(SettingsStyle.contentBackground)
-        .onAppear { host.setPluginSettingsPage(pluginID, visible: true) }
-        .onChange(of: host.hasPluginPreferences(pluginID: pluginID)) { _, isAvailable in
-            if !isAvailable { onBack?() }
-        }
-        .onDisappear {
-            clearHighlight?.cancel()
-            host.setPluginSettingsPage(pluginID, visible: false)
-        }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(SettingsStyle.contentBackground)
+            .onAppear { host.setPluginSettingsPage(pluginID, visible: true) }
+            .onDisappear { host.setPluginSettingsPage(pluginID, visible: false) }
     }
 
     @ViewBuilder
     private var preferences: some View {
-        ScrollViewReader { proxy in
-            Group {
-                if let item = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID }),
-                   let section = item.preferenceSections.first {
-                    if item.usesSystemSettingsChrome {
-                        host.pluginSettingsContentViewItem(for: pluginID, sectionID: section.id).content
-                    } else {
-                        PluginSystemSettingsLayout(host: host, item: item, onLeave: onBack)
-                    }
-                }
-            }
-            .environment(\.pluginSettingsSearchTarget, target)
-            .onChange(of: selection.reveal, initial: true) { _, reveal in
-                guard let reveal else { return }
-                let requested = PluginSettingsSearchTarget(pluginID: pluginID, entryID: reveal.entryID)
-                target = requested
-                clearHighlight?.cancel()
-                clearHighlight = Task { @MainActor in
-                    await Task.yield()
-                    guard !Task.isCancelled else { return }
-                    proxy.scrollTo(requested.scrollID, anchor: .center)
-                    do {
-                        try await Task.sleep(for: .seconds(2))
-                        target = nil
-                    } catch {}
-                }
-            }
+        if let item = host.pluginSettingsItems.first(where: { $0.pluginID == pluginID }) {
+            PluginSystemSettingsLayout(host: host, item: item, reveal: selection.reveal)
         }
     }
 }
@@ -4840,9 +4837,11 @@ private struct PluginWorkspacePage: View {
     }
 }
 
-private struct PluginSettingsRowView: View {
+struct PluginSettingsRowView: View {
     let pluginID: String
     let row: PluginSettingsRow
+    var requestsFocus = false
+    var validationMessage: String? = nil
     let onAction: (PluginSettingsAction) -> Void
     @State private var showsConfirmation = false
 
@@ -4850,7 +4849,7 @@ private struct PluginSettingsRowView: View {
         VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
             rowContent
 
-            if let error = row.error {
+            if let error = validationMessage ?? row.error {
                 Text(error)
                     .font(PluginSettingsTheme.Typography.rowDescription)
                     .foregroundStyle(.red)
@@ -4881,7 +4880,7 @@ private struct PluginSettingsRowView: View {
                 choose: { onAction(.invoke(controlID: row.id)) },
                 reveal: { onAction(.invoke(controlID: location.revealActionID)) },
                 defaultTitle: location.defaultTitle,
-                reset: (location.resetTitle, { onAction(.invoke(controlID: location.resetActionID)) })
+                reset: location.resetTitle.isEmpty ? nil : (location.resetTitle, { onAction(.invoke(controlID: location.resetActionID)) })
             )
         } else if case let .status(text, symbol, tone, nil) = row.control, text == row.title {
             VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
@@ -4962,6 +4961,7 @@ private struct PluginSettingsRowView: View {
                 prompt: prompt,
                 isRequired: isRequired,
                 isSecure: false,
+                requestsFocus: requestsFocus,
                 onAction: onAction
             )
         case let .secureField(value, prompt, isRequired):
@@ -4972,6 +4972,7 @@ private struct PluginSettingsRowView: View {
                 prompt: prompt,
                 isRequired: isRequired,
                 isSecure: true,
+                requestsFocus: requestsFocus,
                 onAction: onAction
             )
         case let .action(title, role):
@@ -5224,6 +5225,7 @@ private struct PluginSettingsTextControl: View {
     let prompt: String?
     let isRequired: Bool
     let isSecure: Bool
+    let requestsFocus: Bool
     let onAction: (PluginSettingsAction) -> Void
     @State private var text: String
     @State private var hasUncommittedEdit = false
@@ -5236,6 +5238,7 @@ private struct PluginSettingsTextControl: View {
         prompt: String?,
         isRequired: Bool,
         isSecure: Bool,
+        requestsFocus: Bool,
         onAction: @escaping (PluginSettingsAction) -> Void
     ) {
         self.title = title
@@ -5244,6 +5247,7 @@ private struct PluginSettingsTextControl: View {
         self.prompt = prompt
         self.isRequired = isRequired
         self.isSecure = isSecure
+        self.requestsFocus = requestsFocus
         self.onAction = onAction
         _text = State(initialValue: value)
     }
@@ -5260,6 +5264,9 @@ private struct PluginSettingsTextControl: View {
         .textFieldStyle(.roundedBorder)
         .frame(minWidth: 80, idealWidth: 200, maxWidth: 320)
         .focused($isFocused)
+        .onChange(of: requestsFocus, initial: true) { _, requested in
+            if requested { isFocused = true }
+        }
         .onChange(of: value) { _, value in
             if text != value {
                 text = value
@@ -5291,7 +5298,7 @@ private struct PluginSettingsTextControl: View {
     }
 }
 
-private struct PluginSettingsActionButton: View {
+struct PluginSettingsActionButton: View {
     let title: String
     let role: PluginSettingsActionRole
     let action: () -> Void

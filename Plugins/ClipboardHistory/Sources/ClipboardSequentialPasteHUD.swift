@@ -161,33 +161,19 @@ final class ClipboardSequentialPasteHUDController {
     }
 
     private func position(_ panel: NSPanel) {
-        if panel.setFrameUsingName("MacTools.ClipboardHistory.SequentialPasteHUD") {
-            let screen = NSScreen.screens.max { lhs, rhs in
-                let lhsIntersection = lhs.visibleFrame.intersection(panel.frame)
-                let rhsIntersection = rhs.visibleFrame.intersection(panel.frame)
-                return lhsIntersection.width * lhsIntersection.height
-                    < rhsIntersection.width * rhsIntersection.height
-            } ?? NSScreen.main
-            if let visibleFrame = screen?.visibleFrame {
-                panel.setFrame(Self.clampedFrame(panel.frame, to: visibleFrame), display: false)
-            }
-            return
-        }
-        let visibleFrame = NSScreen.main?.visibleFrame
-            ?? NSRect(x: 0, y: 0, width: 900, height: 700)
-        panel.setFrameOrigin(NSPoint(
-            x: visibleFrame.maxX - panel.frame.width - 24,
-            y: visibleFrame.maxY - panel.frame.height - 52
-        ))
-    }
-
-    nonisolated static func clampedFrame(_ frame: NSRect, to visibleFrame: NSRect) -> NSRect {
-        var result = frame
-        result.size.width = min(result.width, visibleFrame.width)
-        result.size.height = min(result.height, visibleFrame.height)
-        result.origin.x = min(max(result.minX, visibleFrame.minX), visibleFrame.maxX - result.width)
-        result.origin.y = min(max(result.minY, visibleFrame.minY), visibleFrame.maxY - result.height)
-        return result
+        guard let screen = PluginWindowPlacement.screenUnderPointer() else { return }
+        let remembered = panel.setFrameUsingName("MacTools.ClipboardHistory.SequentialPasteHUD")
+            ? panel.frame
+            : nil
+        panel.setFrame(
+            PluginWindowPlacement.frame(
+                size: panel.frame.size,
+                anchor: .topTrailing(24),
+                remembered: remembered,
+                on: screen
+            ),
+            display: false
+        )
     }
 }
 
