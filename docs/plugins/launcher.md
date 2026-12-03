@@ -28,7 +28,7 @@ Official older packages use the reviewed compatibility inventory in `LauncherAct
 
 ## Functionality versus configuration
 
-An action that opens a task workspace is a feature even when that workspace is hosted in Settings: disk cleanup and Xcode cleanup keep their existing review pages. Mac Settings is itself a functional settings utility, so its existing feature actions remain available. General plugin preferences and host Settings navigation are not ordinary search results. Recovery links may be shown only after an execution failure.
+An action that opens a task workspace is a feature even when that workspace is hosted in Settings: disk cleanup and Xcode cleanup keep their existing review pages. General plugin preferences and host Settings navigation are not ordinary search results. Recovery links may be shown only after an execution failure.
 
 Key Statistics, Storage Explorer, and System Data have reviewed workspace entries; their primary functionality now lives in plugin-owned windows opened from Launcher or the plugin settings page. Status-only components and configuration-only plugins without an existing task action do not receive synthetic operations. They remain available through their existing panels and Settings.
 

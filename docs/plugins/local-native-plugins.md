@@ -6,8 +6,6 @@ Native plugins run in-process and must be trusted. When the host has a Team ID, 
 
 For catalog-based installation, GitHub release distribution, and Debug `file://` development catalogs, see [plugin-catalog.md](plugin-catalog.md).
 
-For a complete workspace-plugin example with a typed catalog, verified adapters, portable preferences, profiles, and composition of canonical actions from other providers, see [Mac Settings](mac-settings.md).
-
 For a foreground capture plugin with native editing windows, host-owned permissions and shortcuts, local recognition, and capture-session cleanup, see [Screenshot](screenshot.md).
 
 ## Plugin Activation
@@ -259,6 +257,6 @@ Plugins using a `CGEvent` tap declare `accessibility` in the manifest and expose
 
 A provider can additionally adopt `PluginActionInputProviding` to expose one required string input through host-owned composition and optional explicit aliases. Declare an existing canonical action with a sensitive, local-only string parameter, then publish an `ActionInputDescriptor`. The host keeps these incomplete descriptors separate from executable catalog references. After preparation and validation, it assembles the complete reference and uses the normal action executor.
 
-Preparation returns an ephemeral `ActionInputSession`; it must not send input or create a conversation. The host releases unsubmitted sessions when composition ends and transfers accepted sessions to execution completion. Other surfaces do not implicitly gain input forms or expose aliases. Use the first host version exporting these new types as the plugin's minimum host version.
+Preparation returns an ephemeral `ActionInputSession` and leaves action execution to the executor. The host releases unsubmitted sessions when composition ends and transfers accepted sessions to execution completion. Other surfaces do not implicitly gain input forms or expose aliases. Use the first host version exporting these new types as the plugin's minimum host version.
 
-Aliases must be unambiguous at a space boundary. `ask siri <message>` is the first implementation. An alias recognizes an action; it never executes merely because text was entered. Plugins do not parse the raw query themselves.
+Aliases must be unambiguous at a space boundary. An alias recognizes an action; it never executes merely because text was entered. Plugins do not parse the raw query themselves.

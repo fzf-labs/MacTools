@@ -123,7 +123,7 @@ that handler; never replace it with immediate execution. Settings entry points
 should use `PluginSettingsPresenting` from their shared handler, not host-specific
 row routing. Do not use this shortcut for rows with additional controls, including
 details that appear only after enabling, or controls whose primary action changes
-during a session. Keep Awake, IP Overview, Siri, and Screenshot remain row-only
+during a session. Keep Awake, IP Overview, and Screenshot remain row-only
 until their additional actions or multi-state interactions have a dedicated design.
 
 The shared renderer owns symbol size, icon frames, and spacing. Symbols remain

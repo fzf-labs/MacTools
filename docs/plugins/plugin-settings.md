@@ -97,16 +97,6 @@ Clipboard Settings contains history retention, snippet and queue behavior, priva
 
 The history list and its search field stay in the window.
 
-### Homebrew
-
-Permissions: none.
-
-- Open Homebrew — Menu bar, Launcher; no shortcut, no search term; available.
-- Upgrade All — Launcher, shortcut only; no shortcut, no search term; available.
-- Doctor — Launcher, shortcut only; no shortcut, no search term; available.
-
-Packages, diagnostics, and logs stay in the manager window. The Homebrew executable path is a preference.
-
 ## What is not here
 
 - Per-function enable switches. Deferred; the only switch is the plugin-level one on the plugin list.

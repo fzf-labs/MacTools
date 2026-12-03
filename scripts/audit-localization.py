@@ -134,11 +134,6 @@ def references(path: str, source: str):
         if parts[1] in {"Screenshot", "ScreenRecording", "DisplayBrightness", "StorageExplorer"}:
             prefix = "storageExplorer." if parts[1] == "StorageExplorer" else ""
             yield from matches(r'\b(?:text|string|format)\(\s*' + LITERAL + r'(?=\s*,\s*")', plugin_catalog, prefix)
-        if parts[1] == "MacSettings":
-            yield from matches(r'MacSettingsStrings\.(?:text|format)\(\s*' + LITERAL,
-                               "Plugins/MacSettings/Resources/MacSettings.xcstrings")
-        if parts[1] == "Siri":
-            yield from matches(r'\btext\(\s*' + LITERAL, plugin_catalog)
 
 
 def vocabulary_references(root: Path):

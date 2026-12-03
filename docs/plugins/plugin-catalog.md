@@ -333,6 +333,10 @@ Catalog generation rejects duplicate plugin IDs, malformed HTTPS URLs or timesta
 
 The catalog private key, Developer ID identity, and GitHub token must come from local environment variables or CI secrets. Do not commit them. The catalog public key is safe to embed in the app as `PLUGIN_CATALOG_PUBLIC_KEY`.
 
+## Plugin Retirement
+
+The automatic or full plugin release plan drops entries whose source manifests have been removed. The next signed release in that PluginKit line publishes the updated marketplace catalog. Existing installations can be uninstalled through plugin management.
+
 ## Runtime Lifecycle
 
 Install, update, and uninstall are immediate at the UI contribution level:

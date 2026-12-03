@@ -512,19 +512,19 @@
         }
       },
       "summary": {
-        "zh": "管理开发环境、常用脚本和软件包。",
-        "en": "Manage packages, scripts, shell settings, and caches.",
-        "zhHant": "管理開發環境、常用腳本和套件。",
+        "zh": "管理常用脚本、Shell 设置和缓存。",
+        "en": "Manage scripts, shell settings, and caches.",
+        "zhHant": "管理常用指令稿、Shell 設定和快取。",
         "translations": {
-          "de": "Verwalte Pakete, Skripte, Shell-Einstellungen und Caches.",
-          "es": "Gestiona paquetes, scripts, ajustes de shell y cachés.",
-          "fr": "Gérez les paquets, scripts, réglages du shell et caches.",
-          "pt": "Gerencie pacotes, scripts, ajustes do shell e caches.",
-          "ru": "Управляйте пакетами, скриптами, настройками оболочки и кэшами.",
-          "ja": "パッケージ、スクリプト、シェル設定、キャッシュを管理します。",
-          "ko": "패키지, 스크립트, 셸 설정 및 캐시를 관리하세요.",
-          "ar": "أدر الحزم والبرامج النصية وإعدادات الصدفة وذاكرات التخزين المؤقت.",
-          "tr": "Paketleri, betikleri, kabuk ayarlarını ve önbellekleri yönetin."
+          "de": "Verwalte Skripte, Shell-Einstellungen und Caches.",
+          "es": "Gestiona scripts, ajustes de shell y cachés.",
+          "fr": "Gérez les scripts, les réglages du shell et les caches.",
+          "pt": "Gerencie scripts, ajustes do shell e caches.",
+          "ru": "Управляйте скриптами, настройками оболочки и кэшами.",
+          "ja": "スクリプト、シェル設定、キャッシュを管理します。",
+          "ko": "스크립트, 셸 설정 및 캐시를 관리하세요.",
+          "ar": "أدر البرامج النصية وإعدادات الصدفة وذاكرات التخزين المؤقت.",
+          "tr": "Betikleri, kabuk ayarlarını ve önbellekleri yönetin."
         }
       },
       "permission": {
@@ -549,7 +549,6 @@
         "zhHant": "組合中的面板項目會加入各自的預設位置，已有項目保持不變。之後可在面板編輯器中調整；清理和系統動作仍需手動執行。"
       },
       "pluginIDs": [
-        "homebrew",
         "saved-scripts",
         "zsh-config",
         "xcode-clean",
@@ -558,11 +557,6 @@
         "keep-awake"
       ],
       "panelItems": [
-        {
-          "pluginID": "homebrew",
-          "itemID": "control",
-          "initialPlacement": "featurePanel"
-        },
         {
           "pluginID": "saved-scripts",
           "itemID": "control",
@@ -1077,26 +1071,6 @@
       },
       "permissionIDs": [],
       "symbol": "display"
-    },
-    "homebrew": {
-      "title": {
-        "zh": "Homebrew 管理",
-        "en": "Homebrew Manager",
-        "zhHant": "Homebrew 管理",
-        "translations": {
-          "de": "Homebrew",
-          "es": "Homebrew",
-          "fr": "Homebrew",
-          "pt": "Homebrew",
-          "ru": "Homebrew",
-          "ja": "Homebrew",
-          "ko": "Homebrew",
-          "ar": "Homebrew",
-          "tr": "Homebrew Yöneticisi"
-        }
-      },
-      "permissionIDs": [],
-      "symbol": "shippingbox.fill"
     },
     "saved-scripts": {
       "title": {

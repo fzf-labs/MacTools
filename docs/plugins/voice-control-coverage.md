@@ -40,7 +40,6 @@ Every enabled feature also has a setup/review entry through the host. Opening th
 | Fan Control | — | Yes | — |
 | Fix Damaged Apps | 1 | — | — |
 | Hide Notch | 2 | — | — |
-| Homebrew Manager | 4 | — | — |
 | IP Check | 2 | — | — |
 | Custom Shortcuts: Keyboard, Trackpad, Mouse | — | — | — |
 | Keep Awake | 3 | — | Enabled, scheduled end, remaining time, display sleep prevention |
@@ -48,7 +47,6 @@ Every enabled feature also has a setup/review entry through the host. Opening th
 | Launch Items | — | Yes | — |
 | Launchpad | 1 | — | — |
 | Lock Screen | 1 | — | — |
-| Mac Settings | 8 | — | — |
 | Hide Menu Bar Icons | 1 | — | — |
 | Microphone Mute | 2 | — | — |
 | Middle Click | 1 | — | — |
@@ -61,7 +59,6 @@ Every enabled feature also has a setup/review entry through the host. Opening th
 | Saved Scripts | — | Yes | — |
 | Screenshot | 2 | — | — |
 | Sidecar | 2 | Yes | — |
-| Siri | 1 | — | — |
 | Stage Manager | 2 | — | — |
 | Storage Explorer | — | — | — |
 | System Data | — | — | — |
@@ -75,7 +72,7 @@ Every enabled feature also has a setup/review entry through the host. Opening th
 | Xcode Cleanup | 1 | — | — |
 | zsh Config | — | — | — |
 
-Source inventory: 63 plugins and 130 static command declarations. Actual host availability and exposure policy remain authoritative.
+Source manifests declare 63 plugins and 135 static commands. Actual host availability and exposure policy remain authoritative.
 
 ## Acceptance priorities
 

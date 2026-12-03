@@ -304,7 +304,7 @@ private struct StarterPackSamplePanelRows: View {
         let switches: Set<String> = ["keep-awake", "translator", "stage-manager", "auto-hide-dock", "night-shift", "display-true-color", "auto-input", "app-hotkey"]
         let disclosures: Set<String> = ["display-brightness", "display-resolution", "display-volume", "app-volume", "sidecar", "saved-scripts", "xcode-clean", "disk-clean"]
         let buttonTitle: String = switch id {
-        case "quit-apps", "homebrew": FeatureL10n.string("starterPack.preview.manage")
+        case "quit-apps": FeatureL10n.string("starterPack.preview.manage")
         case "eject-disk": FeatureL10n.string("starterPack.preview.eject")
         case "zsh-config": FeatureL10n.string("starterPack.preview.edit")
         case "ip-overview": FeatureL10n.string("starterPack.preview.check")

@@ -6,7 +6,7 @@ Run `python3 scripts/plugins/generate-preferences-backup-inventory.py` after cha
 Declarations describe supported field boundaries. Runtime availability and export/restore failures are reported separately.
 See [the backup contract](preferences-backup.md) for exclusions and recovery limits.
 
-localOnly: 8; none: 18; partial: 33; portable: 6; unsupported: 1.
+localOnly: 8; none: 16; partial: 32; portable: 6; unsupported: 1.
 
 | Plugin | ID | Coverage | Exclusion codes |
 | --- | --- | --- | --- |
@@ -37,7 +37,6 @@ localOnly: 8; none: 18; partial: 33; portable: 6; unsupported: 1.
 | [Fan Control](../../Plugins/FanControl) | `fan-control` | partial | device-state |
 | [Fix Damaged Apps](../../Plugins/FixDamagedApp) | `fix-damaged-app` | portable | — |
 | [Hide Notch](../../Plugins/HideNotch) | `hide-notch` | partial | device-state |
-| [Homebrew Manager](../../Plugins/Homebrew) | `homebrew` | none | — |
 | [Hosts](../../Plugins/Hosts) | `hosts` | localOnly | private-content |
 | [IP Check](../../Plugins/IPOverview) | `ip-overview` | partial | history, local-policy |
 | [Image Processor](../../Plugins/ImageBatch) | `image-batch` | localOnly | — |
@@ -49,7 +48,6 @@ localOnly: 8; none: 18; partial: 33; portable: 6; unsupported: 1.
 | [LAN File Share](../../Plugins/LANFileShare) | `lan-file-share` | portable | — |
 | [Launch Items](../../Plugins/LaunchControl) | `launch-control` | partial | private-content, local-activation, local-policy |
 | [Launchpad](../../Plugins/Launchpad) | `launchpad` | partial | application-paths |
-| [Mac Settings](../../Plugins/MacSettings) | `mac-settings` | partial | device-state |
 | [Hide Menu Bar Icons](../../Plugins/MenuBarHidden) | `menu-bar-hidden` | partial | device-state |
 | [Middle Click](../../Plugins/MiddleClick) | `middle-click` | portable | — |
 | [Mouse Enhancer](../../Plugins/MouseEnhancer) | `mouse-enhancer` | partial | device-state |
@@ -63,7 +61,6 @@ localOnly: 8; none: 18; partial: 33; portable: 6; unsupported: 1.
 | [Screen Recording](../../Plugins/ScreenRecording) | `screen-recording` | partial | private-content, device-state |
 | [Screenshot](../../Plugins/Screenshot) | `screenshot` | partial | private-content, device-state |
 | [Sidecar](../../Plugins/Sidecar) | `sidecar` | partial | device-state |
-| [Siri](../../Plugins/Siri) | `siri` | none | — |
 | [Stage Manager](../../Plugins/StageManager) | `stage-manager` | none | — |
 | [Storage Explorer](../../Plugins/StorageExplorer) | `com.mactools.plugin.storage-explorer` | none | — |
 | [System Data](../../Plugins/SystemData) | `system-data` | partial | history |

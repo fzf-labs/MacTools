@@ -64,7 +64,7 @@ Floating panels such as Clipboard History keep their specialized containers and 
 | --- | --- | --- | --- | --- |
 | A switch or one action | Feature-panel row, often with an icon button | That control is the product | Function row, plus options when present | Night Shift, Hide Notch, Stage Manager, Eject Disks |
 | A live reading | Dashboard widget | The card is the product | Form for display and refresh options | System Status, Calendar, Device Battery |
-| A review or manager | Plugin window | A row or icon that opens the window | Form for preferences and shortcuts | Homebrew, Storage Explorer, Wallpaper, Mac Settings |
+| A review or manager | Plugin window | A row or icon that opens the window | Form for preferences and shortcuts | Storage Explorer, Wallpaper |
 | Search, capture, or a focused session | Plugin window of the matching shape | A row or icon that opens the window | Form for preferences and shortcuts | Clipboard, Disk Clean, Launchpad, Translator, Screenshot, Quit Apps |
 | Background behavior | No standing page | A switch or status, if the user needs one | Form for the rules | Middle Click, Trackpad Gestures, Keep Awake, Window Layouts |
 

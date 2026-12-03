@@ -1775,7 +1775,6 @@ verify_code_session() {
         -only-testing:MacToolsTests/FanControlPluginTests \
         -only-testing:MacToolsTests/FixDamagedAppPluginTests \
         -only-testing:MacToolsTests/HideNotchPluginTests \
-        -only-testing:MacToolsTests/HomebrewPluginTests \
         -only-testing:MacToolsTests/IPOverviewPluginTests \
         -only-testing:MacToolsTests/KeepAwakePreferenceTests \
         -only-testing:MacToolsTests/LaunchControlCanonicalActionTests \
@@ -1784,7 +1783,6 @@ verify_code_session() {
         -only-testing:MacToolsTests/MiddleClickPluginTests \
         -only-testing:MacToolsTests/NightShiftPluginTests \
         -only-testing:MacToolsTests/PhysicalCleanModePluginTests \
-        -only-testing:MacToolsTests/SiriPluginTests \
         -only-testing:MacToolsTests/QuitAppsPluginTests \
         -only-testing:MacToolsTests/SavedScriptsPluginTests \
         -only-testing:MacToolsTests/ScreenshotPluginTests \

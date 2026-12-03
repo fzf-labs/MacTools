@@ -23,12 +23,10 @@ import EjectDiskPlugin
 import FanControlPlugin
 import FixDamagedAppPlugin
 import HideNotchPlugin
-import HomebrewPlugin
 import IPOverviewPlugin
 import KeepAwakePlugin
 import LaunchControlPlugin
 import LaunchpadPlugin
-import MacSettingsPlugin
 import MenuBarHiddenPlugin
 import MiddleClickPlugin
 import NightShiftPlugin
@@ -37,7 +35,6 @@ import QuitAppsPlugin
 import SavedScriptsPlugin
 import ScreenRecordingPlugin
 import ScreenshotPlugin
-import SiriPlugin
 import SidecarPlugin
 import StageManagerPlugin
 import SystemSoftRestartPlugin
@@ -305,12 +302,10 @@ final class PluginRuntimeActionSnapshotTests: XCTestCase {
         .init(pluginID: "fan-control", makeProvider: FanControlPluginFactory.makeProvider),
         .init(pluginID: "fix-damaged-app", makeProvider: FixDamagedAppPluginFactory.makeProvider),
         .init(pluginID: "hide-notch", makeProvider: HideNotchPluginFactory.makeProvider),
-        .init(pluginID: "homebrew", makeProvider: HomebrewPluginFactory.makeProvider),
         .init(pluginID: "ip-overview", makeProvider: IPOverviewPluginFactory.makeProvider),
         .init(pluginID: "keep-awake", makeProvider: KeepAwakePluginFactory.makeProvider),
         .init(pluginID: "launch-control", makeProvider: LaunchControlPluginFactory.makeProvider),
         .init(pluginID: "launchpad", makeProvider: LaunchpadPluginFactory.makeProvider),
-        .init(pluginID: "mac-settings", makeProvider: MacSettingsPluginFactory.makeProvider),
         .init(pluginID: "menu-bar-hidden", makeProvider: MenuBarHiddenPluginFactory.makeProvider),
         .init(pluginID: "middle-click", makeProvider: MiddleClickPluginFactory.makeProvider),
         .init(pluginID: "night-shift", makeProvider: NightShiftPluginFactory.makeProvider),
@@ -319,7 +314,6 @@ final class PluginRuntimeActionSnapshotTests: XCTestCase {
         .init(pluginID: "saved-scripts", makeProvider: SavedScriptsPluginFactory.makeProvider),
         .init(pluginID: "screen-recording", makeProvider: ScreenRecordingPluginFactory.makeProvider),
         .init(pluginID: "screenshot", makeProvider: ScreenshotPluginFactory.makeProvider),
-        .init(pluginID: "siri", makeProvider: SiriPluginFactory.makeProvider),
         .init(pluginID: "sidecar", makeProvider: SidecarPluginFactory.makeProvider),
         .init(pluginID: "stage-manager", makeProvider: StageManagerPluginFactory.makeProvider),
         .init(pluginID: "system-soft-restart", makeProvider: SystemSoftRestartPluginFactory.makeProvider),

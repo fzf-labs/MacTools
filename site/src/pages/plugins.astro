@@ -52,7 +52,6 @@ const iconByPlugin: Record<string, string> = {
   "display-brightness": "sun.max.png",
   "fan-control": "fan.png",
   "fix-damaged-app": "hammer.png",
-  homebrew: "shippingbox.fill.png",
   "ip-overview": "network.png",
   "keep-awake": "lamp.floor.png",
   "launch-control": "power.png",
@@ -613,27 +612,6 @@ const settingsModels: Record<string, SettingSection[]> = {
           description: t("从“应用程序”文件夹选择另一个应用。", "Choose another app from the Applications folder."),
           control: "button",
           value: "添加",
-        },
-      ],
-    },
-  ],
-  homebrew: [
-    {
-      title: t("更新", "Updates"),
-      icon: "shippingbox.fill.png",
-      rows: [
-        {
-          title: t("自动刷新软件包信息", "Refresh package information"),
-          description: t("打开面板时检查 formula 和 cask 更新。", "Check formula and cask updates when the panel opens."),
-          control: "toggle",
-          enabled: true,
-        },
-        {
-          title: t("更新间隔", "Update interval"),
-          description: t("控制后台刷新频率。", "Control how often information is refreshed."),
-          control: "select",
-          value: "daily",
-          options: [option("hourly", "每小时", "Hourly"), option("daily", "每天", "Daily"), option("manual", "手动", "Manual")],
         },
       ],
     },
