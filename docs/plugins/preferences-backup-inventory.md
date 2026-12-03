@@ -22,7 +22,7 @@ localOnly: 8; none: 18; partial: 33; portable: 6; unsupported: 1.
 | [Auto Input](../../Plugins/AutoInput) | `auto-input` | partial | application-paths |
 | [Calendar](../../Plugins/Calendar) | `calendar` | partial | permissions, private-content |
 | [Clipboard](../../Plugins/ClipboardHistory) | `clipboard` | partial | private-content, local-activation |
-| [Cloudflare R2 Upload](../../Plugins/CloudflareR2) | `cloudflare-r2` | partial | credentials, local-activation, history |
+| [Object Storage Upload](../../Plugins/CloudflareR2) | `cloudflare-r2` | partial | credentials, local-activation, history |
 | [Color Picker](../../Plugins/ColorPicker) | `color-picker` | localOnly | history |
 | [Apple Container Status](../../Plugins/ContainerIndicator) | `container-indicator` | none | — |
 | [Device Battery](../../Plugins/DeviceBattery) | `device-battery` | partial | device-state, permissions |

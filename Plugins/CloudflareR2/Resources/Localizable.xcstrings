@@ -79,77 +79,78 @@
       }
     },
     "widget.title": {
+      "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "رفع R2"
+            "value": "الرفع إلى تخزين الكائنات"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2-Upload"
+            "value": "Objektspeicher-Upload"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 Upload"
+            "value": "Object Storage Upload"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Subir a R2"
+            "value": "Subida a almacenamiento de objetos"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envoi R2"
+            "value": "Envoi vers un stockage d’objets"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2アップロード"
+            "value": "オブジェクトストレージへのアップロード"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 업로드"
+            "value": "객체 스토리지 업로드"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enviar ao R2"
+            "value": "Envio para armazenamento de objetos"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Загрузка в R2"
+            "value": "Загрузка в объектное хранилище"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 Karşıya Yükleme"
+            "value": "Nesne depolamaya yükleme"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 上传"
+            "value": "对象存储上传"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 上傳"
+            "value": "物件儲存上傳"
           }
         }
       }
@@ -237,73 +238,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اختيار ملف ورفعه إلى R2"
+            "value": "اختيار ملف ورفعه"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Datei auswählen und zu R2 hochladen"
+            "value": "Datei auswählen und hochladen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a File and Upload to R2"
+            "value": "Choose a File and Upload"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elegir un archivo y subirlo a R2"
+            "value": "Elegir un archivo y subirlo"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisir un fichier et l’envoyer vers R2"
+            "value": "Choisir un fichier et l’envoyer"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ファイルを選択して R2 にアップロード"
+            "value": "ファイルを選択してアップロード"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "파일을 선택하여 R2에 업로드"
+            "value": "파일 선택 및 업로드"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolher um arquivo e enviar para o R2"
+            "value": "Escolher um arquivo e enviar"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выбрать файл и загрузить в R2"
+            "value": "Выбрать и загрузить файл"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dosya Seç ve R2'ye Karşıya Yükle"
+            "value": "Dosya Seç ve Karşıya Yükle"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选择文件并上传到 R2"
+            "value": "选择文件并上传"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "選擇檔案並上傳至 R2"
+            "value": "選擇檔案並上傳"
           }
         }
       }
@@ -622,73 +623,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تم رفع %@ إلى R2."
+            "value": "تم رفع %@."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ wurde zu R2 hochgeladen."
+            "value": "%@ wurde hochgeladen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ was uploaded to R2."
+            "value": "%@ was uploaded."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se ha subido %@ a R2."
+            "value": "Se subió %@."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ a été envoyé vers R2."
+            "value": "%@ a été envoyé."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ を R2 にアップロードしました。"
+            "value": "%@ をアップロードしました。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 파일을 R2에 업로드했습니다."
+            "value": "%@을(를) 업로드했습니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ foi enviado para o R2."
+            "value": "%@ foi enviado."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ загружен в R2."
+            "value": "Файл %@ загружен."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@, R2'ye karşıya yüklendi."
+            "value": "%@ yüklendi."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 已上传到 R2。"
+            "value": "%@ 已上传。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 已上傳至 R2。"
+            "value": "%@ 已上傳。"
           }
         }
       }
@@ -699,73 +700,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اكتمل الرفع إلى R2"
+            "value": "اكتمل الرفع"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2-Upload abgeschlossen"
+            "value": "Upload abgeschlossen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 Upload Complete"
+            "value": "Upload Complete"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carga en R2 completada"
+            "value": "Subida completada"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envoi vers R2 terminé"
+            "value": "Envoi terminé"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 へのアップロード完了"
+            "value": "アップロード完了"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 업로드 완료"
+            "value": "업로드 완료"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Upload para o R2 concluído"
+            "value": "Envio concluído"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Загрузка в R2 завершена"
+            "value": "Загрузка завершена"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 Karşıya Yükleme Tamamlandı"
+            "value": "Yükleme tamamlandı"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 上传完成"
+            "value": "上传完成"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 上傳完成"
+            "value": "上傳完成"
           }
         }
       }
@@ -776,73 +777,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أكمل إعداد R2 أولاً."
+            "value": "اختر وجهة الرفع في الإعدادات أولاً."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schließen Sie zuerst die R2-Konfiguration ab."
+            "value": "Wähle zuerst ein Upload-Ziel in den Einstellungen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Complete the R2 configuration first."
+            "value": "Choose an upload destination in Settings first."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Completa primero la configuración de R2."
+            "value": "Elige primero un destino de subida en Ajustes."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configurez d’abord R2."
+            "value": "Choisissez d’abord une destination d’envoi dans les réglages."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "先に R2 の設定を完了してください。"
+            "value": "先に設定でアップロード先を選択してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "먼저 R2 구성을 완료하십시오."
+            "value": "먼저 설정에서 업로드 대상을 선택하세요."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conclua primeiro a configuração do R2."
+            "value": "Escolha primeiro um destino de envio nos ajustes."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сначала завершите настройку R2."
+            "value": "Сначала выберите место загрузки в настройках."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Önce R2 yapılandırmasını tamamlayın."
+            "value": "Önce Ayarlar'da bir yükleme hedefi seçin."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请先完成 R2 配置。"
+            "value": "请先在设置中选择上传目标。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "請先完成 R2 設定。"
+            "value": "請先在設定中選擇上傳目標。"
           }
         }
       }
@@ -853,73 +854,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "إعداد R2 غير صالح."
+            "value": "تحقق من إعدادات وجهة الرفع."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die R2-Konfiguration ist ungültig."
+            "value": "Prüfe die Einstellungen für das Upload-Ziel."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The R2 configuration is invalid."
+            "value": "Check the upload destination settings."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La configuración de R2 no es válida."
+            "value": "Comprueba la configuración del destino de subida."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La configuration R2 n’est pas valide."
+            "value": "Vérifiez les réglages de la destination d’envoi."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 の設定が無効です。"
+            "value": "アップロード先の設定を確認してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 구성이 유효하지 않습니다."
+            "value": "업로드 대상 설정을 확인하세요."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A configuração do R2 é inválida."
+            "value": "Verifique a configuração do destino de envio."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Недопустимая конфигурация R2."
+            "value": "Проверьте настройки места загрузки."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 yapılandırması geçersiz."
+            "value": "Yükleme hedefinin ayarlarını kontrol edin."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 配置无效。"
+            "value": "请检查上传目标配置。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 設定無效。"
+            "value": "請檢查上傳目標設定。"
           }
         }
       }
@@ -930,73 +931,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أكمل إعداد R2 في الإعدادات أولاً."
+            "value": "اختر وجهة الرفع في الإعدادات أولاً."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schließen Sie zuerst die R2-Konfiguration in den Einstellungen ab."
+            "value": "Wähle zuerst ein Upload-Ziel in den Einstellungen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Complete the R2 configuration in Settings first."
+            "value": "Choose an upload destination in Settings first."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Completa primero la configuración de R2 en Ajustes."
+            "value": "Elige primero un destino de subida en Ajustes."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configurez d’abord R2 dans Réglages."
+            "value": "Choisissez d’abord une destination d’envoi dans les réglages."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "先に設定で R2 の構成を完了してください。"
+            "value": "先に設定でアップロード先を選択してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "먼저 설정에서 R2 구성을 완료하십시오."
+            "value": "먼저 설정에서 업로드 대상을 선택하세요."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conclua primeiro a configuração do R2 nos Ajustes."
+            "value": "Escolha primeiro um destino de envio nos ajustes."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сначала завершите настройку R2 в параметрах."
+            "value": "Сначала выберите место загрузки в настройках."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Önce Ayarlar'da R2 yapılandırmasını tamamlayın."
+            "value": "Önce Ayarlar'da bir yükleme hedefi seçin."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请先在设置中完成 R2 配置。"
+            "value": "请先在设置中选择上传目标。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "請先在「設定」中完成 R2 設定。"
+            "value": "請先在設定中選擇上傳目標。"
           }
         }
       }
@@ -1315,73 +1316,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أعاد R2 استجابة غير صالحة."
+            "value": "أعادت خدمة التخزين استجابة غير صالحة."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 hat eine ungültige Antwort zurückgegeben."
+            "value": "Der Speicherdienst hat eine ungültige Antwort zurückgegeben."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 returned an invalid response."
+            "value": "The storage service returned an invalid response."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 ha devuelto una respuesta no válida."
+            "value": "El servicio de almacenamiento devolvió una respuesta no válida."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 a renvoyé une réponse non valide."
+            "value": "Le service de stockage a renvoyé une réponse non valide."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 から無効な応答が返されました。"
+            "value": "ストレージサービスから無効な応答が返されました。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2에서 유효하지 않은 응답을 반환했습니다."
+            "value": "스토리지 서비스가 유효하지 않은 응답을 반환했습니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O R2 retornou uma resposta inválida."
+            "value": "O serviço de armazenamento retornou uma resposta inválida."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 вернул недопустимый ответ."
+            "value": "Служба хранения вернула недопустимый ответ."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 geçersiz bir yanıt döndürdü."
+            "value": "Depolama hizmeti geçersiz bir yanıt döndürdü."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 返回了无效响应。"
+            "value": "存储服务返回了无效响应。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 傳回了無效的回應。"
+            "value": "儲存服務傳回了無效回應。"
           }
         }
       }
@@ -1392,73 +1393,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "احفظ Secret Access Key أولاً."
+            "value": "احفظ بيانات الاعتماد أولاً."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speichern Sie zuerst den Secret Access Key."
+            "value": "Speichere zuerst die Zugangsdaten."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save the Secret Access Key first."
+            "value": "Save the credentials first."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guarda primero la Secret Access Key."
+            "value": "Guarda primero las credenciales."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrez d’abord la Secret Access Key."
+            "value": "Enregistrez d’abord les identifiants."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "先に Secret Access Key を保存してください。"
+            "value": "先に認証情報を保存してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "먼저 Secret Access Key를 저장하십시오."
+            "value": "먼저 자격 증명을 저장하세요."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salve primeiro a Secret Access Key."
+            "value": "Salve primeiro as credenciais."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сначала сохраните Secret Access Key."
+            "value": "Сначала сохраните учётные данные."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Önce Secret Access Key'i kaydedin."
+            "value": "Önce kimlik bilgilerini kaydedin."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请先保存 Secret Access Key。"
+            "value": "请先保存凭据。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "請先儲存 Secret Access Key。"
+            "value": "請先儲存憑證。"
           }
         }
       }
@@ -1546,73 +1547,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اختر ملفاً لرفعه إلى R2"
+            "value": "اختيار ملف ورفعه"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Datei zum Hochladen zu R2 auswählen"
+            "value": "Datei auswählen und hochladen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a File to Upload to R2"
+            "value": "Choose a File and Upload"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige un archivo para subirlo a R2"
+            "value": "Elegir un archivo y subirlo"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un fichier à envoyer vers R2"
+            "value": "Choisir un fichier et l’envoyer"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 にアップロードするファイルを選択"
+            "value": "ファイルを選択してアップロード"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2에 업로드할 파일 선택"
+            "value": "파일 선택 및 업로드"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolha um arquivo para enviar ao R2"
+            "value": "Escolher um arquivo e enviar"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выберите файл для загрузки в R2"
+            "value": "Выбрать и загрузить файл"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2'ye Karşıya Yüklenecek Dosyayı Seçin"
+            "value": "Dosya Seç ve Karşıya Yükle"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选择要上传到 R2 的文件"
+            "value": "选择文件并上传"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "選擇要上傳至 R2 的檔案"
+            "value": "選擇檔案並上傳"
           }
         }
       }
@@ -1623,73 +1624,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "رفع الملفات إلى Cloudflare R2"
+            "value": "ارفع الملفات إلى تخزين الكائنات."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dateien zu Cloudflare R2 hochladen"
+            "value": "Dateien in den Objektspeicher hochladen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Upload files to Cloudflare R2"
+            "value": "Upload files to object storage."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sube archivos a Cloudflare R2"
+            "value": "Sube archivos a un almacenamiento de objetos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envoyez des fichiers vers Cloudflare R2"
+            "value": "Envoyez des fichiers vers un stockage d’objets."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloudflare R2 にファイルをアップロード"
+            "value": "ファイルをオブジェクトストレージにアップロードします。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloudflare R2에 파일 업로드"
+            "value": "파일을 객체 스토리지에 업로드합니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envie arquivos para o Cloudflare R2"
+            "value": "Envie arquivos para o armazenamento de objetos."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Загружайте файлы в Cloudflare R2"
+            "value": "Загружайте файлы в объектное хранилище."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dosyaları Cloudflare R2'ye karşıya yükleyin"
+            "value": "Dosyaları nesne depolamaya yükleyin."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "上传文件到 Cloudflare R2"
+            "value": "上传文件到对象存储"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "將檔案上傳至 Cloudflare R2"
+            "value": "將檔案上傳至物件儲存"
           }
         }
       }
@@ -1700,73 +1701,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الرفع إلى Cloudflare R2"
+            "value": "الرفع إلى تخزين الكائنات"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloudflare R2-Upload"
+            "value": "Objektspeicher-Upload"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloudflare R2 Upload"
+            "value": "Object Storage Upload"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carga en Cloudflare R2"
+            "value": "Subida a almacenamiento de objetos"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envoi vers Cloudflare R2"
+            "value": "Envoi vers un stockage d’objets"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloudflare R2 アップロード"
+            "value": "オブジェクトストレージへのアップロード"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloudflare R2 업로드"
+            "value": "객체 스토리지 업로드"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Upload para o Cloudflare R2"
+            "value": "Envio para armazenamento de objetos"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Загрузка в Cloudflare R2"
+            "value": "Загрузка в объектное хранилище"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloudflare R2 Karşıya Yükleme"
+            "value": "Nesne depolamaya yükleme"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloudflare R2 上传"
+            "value": "对象存储上传"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloudflare R2 上傳"
+            "value": "物件儲存上傳"
           }
         }
       }
@@ -1925,930 +1926,6 @@
         }
       }
     },
-    "settings.credentials.bucket.placeholder": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اسم الـ Bucket"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket-Name"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket name"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nombre del Bucket"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nom du Bucket"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket 名"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket 이름"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nome do Bucket"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Имя Bucket"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket adı"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket 名称"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket 名稱"
-          }
-        }
-      }
-    },
-    "settings.credentials.section": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بيانات اعتماد R2"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2-Zugangsdaten"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2 Credentials"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Credenciales de R2"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Identifiants R2"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2 認証情報"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2 자격 증명"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Credenciais do R2"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Учетные данные R2"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2 Kimlik Bilgileri"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2 凭据"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2 憑證"
-          }
-        }
-      }
-    },
-    "settings.guide.bucket.detail": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لوحة Cloudflare ← تخزين كائنات R2. يظهر اسم الـ Bucket في قائمة الحاويات، ويظهر Account ID في معلومات الحساب ضمن نظرة R2 العامة."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloudflare-Dashboard → R2 Object Storage. Den Bucket-Namen finden Sie in der Bucket-Liste und die Account ID in den Kontoinformationen der R2-Übersicht."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloudflare Dashboard → R2 Object Storage. Find the Bucket name in the bucket list and the Account ID in the account information on the R2 Overview page."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Panel de Cloudflare → Almacenamiento de objetos R2. El nombre del Bucket aparece en la lista de buckets y el Account ID, en la información de la cuenta de la vista general de R2."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tableau de bord Cloudflare → Stockage d’objets R2. Le nom du Bucket figure dans la liste des buckets et l’Account ID dans les informations du compte de la vue d’ensemble R2."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloudflare ダッシュボード → R2 Object Storage。Bucket 名はバケット一覧、Account ID は R2 Overview のアカウント情報に表示されます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloudflare 대시보드 → R2 Object Storage. Bucket 이름은 버킷 목록에서, Account ID는 R2 Overview의 계정 정보에서 확인할 수 있습니다."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Painel da Cloudflare → Armazenamento de objetos R2. O nome do Bucket fica na lista de buckets e o Account ID, nas informações da conta na visão geral do R2."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Панель Cloudflare → Хранилище объектов R2. Имя Bucket указано в списке бакетов, а Account ID — в сведениях об учетной записи на странице обзора R2."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloudflare Dashboard → R2 Object Storage. Bucket adını bucket listesinde, Account ID'yi R2 Overview sayfasındaki hesap bilgilerinde bulabilirsiniz."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloudflare 控制台 → R2 对象存储；Bucket 名称来自存储桶列表，Account ID 位于 R2 概览的账户信息中。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloudflare 控制台 → R2 物件儲存空間；Bucket 名稱位於儲存貯體列表，Account ID 位於 R2 概覽的帳戶資訊中。"
-          }
-        }
-      }
-    },
-    "settings.guide.bucket.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إنشاء Bucket أو اختياره"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket erstellen oder auswählen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create or Choose a Bucket"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Crear o elegir un Bucket"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Créer ou choisir un Bucket"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket を作成または選択"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket 생성 또는 선택"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Criar ou escolher um Bucket"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Создать или выбрать Bucket"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket Oluşturun veya Seçin"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "创建或选择 Bucket"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "建立或選擇 Bucket"
-          }
-        }
-      }
-    },
-    "settings.guide.credentials.detail": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نظرة R2 العامة ← Account Details، ثم اختر Manage بجوار API Tokens. أنشئ Account API token أو User API token واختر صلاحية Object Read & Write. بعد الإنشاء، انسخ Access Key ID وSecret Access Key؛ فلن يظهر المفتاح السري إلا مرة واحدة."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2-Übersicht → Account Details. Wählen Sie neben API Tokens die Option Manage. Erstellen Sie ein Account API token oder User API token und wählen Sie die Berechtigung Object Read & Write. Kopieren Sie anschließend Access Key ID und Secret Access Key; der geheime Schlüssel wird nur einmal angezeigt."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2 Overview → Account Details. Select Manage next to API Tokens. Create an Account API token or User API token and choose the Object Read & Write permission. After creating the token, copy the Access Key ID and Secret Access Key; the secret is shown only once."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vista general de R2 → Account Details. Selecciona Manage junto a API Tokens. Crea un Account API token o User API token y elige el permiso Object Read & Write. Después de crear el token, copia la Access Key ID y la Secret Access Key; el secreto solo se muestra una vez."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vue d’ensemble R2 → Account Details. Sélectionnez Manage en regard de API Tokens. Créez un Account API token ou un User API token, puis choisissez l’autorisation Object Read & Write. Après la création du jeton, copiez l’Access Key ID et la Secret Access Key ; le secret ne s’affiche qu’une seule fois."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2 Overview → Account Details で、API Tokens の横にある Manage を選択します。Account API token または User API token を作成し、Object Read & Write 権限を選択します。作成後、Access Key ID と Secret Access Key をコピーしてください。シークレットは一度しか表示されません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2 Overview → Account Details에서 API Tokens 옆의 Manage를 선택합니다. Account API token 또는 User API token을 생성하고 Object Read & Write 권한을 선택합니다. 생성 후 Access Key ID와 Secret Access Key를 복사하십시오. 비밀 키는 한 번만 표시됩니다."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Visão geral do R2 → Account Details. Selecione Manage ao lado de API Tokens. Crie um Account API token ou User API token e escolha a permissão Object Read & Write. Depois de criar o token, copie a Access Key ID e a Secret Access Key; o segredo é exibido apenas uma vez."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Обзор R2 → Account Details. Нажмите Manage рядом с API Tokens. Создайте Account API token или User API token и выберите разрешение Object Read & Write. После создания токена скопируйте Access Key ID и Secret Access Key; секретный ключ отображается только один раз."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2 Overview → Account Details. API Tokens'un yanındaki Manage'yi seçin. Account API token veya User API token oluşturup Object Read & Write iznini seçin. Token'ı oluşturduktan sonra Access Key ID ve Secret Access Key'i kopyalayın; secret yalnızca bir kez gösterilir."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2 概览 → 账户详情，在 API Token 旁点“管理”。创建账户或用户 API Token，并选择“对象读和写”。创建后复制 Access Key ID 和 Secret Access Key；Secret 仅显示一次。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2 概覽 → 帳戶詳細資料，在 API Token 旁按一下「管理」。建立帳戶或使用者 API Token，並選擇「物件讀取和寫入」。建立後複製 Access Key ID 和 Secret Access Key；Secret 僅顯示一次。"
-          }
-        }
-      }
-    },
-    "settings.guide.credentials.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إنشاء بيانات اعتماد S3 API"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "S3-API-Zugangsdaten erstellen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create S3 API Credentials"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Crear credenciales de la API de S3"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Créer des identifiants d’API S3"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "S3 API 認証情報を作成"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "S3 API 자격 증명 생성"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Criar credenciais da API S3"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Создать учетные данные S3 API"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "S3 API Kimlik Bilgileri Oluşturun"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "创建 S3 API 凭据"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "建立 S3 API 憑證"
-          }
-        }
-      }
-    },
-    "settings.guide.credentialsDocs": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عرض وثائق بيانات الاعتماد"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dokumentation zu Zugangsdaten"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View Credential Documentation"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ver documentación de credenciales"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Consulter la documentation des identifiants"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "認証情報のドキュメントを表示"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "자격 증명 문서 보기"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ver documentação de credenciais"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Документация по учетным данным"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kimlik Bilgisi Belgelerini Görüntüle"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "查看凭据文档"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "查看憑證文件"
-          }
-        }
-      }
-    },
-    "settings.guide.openDashboard": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فتح لوحة R2"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2-Dashboard öffnen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open R2 Dashboard"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir panel de R2"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir le tableau de bord R2"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2 ダッシュボードを開く"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2 대시보드 열기"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir painel do R2"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Открыть панель R2"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "R2 Dashboard'u Aç"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开 R2 控制台"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開啟 R2 控制台"
-          }
-        }
-      }
-    },
-    "settings.guide.publicAccessDocs": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عرض وثائق الوصول العام"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dokumentation zum öffentlichen Zugriff"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View Public Access Documentation"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ver documentación de acceso público"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Consulter la documentation sur l’accès public"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "公開アクセスのドキュメントを表示"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "공개 접근 문서 보기"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ver documentação de acesso público"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Документация по публичному доступу"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Genel Erişim Belgelerini Görüntüle"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "查看公开访问文档"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "查看公開存取文件"
-          }
-        }
-      }
-    },
-    "settings.guide.publicURL.detail": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket ← Settings ← Custom Domains، أو فعّل عنوان التطوير r2.dev. أدخل عنوان الجذر كاملاً متضمناً https://."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket → Settings → Custom Domains. Alternativ können Sie die r2.dev-Entwicklungs-URL aktivieren. Geben Sie die Stamm-URL einschließlich https:// ein."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket → Settings → Custom Domains, or enable the r2.dev development URL. Enter the root URL, including https://."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket → Settings → Custom Domains, o activa la URL de desarrollo de r2.dev. Introduce la URL raíz, incluido https://."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket → Settings → Custom Domains, ou activez l’URL de développement r2.dev. Saisissez l’URL racine, avec https://."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket → Settings → Custom Domains、または r2.dev 開発 URL を有効にします。https:// を含むルート URL を入力してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket → Settings → Custom Domains에서 설정하거나 r2.dev 개발 URL을 활성화합니다. https://를 포함한 루트 URL을 입력하십시오."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket → Settings → Custom Domains, ou ative a URL de desenvolvimento r2.dev. Insira a URL raiz, incluindo https://."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket → Settings → Custom Domains либо включите адрес для разработки r2.dev. Укажите корневой URL, включая https://."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket → Settings → Custom Domains veya r2.dev geliştirme adresini etkinleştirin. https:// dahil kök adresi girin."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket → 设置 → 自定义域，或启用 r2.dev 开发地址；填写包含 https:// 的根地址。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bucket → 設定 → 自訂網域，或啟用 r2.dev 開發網址；填寫包含 https:// 的根網址。"
-          }
-        }
-      }
-    },
-    "settings.guide.publicURL.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إعداد عنوان الوصول العام (اختياري)"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öffentliche Zugriffs-URL konfigurieren (optional)"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configure a Public Access URL (Optional)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurar una URL de acceso público (opcional)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurer une URL d’accès public (facultatif)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "公開アクセス URL を設定（任意）"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "공개 접근 URL 구성(선택 사항)"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurar uma URL de acesso público (opcional)"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Настроить URL публичного доступа (необязательно)"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Genel Erişim Adresi Yapılandır (İsteğe Bağlı)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置公开访问地址（可选）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "設定公開存取網址（選用）"
-          }
-        }
-      }
-    },
-    "settings.guide.section": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "دليل الإعداد"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einrichtungsanleitung"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Setup Guide"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guía de configuración"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guide de configuration"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "設定ガイド"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "구성 안내"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guia de configuração"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Руководство по настройке"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kurulum Kılavuzu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置指引"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "設定指南"
-          }
-        }
-      }
-    },
     "settings.options.objectPrefix": {
       "extractionState": "manual",
       "localizations": {
@@ -2926,83 +2003,6 @@
         }
       }
     },
-    "settings.options.objectPrefix.placeholder": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مثال: uploads/2026 (اختياري)"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beispiel: uploads/2026 (optional)"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For example, uploads/2026 (optional)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Por ejemplo, uploads/2026 (opcional)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Par exemple, uploads/2026 (facultatif)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "例：uploads/2026（任意）"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "예: uploads/2026(선택 사항)"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Por exemplo, uploads/2026 (opcional)"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Например, uploads/2026 (необязательно)"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Örneğin uploads/2026 (isteğe bağlı)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "例如 uploads/2026（可选）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "例如 uploads/2026（選用）"
-          }
-        }
-      }
-    },
     "settings.options.publicURL": {
       "extractionState": "manual",
       "localizations": {
@@ -3076,391 +2076,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "公開存取網址"
-          }
-        }
-      }
-    },
-    "settings.options.publicURL.placeholder": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "https://cdn.example.com (اختياري)"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "https://cdn.example.com (optional)"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "https://cdn.example.com (optional)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "https://cdn.example.com (opcional)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "https://cdn.example.com (facultatif)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "https://cdn.example.com（任意）"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "https://cdn.example.com(선택 사항)"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "https://cdn.example.com (opcional)"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "https://cdn.example.com (необязательно)"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "https://cdn.example.com (isteğe bağlı)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "https://cdn.example.com（可选）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "https://cdn.example.com（選用）"
-          }
-        }
-      }
-    },
-    "settings.options.section": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خيارات الرفع"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Upload-Optionen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Upload Options"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opciones de subida"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Options d’envoi"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アップロードオプション"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "업로드 옵션"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opções de upload"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Параметры загрузки"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Karşıya Yükleme Seçenekleri"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上传选项"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上傳選項"
-          }
-        }
-      }
-    },
-    "settings.secret.keychainNotice": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يُحفظ Secret Access Key في سلسلة مفاتيح macOS فقط."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Secret Access Key wird nur im macOS-Schlüsselbund gespeichert."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Secret Access Key is stored only in macOS Keychain."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La Secret Access Key solo se guarda en el llavero de macOS."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La Secret Access Key est uniquement enregistrée dans le trousseau macOS."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Secret Access Key は macOS キーチェーンにのみ保存されます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Secret Access Key는 macOS 키체인에만 저장됩니다."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A Secret Access Key é armazenada apenas nas Chaves do macOS."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Secret Access Key хранится только в Связке ключей macOS."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Secret Access Key yalnızca macOS Keychain'de saklanır."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Secret Access Key 仅保存在 macOS 钥匙串中。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Secret Access Key 僅儲存在 macOS 鑰匙圈中。"
-          }
-        }
-      }
-    },
-    "settings.secret.notSaved": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "غير محفوظ"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nicht gespeichert"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not saved"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No guardada"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non enregistrée"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未保存"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "저장되지 않음"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não salva"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не сохранен"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kaydedilmedi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "尚未保存"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "尚未儲存"
-          }
-        }
-      }
-    },
-    "settings.secret.placeholder": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أدخل Secret Access Key"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Secret Access Key eingeben"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter the Secret Access Key"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Introduce la Secret Access Key"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saisissez la Secret Access Key"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Secret Access Key を入力"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Secret Access Key 입력"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Insira a Secret Access Key"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Введите Secret Access Key"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Secret Access Key'yi girin"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "输入 Secret Access Key"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "輸入 Secret Access Key"
           }
         }
       }
@@ -3548,73 +2163,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "عيّن اختصار لوحة مفاتيح عام لفتح أداة رفع ملفات R2."
+            "value": "اضبط اختصار لوحة مفاتيح لرفع ملف."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Globale Tastenkombination zum Öffnen des R2-Datei-Uploaders festlegen."
+            "value": "Lege einen globalen Tastaturkurzbefehl zum Hochladen einer Datei fest."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set a global keyboard shortcut to open the R2 file uploader."
+            "value": "Set a global keyboard shortcut to upload a file."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configura un atajo de teclado global para abrir el cargador de archivos de R2."
+            "value": "Configura un atajo global para subir archivos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Définissez un raccourci clavier global pour ouvrir l’outil d’envoi de fichiers R2."
+            "value": "Définissez un raccourci clavier global pour envoyer un fichier."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 ファイルアップローダを開くグローバルキーボードショートカットを設定します。"
+            "value": "ファイルをアップロードするグローバルショートカットを設定します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 파일 업로더를 여는 전역 키보드 단축키를 설정합니다."
+            "value": "파일을 업로드하는 전역 단축키를 설정합니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Defina um atalho de teclado global para abrir o uploader de arquivos do R2."
+            "value": "Defina um atalho de teclado global para enviar um arquivo."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Назначьте глобальное сочетание клавиш для открытия загрузчика файлов R2."
+            "value": "Назначьте глобальное сочетание клавиш для загрузки файла."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "R2 dosya yükleyicisini açmak için genel bir klavye kısayolu ayarlayın."
+            "value": "Dosya yüklemek için genel bir klavye kısayolu ayarlayın."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "设置打开 R2 文件上传器的全局快捷键。"
+            "value": "设置上传文件的全局快捷键。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "設定用來開啟 R2 檔案上傳器的全域鍵盤快速鍵。"
+            "value": "設定上傳檔案的全域快速鍵。"
           }
         }
       }
@@ -3702,73 +2317,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "فتح منتقي الملفات ورفع ملف إلى Cloudflare R2."
+            "value": "اختر ملفًا وارفعه إلى الوجهة الافتراضية."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dateiauswahl öffnen und eine Datei zu Cloudflare R2 hochladen."
+            "value": "Wähle eine Datei und lade sie zum Standardziel hoch."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open the file picker and upload a file to Cloudflare R2."
+            "value": "Choose a file and upload it to the default destination."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre el selector de archivos y sube un archivo a Cloudflare R2."
+            "value": "Elige un archivo y súbelo al destino predeterminado."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrez le sélecteur de fichiers et envoyez un fichier vers Cloudflare R2."
+            "value": "Choisissez un fichier et envoyez-le à la destination par défaut."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ファイル選択パネルを開き、Cloudflare R2 にファイルをアップロードします。"
+            "value": "ファイルを選択してデフォルトの宛先にアップロードします。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "파일 선택기를 열고 Cloudflare R2에 파일을 업로드합니다."
+            "value": "파일을 선택해 기본 대상에 업로드합니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abra o seletor de arquivos e envie um arquivo para o Cloudflare R2."
+            "value": "Escolha um arquivo e envie-o ao destino padrão."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Откройте окно выбора и загрузите файл в Cloudflare R2."
+            "value": "Выберите файл и загрузите его в место по умолчанию."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dosya seçiciyi açın ve bir dosyayı Cloudflare R2'ye karşıya yükleyin."
+            "value": "Bir dosya seçip varsayılan hedefe yükleyin."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开文件选择器并上传到 Cloudflare R2。"
+            "value": "选择文件并上传到默认目标。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟檔案選擇器並上傳至 Cloudflare R2。"
+            "value": "選擇檔案並上傳至預設目標。"
           }
         }
       }
@@ -3933,73 +2548,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "رفع الملفات إلى Cloudflare R2"
+            "value": "ارفع الملفات إلى تخزين الكائنات."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dateien zu Cloudflare R2 hochladen"
+            "value": "Dateien in den Objektspeicher hochladen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Upload files to Cloudflare R2"
+            "value": "Upload files to object storage."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sube archivos a Cloudflare R2"
+            "value": "Sube archivos a un almacenamiento de objetos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envoyez des fichiers vers Cloudflare R2"
+            "value": "Envoyez des fichiers vers un stockage d’objets."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloudflare R2 にファイルをアップロード"
+            "value": "ファイルをオブジェクトストレージにアップロードします。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloudflare R2에 파일 업로드"
+            "value": "파일을 객체 스토리지에 업로드합니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envie arquivos para o Cloudflare R2"
+            "value": "Envie arquivos para o armazenamento de objetos."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Загружайте файлы в Cloudflare R2"
+            "value": "Загружайте файлы в объектное хранилище."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dosyaları Cloudflare R2'ye karşıya yükleyin"
+            "value": "Dosyaları nesne depolamaya yükleyin."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "上传文件到 Cloudflare R2"
+            "value": "上传文件到对象存储"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "將檔案上傳至 Cloudflare R2"
+            "value": "將檔案上傳至物件儲存"
           }
         }
       }
@@ -4241,73 +2856,73 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "سيؤدي الاستبدال إلى استبدال الكائن الموجود في R2."
+            "value": "ستحل الكتابة فوق الكائن الحالي."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beim Überschreiben wird das vorhandene Objekt in R2 ersetzt."
+            "value": "Beim Überschreiben wird das vorhandene Objekt ersetzt."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Overwriting will replace the existing object in R2."
+            "value": "Overwriting will replace the existing object."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Al sobrescribir se reemplazará el objeto existente en R2."
+            "value": "Al sobrescribir, se reemplazará el objeto existente."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’écrasement remplacera l’objet existant dans R2."
+            "value": "L’écrasement remplacera l’objet existant."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "上書きすると、R2 内の既存オブジェクトが置き換えられます。"
+            "value": "上書きすると既存のオブジェクトが置き換わります。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "덮어쓰면 R2의 기존 객체가 대체됩니다."
+            "value": "덮어쓰면 기존 객체가 교체됩니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A substituição trocará o objeto existente no R2."
+            "value": "Sobrescrever substituirá o objeto existente."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "При перезаписи существующий объект в R2 будет заменен."
+            "value": "Перезапись заменит существующий объект."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Üzerine yazma, R2'deki mevcut nesneyi değiştirir."
+            "value": "Üzerine yazmak mevcut nesneyi değiştirir."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "覆盖上传会替换 R2 中的现有对象。"
+            "value": "覆盖上传会替换现有对象。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "覆寫上傳會取代 R2 中的現有物件。"
+            "value": "覆寫上傳會取代現有物件。"
           }
         }
       }
@@ -5386,6 +4001,1546 @@
           "stringUnit": {
             "state": "translated",
             "value": "開啟視窗"
+          }
+        }
+      }
+    },
+    "error.secret.invalidSAS": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدخل رمز SAS للحاوية يتضمن أذونات القراءة والكتابة."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib ein Container-SAS-Token mit Lese- und Schreibrechten ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a container SAS token with read and write permissions."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce un token SAS de contenedor con permisos de lectura y escritura."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez un jeton SAS de conteneur avec les droits de lecture et d’écriture."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取りと書き込みの権限があるコンテナー SAS トークンを入力してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽기 및 쓰기 권한이 있는 컨테이너 SAS 토큰을 입력하세요."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insira um token SAS de contêiner com permissões de leitura e gravação."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Укажите токен SAS контейнера с правами чтения и записи."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okuma ve yazma izinleri olan bir kapsayıcı SAS belirteci girin."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入包含读取和写入权限的容器 SAS 令牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入具備讀取與寫入權限的容器 SAS 權杖。"
+          }
+        }
+      }
+    },
+    "targets.section": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وجهات الرفع"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload-Ziele"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload Destinations"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destinos de subida"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destinations d’envoi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップロード先"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업로드 대상"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destinos de envio"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Места загрузки"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yükleme hedefleri"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上传目标"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上傳目標"
+          }
+        }
+      }
+    },
+    "targets.default": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتراضي"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predeterminado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par défaut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デフォルト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Padrão"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По умолчанию"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsayılan"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預設"
+          }
+        }
+      }
+    },
+    "targets.makeDefault": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعيين كافتراضي"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Standard festlegen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set as Default"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Establecer como predeterminado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Définir par défaut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デフォルトに設定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본으로 설정"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Definir como padrão"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сделать основным"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsayılan yap"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设为默认"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設為預設"
+          }
+        }
+      }
+    },
+    "targets.remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excluir"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sil"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除"
+          }
+        }
+      }
+    },
+    "targets.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة وجهة رفع"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload-Ziel hinzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Upload Destination"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir destino de subida"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une destination d’envoi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップロード先を追加"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업로드 대상 추가"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar destino de envio"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить место загрузки"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yükleme hedefi ekle"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加上传目标"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入上傳目標"
+          }
+        }
+      }
+    },
+    "targets.choose": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختيار وجهة الرفع"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload-Ziel wählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Upload Destination"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir destino de subida"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir une destination d’envoi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップロード先を選択"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업로드 대상 선택"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher destino de envio"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать место загрузки"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yükleme hedefi seç"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择上传目标"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇上傳目標"
+          }
+        }
+      }
+    },
+    "targets.provider": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مزوّد الخدمة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anbieter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provider"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proveedor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fournisseur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サービスプロバイダ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서비스 제공업체"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provedor"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поставщик"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlayıcı"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务提供商"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服務供應商"
+          }
+        }
+      }
+    },
+    "targets.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاسم"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nome"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Название"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ad"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名称"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名稱"
+          }
+        }
+      }
+    },
+    "targets.bucket": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حاوية التخزين"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bucket"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bucket"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bucket"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bucket"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バケット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버킷"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bucket"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бакет"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paket"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储桶"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存貯體"
+          }
+        }
+      }
+    },
+    "targets.container": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحاوية"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Container"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Container"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contenedor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conteneur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コンテナー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "컨테이너"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contêiner"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контейнер"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapsayıcı"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "容器"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "容器"
+          }
+        }
+      }
+    },
+    "targets.region": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المنطقة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Region"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Region"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Región"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Région"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リージョン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리전"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Região"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Регион"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bölge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地域"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "區域"
+          }
+        }
+      }
+    },
+    "targets.azure.account": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حساب التخزين"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicherkonto"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storage Account"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta de almacenamiento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compte de stockage"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ストレージアカウント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스토리지 계정"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conta de armazenamento"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Учётная запись хранения"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depolama hesabı"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储账户"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存體帳戶"
+          }
+        }
+      }
+    },
+    "targets.azure.sas": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رمز SAS للحاوية"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Container-SAS-Token"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Container SAS Token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token SAS de contenedor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeton SAS de conteneur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コンテナー SAS トークン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "컨테이너 SAS 토큰"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token SAS de contêiner"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Токен SAS контейнера"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapsayıcı SAS belirteci"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "容器 SAS 令牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "容器 SAS 權杖"
+          }
+        }
+      }
+    },
+    "targets.azure.permissions": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتطلب رمز SAS للحاوية إذني القراءة والكتابة."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Container-SAS-Token benötigt Lese- und Schreibrechte."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The container SAS token requires read and write permissions."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El token SAS de contenedor requiere permisos de lectura y escritura."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le jeton SAS de conteneur doit autoriser la lecture et l’écriture."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コンテナー SAS トークンには読み取りと書き込みの権限が必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "컨테이너 SAS 토큰에는 읽기 및 쓰기 권한이 필요합니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O token SAS de contêiner precisa de permissões de leitura e gravação."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Токен SAS контейнера должен давать права чтения и записи."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapsayıcı SAS belirteci okuma ve yazma izinleri gerektirir."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "容器 SAS 需要读取和写入权限。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "容器 SAS 需要讀取與寫入權限。"
+          }
+        }
+      }
+    },
+    "targets.customEndpoint": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نطاق الرفع"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload-Domain"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload Domain"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dominio de subida"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Domaine d’envoi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップロード用ドメイン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업로드 도메인"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Domínio de envio"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Домен загрузки"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yükleme alan adı"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上传域名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上傳網域"
+          }
+        }
+      }
+    },
+    "targets.oss.endpointHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدخل عنوان HTTPS للنطاق المخصص إذا كانت الحاوية تتطلب ذلك."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib die HTTPS-Adresse der eigenen Domain an, falls der Bucket sie erfordert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the bucket requires a custom domain, enter its HTTPS address."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si el bucket requiere un dominio personalizado, introduce su dirección HTTPS."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si le bucket requiert un domaine personnalisé, saisissez son adresse HTTPS."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バケットにカスタムドメインが必要な場合は、その HTTPS アドレスを入力してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버킷에 사용자 지정 도메인이 필요하면 HTTPS 주소를 입력하세요."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se o bucket exigir um domínio personalizado, insira seu endereço HTTPS."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если бакету нужен собственный домен, укажите его HTTPS-адрес."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paket özel bir alan adı gerektiriyorsa HTTPS adresini girin."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如存储桶要求使用自定义域名，请填写已绑定到桶的 HTTPS 地址。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如儲存貯體需要自訂網域，請輸入已綁定的 HTTPS 位址。"
+          }
+        }
+      }
+    },
+    "settings.action.unsaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغييرات غير محفوظة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungespeicherte Änderungen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved changes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios sin guardar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifications non enregistrées"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未保存の変更"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장되지 않은 변경 사항"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alterações não salvas"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Есть несохранённые изменения"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydedilmemiş değişiklikler"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有未保存的更改"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有未儲存的變更"
+          }
+        }
+      }
+    },
+    "settings.message.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم الحفظ"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeichert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistré"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장됨"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvo"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранено"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydedildi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存"
+          }
+        }
+      }
+    },
+    "targets.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تُضبط وجهة رفع"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Upload-Ziel eingerichtet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Upload Destination Configured"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún destino de subida configurado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune destination d’envoi configurée"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップロード先が未設定です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "구성된 업로드 대상 없음"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum destino de envio configurado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Место загрузки не настроено"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yükleme hedefi ayarlanmamış"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未配置上传目标"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未設定上傳目標"
           }
         }
       }

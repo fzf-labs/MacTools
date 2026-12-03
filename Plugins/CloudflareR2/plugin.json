@@ -1,55 +1,55 @@
 {
   "id": "cloudflare-r2",
-  "displayName": "Cloudflare R2 上传",
-  "summary": "上传文件到 Cloudflare R2",
+  "displayName": "对象存储上传",
+  "summary": "上传文件到对象存储",
   "localizedMetadata": {
     "ar": {
-      "displayName": "الرفع إلى Cloudflare R2",
-      "summary": "ارفع الملفات إلى Cloudflare R2."
+      "displayName": "الرفع إلى تخزين الكائنات",
+      "summary": "ارفع الملفات إلى تخزين الكائنات."
     },
     "de": {
-      "displayName": "Cloudflare R2-Upload",
-      "summary": "Dateien zu Cloudflare R2 hochladen."
+      "displayName": "Objektspeicher-Upload",
+      "summary": "Dateien in den Objektspeicher hochladen."
     },
     "en": {
-      "displayName": "Cloudflare R2 Upload",
-      "summary": "Upload files to Cloudflare R2."
+      "displayName": "Object Storage Upload",
+      "summary": "Upload files to object storage."
     },
     "es": {
-      "displayName": "Carga en Cloudflare R2",
-      "summary": "Sube archivos a Cloudflare R2."
+      "displayName": "Subida a almacenamiento de objetos",
+      "summary": "Sube archivos a un almacenamiento de objetos."
     },
     "fr": {
-      "displayName": "Envoi vers Cloudflare R2",
-      "summary": "Envoyez des fichiers vers Cloudflare R2."
+      "displayName": "Envoi vers un stockage d’objets",
+      "summary": "Envoyez des fichiers vers un stockage d’objets."
     },
     "ja": {
-      "displayName": "Cloudflare R2 アップロード",
-      "summary": "Cloudflare R2 にファイルをアップロードします。"
+      "displayName": "オブジェクトストレージへのアップロード",
+      "summary": "ファイルをオブジェクトストレージにアップロードします。"
     },
     "ko": {
-      "displayName": "Cloudflare R2 업로드",
-      "summary": "Cloudflare R2에 파일을 업로드합니다."
+      "displayName": "객체 스토리지 업로드",
+      "summary": "파일을 객체 스토리지에 업로드합니다."
     },
     "pt": {
-      "displayName": "Upload para o Cloudflare R2",
-      "summary": "Envie arquivos para o Cloudflare R2."
+      "displayName": "Envio para armazenamento de objetos",
+      "summary": "Envie arquivos para o armazenamento de objetos."
     },
     "ru": {
-      "displayName": "Загрузка в Cloudflare R2",
-      "summary": "Загружайте файлы в Cloudflare R2."
+      "displayName": "Загрузка в объектное хранилище",
+      "summary": "Загружайте файлы в объектное хранилище."
     },
     "tr": {
-      "displayName": "Cloudflare R2 Karşıya Yükleme",
-      "summary": "Dosyaları Cloudflare R2'ye karşıya yükleyin."
+      "displayName": "Nesne depolamaya yükleme",
+      "summary": "Dosyaları nesne depolamaya yükleyin."
     },
     "zh-Hans": {
-      "displayName": "Cloudflare R2 上传",
-      "summary": "上传文件到 Cloudflare R2"
+      "displayName": "对象存储上传",
+      "summary": "上传文件到对象存储"
     },
     "zh-Hant": {
-      "displayName": "Cloudflare R2 上傳",
-      "summary": "將檔案上傳到 Cloudflare R2"
+      "displayName": "物件儲存上傳",
+      "summary": "將檔案上傳至物件儲存"
     }
   },
   "productStrings": {
@@ -57,18 +57,18 @@
     "summary": "@summary",
     "action-upload-title": "@localizable.action.upload.title",
     "setup-configure-r2-credentials-description": {
-      "ar": "أدخل معرّف الحساب والحاوية ومفتاح الوصول والسر المحفوظ في سلسلة المفاتيح قبل أول رفع.",
-      "de": "Gib vor dem ersten Upload Konto-ID, Bucket, Zugriffsschlüssel und das im Schlüsselbund gespeicherte Geheimnis ein.",
-      "en": "Before the first upload, enter the account ID, bucket, access key, and Keychain-stored secret.",
-      "es": "Antes de la primera carga, introduce el ID de cuenta, el bucket, la clave de acceso y el secreto guardado en el llavero.",
-      "fr": "Avant le premier envoi, saisissez l’identifiant du compte, le bucket, la clé d’accès et le secret stocké dans le trousseau.",
-      "ja": "初回アップロード前に、アカウント ID、バケット、アクセスキー、キーチェーンに保存するシークレットを入力します。",
-      "ko": "처음 업로드하기 전에 계정 ID, 버킷, 액세스 키와 키체인에 저장할 비밀 키를 입력하세요.",
-      "pt": "Antes do primeiro envio, introduza o ID da conta, o bucket, a chave de acesso e o segredo guardado no Porta‑Chaves.",
-      "ru": "Перед первой загрузкой укажите ID учётной записи, бакет, ключ доступа и секрет, сохранённый в Связке ключей.",
-      "tr": "İlk karşıya yüklemeden önce hesap kimliğini, kovayı, erişim anahtarını ve Keychain'de saklanan gizli anahtarı girin.",
-      "zh-Hans": "首次上传前，请填写账户 ID、存储桶、访问密钥，并将密钥安全地存入钥匙串。",
-      "zh-Hant": "首次上傳前，請填寫帳戶 ID、儲存貯體、存取金鑰，並將密鑰安全地存入鑰匙圈。"
+      "ar": "اختر وجهة الرفع في الإعدادات أولاً.",
+      "de": "Wähle zuerst ein Upload-Ziel in den Einstellungen.",
+      "en": "Choose an upload destination in Settings first.",
+      "es": "Elige primero un destino de subida en Ajustes.",
+      "fr": "Choisissez d’abord une destination d’envoi dans les réglages.",
+      "ja": "先に設定でアップロード先を選択してください。",
+      "ko": "먼저 설정에서 업로드 대상을 선택하세요.",
+      "pt": "Escolha primeiro um destino de envio nos ajustes.",
+      "ru": "Сначала выберите место загрузки в настройках.",
+      "tr": "Önce Ayarlar'da bir yükleme hedefi seçin.",
+      "zh-Hans": "请先在设置中选择上传目标。",
+      "zh-Hant": "請先在設定中選擇上傳目標。"
     },
     "discovery.public-link": "@localizable.settings.options.publicURL",
     "discovery.object-storage": {
@@ -125,7 +125,13 @@
       "upload",
       "productivity",
       "object storage",
-      "public link"
+      "public link",
+      "Alibaba Cloud OSS",
+      "Tencent Cloud COS",
+      "Huawei Cloud OBS",
+      "Amazon S3",
+      "Google Cloud Storage",
+      "Azure Blob Storage"
     ],
     "localizedSynonyms": {
       "ar": [
@@ -161,10 +167,16 @@
       "zh-Hans": [
         "Cloudflare R2 上传",
         "对象存储",
-        "公开链接"
+        "公开链接",
+        "阿里云 OSS",
+        "腾讯云 COS",
+        "华为云 OBS"
       ],
       "zh-Hant": [
-        "Cloudflare R2 上傳"
+        "Cloudflare R2 上傳",
+        "阿里雲 OSS",
+        "騰訊雲 COS",
+        "華為雲 OBS"
       ]
     },
     "useCases": [

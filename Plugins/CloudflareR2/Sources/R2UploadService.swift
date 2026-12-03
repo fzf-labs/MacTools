@@ -65,26 +65,9 @@ struct R2UploadService: R2Uploading, R2ObjectChecking {
             objectName: objectName,
             configuration: configuration
         )
-        let canonicalURI = R2S3URIEncoder.canonicalURI(
-            bucket: configuration.bucket,
-            objectKey: objectKey
-        )
-        guard let requestURL = R2S3URIEncoder.requestURL(
-            accountID: configuration.accountID,
-            canonicalURI: canonicalURI
-        ) else {
-            throw R2UploadError.invalidConfiguration
-        }
-        var request = URLRequest(url: requestURL)
-        request.httpMethod = "HEAD"
-        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-        try R2RequestSigner.sign(
-            request: &request,
-            canonicalURI: canonicalURI,
-            payloadHash: "UNSIGNED-PAYLOAD",
-            accessKeyID: configuration.accessKeyID,
-            secretAccessKey: secretAccessKey,
-            date: now()
+        let request = try makeRequest(
+            method: "HEAD", objectKey: objectKey, contentType: "application/octet-stream",
+            configuration: configuration, secret: secretAccessKey
         )
         let (_, response) = try await objectCheckClient.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
@@ -122,27 +105,9 @@ struct R2UploadService: R2Uploading, R2ObjectChecking {
             objectName: objectName,
             configuration: configuration
         )
-        let canonicalURI = R2S3URIEncoder.canonicalURI(
-            bucket: configuration.bucket,
-            objectKey: objectKey
-        )
-        guard let requestURL = R2S3URIEncoder.requestURL(
-            accountID: configuration.accountID,
-            canonicalURI: canonicalURI
-        ) else {
-            throw R2UploadError.invalidConfiguration
-        }
-
-        var request = URLRequest(url: requestURL)
-        request.httpMethod = "PUT"
-        request.setValue(contentType(for: fileURL), forHTTPHeaderField: "Content-Type")
-        try R2RequestSigner.sign(
-            request: &request,
-            canonicalURI: canonicalURI,
-            payloadHash: "UNSIGNED-PAYLOAD",
-            accessKeyID: configuration.accessKeyID,
-            secretAccessKey: secretAccessKey,
-            date: now()
+        let request = try makeRequest(
+            method: "PUT", objectKey: objectKey, contentType: contentType(for: fileURL),
+            configuration: configuration, secret: secretAccessKey
         )
 
         let (_, response) = try await httpClient.upload(
@@ -164,6 +129,45 @@ struct R2UploadService: R2Uploading, R2ObjectChecking {
                 baseURLString: configuration.publicBaseURL
             )
         )
+    }
+
+    private func makeRequest(
+        method: String, objectKey: String, contentType: String,
+        configuration: R2Configuration, secret: String
+    ) throws -> URLRequest {
+        guard var address = configuration.provider.address(for: configuration, objectKey: objectKey) else {
+            throw R2UploadError.invalidConfiguration
+        }
+        if configuration.provider == .azureBlobStorage {
+            address.percentEncodedQuery = try AzureBlobSAS.query(from: secret)
+        }
+        guard let url = address.url else { throw R2UploadError.invalidConfiguration }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.setValue(contentType, forHTTPHeaderField: "Content-Type")
+        switch configuration.provider {
+        case .azureBlobStorage:
+            if method == "PUT" {
+                request.setValue("BlockBlob", forHTTPHeaderField: "x-ms-blob-type")
+            }
+        case .alibabaOSS:
+            try R2RequestSigner.sign(
+                request: &request,
+                canonicalURI: R2S3URIEncoder.canonicalURI(bucket: configuration.bucket, objectKey: objectKey),
+                payloadHash: "UNSIGNED-PAYLOAD",
+                accessKeyID: configuration.accessKeyID, secretAccessKey: secret,
+                date: now(), region: configuration.region, format: .oss
+            )
+        case .cloudflareR2, .amazonS3, .googleCloudStorage, .tencentCOS, .huaweiOBS:
+            try R2RequestSigner.sign(
+                request: &request, canonicalURI: address.percentEncodedPath,
+                payloadHash: "UNSIGNED-PAYLOAD",
+                accessKeyID: configuration.accessKeyID, secretAccessKey: secret,
+                date: now(), region: configuration.provider.requiresRegion ? configuration.region : "auto"
+            )
+        }
+        return request
     }
 
     private func makeObjectKey(
@@ -267,6 +271,8 @@ enum R2PublicURLValidator {
               let scheme = components.scheme?.lowercased(),
               scheme == "http" || scheme == "https",
               components.host?.isEmpty == false,
+              components.user == nil,
+              components.password == nil,
               components.query == nil,
               components.fragment == nil else {
             return nil
@@ -279,48 +285,77 @@ enum R2PublicURLValidator {
     }
 }
 
+enum AzureBlobSAS {
+    static func query(from token: String) throws -> String {
+        let query = token.hasPrefix("?") ? String(token.dropFirst()) : token
+        guard let components = URLComponents(string: "https://example.com/?\(query)"),
+              components.percentEncodedFragment == nil, components.percentEncodedQuery == query,
+              let items = components.queryItems,
+              Set(items.map(\.name)).count == items.count,
+              let signature = items.first(where: { $0.name == "sig" })?.value, !signature.isEmpty,
+              let version = items.first(where: { $0.name == "sv" })?.value, !version.isEmpty,
+              let permissions = items.first(where: { $0.name == "sp" })?.value,
+              permissions.contains("r"), permissions.contains("w"),
+              items.first(where: { $0.name == "sr" })?.value == "c" else {
+            throw R2UploadError.invalidSASToken
+        }
+        return query
+    }
+}
+
 enum R2RequestSigner {
+    enum Format {
+        case s3
+        case oss
+
+        var headerPrefix: String { self == .oss ? "x-oss" : "x-amz" }
+        var algorithm: String { self == .oss ? "OSS4-HMAC-SHA256" : "AWS4-HMAC-SHA256" }
+        var keyPrefix: String { self == .oss ? "aliyun_v4" : "AWS4" }
+        var service: String { self == .oss ? "oss" : "s3" }
+        var terminator: String { self == .oss ? "aliyun_v4_request" : "aws4_request" }
+    }
+
     static func sign(
         request: inout URLRequest,
         canonicalURI: String,
         payloadHash: String,
         accessKeyID: String,
         secretAccessKey: String,
-        date: Date
+        date: Date,
+        region: String = "auto",
+        format: Format = .s3
     ) throws {
         guard let url = request.url, let host = url.host else {
             throw R2UploadError.invalidConfiguration
         }
-
+        let authority = url.port.map { "\(host):\($0)" } ?? host
         let timestamp = formatted(date, pattern: "yyyyMMdd'T'HHmmss'Z'")
-        let day = formatted(date, pattern: "yyyyMMdd")
-        request.setValue(host, forHTTPHeaderField: "Host")
-        request.setValue(timestamp, forHTTPHeaderField: "X-Amz-Date")
-        request.setValue(payloadHash, forHTTPHeaderField: "X-Amz-Content-Sha256")
+        let day = String(timestamp.prefix(8))
+        let dateHeader = "\(format.headerPrefix)-date"
+        let hashHeader = "\(format.headerPrefix)-content-sha256"
+        request.setValue(authority, forHTTPHeaderField: "Host")
+        request.setValue(timestamp, forHTTPHeaderField: dateHeader)
+        request.setValue(payloadHash, forHTTPHeaderField: hashHeader)
 
-        let contentType = request.value(forHTTPHeaderField: "Content-Type")
-            ?? "application/octet-stream"
-        let canonicalHeaders = "content-type:\(contentType)\nhost:\(host)\nx-amz-content-sha256:\(payloadHash)\nx-amz-date:\(timestamp)\n"
-        let signedHeaders = "content-type;host;x-amz-content-sha256;x-amz-date"
+        let contentType = request.value(forHTTPHeaderField: "Content-Type") ?? "application/octet-stream"
+        let canonicalHeaders = "content-type:\(contentType)\nhost:\(authority)\n\(hashHeader):\(payloadHash)\n\(dateHeader):\(timestamp)\n"
+        // OSS implicitly signs Content-Type and x-oss-* headers.
+        let signedHeaders = format == .oss ? "host" : "content-type;host;\(hashHeader);\(dateHeader)"
+        let headerField = format == .oss ? "AdditionalHeaders" : "SignedHeaders"
         let canonicalRequest = [
-            request.httpMethod ?? "PUT",
-            canonicalURI,
-            "",
-            canonicalHeaders,
-            signedHeaders,
-            payloadHash,
+            request.httpMethod ?? "PUT", canonicalURI, "", canonicalHeaders, signedHeaders, payloadHash,
         ].joined(separator: "\n")
-        let scope = "\(day)/auto/s3/aws4_request"
+        let scope = "\(day)/\(region)/\(format.service)/\(format.terminator)"
         let canonicalRequestHash = SHA256.hash(data: Data(canonicalRequest.utf8)).hexString
-        let stringToSign = "AWS4-HMAC-SHA256\n\(timestamp)\n\(scope)\n\(canonicalRequestHash)"
+        let stringToSign = "\(format.algorithm)\n\(timestamp)\n\(scope)\n\(canonicalRequestHash)"
 
-        let dateKey = hmac(key: Data("AWS4\(secretAccessKey)".utf8), value: day)
-        let regionKey = hmac(key: dateKey, value: "auto")
-        let serviceKey = hmac(key: regionKey, value: "s3")
-        let signingKey = hmac(key: serviceKey, value: "aws4_request")
+        let dateKey = hmac(key: Data("\(format.keyPrefix)\(secretAccessKey)".utf8), value: day)
+        let regionKey = hmac(key: dateKey, value: region)
+        let serviceKey = hmac(key: regionKey, value: format.service)
+        let signingKey = hmac(key: serviceKey, value: format.terminator)
         let signature = hmac(key: signingKey, value: stringToSign).hexString
         request.setValue(
-            "AWS4-HMAC-SHA256 Credential=\(accessKeyID)/\(scope), SignedHeaders=\(signedHeaders), Signature=\(signature)",
+            "\(format.algorithm) Credential=\(accessKeyID)/\(scope), \(headerField)=\(signedHeaders), Signature=\(signature)",
             forHTTPHeaderField: "Authorization"
         )
     }
@@ -356,7 +391,7 @@ struct R2URLSessionHTTPUploader: R2HTTPUploading {
 
 struct R2URLSessionHTTPObjectChecker: R2HTTPObjectChecking {
     func data(for request: URLRequest) async throws -> (Data, URLResponse) {
-        let session = URLSession(configuration: .ephemeral)
+        let session = URLSession(configuration: .ephemeral, delegate: R2NoRedirectDelegate(), delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
         var request = request
         request.cachePolicy = .reloadIgnoringLocalCacheData
@@ -364,7 +399,17 @@ struct R2URLSessionHTTPObjectChecker: R2HTTPObjectChecking {
     }
 }
 
-final class R2URLSessionUploadOperation: NSObject, URLSessionTaskDelegate, URLSessionDataDelegate, @unchecked Sendable {
+class R2NoRedirectDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    // The signed request and its file are scoped to the configured endpoint.
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)
+    }
+}
+
+final class R2URLSessionUploadOperation: R2NoRedirectDelegate, URLSessionDataDelegate, @unchecked Sendable {
     private let lock = NSLock()
     private let progress: @Sendable (Double) -> Void
     private let onTaskResume: @Sendable () -> Void
@@ -493,6 +538,7 @@ enum R2UploadError: LocalizedError, Equatable {
     case invalidObjectName
     case invalidObjectPrefix
     case missingSecret
+    case invalidSASToken
     case invalidFile
     case invalidResponse
     case httpStatus(Int)
@@ -506,12 +552,12 @@ enum R2UploadError: LocalizedError, Equatable {
         case .incompleteConfiguration:
             localization.string(
                 "error.configuration.incomplete",
-                defaultValue: "请先完成 R2 配置。"
+                defaultValue: "请先在设置中选择上传目标。"
             )
         case .invalidConfiguration:
             localization.string(
                 "error.configuration.invalid",
-                defaultValue: "R2 配置无效。"
+                defaultValue: "请检查上传目标配置。"
             )
         case .invalidObjectName:
             localization.string("error.objectName.invalid", defaultValue: "文件名无效。")
@@ -523,14 +569,19 @@ enum R2UploadError: LocalizedError, Equatable {
         case .missingSecret:
             localization.string(
                 "error.secret.missing",
-                defaultValue: "请先保存 Secret Access Key。"
+                defaultValue: "请先保存凭据。"
+            )
+        case .invalidSASToken:
+            localization.string(
+                "error.secret.invalidSAS",
+                defaultValue: "请输入包含读取和写入权限的容器 SAS 令牌。"
             )
         case .invalidFile:
             localization.string("error.file.invalid", defaultValue: "请选择有效的文件。")
         case .invalidResponse:
             localization.string(
                 "error.response.invalid",
-                defaultValue: "R2 返回了无效响应。"
+                defaultValue: "存储服务返回了无效响应。"
             )
         case let .httpStatus(status):
             localization.format(

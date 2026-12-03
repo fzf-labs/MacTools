@@ -99,6 +99,7 @@ final class LaunchControlController: ObservableObject {
     }
 
     func selectItem(id: String?) {
+        guard snapshot.selectedItemID != id else { return }
         snapshot.selectedItemID = id
         onStateChange?()
     }
@@ -116,14 +117,18 @@ final class LaunchControlController: ObservableObject {
         onStateChange?()
     }
 
-    func setNote(_ note: String, for item: LaunchControlItem) {
-        guard notesStore.setNote(note, for: item.id) else { return }
-        refreshPersistedState(for: item)
+    @discardableResult
+    func setNote(_ note: String, for item: LaunchControlItem) -> Bool {
+        guard notesStore.setNote(note, for: item.id) else { return false }
+        if let index = snapshot.items.firstIndex(where: { $0.id == item.id }) {
+            snapshot.items[index].note = notesStore.note(for: item.id)
+        }
         let isCleared = note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         snapshot.operationMessage = isCleared
             ? localization.format("controller.note.cleared", defaultValue: "已清除备注：%@", item.label)
             : localization.format("controller.note.saved", defaultValue: "已保存备注：%@", item.label)
         onStateChange?()
+        return true
     }
 
     var includesNotesInBackup: Bool { portablePreferences.includesNotes }
@@ -153,62 +158,6 @@ final class LaunchControlController: ObservableObject {
         onStateChange?()
         if previous != portablePreferences.backup() { onPersistentPreferencesChange?() }
         return true
-    }
-
-    func bootstrap(_ item: LaunchControlItem) {
-        scheduleManagedAction(
-            item: item,
-            title: actionTitle(.bootstrap),
-            arguments: ["bootstrap", item.launchctlDomain, item.plistURL.path]
-        )
-    }
-
-    func bootout(_ item: LaunchControlItem) {
-        scheduleManagedAction(
-            item: item,
-            title: actionTitle(.bootout),
-            arguments: ["bootout", item.launchctlDomain, item.plistURL.path]
-        )
-    }
-
-    func enable(_ item: LaunchControlItem) {
-        scheduleManagedAction(
-            item: item,
-            title: actionTitle(.enable),
-            arguments: ["enable", "\(item.launchctlDomain)/\(item.label)"]
-        )
-    }
-
-    func disable(_ item: LaunchControlItem) {
-        scheduleManagedAction(
-            item: item,
-            title: actionTitle(.disable),
-            arguments: ["disable", "\(item.launchctlDomain)/\(item.label)"]
-        )
-    }
-
-    func start(_ item: LaunchControlItem) {
-        scheduleManagedAction(
-            item: item,
-            title: actionTitle(.start),
-            arguments: ["kickstart", "\(item.launchctlDomain)/\(item.label)"]
-        )
-    }
-
-    func stop(_ item: LaunchControlItem) {
-        scheduleManagedAction(
-            item: item,
-            title: actionTitle(.stop),
-            arguments: ["kill", "TERM", "\(item.launchctlDomain)/\(item.label)"]
-        )
-    }
-
-    func restart(_ item: LaunchControlItem) {
-        scheduleManagedAction(
-            item: item,
-            title: actionTitle(.restart),
-            arguments: ["kickstart", "-k", "\(item.launchctlDomain)/\(item.label)"]
-        )
     }
 
     private func apply(result: LaunchControlScanResult) {
@@ -324,16 +273,6 @@ final class LaunchControlController: ObservableObject {
             title: actionTitle(action),
             arguments: arguments
         )
-    }
-
-    private func scheduleManagedAction(
-        item: LaunchControlItem,
-        title: String,
-        arguments: [String]
-    ) {
-        Task { [weak self] in
-            _ = await self?.performManagedAction(item: item, title: title, arguments: arguments)
-        }
     }
 
     private func performManagedAction(

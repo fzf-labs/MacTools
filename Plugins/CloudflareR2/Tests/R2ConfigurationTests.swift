@@ -28,6 +28,52 @@ final class R2ConfigurationTests: XCTestCase {
         XCTAssertNotNil(source.errorMessage)
     }
 
+    @MainActor
+    func testAdditionalTargetsKeepLegacyDefaultAndUseTheirOwnSecrets() throws {
+        let storage = R2MemoryStorage(values: ["account-id": "account", "bucket": "legacy", "access-key-id": "access"])
+        let legacy = R2ConfigurationStore(storage: storage, secrets: R2SecretStoreMock(secret: "original-secret"))
+        let newSecret = R2SecretStoreMock(secret: nil)
+        let store = ObjectStorageTargets(storage: storage, legacy: legacy, makeSecretStore: { _ in newSecret })
+
+        let original = try XCTUnwrap(store.selectedTarget)
+        let target = ObjectStorageTarget(id: UUID().uuidString, configuration: .init(
+            accountID: "", bucket: "project-1250000000", accessKeyID: "cos-key",
+            publicBaseURL: "", objectPrefix: "", provider: .tencentCOS, region: "ap-guangzhou"
+        ))
+        try store.save(target, secret: "cos-secret")
+        XCTAssertEqual(store.selectedTarget, original)
+        XCTAssertEqual(try store.loadSecret(for: original), "original-secret")
+        try store.select(target)
+
+        let reloaded = ObjectStorageTargets(storage: storage, legacy: legacy, makeSecretStore: { _ in newSecret })
+        XCTAssertEqual(reloaded.selectedTarget, target)
+        XCTAssertEqual(try reloaded.loadSecret(for: target), "cos-secret")
+        XCTAssertFalse(try XCTUnwrap(storage.data(forKey: "object-storage.targets"))
+            .range(of: Data("cos-secret".utf8)) != nil)
+        try reloaded.remove(target)
+        XCTAssertNil(reloaded.selectedTarget)
+        XCTAssertNil(try newSecret.loadSecret())
+        XCTAssertEqual(try reloaded.loadSecret(for: original), "original-secret")
+    }
+
+    @MainActor
+    func testEndpointChangeRequiresReenteringCredentials() throws {
+        let storage = R2MemoryStorage()
+        let legacy = R2ConfigurationStore(storage: storage, secrets: R2SecretStoreMock(secret: nil))
+        let secretStore = R2SecretStoreMock(secret: nil)
+        let store = ObjectStorageTargets(storage: storage, legacy: legacy, makeSecretStore: { _ in secretStore })
+        var target = ObjectStorageTarget(id: UUID().uuidString, configuration: .init(
+            accountID: "", bucket: "project", accessKeyID: "oss-key", publicBaseURL: "",
+            objectPrefix: "", provider: .alibabaOSS, region: "cn-hangzhou"
+        ))
+        try store.save(target, secret: "oss-secret")
+        let before = store.selectedTarget
+        target.configuration.endpoint = "https://oss.example.net"
+        XCTAssertThrowsError(try store.save(target, secret: ""))
+        XCTAssertEqual(store.selectedTarget, before)
+        XCTAssertEqual(try secretStore.loadSecret(), "oss-secret")
+    }
+
     func testNightlyServiceNamePreservesExistingStableNamespace() {
         for channel in [nil, "stable", "development", "unknown"] {
             XCTAssertEqual(
@@ -227,7 +273,7 @@ enum R2SecretStoreTestError: LocalizedError {
     var errorDescription: String? { "Secret store failed" }
 }
 
-final class R2SecretStoreMock: R2SecretStoring, @unchecked Sendable {
+final class R2SecretStoreMock: ObjectStorageSecretStoring, @unchecked Sendable {
     private let lock = NSLock()
     private var storedSecret: String?
     private var storedSaveCount = 0
@@ -244,6 +290,12 @@ final class R2SecretStoreMock: R2SecretStoring, @unchecked Sendable {
         try lock.withLock {
             if let error { throw error }
             return storedSecret
+        }
+    }
+    func removeSecret() throws {
+        try lock.withLock {
+            if let error { throw error }
+            storedSecret = nil
         }
     }
     func saveSecret(_ value: String) throws {

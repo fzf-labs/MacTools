@@ -36,11 +36,11 @@ final class R2SystemUploadCompletionNotifier: R2UploadCompletionNotifying {
         alert.alertStyle = .informational
         alert.messageText = localization.string(
             "completion.title",
-            defaultValue: "R2 上传完成"
+            defaultValue: "上传完成"
         )
         alert.informativeText = localization.format(
             "completion.message",
-            defaultValue: "%@ 已上传到 R2。",
+            defaultValue: "%@ 已上传。",
             fileName
         )
         if result.url != nil {
@@ -100,7 +100,7 @@ private struct CloudflareR2PluginProvider: PluginProvider {
 }
 
 @MainActor
-final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginWorkspaceWindowPresenting {
+final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettingsPresenting, PluginActionProviding, PluginWorkspaceWindowPresenting, PluginSettingsCollectionProviding {
     var panelItems: [PluginPanelItem] {
         let state = rowState
         let descriptor = rowDescriptor
@@ -110,7 +110,7 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
                  action: { [weak self] in self?.handleAction($0) }),
             .iconWidget(
                 id: "quick-control",
-                title: localization.string("widget.title", defaultValue: "R2 上传"),
+                title: localization.string("widget.title", defaultValue: "对象存储上传"),
                 systemImage: metadata.iconName,
                 control: .button,
                 state: state,
@@ -137,19 +137,20 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
             id: "cloudflare-r2",
             title: localization.string(
                 "metadata.title",
-                defaultValue: "Cloudflare R2 上传"
+                defaultValue: "对象存储上传"
             ),
             iconName: "icloud.and.arrow.up.fill",
             iconTint: Color(nsColor: .systemOrange),
             order: 75,
             defaultDescription: localization.string(
                 "metadata.description",
-                defaultValue: "上传文件到 Cloudflare R2"
+                defaultValue: "上传文件到对象存储"
             )
         )
     }
     let rowDescriptor: PluginPanelRowDescriptor
-    let configurationStore: R2ConfigurationStore
+    private let configurationStore: R2ConfigurationStore
+    private let targets: ObjectStorageTargets
     @Published private(set) var status = R2UploadStatus.idle
 
     var onStateChange: (() -> Void)?
@@ -175,6 +176,7 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
         uploader: R2Uploading = R2UploadService(),
         objectChecker: R2ObjectChecking = R2UploadService(),
         configurationStore: R2ConfigurationStore? = nil,
+        targets: ObjectStorageTargets? = nil,
         filePicker: (@MainActor @Sendable () -> URL?)? = nil,
         clipboard: (any R2ClipboardWriting)? = nil,
         completionNotifier: (any R2UploadCompletionNotifying)? = nil,
@@ -184,8 +186,9 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
     ) {
         let localization = PluginLocalization(bundle: context.resourceBundle)
         self.localization = localization
-        self.configurationStore = configurationStore
-            ?? R2ConfigurationStore(storage: context.storage, localization: localization)
+        let legacy = configurationStore ?? R2ConfigurationStore(storage: context.storage, localization: localization)
+        self.configurationStore = legacy
+        self.targets = targets ?? ObjectStorageTargets(storage: context.storage, legacy: legacy)
         self.uploader = uploader
         self.objectChecker = objectChecker
         self.filePicker = filePicker ?? { Self.chooseFile(localization: localization) }
@@ -206,6 +209,7 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
                 localization.string("panel.button.choose", defaultValue: "选择")
             }
         )
+        self.targets.onChange = { [weak self] in self?.targetSelectionChanged() }
     }
 
     var shortcutDefinitions: [PluginShortcutDefinition] {
@@ -217,7 +221,7 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
             ),
             description: localization.string(
                 "shortcut.upload.description",
-                defaultValue: "打开文件选择器并上传到 Cloudflare R2。"
+                defaultValue: "选择文件并上传到默认目标。"
             ),
             actionID: ShortcutID.upload,
             scope: .global,
@@ -230,7 +234,7 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
             ),
             settingsGroupDescription: localization.string(
                 "shortcut.group.description",
-                defaultValue: "设置打开 R2 文件上传器的全局快捷键。"
+                defaultValue: "设置上传文件的全局快捷键。"
             )
         )]
     }
@@ -240,7 +244,7 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
             key: ActionKey(providerID: metadata.id, actionID: ActionID.upload),
             title: localization.string(
                 "action.upload.title",
-                defaultValue: "选择文件并上传到 R2"
+                defaultValue: "选择文件并上传"
             ),
             description: metadata.defaultDescription,
             keywords: [
@@ -261,11 +265,11 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
         guard reference.key == actionDefinitions.first?.key else {
             return .unavailable(PluginKitLocalization.actionUnavailable)
         }
-        return isConfigured
+        return configuredTarget != nil
             ? .available
             : .unavailable(localization.string(
                 "error.configuration.incomplete",
-                defaultValue: "请先完成 R2 配置。"
+                defaultValue: "请先在设置中选择上传目标。"
             ))
     }
 
@@ -279,9 +283,12 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
 
         return ActionExecutionHandle(operation: { [weak self] in
             guard let self, !Task.isCancelled else { return .cancelled }
+            guard let target = self.configuredTarget else {
+                return .failed(message: self.localizedMessage(for: R2UploadError.incompleteConfiguration))
+            }
             guard let fileURL = self.filePicker() else { return .cancelled }
             guard !Task.isCancelled else { return .cancelled }
-            let task = self.beginUpload(fileURL)
+            let task = self.beginUpload(fileURL, target: target)
             do {
                 _ = try await task.value
                 return .succeeded()
@@ -297,7 +304,7 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
 
     var rowState: PluginPanelRowState {
         PluginPanelRowState(
-            subtitle: status.subtitle(localization: localization),
+            subtitle: uploadSubtitle,
             isOn: status.isUploading,
             isEnabled: !status.isUploading,
             isAvailable: true,
@@ -308,16 +315,27 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
 
     private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
         title: metadata.title,
+        contentSize: NSSize(width: 480, height: 208),
+        minimumSize: NSSize(width: 440, height: 184),
         content: { [weak self] in
             guard let self else { return AnyView(EmptyView()) }
             return AnyView(
-                R2UploadView(plugin: self, localization: self.localization, openSettings: { [weak self] in
+                ObjectStorageUploadView(plugin: self, localization: self.localization, openSettings: { [weak self] in
                     self?.requestSettingsPresentation?()
                 })
                 .background(.background)
             )
         }
     )
+
+    private static let targetsSectionID = "r2-configuration"
+
+    var settingsCollectionSectionIDs: Set<String> { [Self.targetsSectionID] }
+
+    func makeSettingsCollectionSession(sectionID: String) -> (any PluginSettingsCollectionSession)? {
+        guard sectionID == Self.targetsSectionID else { return nil }
+        return ObjectStorageTargetEditor(store: targets, localization: localization)
+    }
 
     var settingsPage: PluginSettingsPage? {
         let workspace = PluginWorkspaceWindowControl.settingsPage(
@@ -326,12 +344,34 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
         )
         guard case let .form(sections) = workspace.body else { return workspace }
         return .form(description: workspace.description, sections: sections + [
-            PluginSettingsSection(id: "r2-configuration", presentation: .groupedForm) { [weak self] _ in
-                if let self {
-                    R2SettingsView(store: self.configurationStore, localization: self.localization)
-                }
-            },
+            .init(
+                id: Self.targetsSectionID, title: localization.string("targets.section", defaultValue: "上传目标"),
+                systemImage: "externaldrive", rows: []
+            ),
         ])
+    }
+
+    var uploadSubtitle: String {
+        if status == .idle, let target = configuredTarget { return target.title }
+        return status.subtitle(localization: localization)
+    }
+
+    var availableTargets: [ObjectStorageTarget] { targets.readyTargets }
+    var selectedTargetID: String? { configuredTarget?.id }
+
+    func selectTarget(id: String?) {
+        guard let target = targets.readyTargets.first(where: { $0.id == id }) else { return }
+        do {
+            try targets.select(target)
+        } catch {
+            status = .failed(localizedMessage(for: error))
+            notifyStateChange()
+        }
+    }
+
+    private func targetSelectionChanged() {
+        objectWillChange.send()
+        notifyStateChange()
     }
 
     func handleSettingsAction(_ action: PluginSettingsAction) {
@@ -362,10 +402,10 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
     }
 
     func chooseAndUpload() {
-        guard isConfigured else {
+        guard let target = configuredTarget else {
             status = .failed(localization.string(
                 "error.configuration.openSettings",
-                defaultValue: "请先在设置中完成 R2 配置。"
+                defaultValue: "请先在设置中选择上传目标。"
             ))
             notifyStateChange()
             scheduleStatusReset(generation: uploadGeneration)
@@ -373,14 +413,14 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
             return
         }
         guard let fileURL = filePicker() else { return }
-        let task = beginUpload(fileURL)
+        let task = beginUpload(fileURL, target: target)
         Task {
             _ = try? await task.value
         }
     }
 
     @discardableResult
-    func beginUpload(_ fileURL: URL) -> Task<R2UploadResult, Error> {
+    private func beginUpload(_ fileURL: URL, target: ObjectStorageTarget) -> Task<R2UploadResult, Error> {
         cancelActiveUpload(updateStatus: false)
         uploadGeneration &+= 1
         let generation = uploadGeneration
@@ -390,7 +430,7 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
         let task = Task { [weak self] () throws -> R2UploadResult in
             guard let self else { throw CancellationError() }
             do {
-                return try await self.prepareAndUpload(fileURL, generation: generation)
+                return try await self.prepareAndUpload(fileURL, target: target, generation: generation)
             } catch {
                 self.handlePreparationError(error, generation: generation)
                 throw error
@@ -404,22 +444,27 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
         cancelActiveUpload(updateStatus: true)
     }
 
-    private var isConfigured: Bool {
-        configurationStore.configuration.isComplete
-            && configurationStore.hasStoredSecret
+    private var configuredTarget: ObjectStorageTarget? {
+        guard let target = targets.selectedTarget, target.configuration.isComplete, targets.hasSecret(target) else {
+            return nil
+        }
+        return target
     }
 
     private func prepareAndUpload(
         _ fileURL: URL,
+        target: ObjectStorageTarget,
         generation: UInt64
     ) async throws -> R2UploadResult {
+        guard targets.targets.contains(target) else { throw R2UploadError.invalidConfiguration }
         var proposedName = fileURL.lastPathComponent
-        let configuration = configurationStore.configuration
-        let secret = try configurationStore.loadSecret()
+        let configuration = target.configuration
+        let secret = try targets.loadSecret(for: target)
 
         while true {
             guard let objectName = await progressPresenter.requestObjectName(
-                fileName: proposedName
+                fileName: proposedName, targetTitle: target.title,
+                onCancel: { [weak self] in self?.cancelUpload() }
             ) else {
                 if generation == uploadGeneration {
                     uploadTask = nil
@@ -627,7 +672,7 @@ final class CloudflareR2Plugin: ObservableObject, MacToolsPlugin, PluginSettings
         let panel = NSOpenPanel()
         panel.title = localization.string(
             "filePicker.title",
-            defaultValue: "选择要上传到 R2 的文件"
+            defaultValue: "选择文件并上传"
         )
         panel.allowedContentTypes = [.data]
         panel.allowsMultipleSelection = false
@@ -666,7 +711,7 @@ enum R2UploadStatus: Equatable {
         case .idle:
             localization.string(
                 "status.idle",
-                defaultValue: "上传文件到 Cloudflare R2"
+                defaultValue: "上传文件到对象存储"
             )
         case let .preparing(name):
             localization.format(
@@ -703,7 +748,7 @@ extension CloudflareR2Plugin: PluginPortablePreferencesProviding, PluginPortable
     func restorePortablePreferences(from data: Data) { _ = restorePortablePreferencesReportingResult(from: data) }
     func restorePortablePreferencesReportingResult(from data: Data) -> Bool {
         guard configurationStore.restorePortableBackup(data) else { return false }
-        onStateChange?()
+        targetSelectionChanged()
         return true
     }
 }

@@ -32,7 +32,9 @@ enum R2UploadConflictResolution: Equatable {
 
 @MainActor
 protocol R2UploadProgressPresenting: AnyObject {
-    func requestObjectName(fileName: String) async -> String?
+    func requestObjectName(
+        fileName: String, targetTitle: String, onCancel: @escaping @MainActor () -> Void
+    ) async -> String?
     func requestConflictResolution(fileName: String) async -> R2UploadConflictResolution
     func beginProgress(fileName: String, onCancel: @escaping @MainActor () -> Void)
     func update(progress: Double)
@@ -40,7 +42,7 @@ protocol R2UploadProgressPresenting: AnyObject {
 }
 
 @MainActor
-final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
+final class R2UploadProgressPresenter: NSObject, NSWindowDelegate, R2UploadProgressPresenting {
     private let localization: PluginLocalization
     private var panel: NSPanel?
     private var nameField: NSTextField?
@@ -64,13 +66,18 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
         }
     }
 
-    func requestObjectName(fileName: String) async -> String? {
+    func requestObjectName(
+        fileName: String, targetTitle: String, onCancel: @escaping @MainActor () -> Void
+    ) async -> String? {
+        cancellationHandler = onCancel
         resolvePendingNaming(returning: nil)
         resolvePendingConflict(returning: .cancelled)
         originalFileName = fileName
         let panel = panel ?? makePanel()
+        panel.subtitle = targetTitle
         panel.setContentSize(NSSize(width: 460, height: 150))
-        panel.contentView = makeNamingContentView(fileName: fileName)
+        let (content, defaultButton) = makeNamingContentView(fileName: fileName)
+        install(content, in: panel, defaultButton: defaultButton)
         self.panel = panel
         show(panel)
         panel.makeFirstResponder(nameField)
@@ -85,8 +92,9 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
         resolvePendingNaming(returning: nil)
         resolvePendingConflict(returning: .cancelled)
         let panel = panel ?? makePanel()
-        panel.setContentSize(NSSize(width: 460, height: 112))
-        panel.contentView = makeConflictContentView(fileName: fileName)
+        panel.setContentSize(NSSize(width: 460, height: 124))
+        let (content, defaultButton) = makeConflictContentView(fileName: fileName)
+        install(content, in: panel, defaultButton: defaultButton)
         self.panel = panel
         if !panel.isVisible {
             show(panel)
@@ -102,12 +110,25 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
     ) {
         cancellationHandler = onCancel
         let panel = panel ?? makePanel()
-        panel.setContentSize(NSSize(width: 460, height: 136))
-        panel.contentView = makeProgressContentView(fileName: fileName)
+        showProgress(in: panel, fileName: fileName, checking: false)
         self.panel = panel
         if !panel.isVisible {
             show(panel)
         }
+    }
+
+    private func showProgress(in panel: NSPanel, fileName: String, checking: Bool) {
+        panel.setContentSize(NSSize(width: 460, height: checking ? 96 : 130))
+        install(makeProgressContentView(fileName: fileName, checking: checking), in: panel)
+        if checking { progressIndicator?.startAnimation(nil) }
+        if let cancelButton { panel.makeFirstResponder(cancelButton) }
+    }
+
+    private func install(_ content: NSView, in panel: NSPanel, defaultButton: NSButton? = nil) {
+        panel.defaultButtonCell = nil
+        panel.contentView = content
+        panel.recalculateKeyViewLoop()
+        panel.defaultButtonCell = defaultButton?.cell as? NSButtonCell
     }
 
     func update(progress: Double) {
@@ -135,7 +156,7 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
     }
 
     private func refreshPanelLocalization() {
-        panel?.title = localization.string("metadata.title", defaultValue: "Cloudflare R2 上传")
+        panel?.title = localization.string("metadata.title", defaultValue: "对象存储上传")
         refreshContentLocalization?()
     }
 
@@ -160,18 +181,31 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
     private func makePanel() -> NSPanel {
         let panel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: 460, height: 150),
-            styleMask: [.titled],
+            styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
         )
         panel.title = localization.string(
             "metadata.title",
-            defaultValue: "Cloudflare R2 上传"
+            defaultValue: "对象存储上传"
         )
         panel.level = .floating
         panel.isReleasedWhenClosed = false
+        panel.delegate = self
+        panel.autorecalculatesKeyViewLoop = true
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         return panel
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if namingContinuation != nil {
+            cancelNaming()
+        } else if conflictContinuation != nil {
+            cancelConflict()
+        } else {
+            cancelUpload()
+        }
+        return false
     }
 
     private func place(_ panel: NSPanel) {
@@ -194,7 +228,7 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
         panel.makeKeyAndOrderFront(nil)
     }
 
-    private func makeNamingContentView(fileName: String) -> NSView {
+    private func makeNamingContentView(fileName: String) -> (NSView, NSButton) {
         let contentView = NSView()
 
         let promptLabel = NSTextField(labelWithString: localization.string(
@@ -206,6 +240,7 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
         promptLabel.textColor = .secondaryLabelColor
 
         let nameField = NSTextField(string: fileName)
+        nameField.setAccessibilityLabel(promptLabel.stringValue)
         nameField.translatesAutoresizingMaskIntoConstraints = false
         nameField.font = PluginTypography.body.nsFont
         nameField.lineBreakMode = .byTruncatingMiddle
@@ -230,6 +265,9 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
         randomButton.translatesAutoresizingMaskIntoConstraints = false
         randomButton.bezelStyle = .rounded
         randomButton.imagePosition = .imageOnly
+        randomButton.setAccessibilityLabel(localization.string(
+            "upload.naming.random.accessibility", defaultValue: "生成随机文件名"
+        ))
         randomButton.toolTip = localization.string(
             "upload.naming.random.help",
             defaultValue: "生成随机 UUID 文件名（保留扩展名）"
@@ -279,6 +317,7 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
             validationLabel.topAnchor.constraint(equalTo: nameField.bottomAnchor, constant: 4),
             validationLabel.leadingAnchor.constraint(equalTo: nameField.leadingAnchor),
             validationLabel.trailingAnchor.constraint(equalTo: randomButton.trailingAnchor),
+            validationLabel.bottomAnchor.constraint(lessThanOrEqualTo: uploadButton.topAnchor, constant: -6),
 
             uploadButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -20),
             uploadButton.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -14),
@@ -291,6 +330,7 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
         refreshContentLocalization = { [weak self] in
             guard let self else { return }
             promptLabel.stringValue = localization.string("upload.naming.fileName", defaultValue: "文件名")
+            nameField.setAccessibilityLabel(promptLabel.stringValue)
             nameField.placeholderString = localization.string("upload.naming.placeholder", defaultValue: "输入上传后的文件名")
             let randomLabel = localization.string("upload.naming.random.accessibility", defaultValue: "生成随机文件名")
             randomButton.image = NSImage(systemSymbolName: "dice", accessibilityDescription: randomLabel)
@@ -302,13 +342,14 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
                 validationLabel.stringValue = localization.string("upload.naming.validation", defaultValue: "请输入不包含 / 的有效文件名。")
             }
         }
-        return contentView
+        return (contentView, uploadButton)
     }
 
-    private func makeProgressContentView(fileName: String) -> NSView {
+    private func makeProgressContentView(fileName: String, checking: Bool) -> NSView {
         let contentView = NSView()
 
-        let fileLabel = NSTextField(labelWithString: fileName)
+        let fileLabel = NSTextField(labelWithString: checking ? checkingMessage(fileName: fileName) : fileName)
+        fileLabel.toolTip = fileName
         fileLabel.translatesAutoresizingMaskIntoConstraints = false
         fileLabel.font = PluginTypography.body.nsFont
         fileLabel.lineBreakMode = .byTruncatingMiddle
@@ -316,8 +357,9 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
 
         let progressIndicator = NSProgressIndicator()
         progressIndicator.translatesAutoresizingMaskIntoConstraints = false
-        progressIndicator.style = .bar
-        progressIndicator.isIndeterminate = false
+        progressIndicator.style = checking ? .spinning : .bar
+        progressIndicator.isIndeterminate = checking
+        progressIndicator.controlSize = .small
         progressIndicator.minValue = 0
         progressIndicator.maxValue = 100
 
@@ -338,39 +380,50 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
         cancelButton.bezelStyle = .rounded
         cancelButton.keyEquivalent = "\u{1b}"
 
-        [fileLabel, progressIndicator, percentageLabel, cancelButton]
-            .forEach(contentView.addSubview)
+        [fileLabel, progressIndicator, cancelButton].forEach(contentView.addSubview)
         NSLayoutConstraint.activate([
-            fileLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 22),
-            fileLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 20),
+            fileLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: checking ? 44 : 20),
             fileLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -20),
-
-            progressIndicator.topAnchor.constraint(equalTo: fileLabel.bottomAnchor, constant: 16),
-            progressIndicator.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 20),
-            progressIndicator.trailingAnchor.constraint(equalTo: percentageLabel.leadingAnchor, constant: -10),
-            progressIndicator.centerYAnchor.constraint(equalTo: percentageLabel.centerYAnchor),
-
-            percentageLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -20),
-            percentageLabel.widthAnchor.constraint(equalToConstant: 42),
-
-            cancelButton.topAnchor.constraint(equalTo: progressIndicator.bottomAnchor, constant: 16),
+            fileLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 18),
+            cancelButton.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -14),
             cancelButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -20),
         ])
+        if checking {
+            NSLayoutConstraint.activate([
+                progressIndicator.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 20),
+                progressIndicator.centerYAnchor.constraint(equalTo: fileLabel.centerYAnchor),
+            ])
+        } else {
+            contentView.addSubview(percentageLabel)
+            NSLayoutConstraint.activate([
+                progressIndicator.leadingAnchor.constraint(equalTo: fileLabel.leadingAnchor),
+                progressIndicator.trailingAnchor.constraint(equalTo: percentageLabel.leadingAnchor, constant: -10),
+                progressIndicator.centerYAnchor.constraint(equalTo: percentageLabel.centerYAnchor),
+                percentageLabel.trailingAnchor.constraint(equalTo: fileLabel.trailingAnchor),
+                percentageLabel.topAnchor.constraint(equalTo: fileLabel.bottomAnchor, constant: 12),
+                percentageLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 42),
+            ])
+        }
 
         self.progressIndicator = progressIndicator
-        self.percentageLabel = percentageLabel
+        self.percentageLabel = checking ? nil : percentageLabel
         self.cancelButton = cancelButton
         currentProgress = 0
         refreshPercentage()
         refreshContentLocalization = { [weak self] in
             guard let self else { return }
             cancelButton.title = localization.string("common.cancelUpload", defaultValue: "取消上传")
+            if checking { fileLabel.stringValue = checkingMessage(fileName: fileName) }
             refreshPercentage()
         }
         return contentView
     }
 
-    private func makeConflictContentView(fileName: String) -> NSView {
+    private func checkingMessage(fileName: String) -> String {
+        localization.format("status.preparing", defaultValue: "准备上传 %@…", fileName)
+    }
+
+    private func makeConflictContentView(fileName: String) -> (NSView, NSButton) {
         let contentView = NSView()
 
         let titleLabel = NSTextField(labelWithString: localization.format(
@@ -382,14 +435,17 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
         titleLabel.font = PluginTypography.sectionTitle.nsFont
         titleLabel.lineBreakMode = .byTruncatingMiddle
         titleLabel.maximumNumberOfLines = 1
+        titleLabel.toolTip = fileName
 
         let detailLabel = NSTextField(labelWithString: localization.string(
             "upload.conflict.detail",
-            defaultValue: "覆盖上传会替换 R2 中的现有对象。"
+            defaultValue: "覆盖上传会替换现有对象。"
         ))
         detailLabel.translatesAutoresizingMaskIntoConstraints = false
         detailLabel.font = PluginTypography.detail.nsFont
         detailLabel.textColor = .secondaryLabelColor
+        detailLabel.maximumNumberOfLines = 2
+        detailLabel.lineBreakMode = .byWordWrapping
 
         let renameButton = NSButton(
             title: localization.string(
@@ -433,6 +489,7 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
             detailLabel.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
             detailLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 3),
             detailLabel.trailingAnchor.constraint(equalTo: titleLabel.trailingAnchor),
+            detailLabel.bottomAnchor.constraint(lessThanOrEqualTo: renameButton.topAnchor, constant: -6),
 
             overwriteButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -20),
             overwriteButton.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -12),
@@ -444,12 +501,12 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
         refreshContentLocalization = { [weak self] in
             guard let self else { return }
             titleLabel.stringValue = localization.format("upload.conflict.title", defaultValue: "“%@” 已存在", fileName)
-            detailLabel.stringValue = localization.string("upload.conflict.detail", defaultValue: "覆盖上传会替换 R2 中的现有对象。")
+            detailLabel.stringValue = localization.string("upload.conflict.detail", defaultValue: "覆盖上传会替换现有对象。")
             renameButton.title = localization.string("upload.conflict.rename", defaultValue: "重新命名")
             cancelButton.title = localization.string("common.cancel", defaultValue: "取消")
             overwriteButton.title = localization.string("upload.conflict.overwrite", defaultValue: "覆盖上传")
         }
-        return contentView
+        return (contentView, renameButton)
     }
 
     @objc private func generateRandomName() {
@@ -457,6 +514,7 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
             preservingExtensionOf: originalFileName
         )
         validationLabel?.stringValue = ""
+        panel?.makeFirstResponder(nameField)
         selectFileNameStem()
     }
 
@@ -486,6 +544,7 @@ final class R2UploadProgressPresenter: NSObject, R2UploadProgressPresenting {
         }
         guard let namingContinuation else { return }
         self.namingContinuation = nil
+        if let panel { showProgress(in: panel, fileName: value, checking: true) }
         namingContinuation.resume(returning: value)
     }
 

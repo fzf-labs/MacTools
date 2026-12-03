@@ -35,6 +35,22 @@ final class LaunchControlCanonicalActionTests: XCTestCase {
         XCTAssertTrue(runner.calls.isEmpty)
     }
 
+    func testFailedNoteSavePreservesPreviouslySavedNote() {
+        let item = makeItem(id: "note", label: "com.example.note", isFavorite: false)
+        let storage = FakePluginStorage()
+        let controller = LaunchControlController(
+            runner: FakeLaunchControlCommandRunner(),
+            context: .init(pluginID: "launch-control", storage: storage),
+            initialSnapshot: .init(items: [item])
+        )
+
+        XCTAssertTrue(controller.setNote("Saved note", for: item))
+        storage.rejectedKeys.insert("launch-control.item-notes")
+
+        XCTAssertFalse(controller.setNote("Unsaved draft", for: item))
+        XCTAssertEqual(controller.snapshot.items.first?.note, "Saved note")
+    }
+
     func testOnlyFavoriteManageableItemsPublishCanonicalActions() throws {
         let favorite = makeItem(id: "favorite", label: "com.example.favorite", isFavorite: true)
         let ordinary = makeItem(id: "ordinary", label: "com.example.ordinary", isFavorite: false)

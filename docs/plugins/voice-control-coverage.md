@@ -24,7 +24,7 @@ Every enabled feature also has a setup/review entry through the host. Opening th
 | Calendar | — | — | — |
 | Clear Clipboard | 1 | — | — |
 | Clipboard | 9 | — | — |
-| Cloudflare R2 Upload | 1 | — | — |
+| Object Storage Upload | 1 | — | — |
 | Apple Container Status | — | — | — |
 | Device Battery | — | — | — |
 | Disk Cleanup | 1 | — | — |

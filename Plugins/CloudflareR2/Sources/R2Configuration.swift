@@ -2,15 +2,20 @@ import Foundation
 import MacToolsPluginKit
 import Security
 
-struct R2Configuration: Equatable, Sendable {
+struct R2Configuration: Codable, Equatable, Sendable {
     var accountID: String
     var bucket: String
     var accessKeyID: String
     var publicBaseURL: String
     var objectPrefix: String
+    var provider: ObjectStorageProvider = .cloudflareR2
+    var region = ""
+    var endpoint = ""
 
     var isComplete: Bool {
-        !accountID.trimmed.isEmpty && !bucket.trimmed.isEmpty && !accessKeyID.trimmed.isEmpty
+        !bucket.isEmpty && (provider == .azureBlobStorage || !accessKeyID.isEmpty)
+            && provider.isValidBucket(bucket)
+            && provider.address(for: self, objectKey: "check")?.url != nil
     }
 }
 
@@ -95,19 +100,35 @@ final class R2ConfigurationStore: ObservableObject {
         guard portableStore.commit([
             Key.bucket: .string(bucket.trimmed), Key.publicBaseURL: .string(publicBaseURL.trimmed), Key.objectPrefix: .string(objectPrefix.trimmed)
         ]) else { errorMessage = PluginKitLocalization.actionInvalidParameters; return }
-        if previous != portableStore.currentValues() { onPersistentPreferencesChange?() }
-        storage.set(accountID.trimmed, forKey: Key.accountID)
-        storage.set(accessKeyID.trimmed, forKey: Key.accessKeyID)
         do {
-            if !secretAccessKey.trimmed.isEmpty {
+            if secretAccessKey.trimmed.isEmpty {
+                hasStoredSecret = try secrets.containsSecret()
+            } else {
                 try secrets.saveSecret(secretAccessKey)
                 secretAccessKey = ""
+                hasStoredSecret = true
             }
-            hasStoredSecret = try secrets.containsSecret()
-            errorMessage = nil
         } catch {
+            if let previous { _ = portableStore.commit(previous) }
             errorMessage = localizedMessage(for: error)
+            return
         }
+        storage.set(accountID.trimmed, forKey: Key.accountID)
+        storage.set(accessKeyID.trimmed, forKey: Key.accessKeyID)
+        errorMessage = nil
+        if previous != portableStore.currentValues() { onPersistentPreferencesChange?() }
+    }
+
+    func saveLegacyConfiguration(_ configuration: R2Configuration, secret: String) throws {
+        accountID = configuration.accountID
+        bucket = configuration.bucket
+        accessKeyID = configuration.accessKeyID
+        publicBaseURL = configuration.publicBaseURL
+        objectPrefix = configuration.objectPrefix
+        secretAccessKey = secret
+        defer { secretAccessKey = "" }
+        save()
+        if let errorMessage { throw LegacyConfigurationSaveError(message: errorMessage) }
     }
 
     var onPersistentPreferencesChange: (() -> Void)?
@@ -142,6 +163,16 @@ final class R2ConfigurationStore: ObservableObject {
         return true
     }
 
+    var savedConfiguration: R2Configuration {
+        R2Configuration(
+            accountID: storage.string(forKey: Key.accountID) ?? "",
+            bucket: storage.string(forKey: Key.bucket) ?? "",
+            accessKeyID: storage.string(forKey: Key.accessKeyID) ?? "",
+            publicBaseURL: storage.string(forKey: Key.publicBaseURL) ?? "",
+            objectPrefix: storage.string(forKey: Key.objectPrefix) ?? ""
+        )
+    }
+
     func loadSecret() throws -> String {
         guard let secret = try secrets.loadSecret(), !secret.isEmpty else {
             throw R2UploadError.missingSecret
@@ -155,6 +186,11 @@ final class R2ConfigurationStore: ObservableObject {
         }
         return error.localizedDescription
     }
+}
+
+private struct LegacyConfigurationSaveError: LocalizedError {
+    let message: String
+    var errorDescription: String? { message }
 }
 
 protocol R2SecretStoring: Sendable {
@@ -213,6 +249,13 @@ struct R2KeychainSecretStore: R2SecretStoring {
         let update: [String: Any] = [kSecValueData as String: Data(value.utf8)]
         let updateStatus = SecItemUpdate(baseQuery as CFDictionary, update as CFDictionary)
         guard updateStatus == errSecSuccess else { throw R2SecretStoreError.security(updateStatus) }
+    }
+
+    func removeSecret() throws {
+        let status = SecItemDelete(baseQuery as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw R2SecretStoreError.security(status)
+        }
     }
 
     private var baseQuery: [String: Any] {

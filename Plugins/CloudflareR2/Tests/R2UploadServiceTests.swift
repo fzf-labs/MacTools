@@ -153,6 +153,72 @@ final class R2UploadServiceTests: XCTestCase {
                 "Credential=ACCESS/20150830/auto/s3/aws4_request") == true)
     }
 
+    func testProviderRequestsUseTheSameDestinationForConflictCheckAndUpload() async throws {
+        let file = try makeFile("report+1.txt", Data("hello".utf8))
+        defer { removeParent(of: file) }
+        let sas = "sv=2021-12-02&sr=c&sp=rw&sig=test%2Bsignature%3D"
+        let providers: [(ObjectStorageProvider, String, String, String, String, String?)] = [
+            (.cloudflareR2, "", "", "account.r2.cloudflarestorage.com", "/bucket", "/auto/s3/aws4_request"),
+            (.alibabaOSS, "cn-hangzhou", "https://oss.example.net", "oss.example.net", "", "/cn-hangzhou/oss/aliyun_v4_request"),
+            (.tencentCOS, "ap-guangzhou", "", "bucket-1250000000.cos.ap-guangzhou.myqcloud.com", "", "/ap-guangzhou/s3/aws4_request"),
+            (.huaweiOBS, "cn-north-4", "", "bucket.obs.cn-north-4.myhuaweicloud.com", "", "/cn-north-4/s3/aws4_request"),
+            (.amazonS3, "us-east-1", "", "bucket.s3.us-east-1.amazonaws.com", "", "/us-east-1/s3/aws4_request"),
+            (.amazonS3, "cn-north-1", "", "bucket.s3.cn-north-1.amazonaws.com.cn", "", "/cn-north-1/s3/aws4_request"),
+            (.googleCloudStorage, "", "", "storage.googleapis.com", "/bucket", "/auto/s3/aws4_request"),
+            (.azureBlobStorage, "", "", "account.blob.core.windows.net", "/bucket", nil),
+        ]
+
+        for (provider, region, endpoint, host, basePath, scope) in providers {
+            var config = configuration(publicBaseURL: "https://cdn.example.net", objectPrefix: "uploads")
+            config.provider = provider
+            config.region = region
+            config.endpoint = endpoint
+            if provider == .tencentCOS { config.bucket = "bucket-1250000000" }
+            let upload = R2HTTPClientMock(statusCode: 201)
+            let check = R2HTTPObjectCheckerMock(statusCodes: [404])
+            let service = R2UploadService(httpClient: upload, objectCheckClient: check)
+            let secret = provider == .azureBlobStorage ? "?" + sas : "secret"
+            let exists = try await service.objectExists(objectName: file.lastPathComponent, configuration: config, secretAccessKey: secret)
+            XCTAssertFalse(exists, provider.rawValue)
+            let result = try await service.upload(fileURL: file, configuration: config, secretAccessKey: secret)
+
+            let head = try XCTUnwrap(check.recordedRequests.first)
+            let put = try XCTUnwrap(upload.recordedRequest)
+            XCTAssertEqual(head.url, put.url, provider.rawValue)
+            XCTAssertEqual(head.httpMethod, "HEAD")
+            let url = try XCTUnwrap(put.url)
+            let address = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
+            XCTAssertEqual(address.host, host)
+            XCTAssertEqual(address.percentEncodedPath, basePath + "/uploads/report%2B1.txt")
+            if let scope {
+                XCTAssertTrue(put.value(forHTTPHeaderField: "Authorization")?.contains(scope) == true)
+                XCTAssertNil(address.query)
+            } else {
+                XCTAssertNil(put.value(forHTTPHeaderField: "Authorization"))
+                XCTAssertEqual(put.value(forHTTPHeaderField: "x-ms-blob-type"), "BlockBlob")
+                XCTAssertEqual(address.percentEncodedQuery, sas)
+            }
+            XCTAssertEqual(result.url?.host, "cdn.example.net")
+            XCTAssertNil(result.url?.query, "Upload credentials must never be returned as share links.")
+        }
+    }
+
+    func testAzureRejectsBlobScopedOrReadOnlyTokensBeforeNetworkUse() async {
+        let checker = R2HTTPObjectCheckerMock(statusCodes: [404])
+        let service = R2UploadService(objectCheckClient: checker)
+        var config = configuration()
+        config.provider = .azureBlobStorage
+        for token in ["sv=2021-12-02&sr=b&sp=rw&sig=fake", "sv=2021-12-02&sr=c&sp=r&sig=fake"] {
+            do {
+                _ = try await service.objectExists(objectName: "report.txt", configuration: config, secretAccessKey: token)
+                XCTFail("Expected the token to be rejected.")
+            } catch {
+                XCTAssertEqual(error as? R2UploadError, .invalidSASToken)
+            }
+        }
+        XCTAssertTrue(checker.recordedRequests.isEmpty)
+    }
+
     func testPreCancelledURLSessionOperationNeverResumesUploadTask() async throws {
         let fileURL = try makeFile("file.txt", Data("body".utf8))
         defer { removeParent(of: fileURL) }

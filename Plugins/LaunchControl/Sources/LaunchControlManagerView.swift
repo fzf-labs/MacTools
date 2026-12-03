@@ -1,76 +1,57 @@
+import AppKit
 import SwiftUI
 import MacToolsPluginKit
 
-enum LaunchControlManagerLayout {
-    static let compactWidthThreshold: CGFloat = 720
-    static let compactHeightThreshold: CGFloat = 520
-    static let minimumSidebarWidth: CGFloat = 260
-    static let maximumSidebarWidth: CGFloat = 340
-    static let sidebarWidthRatio: CGFloat = 0.36
-
-    static func usesCompactPresentation(for width: CGFloat) -> Bool {
-        width < compactWidthThreshold
-    }
-
-    static func usesCompactHeight(for height: CGFloat) -> Bool {
-        height < compactHeightThreshold
-    }
-
-    static func sidebarWidth(for width: CGFloat) -> CGFloat {
-        min(
-            max(width * sidebarWidthRatio, minimumSidebarWidth),
-            maximumSidebarWidth
-        )
-    }
-}
-
 struct LaunchControlManagerView: View {
-    private enum CompactPane: String, Hashable {
+    private enum Pane: Hashable {
         case items
         case detail
     }
 
     @ObservedObject var controller: LaunchControlController
-    private let localization: PluginLocalization
-    private let openSettings: () -> Void
+    let localization: PluginLocalization
+    let openSettings: () -> Void
 
     @State private var scopeFilter: LaunchControlFilter = .user
     @State private var originFilter: LaunchControlOriginFilter = .all
     @State private var stateFilter: LaunchControlStateFilter = .all
     @State private var searchText = ""
     @State private var pendingAction: LaunchControlPendingAction?
-    @State private var compactPane: CompactPane = .items
+    @State private var compactPane: Pane = .items
     @State private var noteDrafts: [String: String] = [:]
 
-    init(
-        controller: LaunchControlController,
-        localization: PluginLocalization = PluginLocalization(bundle: .main),
-        openSettings: @escaping () -> Void
-    ) {
-        self.controller = controller
-        self.localization = localization
-        self.openSettings = openSettings
-    }
-
     var body: some View {
+        let snapshot = controller.snapshot
+        let visibleItems = matchingItems(in: snapshot.items)
+        let selection = snapshot.selectedItemID.flatMap { selectedID in
+            visibleItems.first { $0.id == selectedID }
+        }
+
         GeometryReader { geometry in
-            managerContent(
-                availableWidth: geometry.size.width,
-                availableHeight: geometry.size.height
-            )
+            let width = geometry.size.width - 2 * PluginSettingsTheme.Spacing.cardContent
+            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.controlCluster) {
+                toolbar(isRefreshing: snapshot.isRefreshing)
+                backupReferences
+                feedback(for: snapshot)
+                content(width: width, snapshot: snapshot, items: visibleItems, selection: selection)
+                    .layoutPriority(1)
+                LaunchControlStatusBar(snapshot: snapshot, localization: localization)
+            }
+            .padding(PluginSettingsTheme.Spacing.cardContent)
         }
         .onAppear {
-            if controller.snapshot.items.isEmpty {
+            if snapshot.items.isEmpty, !snapshot.isRefreshing {
                 controller.refresh()
             }
         }
-        .onChange(of: filteredItems.map(\.id)) { _, visibleIDs in
-            if let selectedID = controller.snapshot.selectedItemID,
-               !visibleIDs.contains(selectedID) {
+        .onChange(of: selection?.id) { _, selectedID in
+            if selectedID == nil {
                 compactPane = .items
             }
         }
-        .onChange(of: controller.noteRestorationRevisions, reconcileNoteDrafts)
+        .onChange(of: controller.noteRestorationRevisions) { previous, current in
+            noteDrafts = noteDrafts.filter { previous[$0.key] == current[$0.key] }
+        }
         .confirmationDialog(
             pendingAction?.confirmationTitle(localization: localization)
                 ?? localization.string("manager.confirm.defaultTitle", defaultValue: "确认操作"),
@@ -78,1059 +59,589 @@ struct LaunchControlManagerView: View {
                 get: { pendingAction != nil },
                 set: { if !$0 { pendingAction = nil } }
             ),
-            titleVisibility: .visible
-        ) {
-            if let pendingAction {
-                Button(pendingAction.buttonTitle(localization: localization), role: pendingAction.role) {
-                    perform(pendingAction)
-                    self.pendingAction = nil
+            titleVisibility: .visible,
+            presenting: pendingAction
+        ) { request in
+            Button(request.buttonTitle(localization: localization), role: request.role) {
+                Task {
+                    await controller.performManagedActionAndWait(request.action, item: request.item)
                 }
             }
-            Button(localization.string("manager.confirm.cancel", defaultValue: "取消"), role: .cancel) {
-                pendingAction = nil
-            }
-        } message: {
-            if let pendingAction {
-                Text(pendingAction.message(localization: localization))
-            }
+            Button(localization.string("manager.confirm.cancel", defaultValue: "取消"), role: .cancel) {}
+        } message: { request in
+            Text(request.message(localization: localization))
         }
     }
 
-    private func managerContent(
-        availableWidth: CGFloat,
-        availableHeight: CGFloat
-    ) -> some View {
-        let usesCompactHeight = LaunchControlManagerLayout.usesCompactHeight(
-            for: availableHeight
-        )
+    private func toolbar(isRefreshing: Bool) -> some View {
+        LaunchControlToolbarLayout(spacing: PluginSettingsTheme.Spacing.controlCluster) {
+            LaunchControlSearchField(
+                text: $searchText,
+                placeholder: localization.string("manager.search.placeholder", defaultValue: "搜索名称、命令或路径")
+            )
+            .frame(minWidth: 180, maxWidth: .infinity)
+            .frame(height: PluginSettingsTheme.Size.controlHeight)
 
-        return VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.section) {
-            if !usesCompactHeight || !hasScanActivity {
-                summaryHeader(compact: usesCompactHeight)
-            }
-            toolbar(availableWidth: availableWidth)
-            if !controller.unmatchedBackupReferences.isEmpty {
-                DisclosureGroup(localization.string("backup.unmatched", defaultValue: "待匹配的启动项配置")) {
-                    ScrollView {
-                        VStack(alignment: .leading) {
-                            ForEach(controller.unmatchedBackupReferences, id: \.self) { reference in
-                                Text(reference.plistFileName)
-                                    .font(PluginSettingsTheme.Typography.rowDescription)
-                                    .lineLimit(1)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(maxHeight: 120)
-                }
-            }
-
-            if let message = controller.snapshot.errorMessage {
-                statusBanner(message: message, systemImage: "exclamationmark.triangle.fill", color: .orange)
-            } else if let message = controller.snapshot.operationMessage {
-                statusBanner(message: message, systemImage: "checkmark.circle.fill", color: .green)
-            }
-
-            primaryContent(availableWidth: availableWidth)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .layoutPriority(1)
-
-            scanActivity(compact: usesCompactHeight)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private func summaryHeader(compact: Bool) -> some View {
-        VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.controlCluster) {
-            FlowLayout(spacing: 8, rowSpacing: 8) {
-                metric(localization.string("manager.metric.total", defaultValue: "总数"), value: controller.snapshot.items.count, color: .primary)
-
-                if compact {
-                    metric(localization.string("manager.metric.running", defaultValue: "运行中"), value: controller.snapshot.items.filter { $0.state == .running }.count, color: .green)
-                    metric(localization.string("manager.metric.failed", defaultValue: "异常"), value: controller.snapshot.items.filter { $0.state == .failed }.count, color: .red)
-                } else {
-                    metric(localization.string("manager.metric.favorite", defaultValue: "关注"), value: controller.snapshot.items.filter(\.isFavorite).count, color: .yellow)
-                    metric(localization.string("manager.metric.running", defaultValue: "运行中"), value: controller.snapshot.items.filter { $0.state == .running }.count, color: .green)
-                    metric(localization.string("manager.metric.userCreated", defaultValue: "用户创建"), value: controller.snapshot.items.filter { $0.origin == .userCreated }.count, color: .orange)
-                    metric(localization.string("manager.metric.appCreated", defaultValue: "应用创建"), value: controller.snapshot.items.filter { $0.origin == .thirdParty }.count, color: .blue)
-                    metric(localization.string("manager.metric.failed", defaultValue: "异常"), value: controller.snapshot.items.filter { $0.state == .failed }.count, color: .red)
-                }
-            }
-
-            if let target = controller.snapshot.currentScanTarget {
-                HStack(spacing: 6) {
-                    ProgressView()
-                        .controlSize(.small)
-                        .scaleEffect(0.72)
-                    Text(URL(fileURLWithPath: target).lastPathComponent.isEmpty ? target : URL(fileURLWithPath: target).lastPathComponent)
-                        .font(PluginSettingsTheme.Typography.secondaryLabel)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
-
-    private func toolbar(availableWidth: CGFloat) -> some View {
-        let layout = LaunchControlManagerLayout.usesCompactPresentation(for: availableWidth)
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: PluginSettingsTheme.Spacing.controlCluster))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
-
-        return layout {
             filterControls
-            HStack {
-                searchAndActionControls
-                Button(action: openSettings) {
-                    Label(localization.string("settings.preferences", defaultValue: "设置"), systemImage: "gearshape")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .fixedSize()
-            }
+
+            toolbarActions(isRefreshing: isRefreshing)
         }
     }
 
     private var filterControls: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
             Picker(localization.string("manager.filter.scope", defaultValue: "范围"), selection: $scopeFilter) {
                 ForEach(LaunchControlFilter.allCases) { filter in
                     Text(filter.title(localization: localization)).tag(filter)
                 }
             }
-            .labelsHidden()
-            .frame(minWidth: 88, idealWidth: 112, maxWidth: .infinity)
-
             Picker(localization.string("manager.filter.origin", defaultValue: "来源"), selection: $originFilter) {
                 ForEach(LaunchControlOriginFilter.allCases) { filter in
                     Text(filter.title(localization: localization)).tag(filter)
                 }
             }
-            .labelsHidden()
-            .frame(minWidth: 88, idealWidth: 112, maxWidth: .infinity)
-
             Picker(localization.string("manager.filter.state", defaultValue: "状态"), selection: $stateFilter) {
                 ForEach(LaunchControlStateFilter.allCases) { filter in
                     Text(filter.title(localization: localization)).tag(filter)
                 }
             }
-            .labelsHidden()
-            .frame(minWidth: 88, idealWidth: 112, maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity)
+        .labelsHidden()
     }
 
-    private var searchAndActionControls: some View {
-        HStack(spacing: 10) {
-            TextField(localization.string("manager.search.placeholder", defaultValue: "搜索 label、命令或路径"), text: $searchText)
-
-                .textFieldStyle(.roundedBorder)
-                .frame(minWidth: 140, idealWidth: 260, maxWidth: .infinity)
-
+    private func toolbarActions(isRefreshing: Bool) -> some View {
+        let favorites = localization.string("manager.action.favoriteFilter", defaultValue: "关注")
+        let refresh = isRefreshing
+            ? localization.string("manager.action.refreshing", defaultValue: "刷新中")
+            : localization.string("manager.action.refresh", defaultValue: "刷新")
+        let settings = localization.string("settings.preferences", defaultValue: "设置")
+        return HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
             Button {
                 originFilter = originFilter == .favorite ? .all : .favorite
             } label: {
-                Label(localization.string("manager.action.favoriteFilter", defaultValue: "关注"), systemImage: originFilter == .favorite ? "star.fill" : "star")
+                Label(favorites, systemImage: originFilter == .favorite ? "star.fill" : "star")
+                    .foregroundStyle(originFilter == .favorite ? Color.accentColor : Color.primary)
             }
-            .buttonStyle(.bordered)
+            .help(favorites)
+            .accessibilityAddTraits(originFilter == .favorite ? .isSelected : [])
 
-            Button {
-                controller.refresh()
-            } label: {
-                Label(
-                    controller.snapshot.isRefreshing
-                        ? localization.string("manager.action.refreshing", defaultValue: "刷新中")
-                        : localization.string("manager.action.refresh", defaultValue: "刷新"),
-                    systemImage: "arrow.clockwise"
-                )
+            Button(action: controller.refresh) {
+                Label(refresh, systemImage: "arrow.clockwise")
             }
-            .disabled(controller.snapshot.isRefreshing)
+            .help(refresh)
+            .disabled(isRefreshing)
+
+            Button(action: openSettings) {
+                Label(settings, systemImage: "gearshape")
+            }
+            .help(settings)
         }
-        .frame(maxWidth: .infinity)
+        .labelStyle(.iconOnly)
+        .buttonStyle(.bordered)
+        .fixedSize()
     }
 
     @ViewBuilder
-    private func primaryContent(availableWidth: CGFloat) -> some View {
-        if LaunchControlManagerLayout.usesCompactPresentation(for: availableWidth) {
-            compactPrimaryContent
-        } else {
-            HStack(alignment: .top, spacing: 0) {
-                itemList
-                    .frame(width: LaunchControlManagerLayout.sidebarWidth(for: availableWidth))
-
-                Divider()
-
-                detailPane
-                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
+    private var backupReferences: some View {
+        let references = controller.unmatchedBackupReferences
+        if !references.isEmpty {
+            DisclosureGroup(localization.string("backup.unmatched", defaultValue: "待匹配的启动项配置")) {
+                ScrollView {
+                    VStack(alignment: .leading) {
+                        ForEach(references, id: \.self) { reference in
+                            Text(reference.plistFileName)
+                                .font(PluginTypography.detail.font)
+                                .lineLimit(1)
+                                .help(reference.plistFileName)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 120)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+
+    @ViewBuilder
+    private func feedback(for snapshot: LaunchControlSnapshot) -> some View {
+        if let message = snapshot.errorMessage ?? snapshot.operationMessage {
+            let hasError = snapshot.errorMessage != nil
+            Label {
+                Text(message)
+                    .lineLimit(3)
+                    .textSelection(.enabled)
+            } icon: {
+                Image(systemName: hasError ? "exclamationmark.triangle.fill" : "info.circle")
+                    .foregroundStyle(hasError ? Color.orange : Color.secondary)
+            }
+            .font(PluginTypography.detail.font)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(PluginSettingsTheme.Spacing.controlCluster)
             .pluginSettingsCardBackground(.standard)
         }
     }
 
-    private var compactPrimaryContent: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Picker("", selection: $compactPane) {
-                    Label(
-                        localization.string("manager.list.title", defaultValue: "启动项"),
-                        systemImage: "list.bullet"
-                    )
-                    .tag(CompactPane.items)
+    private func content(
+        width: CGFloat,
+        snapshot: LaunchControlSnapshot,
+        items: [LaunchControlItem],
+        selection: LaunchControlItem?
+    ) -> some View {
+        let compact = width < 700
+        return Group {
+            if compact {
+                VStack(spacing: 0) {
+                    listHeader(count: items.count, compact: true)
+                    Divider()
+                    if compactPane == .items {
+                        itemList(items, selectedID: selection?.id, snapshot: snapshot, compact: true)
+                    } else {
+                        detail(selection, isRefreshing: snapshot.isRefreshing)
+                    }
+                }
+            } else {
+                HStack(spacing: 0) {
+                    VStack(spacing: 0) {
+                        listHeader(count: items.count, compact: false)
+                        Divider()
+                        itemList(items, selectedID: selection?.id, snapshot: snapshot, compact: false)
+                    }
+                    .frame(width: min(max(width * 0.32, 250), 320))
 
-                    Label(
-                        localization.string("manager.compact.detail", defaultValue: "详情"),
-                        systemImage: "sidebar.right"
-                    )
-                    .tag(CompactPane.detail)
+                    Divider()
+
+                    detail(selection, isRefreshing: snapshot.isRefreshing)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .pluginSettingsCardBackground(.standard)
+    }
+
+    private func listHeader(count: Int, compact: Bool) -> some View {
+        HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
+            if compact {
+                Picker("", selection: $compactPane) {
+                    Text(localization.string("manager.list.title", defaultValue: "启动项")).tag(Pane.items)
+                    Text(localization.string("manager.compact.detail", defaultValue: "详情")).tag(Pane.detail)
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(maxWidth: 280)
-
+                .fixedSize(horizontal: true, vertical: false)
                 Spacer(minLength: 0)
             }
-            .padding(PluginSettingsTheme.Spacing.controlCluster)
-
-            Divider()
-
-            switch compactPane {
-            case .items:
-                itemList
-            case .detail:
-                detailPane
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .pluginSettingsCardBackground(.standard)
-    }
-
-    private var itemList: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(localization.string("manager.list.title", defaultValue: "启动项"))
-                    .font(PluginSettingsTheme.Typography.emphasizedRowTitle)
-                Spacer()
-                Text("\(filteredItems.count) / \(controller.snapshot.items.count)")
-                    .font(PluginSettingsTheme.Typography.secondaryLabel)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 12)
-            .padding(.top, 12)
-
-            List(selection: selectedItemBinding) {
-                ForEach(filteredItems) { item in
-                    LaunchControlItemRow(
-                        item: item,
-                        localization: localization,
-                        onFavoriteToggle: {
-                            controller.setFavorite(!item.isFavorite, for: item)
-                        }
-                    )
-                        .tag(item.id)
-                }
-            }
-            .listStyle(.inset)
-            .scrollContentBackground(.hidden)
-            .overlay {
-                if controller.snapshot.isRefreshing && controller.snapshot.items.isEmpty {
-                    ProgressView(localization.string("manager.list.scanning", defaultValue: "正在扫描"))
-                        .controlSize(.small)
-                } else if filteredItems.isEmpty {
-                    ContentUnavailableView(
-                        localization.string("manager.list.empty", defaultValue: "没有匹配项目"),
-                        systemImage: "magnifyingglass"
-                    )
-                }
-            }
-        }
-    }
-
-    private var detailPane: some View {
-        Group {
-            if let item = selectedItem {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        detailHeader(item)
-                        actionBar(item)
-                        LaunchControlNoteEditor(
-                            item: item,
-                            controller: controller,
-                            localization: localization,
-                            draft: noteDraftBinding(for: item)
-                        )
-                            .id(item.id)
-                        keyFields(item)
-                        rawPlist(item)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-                    .padding(16)
-                }
-            } else {
-                placeholder
-            }
-        }
-    }
-
-    private var placeholder: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "list.bullet.rectangle")
-                .font(.system(size: PluginSettingsTheme.Size.emptyStateIcon, weight: .regular))
-                .foregroundStyle(.secondary)
-            Text(controller.snapshot.isRefreshing
-                ? localization.string("manager.placeholder.loadingTitle", defaultValue: "正在读取启动项")
-                : localization.string("manager.placeholder.title", defaultValue: "选择一个启动项")
-            )
-                .font(PluginSettingsTheme.Typography.pageDescription.weight(.semibold))
-            Text(controller.snapshot.isRefreshing
-                ? localization.string("manager.placeholder.loadingDescription", defaultValue: "左侧列表会随扫描进度逐步更新")
-                : localization.string("manager.placeholder.description", defaultValue: "查看 plist 字段、运行状态和可用操作")
-            )
-                .font(PluginSettingsTheme.Typography.secondaryLabel)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding()
-    }
-
-    private var hasScanActivity: Bool {
-        controller.snapshot.isRefreshing || !controller.snapshot.scanLogEntries.isEmpty
-    }
-
-    @ViewBuilder
-    private func scanActivity(compact: Bool) -> some View {
-        if hasScanActivity {
-            if compact {
-                compactScanActivity
-            } else {
-                expandedScanActivity
-            }
-        }
-    }
-
-    private var compactScanActivity: some View {
-        HStack(spacing: 8) {
-            if controller.snapshot.isRefreshing {
-                ProgressView()
-                    .controlSize(.small)
-                    .scaleEffect(0.72)
-            } else {
-                Image(systemName: "checkmark.circle")
-                    .foregroundStyle(.secondary)
-            }
-
-            Text(localization.string("manager.scanActivity.title", defaultValue: "扫描进度"))
-                .font(PluginSettingsTheme.Typography.emphasizedRowTitle)
-
-            if let latestEntry = controller.snapshot.scanLogEntries.last {
-                Text(latestEntry)
-                    .font(PluginSettingsTheme.Typography.secondaryLabel)
+            if !compact || compactPane == .items {
+                Text(localization.format("manager.list.count", defaultValue: "%@ 项", count.formatted()))
+                    .font(PluginTypography.value.font)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                Spacer(minLength: 0)
             }
         }
-        .padding(10)
-        .pluginSettingsCardBackground(.standard)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, PluginSettingsTheme.Spacing.rowHorizontal)
+        .padding(.vertical, PluginSettingsTheme.Spacing.controlCluster)
     }
 
-    private var expandedScanActivity: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(localization.string("manager.scanActivity.title", defaultValue: "扫描进度"))
-                    .font(PluginSettingsTheme.Typography.sectionTitle)
-                Spacer()
-                if controller.snapshot.isRefreshing {
-                    ProgressView()
-                        .controlSize(.small)
-                        .scaleEffect(0.72)
-                }
-            }
-
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 4) {
-                        ForEach(Array(controller.snapshot.scanLogEntries.enumerated()), id: \.offset) { index, entry in
-                            Text(entry)
-                                .font(PluginTypography.code.font)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .id(index)
-                        }
-                    }
-                }
-                .frame(height: 88)
-                .onChange(of: controller.snapshot.scanLogEntries.count) {
-                    if let lastIndex = controller.snapshot.scanLogEntries.indices.last {
-                        proxy.scrollTo(lastIndex, anchor: .bottom)
-                    }
-                }
-            }
-        }
-        .padding(10)
-        .pluginSettingsCardBackground(.standard)
-    }
-
-    private var filteredItems: [LaunchControlItem] {
-        controller.snapshot.items.filter { item in
-            let scopeMatches = scopeFilter.scope.map { $0 == item.scope } ?? true
-            let originMatches = originFilter.matches(item)
-            let stateMatches = stateFilter.matches(item.state)
-            let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-            let searchMatches: Bool
-            if query.isEmpty {
-                searchMatches = true
-            } else {
-                let haystack = [
-                    item.label,
-                    item.commandText(localization: localization),
-                    item.plistURL.path,
-                    item.origin.title(localization: localization),
-                    item.triggerSummary(localization: localization),
-                    item.note
-                ].joined(separator: "\n")
-                searchMatches = haystack.localizedCaseInsensitiveContains(query)
-            }
-            return scopeMatches && originMatches && stateMatches && searchMatches
-        }
-    }
-
-    private var selectedItem: LaunchControlItem? {
-        guard let selectedID = controller.snapshot.selectedItemID else {
-            return nil
-        }
-        return filteredItems.first(where: { $0.id == selectedID })
-    }
-
-    private var selectedItemBinding: Binding<String?> {
-        Binding(
+    private func itemList(
+        _ items: [LaunchControlItem],
+        selectedID: String?,
+        snapshot: LaunchControlSnapshot,
+        compact: Bool
+    ) -> some View {
+        List(selection: Binding<String?>(
             get: {
-                guard let selectedID = controller.snapshot.selectedItemID,
-                      filteredItems.contains(where: { $0.id == selectedID })
-                else {
-                    return nil
-                }
-                return selectedID
+                guard let currentID = controller.snapshot.selectedItemID else { return nil }
+                if currentID == selectedID { return currentID }
+                return items.contains(where: { $0.id == currentID }) ? currentID : nil
             },
-            set: { itemID in
-                controller.selectItem(id: itemID)
-                if itemID != nil {
+            set: { newID in
+                controller.selectItem(id: newID)
+                if compact, newID != nil {
                     compactPane = .detail
                 }
             }
-        )
-    }
-
-    private func noteDraftBinding(for item: LaunchControlItem) -> Binding<String> {
-        Binding(
-            get: { noteDrafts[item.id] ?? item.note },
-            set: { noteDrafts[item.id] = $0 }
-        )
-    }
-
-    private func reconcileNoteDrafts(previous: [String: UInt], current: [String: UInt]) {
-        noteDrafts = noteDrafts.filter { previous[$0.key] == current[$0.key] }
-    }
-
-    private func detailHeader(_ item: LaunchControlItem) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: item.origin == .system ? "lock.shield" : "powerplug")
-                    .font(PluginSettingsTheme.Typography.pageTitle.weight(.semibold))
-                    .foregroundStyle(item.origin == .system ? Color.secondary : Color.orange)
-                    .frame(width: 28)
-
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(item.label)
-                        .font(PluginSettingsTheme.Typography.pageTitle)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                    Text(item.plistURL.path)
-                        .font(PluginSettingsTheme.Typography.controlLabel)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                }
-                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-
-                Button {
-                    controller.setFavorite(!item.isFavorite, for: item)
-                } label: {
-                    Image(systemName: item.isFavorite ? "star.fill" : "star")
-                        .font(PluginSettingsTheme.Typography.pageDescription.weight(.semibold))
-                        .foregroundStyle(item.isFavorite ? Color.yellow : Color.secondary)
-                }
-                .buttonStyle(.plain)
-                .help(item.isFavorite
-                    ? localization.string("manager.favorite.removeHelp", defaultValue: "取消关注")
-                    : localization.string("manager.favorite.addHelp", defaultValue: "关注启动项")
+        )) {
+            ForEach(items) { item in
+                LaunchControlItemRow(
+                    item: item,
+                    showsScope: scopeFilter == .all,
+                    localization: localization,
+                    onFavoriteToggle: { controller.setFavorite(!item.isFavorite, for: item) }
                 )
+                .listRowSeparator(.hidden)
+                .tag(item.id)
             }
-
-            FlowLayout(spacing: 8, rowSpacing: 6) {
-                badge(item.scope.title(localization: localization), color: .blue)
-                badge(item.origin.title(localization: localization), color: item.origin == .system ? .gray : .orange)
-                badge(item.statusText(localization: localization), color: item.state == .failed ? .red : .green)
-                if !item.canManage {
-                    badge(localization.string("manager.badge.readOnly", defaultValue: "只读"), color: .gray)
-                }
+        }
+        .listStyle(.inset)
+        .scrollContentBackground(.hidden)
+        .overlay {
+            if snapshot.isRefreshing && snapshot.items.isEmpty {
+                ProgressView(localization.string("manager.list.scanning", defaultValue: "正在扫描"))
+            } else if items.isEmpty {
+                ContentUnavailableView(
+                    localization.string("manager.list.empty", defaultValue: "没有匹配项目"),
+                    systemImage: "magnifyingglass"
+                )
             }
         }
     }
 
-    private func actionBar(_ item: LaunchControlItem) -> some View {
-        FlowLayout(spacing: 8, rowSpacing: 8) {
-            Button {
-                controller.setFavorite(!item.isFavorite, for: item)
-            } label: {
-                Label(
-                    item.isFavorite
-                        ? localization.string("manager.action.unfavorite", defaultValue: "取消关注")
-                        : localization.string("manager.action.favorite", defaultValue: "关注"),
-                    systemImage: item.isFavorite ? "star.slash" : "star"
+    private func detail(_ item: LaunchControlItem?, isRefreshing: Bool) -> some View {
+        Group {
+            if let item {
+                LaunchControlItemDetail(
+                    item: item,
+                    localization: localization,
+                    noteDraft: Binding(
+                        get: { noteDrafts[item.id] },
+                        set: { noteDrafts[item.id] = $0 }
+                    ),
+                    saveNote: { controller.setNote($0, for: item) },
+                    requestAction: { pendingAction = LaunchControlPendingAction(action: $0, item: item) },
+                    revealItem: { controller.openInFinder(item) },
+                    toggleFavorite: { controller.setFavorite(!item.isFavorite, for: item) }
                 )
-            }
-
-            Button {
-                controller.openInFinder(item)
-            } label: {
-                Label(localization.string("manager.action.revealInFinder", defaultValue: "在 Finder 中显示"), systemImage: "finder")
-            }
-
-            if item.canManage {
-                Button {
-                    pendingAction = .bootstrap(item)
-                } label: {
-                    Label(LaunchControlManagedAction.bootstrap.title(localization: localization), systemImage: "tray.and.arrow.down")
-                }
-                .disabled(item.isLoaded)
-
-                Button {
-                    pendingAction = .bootout(item)
-                } label: {
-                    Label(LaunchControlManagedAction.bootout.title(localization: localization), systemImage: "tray.and.arrow.up")
-                }
-                .disabled(!item.isLoaded)
-
-                Button {
-                    pendingAction = item.isDisabled ? .enable(item) : .disable(item)
-                } label: {
-                    Label(
-                        item.isDisabled
-                            ? LaunchControlManagedAction.enable.title(localization: localization)
-                            : LaunchControlManagedAction.disable.title(localization: localization),
-                        systemImage: item.isDisabled ? "checkmark.circle" : "nosign"
+                .id(item.id)
+            } else {
+                ContentUnavailableView {
+                    Label(isRefreshing
+                        ? localization.string("manager.placeholder.loadingTitle", defaultValue: "正在读取启动项")
+                        : localization.string("manager.placeholder.title", defaultValue: "选择一个启动项"),
+                        systemImage: "list.bullet.rectangle"
                     )
+                } description: {
+                    Text(localization.string("manager.placeholder.description", defaultValue: "查看 plist 字段、运行状态和可用操作"))
                 }
-
-                Button {
-                    pendingAction = item.state == .running ? .stop(item) : .start(item)
-                } label: {
-                    Label(
-                        item.state == .running
-                            ? LaunchControlManagedAction.stop.title(localization: localization)
-                            : LaunchControlManagedAction.start.title(localization: localization),
-                        systemImage: item.state == .running ? "stop.circle" : "play.circle"
-                    )
-                }
-                .disabled(item.isDisabled)
-
-                Button {
-                    pendingAction = .restart(item)
-                } label: {
-                    Label(LaunchControlManagedAction.restart.title(localization: localization), systemImage: "arrow.clockwise.circle")
-                }
-                .disabled(item.isDisabled)
             }
         }
-        .buttonStyle(.bordered)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func keyFields(_ item: LaunchControlItem) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(localization.string("manager.keyFields.title", defaultValue: "关键字段"))
-                .font(PluginSettingsTheme.Typography.emphasizedRowTitle)
-
-            fieldRow(
-                "ProgramArguments",
-                value: item.commandText(localization: localization),
-                help: localization.string("manager.field.programArguments.help", defaultValue: "启动时执行的命令与参数。")
-            )
-            fieldRow(
-                "RunAtLoad",
-                value: item.runAtLoad ? "true" : "false",
-                help: localization.string("manager.field.runAtLoad.help", defaultValue: "加载 LaunchAgent 后是否立即运行一次。")
-            )
-            fieldRow(
-                "KeepAlive",
-                value: item.keepAliveDescription ?? notSetText,
-                help: localization.string("manager.field.keepAlive.help", defaultValue: "进程退出后是否按条件自动拉起。")
-            )
-            fieldRow(
-                "StartInterval",
-                value: item.startInterval.map { secondsText($0) } ?? notSetText,
-                help: localization.string("manager.field.startInterval.help", defaultValue: "按固定秒数间隔触发。")
-            )
-            fieldRow(
-                "StartCalendarInterval",
-                value: item.startCalendarDescription ?? notSetText,
-                help: localization.string("manager.field.startCalendar.help", defaultValue: "按日历时间触发。")
-            )
-            fieldRow(
-                localization.string("manager.field.triggerSummary.title", defaultValue: "触发摘要"),
-                value: item.triggerSummary(localization: localization),
-                help: localization.string("manager.field.triggerSummary.help", defaultValue: "根据常见字段生成的可读说明。")
-            )
+    private func matchingItems(in items: [LaunchControlItem]) -> [LaunchControlItem] {
+        let scope = scopeFilter.scope
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return items.filter { item in
+            guard scope == nil || scope == item.scope,
+                  originFilter.matches(item),
+                  stateFilter.matches(item.state) else { return false }
+            guard !query.isEmpty else { return true }
+            return [
+                item.label,
+                item.commandText(localization: localization),
+                item.plistURL.path,
+                item.origin.title(localization: localization),
+                item.triggerSummary(localization: localization),
+                item.note,
+            ].joined(separator: "\n").localizedCaseInsensitiveContains(query)
         }
     }
+}
 
-    private func rawPlist(_ item: LaunchControlItem) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(localization.string("manager.rawPlist.title", defaultValue: "原始 plist"))
-                .font(PluginSettingsTheme.Typography.emphasizedRowTitle)
+private struct LaunchControlStatusBar: View {
+    let snapshot: LaunchControlSnapshot
+    let localization: PluginLocalization
+    @State private var showsScanLog = false
 
-            ScrollView(.horizontal) {
-                Text(item.rawPlist.isEmpty
-                    ? localization.string("manager.rawPlist.unreadable", defaultValue: "无法以 UTF-8 显示原始内容")
-                    : item.rawPlist
-                )
-                    .font(.system(.caption, design: .monospaced))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
-            }
-            .frame(minHeight: 180, maxHeight: 260)
-            .pluginSettingsCardBackground(.recessed)
-        }
-    }
-
-    private func fieldRow(_ title: String, value: String, help: String) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                fieldTitle(title)
-                    .frame(width: 112, alignment: .leading)
-                fieldValue(value, help: help)
-                    .frame(minWidth: 180, maxWidth: .infinity, alignment: .leading)
-            }
-
-            VStack(alignment: .leading, spacing: 6) {
-                fieldTitle(title)
-                fieldValue(value, help: help)
+    var body: some View {
+        let counts = snapshot.items.reduce(into: (running: 0, failed: 0)) { counts, item in
+            switch item.state {
+            case .running: counts.running += 1
+            case .failed: counts.failed += 1
+            default: break
             }
         }
-        .padding(10)
-        .pluginSettingsCardBackground(.standard)
-    }
-
-    private func fieldTitle(_ title: String) -> some View {
-        Text(title)
-            .font(PluginTypography.code.font.weight(.semibold))
-            .foregroundStyle(.secondary)
-    }
-
-    private func fieldValue(_ value: String, help: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value)
-                .font(PluginSettingsTheme.Typography.rowTitle)
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
-            Text(help)
-                .font(PluginSettingsTheme.Typography.rowDescription)
-                .foregroundStyle(.secondary)
+        HStack(spacing: PluginSettingsTheme.Spacing.controlCluster) {
+            statusCount(
+                counts.running,
+                title: localization.string("manager.metric.running", defaultValue: "运行中"),
+                systemImage: "play.fill",
+                color: counts.running > 0 ? .green : .secondary
+            )
+            statusCount(
+                counts.failed,
+                title: localization.string("manager.metric.failed", defaultValue: "异常"),
+                systemImage: "exclamationmark.triangle",
+                color: counts.failed > 0 ? .red : .secondary
+            )
+            Spacer(minLength: 0)
+            if snapshot.isRefreshing || !snapshot.scanLogEntries.isEmpty {
+                scanLogButton
+            }
         }
+        .font(PluginTypography.caption.font)
+        .padding(.horizontal, PluginSettingsTheme.Spacing.controlCluster)
     }
 
-    private func statusBanner(message: String, systemImage: String, color: Color) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: PluginSystemImage.resolvedName(systemImage))
+    private func statusCount(_ count: Int, title: String, systemImage: String, color: Color) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: systemImage)
                 .foregroundStyle(color)
-            Text(message)
-                .font(PluginSettingsTheme.Typography.secondaryLabel)
-                .lineLimit(3)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer()
-        }
-        .padding(10)
-        .background(color.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: PluginSettingsTheme.Radius.control, style: .continuous))
-    }
-
-    private func metric(_ title: String, value: Int, color: Color) -> some View {
-        HStack(spacing: 6) {
-            Text("\(value)")
-                .font(PluginSettingsTheme.Typography.pageTitle)
-                .foregroundStyle(color)
-                .monospacedDigit()
+                .accessibilityHidden(true)
             Text(title)
-                .font(PluginSettingsTheme.Typography.secondaryLabel)
                 .foregroundStyle(.secondary)
+            Text(count, format: .number)
+                .monospacedDigit()
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .pluginSettingsCardBackground(.standard)
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
     }
 
-    private func badge(_ title: String, color: Color) -> some View {
-        Text(title)
-            .font(PluginSettingsTheme.Typography.statusBadge)
-            .foregroundStyle(color)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(color.opacity(0.12))
-            .clipShape(Capsule())
-    }
-
-    private func perform(_ action: LaunchControlPendingAction) {
-        switch action {
-        case let .bootstrap(item):
-            controller.bootstrap(item)
-        case let .bootout(item):
-            controller.bootout(item)
-        case let .enable(item):
-            controller.enable(item)
-        case let .disable(item):
-            controller.disable(item)
-        case let .start(item):
-            controller.start(item)
-        case let .stop(item):
-            controller.stop(item)
-        case let .restart(item):
-            controller.restart(item)
+    private var scanLogButton: some View {
+        let title = snapshot.isRefreshing
+            ? localization.string("manager.scanActivity.title", defaultValue: "扫描进度")
+            : localization.string("manager.scanActivity.log", defaultValue: "扫描记录")
+        return Button {
+            showsScanLog.toggle()
+        } label: {
+            HStack(spacing: 5) {
+                if snapshot.isRefreshing {
+                    ProgressView().accessibilityHidden(true)
+                } else {
+                    Image(systemName: "clock.arrow.circlepath").accessibilityHidden(true)
+                }
+                Text(title)
+                Image(systemName: "chevron.up").imageScale(.small).accessibilityHidden(true)
+            }
+            .lineLimit(1)
         }
-    }
-
-    private var notSetText: String {
-        localization.string("manager.field.notSet", defaultValue: "未设置")
-    }
-
-    private func secondsText(_ seconds: Int) -> String {
-        localization.format("manager.seconds", defaultValue: "%d 秒", seconds)
+        .buttonStyle(.borderless)
+        .help(title)
+        .popover(isPresented: $showsScanLog, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.controlCluster) {
+                PluginWorkspaceSectionHeader(title, systemImage: "clock.arrow.circlepath")
+                if let target = snapshot.currentScanTarget {
+                    Text(target)
+                        .font(PluginTypography.detail.font)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(target)
+                }
+                ScrollViewReader { proxy in
+                    let entries = snapshot.scanLogEntries
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 4) {
+                            ForEach(entries.indices, id: \.self) { index in
+                                Text(entries[index])
+                                    .font(PluginTypography.code.font)
+                                    .textSelection(.enabled)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(PluginSettingsTheme.Spacing.controlCluster)
+                    }
+                    .defaultScrollAnchor(.bottom)
+                    .frame(height: 144)
+                    .pluginSettingsCardBackground(.recessed)
+                    .onChange(of: entries, initial: true) {
+                        if let last = entries.indices.last {
+                            proxy.scrollTo(last, anchor: .bottom)
+                        }
+                    }
+                }
+            }
+            .padding(PluginSettingsTheme.Spacing.cardContent)
+            .frame(width: 380)
+        }
     }
 }
 
-private struct FlowLayout: Layout {
-    var spacing: CGFloat
-    var rowSpacing: CGFloat
+private struct LaunchControlToolbarLayout: Layout {
+    let spacing: CGFloat
 
-    func sizeThatFits(
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) -> CGSize {
-        let rows = rows(proposal: proposal, subviews: subviews)
-        return CGSize(
-            width: proposal.width ?? rows.map(\.width).max() ?? 0,
-            height: rows.last.map { $0.y + $0.height } ?? 0
-        )
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrangement(for: proposal.width, subviews: subviews).size
     }
 
-    func placeSubviews(
-        in bounds: CGRect,
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) {
-        for row in rows(proposal: ProposedViewSize(width: bounds.width, height: proposal.height), subviews: subviews) {
-            for item in row.items {
-                subviews[item.index].place(
-                    at: CGPoint(x: bounds.minX + item.x, y: bounds.minY + row.y),
-                    proposal: ProposedViewSize(item.size)
-                )
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let arrangement = arrangement(for: bounds.width, subviews: subviews)
+        for (view, frame) in zip(subviews, arrangement.frames) {
+            view.place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                anchor: .topLeading,
+                proposal: ProposedViewSize(frame.size)
+            )
+        }
+    }
+
+    private func arrangement(for proposedWidth: CGFloat?, subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
+        // Measure the search field at its minimum so the toolbar wraps only when needed.
+        let search = subviews[0].sizeThatFits(ProposedViewSize(width: 0, height: nil))
+        let filters = subviews[1].sizeThatFits(.unspecified)
+        let actions = subviews[2].sizeThatFits(.unspecified)
+        let preferredWidth = search.width + filters.width + actions.width + 2 * spacing
+        let width = proposedWidth ?? preferredWidth
+        if width >= preferredWidth {
+            let height = max(search.height, filters.height, actions.height)
+            return (CGSize(width: width, height: height), [
+                CGRect(x: 0, y: (height - search.height) / 2, width: width - filters.width - actions.width - 2 * spacing, height: search.height),
+                CGRect(x: width - filters.width - actions.width - spacing, y: (height - filters.height) / 2, width: filters.width, height: filters.height),
+                CGRect(x: width - actions.width, y: (height - actions.height) / 2, width: actions.width, height: actions.height),
+            ])
+        }
+
+        let firstRowHeight = max(search.height, actions.height)
+        let filtersWidth = min(width, filters.width)
+        let filtersSize = subviews[1].sizeThatFits(ProposedViewSize(width: filtersWidth, height: nil))
+        return (CGSize(width: width, height: firstRowHeight + spacing + filtersSize.height), [
+            CGRect(x: 0, y: (firstRowHeight - search.height) / 2, width: max(0, width - actions.width - spacing), height: search.height),
+            CGRect(x: 0, y: firstRowHeight + spacing, width: filtersWidth, height: filtersSize.height),
+            CGRect(x: width - actions.width, y: (firstRowHeight - actions.height) / 2, width: actions.width, height: actions.height),
+        ])
+    }
+}
+
+private struct LaunchControlSearchField: NSViewRepresentable {
+    @Binding var text: String
+    let placeholder: String
+
+    func makeNSView(context: Context) -> NSSearchField {
+        let field = NSSearchField()
+        field.sendsWholeSearchString = false
+        field.delegate = context.coordinator
+        field.target = context.coordinator
+        field.action = #selector(Coordinator.searchChanged(_:))
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        return field
+    }
+
+    func updateNSView(_ field: NSSearchField, context: Context) {
+        context.coordinator.text = $text
+        field.placeholderString = placeholder
+        field.setAccessibilityLabel(placeholder)
+        if field.stringValue != text {
+            field.stringValue = text
+        }
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(text: $text)
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, NSSearchFieldDelegate {
+        var text: Binding<String>
+
+        init(text: Binding<String>) {
+            self.text = text
+        }
+
+        func controlTextDidChange(_ notification: Notification) {
+            guard let field = notification.object as? NSSearchField else { return }
+            searchChanged(field)
+        }
+
+        @objc func searchChanged(_ field: NSSearchField) {
+            if text.wrappedValue != field.stringValue {
+                text.wrappedValue = field.stringValue
             }
         }
     }
+}
 
-    private func rows(proposal: ProposedViewSize, subviews: Subviews) -> [FlowRow] {
-        let maxWidth = proposal.width ?? .greatestFiniteMagnitude
-        var rows: [FlowRow] = []
-        var currentItems: [FlowItem] = []
-        var currentWidth: CGFloat = 0
-        var currentHeight: CGFloat = 0
-        var y: CGFloat = 0
+struct LaunchControlOriginIcon: View {
+    let origin: LaunchControlOrigin
+    let size: CGFloat
 
-        for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
-            let nextWidth = currentItems.isEmpty ? size.width : currentWidth + spacing + size.width
-            if nextWidth > maxWidth, !currentItems.isEmpty {
-                rows.append(FlowRow(items: currentItems, y: y, width: currentWidth, height: currentHeight))
-                y += currentHeight + rowSpacing
-                currentItems = []
-                currentWidth = 0
-                currentHeight = 0
-            }
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: size * 0.40, weight: .medium))
+            .foregroundStyle(tint)
+            .frame(width: size, height: size)
+            .background(tint.opacity(0.11), in: RoundedRectangle(cornerRadius: size * 0.23))
+            .accessibilityHidden(true)
+    }
 
-            let x = currentItems.isEmpty ? 0 : currentWidth + spacing
-            currentItems.append(FlowItem(index: index, x: x, size: size))
-            currentWidth = currentItems.isEmpty ? size.width : x + size.width
-            currentHeight = max(currentHeight, size.height)
+    private var systemImage: String {
+        switch origin {
+        case .userCreated: "terminal"
+        case .thirdParty: "app"
+        case .system: "gearshape"
         }
+    }
 
-        if !currentItems.isEmpty {
-            rows.append(FlowRow(items: currentItems, y: y, width: currentWidth, height: currentHeight))
+    private var tint: Color {
+        switch origin {
+        case .userCreated: .accentColor
+        case .thirdParty, .system: .secondary
         }
-
-        return rows
     }
 }
 
-private struct FlowRow {
-    let items: [FlowItem]
-    let y: CGFloat
-    let width: CGFloat
-    let height: CGFloat
-}
+struct LaunchControlStatusDot: View {
+    let state: LaunchControlState
 
-private struct FlowItem {
-    let index: Int
-    let x: CGFloat
-    let size: CGSize
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: 6, height: 6)
+            .accessibilityHidden(true)
+    }
+
+    private var color: Color {
+        switch state {
+        case .running: .green
+        case .failed: .red
+        case .loaded: .blue
+        case .disabled, .unloaded, .unknown: .secondary
+        }
+    }
 }
 
 private struct LaunchControlItemRow: View {
     let item: LaunchControlItem
+    let showsScope: Bool
     let localization: PluginLocalization
     let onFavoriteToggle: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Circle()
-                .fill(statusColor)
-                .frame(width: 8, height: 8)
-                .padding(.top, 6)
+        let favoriteTitle = item.isFavorite
+            ? localization.string("manager.favorite.removeHelp", defaultValue: "取消关注")
+            : localization.string("manager.favorite.addHelp", defaultValue: "关注启动项")
+        return HStack(spacing: PluginSettingsTheme.Spacing.sectionHeaderContent) {
+            LaunchControlOriginIcon(origin: item.origin, size: PluginSettingsTheme.Size.controlHeight)
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(item.label)
-                        .font(PluginSettingsTheme.Typography.emphasizedRowTitle)
-                        .lineLimit(1)
-                    if item.origin == .userCreated {
-                        Text(localization.string("manager.itemRow.userBadge", defaultValue: "用户"))
-                            .font(PluginSettingsTheme.Typography.statusBadge)
-                            .foregroundStyle(.orange)
-                    }
+            VStack(alignment: .leading, spacing: PluginSettingsTheme.Spacing.rowTitleDescription) {
+                Text(item.label)
+                    .font(PluginSettingsTheme.Typography.rowTitle)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(item.label)
+
+                HStack(spacing: 5) {
+                    LaunchControlStatusDot(state: item.state)
+                    Text(stateDescription)
+                    .font(PluginTypography.caption.font)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
                 }
-
-                Text(item.commandText(localization: localization))
-                    .font(PluginSettingsTheme.Typography.rowDescription)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-
-                Text(localization.format(
-                    "manager.itemRow.scopeStatus",
-                    defaultValue: "%@ · %@",
-                    item.scope.title(localization: localization),
-                    item.statusText(localization: localization)
-                ))
-                    .font(PluginSettingsTheme.Typography.secondaryLabel)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
             }
-
-            Spacer(minLength: 4)
+            .accessibilityElement(children: .combine)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             Button(action: onFavoriteToggle) {
-                Image(systemName: item.isFavorite ? "star.fill" : "star")
-                    .font(PluginSettingsTheme.Typography.secondaryLabel.weight(.semibold))
-                    .foregroundStyle(item.isFavorite ? Color.yellow : Color.secondary)
-                    .frame(width: 18, height: 18)
+                Label(favoriteTitle, systemImage: item.isFavorite ? "star.fill" : "star")
+                    .labelStyle(.iconOnly)
+                    .font(PluginSettingsTheme.Typography.rowIcon)
+                    .foregroundStyle(item.isFavorite ? Color.accentColor : Color.secondary)
+                    .frame(width: 22, height: 24)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .help(item.isFavorite
-                ? localization.string("manager.favorite.removeHelp", defaultValue: "取消关注")
-                : localization.string("manager.favorite.addHelp", defaultValue: "关注启动项")
-            )
+            .buttonStyle(.borderless)
+            .help(favoriteTitle)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 5)
+        .contentShape(Rectangle())
     }
 
-    private var statusColor: Color {
-        switch item.state {
-        case .running:
-            return .green
-        case .failed:
-            return .red
-        case .disabled:
-            return .gray
-        case .loaded:
-            return .blue
-        case .unloaded,
-             .unknown:
-            return .secondary
-        }
-    }
-}
-
-private enum LaunchControlPendingAction: Identifiable {
-    case bootstrap(LaunchControlItem)
-    case bootout(LaunchControlItem)
-    case enable(LaunchControlItem)
-    case disable(LaunchControlItem)
-    case start(LaunchControlItem)
-    case stop(LaunchControlItem)
-    case restart(LaunchControlItem)
-
-    var id: String {
-        "\(actionName)-\(item.id)"
-    }
-
-    var item: LaunchControlItem {
-        switch self {
-        case let .bootstrap(item),
-             let .bootout(item),
-             let .enable(item),
-             let .disable(item),
-             let .start(item),
-             let .stop(item),
-             let .restart(item):
-            return item
-        }
-    }
-
-    var actionName: String {
-        action.title()
-    }
-
-    func actionName(localization: PluginLocalization) -> String {
-        action.title(localization: localization)
-    }
-
-    var action: LaunchControlManagedAction {
-        switch self {
-        case .bootstrap:
-            return .bootstrap
-        case .bootout:
-            return .bootout
-        case .enable:
-            return .enable
-        case .disable:
-            return .disable
-        case .start:
-            return .start
-        case .stop:
-            return .stop
-        case .restart:
-            return .restart
-        }
-    }
-
-    var buttonTitle: String {
-        "\(actionName) \(item.label)"
-    }
-
-    func buttonTitle(localization: PluginLocalization) -> String {
-        localization.format(
-            "manager.confirm.buttonTitle",
-            defaultValue: "%@ %@",
-            actionName(localization: localization),
-            item.label
+    private var stateDescription: String {
+        let state = item.state.title(localization: localization)
+        guard showsScope else { return state }
+        return localization.format(
+            "manager.itemRow.scopeStatus",
+            defaultValue: "%@ · %@",
+            item.scope.title(localization: localization),
+            state
         )
-    }
-
-    var confirmationTitle: String {
-        confirmationTitle(localization: PluginLocalization(bundle: .main))
-    }
-
-    func confirmationTitle(localization: PluginLocalization) -> String {
-        localization.format(
-            "manager.confirm.title",
-            defaultValue: "确认%@启动项？",
-            actionName(localization: localization)
-        )
-    }
-
-    var message: String {
-        message(localization: PluginLocalization(bundle: .main))
-    }
-
-    func message(localization: PluginLocalization) -> String {
-        localization.format(
-            "manager.confirm.message",
-            defaultValue: "%@\n%@\n\n此操作会调用 launchctl %@。用户级 LaunchAgent 通常可以恢复，但禁用、卸载或停止可能影响后台任务。",
-            item.label,
-            item.plistURL.path,
-            actionName(localization: localization)
-        )
-    }
-
-    var role: ButtonRole? {
-        switch self {
-        case .bootout,
-             .disable,
-             .stop:
-            return .destructive
-        case .bootstrap,
-             .enable,
-             .start,
-             .restart:
-            return nil
-        }
-    }
-}
-
-private struct LaunchControlNoteEditor: View {
-    let item: LaunchControlItem
-    let controller: LaunchControlController
-    let localization: PluginLocalization
-    @Binding var draft: String
-
-    init(
-        item: LaunchControlItem,
-        controller: LaunchControlController,
-        localization: PluginLocalization = PluginLocalization(bundle: .main),
-        draft: Binding<String>
-    ) {
-        self.item = item
-        self.controller = controller
-        self.localization = localization
-        _draft = draft
-    }
-
-    private var isDirty: Bool {
-        draft.trimmingCharacters(in: .whitespacesAndNewlines)
-            != item.note.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(localization.string("manager.note.title", defaultValue: "备注"))
-                    .font(PluginSettingsTheme.Typography.emphasizedRowTitle)
-                Spacer()
-                if isDirty {
-                    Button(localization.string("manager.note.save", defaultValue: "保存")) {
-                        controller.setNote(draft, for: item)
-                    }
-                    .controlSize(.small)
-                    .buttonStyle(.borderedProminent)
-                }
-            }
-
-            TextEditor(text: $draft)
-                .font(PluginTypography.body.font)
-                .scrollContentBackground(.hidden)
-                .frame(minHeight: 60, maxHeight: 120)
-                .padding(6)
-                .pluginSettingsCardBackground(.recessed)
-                .overlay(alignment: .topLeading) {
-                    if draft.isEmpty {
-                        Text(localization.string(
-                            "manager.note.placeholder",
-                            defaultValue: "为这个启动项添加备注（不写入 plist）。"
-                        ))
-                            .font(PluginTypography.body.font)
-                            .foregroundStyle(.tertiary)
-                            .padding(.horizontal, 11)
-                            .padding(.top, 13)
-                            .allowsHitTesting(false)
-                    }
-                }
-        }
     }
 }
 

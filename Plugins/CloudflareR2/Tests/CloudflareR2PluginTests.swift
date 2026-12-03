@@ -45,7 +45,7 @@ final class CloudflareR2PluginTests: XCTestCase {
         h.plugin.handleAction(.invokeAction(controlID: "execute"))
         XCTAssertEqual(pickerCount, 0)
         XCTAssertEqual(settingsCount, 1)
-        XCTAssertEqual(h.plugin.status, .failed("请先在设置中完成 R2 配置。"))
+        XCTAssertEqual(h.plugin.status, .failed("请先在设置中选择上传目标。"))
     }
 
     func testProgressUpdatesSubtitleAndCopyButtonCopiesPublicURL() async {
@@ -357,7 +357,9 @@ private final class R2ProgressPresenterMock: R2UploadProgressPresenting {
         self.onConflict = onConflict
     }
 
-    func requestObjectName(fileName: String) async -> String? {
+    func requestObjectName(
+        fileName: String, targetTitle: String, onCancel: @escaping @MainActor () -> Void
+    ) async -> String? {
         requestedFileNames.append(fileName)
         if !objectNames.isEmpty {
             return objectNames.removeFirst()

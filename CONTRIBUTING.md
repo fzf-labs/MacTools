@@ -87,6 +87,8 @@ Clipboard owns both history management and the `clear-current-clipboard` action.
 
 The [Wallpaper plugin](docs/plugins/wallpaper.md) is an example of a settings workspace with local and online image sources. Its plugin-local project fragment links `MacToolsFileSystem`; use `make build-plugin PLUGIN=Wallpaper` and its focused tests when changing the image pipeline or rotation behavior. Desktop-dependent acceptance is manual; automated tests must use a fake wallpaper adapter.
 
+The [Object Storage Upload plugin](docs/plugins/object-storage-upload.md) uses the stable `cloudflare-r2` package ID. When adding a provider, document its credential and endpoint requirements and verify both the conflict check and upload with the same destination in the focused tests.
+
 Voice state queries require host 2.2.0 or later. Declare only the state the query reads, preserve unavailable observations, and use native approval for private content; see [Voice Assistant](docs/plugins/voice-control.md).
 
 ## Development standards
