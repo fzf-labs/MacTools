@@ -100,27 +100,3 @@ extension OpenAICompatibleClientError: LocalizedError {
         }
     }
 }
-
-struct OpenAIChatCompletionsRequest: Encodable {
-    struct Message: Encodable {
-        let role: String
-        let content: String
-    }
-
-    let model: String
-    let messages: [Message]
-    let temperature: Double
-    let stream: Bool
-}
-
-struct OpenAIChatCompletionsResponse: Decodable {
-    struct Message: Decodable {
-        let content: String
-    }
-
-    struct Choice: Decodable {
-        let message: Message
-    }
-
-    let choices: [Choice]
-}

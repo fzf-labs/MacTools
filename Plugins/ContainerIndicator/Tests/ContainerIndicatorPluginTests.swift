@@ -93,98 +93,39 @@ final class ContainerIndicatorPluginTests: XCTestCase {
         XCTAssertEqual(ContainerIndicatorFormatting.bytes(229149584), "219 MB")
     }
 
-    func testImageLabelKeepsFullReferenceWhenItFits() {
-        XCTAssertEqual(
-            ContainerIndicatorFormatting.imageLabel(for: "docker.io/library/nginx:latest", fits: true),
-            "docker.io/library/nginx:latest",
-            "A fitting reference stays complete"
-        )
-        XCTAssertEqual(
-            ContainerIndicatorFormatting.imageLabel(for: "docker.io/library/nginx:latest", fits: false),
-            "nginx:latest",
-            "A too-long reference falls back to its last path segment"
-        )
-        XCTAssertEqual(
-            ContainerIndicatorFormatting.imageLabel(for: "gaussdb507.1.0:Euler", fits: false),
-            "gaussdb507.1.0:Euler",
-            "A reference without a path separator has no segment to drop"
-        )
-    }
-
-    func testPanelExposesOnlyWidgetCard() {
-        let plugin = makePlugin(probe: CommandProbe())
-        XCTAssertEqual(
-            plugin.panelItems.map(\.id),
-            ["overview"],
-            "The product keeps a single card item; the feature row was removed"
-        )
-    }
-
-    func testMissingCommandDisablesCardAndRunsNoCommands() async throws {
-        let probe = CommandProbe()
-        let plugin = makePlugin(probe: probe, commandPath: nil)
-
-        let item = try XCTUnwrap(plugin.panelItems.first { $0.id == "overview" })
-        guard case let .widget(widget) = item.content else {
-            return XCTFail("Expected a widget item")
+    func testFeatureRowCanOpenWithoutTheCLI() throws {
+        let plugin = makePlugin(probe: CommandProbe(), commandPath: nil)
+        XCTAssertEqual(plugin.panelItems.count, 1)
+        let item = try XCTUnwrap(plugin.panelItems.first)
+        guard case let .row(row) = item.content else {
+            return XCTFail("Expected a feature-panel row")
         }
-        XCTAssertFalse(widget.state.isEnabled, "The card is disabled without the CLI")
-        XCTAssertEqual(widget.state.subtitle, "未找到 container 命令")
-        let invocations = await probe.recordedInvocations()
-        XCTAssertTrue(invocations.isEmpty)
+        XCTAssertEqual(item.id, "control")
+        XCTAssertEqual(item.initialPlacement, .featurePanel)
+        XCTAssertEqual(row.descriptor.controlStyle, .button)
+        XCTAssertTrue(row.state.isEnabled)
+        XCTAssertNil(item.visibilityHandler, "Opening the feature panel should not poll the CLI")
+        XCTAssertFalse(plugin.controller.isMonitoring)
     }
 
-    func testVisibilityStopsPollingWhenLastItemIsHidden() async throws {
-        let probe = CommandProbe()
-        let plugin = makePlugin(probe: probe)
-
-        let widgetVisibility = try XCTUnwrap(
-            plugin.panelItems.first { $0.id == "overview" }?.visibilityHandler
-        )
-
-        widgetVisibility(true)
-        await waitUntil { await probe.statusQueryCountValue() >= 1 }
-
-        widgetVisibility(false)
-        await waitUntil { !plugin.controller.isMonitoring }
-
-        let countAfterStop = await probe.statusQueryCountValue()
-        try? await Task.sleep(for: .milliseconds(100))
-        let finalCount = await probe.statusQueryCountValue()
-        XCTAssertEqual(countAfterStop, finalCount, "A hidden panel must not keep polling the CLI")
-    }
-
-    func testCardStateShowsRunningCountsAndServiceToggleConverges() async throws {
+    func testStoppingServiceClearsTheListedInstances() async {
         let probe = CommandProbe()
         await probe.stubService(exitCode: 0, output: #"{"status":"running"}"#)
-        await probe.stubContainers(
-            "[{\"id\":\"c1\",\"status\":{\"state\":\"running\"}},{\"id\":\"c2\",\"status\":{\"state\":\"stopped\"}}]"
-        )
-        await probe.stubMachines("[{\"id\":\"default\",\"status\":\"Running\",\"default\":true}]")
-        let plugin = makePlugin(probe: probe)
+        await probe.stubContainers(#"[{"id":"c1","status":{"state":"running"}},{"id":"c2","status":{"state":"stopped"}}]"#)
+        await probe.stubMachines(#"[{"id":"default","status":"Running","default":true}]"#)
+        let controller = makeController(probe: probe)
+        await controller.refresh()
+        XCTAssertEqual(controller.snapshot.containers.count, 2)
+        XCTAssertEqual(controller.snapshot.machines.count, 1)
 
-        plugin.activate(context: PluginRuntimeContext(pluginID: "container-indicator"))
-        await waitUntil { plugin.controller.snapshot.status == .running }
+        controller.setServiceRunning(false)
+        await waitUntil { controller.snapshot.status == .stopped }
 
-        let item = try XCTUnwrap(plugin.panelItems.first { $0.id == "overview" })
-        guard case let .widget(widget) = item.content else {
-            return XCTFail("Expected a widget item")
-        }
-        XCTAssertTrue(widget.state.isActive)
-        XCTAssertEqual(widget.state.subtitle, "服务运行中 · 2 个容器 · 1 个虚拟机")
-
-        // The card's service control reports the real outcome instead of
-        // flipping optimistically.
-        plugin.controller.setServiceRunning(false)
-        await waitUntil { await probe.recordedInvocations().contains(["system", "stop"]) }
-        await waitUntil { plugin.controller.snapshot.status == .stopped }
-
-        let updated = try XCTUnwrap(plugin.panelItems.first { $0.id == "overview" })
-        guard case let .widget(updatedWidget) = updated.content else {
-            return XCTFail("Expected a widget item after the toggle")
-        }
-        XCTAssertFalse(updatedWidget.state.isActive)
-        XCTAssertEqual(updatedWidget.state.subtitle, "服务未运行")
+        let invocations = await probe.recordedInvocations()
+        XCTAssertTrue(invocations.contains(["system", "stop"]))
+        XCTAssertEqual(controller.snapshot.status, .stopped)
+        XCTAssertTrue(controller.snapshot.containers.isEmpty)
+        XCTAssertTrue(controller.snapshot.machines.isEmpty)
     }
 
     func testFailedOperationSurfacesCommandError() async {
@@ -200,20 +141,6 @@ final class ContainerIndicatorPluginTests: XCTestCase {
         await waitUntil { plugin.controller.lastErrorMessage != nil }
         XCTAssertEqual(plugin.controller.lastErrorMessage, "操作失败：error: unknown command start")
         XCTAssertFalse(plugin.controller.isPerformingAction)
-    }
-
-    func testWidgetRendersListInlineWithoutDetailPopup() throws {
-        let probe = CommandProbe()
-        let plugin = makePlugin(probe: probe)
-
-        let item = try XCTUnwrap(plugin.panelItems.first { $0.id == "overview" })
-        guard case let .widget(widget) = item.content else {
-            return XCTFail("Expected a widget item")
-        }
-        XCTAssertNil(
-            widget.makeDetail,
-            "The container list renders inline in the panel, so the widget has no detail popup"
-        )
     }
 
     func testRefreshResolvesContainerImageStorage() async throws {
@@ -236,8 +163,7 @@ final class ContainerIndicatorPluginTests: XCTestCase {
         )
         let plugin = makePlugin(probe: probe)
 
-        plugin.activate(context: PluginRuntimeContext(pluginID: "container-indicator"))
-        await waitUntil { plugin.controller.snapshot.containers.first?.imageStorageBytes != nil }
+        await plugin.controller.refresh()
 
         let container = try XCTUnwrap(plugin.controller.snapshot.containers.first)
         XCTAssertEqual(container.imageStorageBytes, 229149584)
@@ -263,8 +189,7 @@ final class ContainerIndicatorPluginTests: XCTestCase {
         )
         let plugin = makePlugin(probe: probe)
 
-        plugin.activate(context: PluginRuntimeContext(pluginID: "container-indicator"))
-        await waitUntil { plugin.controller.snapshot.machines.first?.image.isEmpty == false }
+        await plugin.controller.refresh()
 
         let machine = try XCTUnwrap(plugin.controller.snapshot.machines.first)
         XCTAssertEqual(
@@ -393,7 +318,7 @@ final class ContainerIndicatorPluginTests: XCTestCase {
         XCTAssertTrue(controller.snapshot.containers.isEmpty)
     }
 
-    func testHidingThePanelCancelsTheRunningStatusCommand() async {
+    func testStoppingMonitoringCancelsTheRunningStatusCommand() async {
         let probe = CommandProbe()
         await probe.stubService(exitCode: 0, output: #"{"status":"running"}"#)
         await probe.holdCommand(["system", "status", "--format", "json"])
@@ -409,14 +334,14 @@ final class ContainerIndicatorPluginTests: XCTestCase {
             await probe.wasCancelled(["system", "status", "--format", "json"])
         }
 
-        // Releasing the held command must not publish a hidden panel's refresh.
+        // Releasing the held command must not publish a closed workspace's refresh.
         await probe.releaseCommand(["system", "status", "--format", "json"])
         try? await Task.sleep(for: .milliseconds(100))
 
         XCTAssertEqual(
             controller.snapshot.status,
             .unknown,
-            "A cancelled refresh must not publish after the panel is hidden"
+            "A cancelled refresh must not publish after the workspace is closed"
         )
         XCTAssertFalse(controller.isChecking)
         XCTAssertFalse(controller.isMonitoring)

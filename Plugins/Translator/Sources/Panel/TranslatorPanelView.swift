@@ -29,10 +29,47 @@ struct TranslatorPanelHostView: View {
     var body: some View {
         let _ = runtimeLocale.revision
         let locale = runtimeLocale.locale
-        TranslatorPanelView(snapshot: model.snapshot, isPinned: model.isPinned, localization: localization,
+        TranslatorPanelView(snapshot: model.snapshot, localization: localization,
                             onHeightChange: onHeightChange, onAction: onAction)
             .environment(\.locale, locale)
             .environment(\.layoutDirection, locale.language.characterDirection == .rightToLeft ? .rightToLeft : .leftToRight)
+    }
+}
+
+struct TranslatorPanelTitlebar: View {
+    @ObservedObject private var runtimeLocale = PluginRuntimeLocalization.source
+    @ObservedObject var model: TranslatorPanelModel
+    let localization: PluginLocalization
+    let onAction: (TranslatorPanelAction) -> Void
+
+    var body: some View {
+        let _ = runtimeLocale.revision
+        let pinTitle = model.isPinned
+            ? localization.string("panel.window.unpin", defaultValue: "取消固定窗口")
+            : localization.string("panel.window.pin", defaultValue: "固定窗口")
+        let screenshotTitle = localization.string("shortcut.screenshotTranslation.title", defaultValue: "截图翻译")
+        let settingsTitle = localization.string("panel.settingsHelp", defaultValue: "设置")
+
+        HStack(spacing: 4) {
+            TranslatorPanelIconButton(systemName: model.isPinned ? "pin.fill" : "pin", title: pinTitle) {
+                onAction(.togglePin)
+            }
+            .help(Text(verbatim: "\(pinTitle) (⌘P)"))
+            .keyboardShortcut("p", modifiers: .command)
+
+            TranslatorPanelIconButton(systemName: "viewfinder", title: screenshotTitle) {
+                onAction(.captureScreenshot)
+            }
+            .help(screenshotTitle)
+            .disabled(model.snapshot.phase == .capturing)
+
+            TranslatorPanelIconButton(systemName: "gearshape", title: settingsTitle) {
+                onAction(.openSettings)
+            }
+            .help(settingsTitle)
+        }
+        .foregroundStyle(.secondary)
+        .padding(.trailing, 12)
     }
 }
 
@@ -47,20 +84,17 @@ struct TranslatorPanelView: View {
     @State private var lookupDefinition: String?
     @State private var isLookingUp = false
     let snapshot: TranslatorPanelSnapshot
-    let isPinned: Bool
     let localization: PluginLocalization
     let onHeightChange: (CGFloat) -> Void
     let onAction: (TranslatorPanelAction) -> Void
 
     init(
         snapshot: TranslatorPanelSnapshot,
-        isPinned: Bool = false,
         localization: PluginLocalization = PluginLocalization(bundle: .main),
         onHeightChange: @escaping (CGFloat) -> Void = { _ in },
         onAction: @escaping (TranslatorPanelAction) -> Void
     ) {
         self.snapshot = snapshot
-        self.isPinned = isPinned
         self.localization = localization
         self.onHeightChange = onHeightChange
         self.onAction = onAction
@@ -71,7 +105,6 @@ struct TranslatorPanelView: View {
         let presentation = presentation
         VStack(spacing: 8) {
             VStack(spacing: 8) {
-                windowToolbar
                 sourceEditor
                 languageRow
             }
@@ -116,41 +149,6 @@ struct TranslatorPanelView: View {
 
     private var presentation: TranslatorPanelPresentation {
         TranslatorPanelPresentation(snapshot: snapshot, localization: localization)
-    }
-
-    private var windowToolbar: some View {
-        HStack(spacing: 4) {
-            toolbarButton(
-                isPinned ? "pin.fill" : "pin",
-                title: isPinned
-                    ? localization.string("panel.window.unpin", defaultValue: "取消固定窗口")
-                    : localization.string("panel.window.pin", defaultValue: "固定窗口"),
-                shortcut: "⌘P", alignment: .leading
-            ) { onAction(.togglePin) }
-                .keyboardShortcut("p", modifiers: .command)
-            Spacer(minLength: 0)
-            toolbarButton(
-                "viewfinder",
-                title: localization.string("shortcut.screenshotTranslation.title", defaultValue: "截图翻译"),
-                isDisabled: snapshot.phase == .capturing
-            ) { onAction(.captureScreenshot) }
-            toolbarButton("gearshape", title: localization.string("panel.settingsHelp", defaultValue: "设置")) {
-                onAction(.openSettings)
-            }
-        }
-        .foregroundStyle(.secondary)
-        .frame(height: 26)
-        .zIndex(1)
-    }
-
-    private func toolbarButton(
-        _ systemName: String, title: String, shortcut: String? = nil,
-        alignment: HorizontalAlignment = .trailing, isDisabled: Bool = false,
-        action: @escaping () -> Void
-    ) -> some View {
-        symbolButton(systemName, title: title, action: action)
-            .disabled(isDisabled)
-            .modifier(TranslatorToolbarHelp(title: title, shortcut: shortcut, alignment: alignment))
     }
 
     private var sourceEditor: some View {
@@ -487,19 +485,8 @@ struct TranslatorPanelView: View {
     }
 
     private func iconButton(_ systemName: String, help: String, action: @escaping () -> Void) -> some View {
-        symbolButton(systemName, title: help, action: action)
+        TranslatorPanelIconButton(systemName: systemName, title: help, action: action)
             .help(help)
-    }
-
-    private func symbolButton(_ systemName: String, title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(PluginTypography.body.font.weight(.medium))
-                .frame(width: 26, height: 26)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.borderless)
-        .accessibilityLabel(Text(title))
     }
 
     private func providerTint(for title: String) -> Color {
@@ -518,6 +505,22 @@ struct TranslatorPanelView: View {
     }
 }
 
+private struct TranslatorPanelIconButton: View {
+    let systemName: String
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(PluginTypography.body.font.weight(.medium))
+                .frame(width: 26, height: 26)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(Text(title))
+    }
+}
 
 private struct TranslatorHeightKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
@@ -534,51 +537,5 @@ private extension View {
                 Color.clear.preference(key: TranslatorHeightKey.self, value: geometry.size.height + extra)
             }
         }
-    }
-}
-
-
-private struct TranslatorToolbarHelp: ViewModifier {
-    let title: String
-    let shortcut: String?
-    let alignment: HorizontalAlignment
-    @State private var isHovered = false
-    @State private var isVisible = false
-
-    func body(content: Content) -> some View {
-        content
-            .onHover { isHovered = $0 }
-            .task(id: isHovered) {
-                isVisible = false
-                guard isHovered else { return }
-                do {
-                    try await Task.sleep(for: .milliseconds(350))
-                    isVisible = true
-                } catch {}
-            }
-            .overlay(alignment: Alignment(horizontal: alignment, vertical: .top)) {
-                if isVisible && isHovered {
-                    HStack(spacing: 8) {
-                        Text(title)
-                        if let shortcut {
-                            Text(verbatim: shortcut).foregroundStyle(.secondary)
-                        }
-                    }
-                    .font(PluginTypography.detail.font)
-                    .foregroundStyle(.primary)
-                    .fixedSize()
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 6)
-                            .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5)
-                    }
-                    .shadow(color: .black.opacity(0.12), radius: 3, y: 2)
-                    .offset(y: 30)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                }
-            }
     }
 }

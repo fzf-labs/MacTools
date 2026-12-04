@@ -2,7 +2,7 @@ import Combine
 import Foundation
 import MacToolsPluginKit
 
-/// Main-actor state owner for the panel: it reads the `container` CLI into an
+/// Main-actor state owner for the workspace: it reads the `container` CLI into an
 /// immutable snapshot and applies the quick start/stop operations.
 @MainActor
 public final class ContainerIndicatorController: ObservableObject {
@@ -41,7 +41,6 @@ public final class ContainerIndicatorController: ObservableObject {
         )
     }
 
-    public var onStateChange: (() -> Void)?
     /// The terminal chosen in settings. The launcher falls back to the system
     /// default if the app has since been removed.
     public var terminalApplication: ContainerTerminalApplication = .systemDefault
@@ -53,7 +52,7 @@ public final class ContainerIndicatorController: ObservableObject {
     private let now: () -> Date
     private var pollTask: Task<Void, Never>?
     /// The single refresh currently allowed to publish. Superseding it or
-    /// hiding the panel cancels it, which also terminates the CLI command it
+    /// closing the workspace cancels it, which also terminates the CLI command it
     /// is waiting on.
     private var refreshTask: Task<Void, Never>?
     /// Identifies the newest refresh; older ones compare against it and drop
@@ -85,8 +84,7 @@ public final class ContainerIndicatorController: ObservableObject {
         commandPath != nil
     }
 
-    /// Localized service status line shared by the row and the widget card, so
-    /// both surfaces always derive the same copy from the same snapshot.
+    /// Localized service status derived from the latest snapshot.
     public var statusText: String {
         guard isCommandAvailable else {
             return localization.string(
@@ -106,6 +104,9 @@ public final class ContainerIndicatorController: ObservableObject {
         case .stopped, .unregistered:
             return localization.string("panel.subtitle.stopped", defaultValue: "服务未运行")
         case .unknown:
+            if checkErrorMessage != nil {
+                return localization.string("workspace.service.unavailable", defaultValue: "服务状态不可用")
+            }
             return localization.string(
                 "panel.subtitle.checking",
                 defaultValue: "正在检查服务状态"
@@ -143,7 +144,7 @@ public final class ContainerIndicatorController: ObservableObject {
         // would describe a gap it never sampled.
         performanceHistory = [:]
         // Cancelling the refresh also cancels the CLI command it is waiting on,
-        // so a hidden panel never leaves a `container` process running behind it.
+        // so a closed workspace never leaves a `container` process running behind it.
         cancelInFlightRefresh()
     }
 
@@ -168,19 +169,18 @@ public final class ContainerIndicatorController: ObservableObject {
     }
 
     /// Drops any check still in flight: its results describe a state that has
-    /// already moved on, and its process must not outlive the panel.
+    /// already moved on, and its process must not outlive the workspace.
     private func cancelInFlightRefresh() {
         refreshGeneration &+= 1
         refreshTask?.cancel()
         refreshTask = nil
         if isChecking {
             isChecking = false
-            onStateChange?()
         }
     }
 
     /// A refresh may only act and publish while it is still the newest one and
-    /// has not been cancelled by hiding the panel or by an operation.
+    /// has not been cancelled by closing the workspace or by an operation.
     private func isCurrent(generation: UInt64) -> Bool {
         !Task.isCancelled && generation == refreshGeneration
     }
@@ -195,7 +195,6 @@ public final class ContainerIndicatorController: ObservableObject {
 
         let previous = snapshot
         isChecking = true
-        onStateChange?()
 
         let statusResult: ContainerCommandResult
         do {
@@ -251,7 +250,7 @@ public final class ContainerIndicatorController: ObservableObject {
         }
 
         // Each list reads independently: a failure keeps the entries from the
-        // last successful read and records why, so the card never presents a
+        // last successful read and records why, so the workspace never presents a
         // failed read as an empty list.
         var containers = previous.containers
         var containersFailure: String?
@@ -383,7 +382,7 @@ public final class ContainerIndicatorController: ObservableObject {
                     exitCode: statsResult?.exitCode,
                     standardError: statsResult?.standardError ?? ""
                 )
-                // A failed read keeps the numbers already on screen; the card
+                // A failed read keeps the numbers already on screen; the workspace
                 // marks them as stale with the warning line.
                 let previousPerformance = Dictionary(
                     uniqueKeysWithValues: previous.containers.compactMap { container in
@@ -486,7 +485,6 @@ public final class ContainerIndicatorController: ObservableObject {
                 "panel.error.terminalUnavailable",
                 defaultValue: "container 命令不可用"
             )
-            onStateChange?()
             return
         }
 
@@ -505,13 +503,11 @@ public final class ContainerIndicatorController: ObservableObject {
                     "panel.error.terminalInvalidIdentifier",
                     defaultValue: "容器标识无效"
                 )
-                self.onStateChange?()
             } catch {
                 self.operationErrorMessage = self.localization.string(
                     "panel.error.terminalOpenFailed",
                     defaultValue: "无法打开终端"
                 )
-                self.onStateChange?()
             }
         }
     }
@@ -526,7 +522,6 @@ public final class ContainerIndicatorController: ObservableObject {
                 "panel.error.commandNotFound",
                 defaultValue: "未找到 container 命令"
             )
-            onStateChange?()
             return
         }
 
@@ -535,7 +530,6 @@ public final class ContainerIndicatorController: ObservableObject {
         cancelInFlightRefresh()
         isPerformingAction = true
         operationErrorMessage = nil
-        onStateChange?()
 
         Task { [weak self] in
             guard let self else { return }
@@ -558,7 +552,6 @@ public final class ContainerIndicatorController: ObservableObject {
             }
             isPerformingAction = false
             operationErrorMessage = failure
-            onStateChange?()
             await refresh()
         }
     }
@@ -572,7 +565,6 @@ public final class ContainerIndicatorController: ObservableObject {
         if snapshot != newSnapshot {
             snapshot = newSnapshot
         }
-        onStateChange?()
     }
 
     /// Keeps the last known entries when a read failed, so an unavailable
@@ -587,7 +579,7 @@ public final class ContainerIndicatorController: ObservableObject {
     }
 
     /// A failed read reports its label, plus the CLI's own first stderr line
-    /// when there is one, so the card explains what went wrong.
+    /// when there is one, so the workspace explains what went wrong.
     private func listFailureMessage(
         label: String,
         exitCode: Int32?,

@@ -115,6 +115,15 @@ struct AIAssistantPanelSnapshot: Equatable, Sendable {
     /// The most recent successful result, kept visible while a rerun is in
     /// progress or has failed, so editing the source never blanks the output.
     var retainedResult: AIProcessResult?
+    var templateID: String? = nil
+
+    var displayedResult: AIProcessResult? {
+        switch phase {
+        case .success: result
+        case .processing, .error: retainedResult
+        default: nil
+        }
+    }
 
     static let idle = AIAssistantPanelSnapshot(
         phase: .idle,
@@ -125,9 +134,14 @@ struct AIAssistantPanelSnapshot: Equatable, Sendable {
     )
 }
 
+struct AIAssistantPanelTemplate: Identifiable, Equatable {
+    let id: String
+    let title: String
+}
+
 enum AIAssistantPanelAction: Equatable, Sendable {
     case retry
-    case reprocess(sourceText: String)
+    case reprocess(sourceText: String, templateID: String? = nil)
     case confirmSource
     /// Cancels the active capture or request while keeping the session visible.
     case stop

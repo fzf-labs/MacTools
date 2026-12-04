@@ -175,7 +175,11 @@ struct PluginSystemSettingsLayout: View {
             ScrollViewReader { proxy in
                 Group {
                     if let section = selectedSection, item.collectionSectionIDs.contains(section.id) {
-                        PluginSettingsCollectionView(pluginID: pluginID, access: collections[section.id]) {
+                        PluginSettingsCollectionView(
+                            pluginID: pluginID,
+                            access: collections[section.id],
+                            externalRevision: host.pluginSettingsRevision
+                        ) {
                             collections[section.id] = host.makeSettingsCollection(pluginID: pluginID, sectionID: section.id)
                         }
                         .id(section.id)

@@ -8,8 +8,8 @@ public enum ContainerServiceStatus: String, Sendable, Equatable {
     case unknown
 }
 
-/// Static configuration reported by `container list`, shown in the detail
-/// window. Every field is optional in the CLI output, so the parser keeps
+/// Static configuration reported by `container list`, shown in the workspace.
+/// Every field is optional in the CLI output, so the parser keeps
 /// neutral defaults instead of failing the whole entry.
 public struct ContainerConfiguration: Hashable, Sendable {
     public let command: String
@@ -286,17 +286,9 @@ public enum ContainerIndicatorFormatting {
         guard value.isFinite else { return "-" }
         return String(format: "%.0f%%", max(0, value))
     }
-
-    /// The full image reference while it fits; once it is too long for the
-    /// column, only its last path segment stays visible. The full reference
-    /// remains available through the row's hover help.
-    public static func imageLabel(for reference: String, fits: Bool) -> String {
-        guard !fits, reference.contains("/") else { return reference }
-        return reference.split(separator: "/").last.map(String.init) ?? reference
-    }
 }
 
-/// Immutable result of one status check, shared by every panel surface.
+/// Immutable result of one status check.
 public struct ContainerSnapshot: Equatable, Sendable {
     public let status: ContainerServiceStatus
     public let containers: [ContainerInstance]

@@ -72,6 +72,59 @@ final class AIAssistantOpenAICompatibleClientTests: XCTestCase {
         XCTAssertEqual(body.messages.first?.role, "user")
     }
 
+    func testNativeFormatsPreserveSystemInstructionsAndDecodeText() async throws {
+        let examples: [(ModelAPIFormat, String, String, String, String, String, String)] = [
+            (.responses, "https://api.openai.com", "/v1/responses", "Authorization", "Bearer test-key", "instructions",
+             #"{"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"answer"}]}]}"#),
+            (.claudeMessages, "https://api.anthropic.com", "/v1/messages", "Authorization", "Bearer test-key", "system",
+             #"{"content":[{"type":"text","text":"answer"}],"stop_reason":"end_turn"}"#),
+            (.geminiGenerateContent, "https://generativelanguage.googleapis.com", "/v1beta/models/test-model:generateContent",
+             "x-goog-api-key", "test-key", "systemInstruction",
+             #"{"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"thought","thought":true},{"text":"answer"}]}}]}"#)
+        ]
+        for (format, baseURL, path, header, value, systemField, response) in examples {
+            let recorder = RequestRecorder()
+            let client = OpenAICompatibleClient(httpClient: StubHTTPClient(
+                recorder: recorder, result: .success((Data(response.utf8), Self.httpResponse(statusCode: 200)))
+            ))
+            let configuration = OpenAICompatibleConfiguration(baseURL: baseURL, model: "test-model", apiFormat: format)
+            let result = try await client.complete(
+                prompt: "input", systemPrompt: "instructions", configuration: configuration, apiKey: "test-key"
+            )
+            XCTAssertEqual(result.text, "answer")
+            let recorded = await recorder.requests
+            let request = try XCTUnwrap(recorded.first)
+            XCTAssertEqual(request.url?.path, path)
+            XCTAssertEqual(request.value(forHTTPHeaderField: header), value)
+            let body = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: Any])
+            if format == .geminiGenerateContent {
+                let system = body[systemField] as? [String: [[String: String]]]
+                XCTAssertEqual(system?["parts"]?.first?["text"], "instructions")
+                XCTAssertEqual(result.reasoningText, "thought")
+            } else {
+                XCTAssertEqual(body[systemField] as? String, "instructions")
+            }
+            if format == .responses { XCTAssertEqual(body["store"] as? Bool, false) }
+        }
+    }
+
+    func testGeminiModelListUsesTheAPIKeyHeaderAndFiltersUnsupportedModels() async throws {
+        let recorder = RequestRecorder()
+        let response = #"{"models":[{"name":"models/gemini-test","supportedGenerationMethods":["generateContent"]},{"name":"models/embedding-test","supportedGenerationMethods":["embedContent"]}]}"#
+        let client = OpenAICompatibleClient(httpClient: StubHTTPClient(
+            recorder: recorder, result: .success((Data(response.utf8), Self.httpResponse(statusCode: 200)))
+        ))
+        let configuration = OpenAICompatibleConfiguration(
+            baseURL: "https://generativelanguage.googleapis.com/v1beta",
+            model: "", apiFormat: .geminiGenerateContent
+        )
+        let models = try await client.listModels(configuration: configuration, apiKey: "test-key")
+        XCTAssertEqual(models, ["gemini-test"])
+        let requests = await recorder.requests
+        XCTAssertEqual(requests.first?.url?.path, "/v1beta/models")
+        XCTAssertEqual(requests.first?.value(forHTTPHeaderField: "x-goog-api-key"), "test-key")
+    }
+
     func testEncodesRequestedReasoningField() async throws {
         let recorder = RequestRecorder()
         let httpClient = StubHTTPClient(

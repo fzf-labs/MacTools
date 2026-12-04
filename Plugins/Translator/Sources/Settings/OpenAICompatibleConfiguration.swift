@@ -74,11 +74,11 @@ struct OpenAICompatibleConfiguration: Equatable, Sendable {
             return .blankModel
         }
 
-        if apiFormat == .geminiGenerateContent && geminiModelID == nil {
+        if apiFormat == .geminiGenerateContent && ModelAPIFormat.geminiModelID(normalizedModel) == nil {
             return .invalidGeminiModel
         }
 
-        if let explicitFormat = Self.explicitFormat(in: components), explicitFormat != apiFormat {
+        if let explicitFormat = ModelAPIFormat.explicitFormat(in: components), explicitFormat != apiFormat {
             return .endpointFormatMismatch
         }
 
@@ -101,69 +101,11 @@ struct OpenAICompatibleConfiguration: Equatable, Sendable {
             throw validationError
         }
 
-        guard var components = URLComponents(string: normalizedBaseURL),
-              let host = components.host,
-              !host.isEmpty,
-              Self.isAllowedScheme(components.scheme, host: host)
-        else {
+        guard let components = URLComponents(string: normalizedBaseURL),
+              let url = apiFormat.completionURL(from: components, model: normalizedModel) else {
             throw OpenAICompatibleConfigurationError.invalidBaseURL
         }
-
-        let basePath = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        let pathComponents = basePath.isEmpty ? [] : basePath.split(separator: "/").map(String.init)
-        let lowercasedPathComponents = pathComponents.map { $0.lowercased() }
-        var prefix = pathComponents
-        if Self.explicitFormat(in: components) != nil {
-            if apiFormat != .geminiGenerateContent {
-                components.path = "/" + pathComponents.joined(separator: "/")
-                guard let url = components.url else { throw OpenAICompatibleConfigurationError.invalidBaseURL }
-                return url
-            }
-            prefix.removeLast(2)
-        }
-
-        let version = apiFormat == .geminiGenerateContent ? "v1beta" : "v1"
-        let hasExplicitEndpoint = prefix.count != pathComponents.count
-        if !hasExplicitEndpoint,
-           lowercasedPathComponents.last != "v1",
-           !(apiFormat == .geminiGenerateContent && lowercasedPathComponents.last == "v1beta") {
-            prefix.append(version)
-        }
-        switch apiFormat {
-        case .chatCompletions: prefix += ["chat", "completions"]
-        case .responses: prefix.append("responses")
-        case .claudeMessages: prefix.append("messages")
-        case .geminiGenerateContent:
-            guard let model = geminiModelID else { throw OpenAICompatibleConfigurationError.invalidGeminiModel }
-            prefix += ["models", "\(model):generateContent"]
-        }
-        components.path = "/" + prefix.joined(separator: "/")
-
-        guard let url = components.url else {
-            throw OpenAICompatibleConfigurationError.invalidBaseURL
-        }
-
         return url
-    }
-
-    private var geminiModelID: String? {
-        let model = normalizedModel.hasPrefix("models/") ? String(normalizedModel.dropFirst(7)) : normalizedModel
-        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.")
-        guard !model.isEmpty, model != ".", model != "..", model.unicodeScalars.allSatisfy(allowed.contains) else {
-            return nil
-        }
-        return model
-    }
-
-    private static func explicitFormat(in components: URLComponents) -> TranslatorModelAPIFormat? {
-        let path = components.path.lowercased().split(separator: "/")
-        if path.suffix(2).elementsEqual(["chat", "completions"]) { return .chatCompletions }
-        if path.last == "responses" { return .responses }
-        if path.last == "messages" { return .claudeMessages }
-        if path.dropLast().last == "models", path.last?.hasSuffix(":generatecontent") == true {
-            return .geminiGenerateContent
-        }
-        return nil
     }
 
     private static func isAllowedScheme(_ scheme: String?, host: String) -> Bool {

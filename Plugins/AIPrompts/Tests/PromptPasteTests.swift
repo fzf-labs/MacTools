@@ -35,6 +35,58 @@ final class PromptPasteTests: XCTestCase {
         XCTAssertEqual(access.clipboard, "Prompt")
     }
 
+    func testNativeCaretPasteActivatesAndWaitsForSettlingEditorFocus() async {
+        let access = FakePasteAccess()
+        let paste = PromptPaste(access: access)
+        let target = await paste.captureTarget()
+        access.nativeFocusStates = [.settling, .settling, .matched]
+        access.caretConfirmed = false
+
+        let outcome = await paste.output(
+            "Prompt", target: target, nativeOrigin: 2,
+            isNativeOriginCurrent: { true },
+            isCurrent: { true }, isTargetCurrent: { true }
+        )
+
+        XCTAssertEqual(outcome, .pasteDispatched)
+        XCTAssertEqual(access.activatedPIDs, [2])
+        XCTAssertEqual(access.pastedTo, [2])
+        XCTAssertEqual(access.clipboard, "Prompt")
+    }
+
+    func testNativeCaretPasteProceedsWhenUninterruptedWindowSettlesWithoutElementFocus() async {
+        let access = FakePasteAccess()
+        let paste = PromptPaste(access: access)
+        let target = await paste.captureTarget()
+        access.nativeFocusStates = [.settling]
+
+        let outcome = await paste.output(
+            "Prompt", target: target, nativeOrigin: 2,
+            isNativeOriginCurrent: { true },
+            isCurrent: { true }, isTargetCurrent: { true }
+        )
+
+        XCTAssertEqual(outcome, .pasteDispatched)
+        XCTAssertEqual(access.pastedTo, [2])
+    }
+
+    func testNativeCaretPasteAbortsWhenFocusMovesToDifferentInput() async {
+        let access = FakePasteAccess()
+        let paste = PromptPaste(access: access)
+        let target = await paste.captureTarget()
+        access.nativeFocusStates = [.mismatched]
+
+        let outcome = await paste.output(
+            "Prompt", target: target, nativeOrigin: 2,
+            isNativeOriginCurrent: { true },
+            isCurrent: { true }, isTargetCurrent: { true }
+        )
+
+        XCTAssertEqual(outcome, .copied)
+        XCTAssertTrue(access.pastedTo.isEmpty)
+        XCTAssertEqual(access.clipboard, "Prompt")
+    }
+
     func testOutsideInputDuringNativeHandoffLeavesOnlyCopyAvailable() async {
         let access = FakePasteAccess()
         let paste = PromptPaste(access: access)
@@ -305,6 +357,8 @@ private final class FakePasteAccess: PromptPasteAccess {
     var canActivate = true
     var focus = "Original input"
     var pastedTo: [pid_t] = []
+    var activatedPIDs: [pid_t] = []
+    var nativeFocusStates: [PromptNativeFocusState] = []
     var onActivate: (() -> Void)?
     var onVerifyCapturedFocus: (() -> Void)?
     var onWrite: (() -> Void)?
@@ -336,6 +390,13 @@ private final class FakePasteAccess: PromptPasteAccess {
         return isTrusted && frontmostPID == pid && !modifiersHeld && self.focus == focus && focused
     }
 
+    func nativeFocusState(_ focus: String, in pid: pid_t) async -> PromptNativeFocusState {
+        if !nativeFocusStates.isEmpty {
+            return nativeFocusStates.count > 1 ? nativeFocusStates.removeFirst() : nativeFocusStates[0]
+        }
+        return await focusStillMatches(focus, in: pid) ? .matched : .mismatched
+    }
+
     func textValue(_ focus: String) async -> String? { "before" }
 
     func insert(_ text: String, into focus: String) async -> PromptInsertionAttempt {
@@ -353,6 +414,7 @@ private final class FakePasteAccess: PromptPasteAccess {
 
     func activate(_ pid: pid_t) -> Bool {
         guard canActivate else { return false }
+        activatedPIDs.append(pid)
         frontmostPID = pid
         onActivate?()
         return true

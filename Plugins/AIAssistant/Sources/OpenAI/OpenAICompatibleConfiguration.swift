@@ -9,6 +9,7 @@ struct OpenAICompatibleConfiguration: Equatable, Sendable {
     var baseURL: String
     var model: String
     var temperature: Double
+    var apiFormat: ModelAPIFormat
     /// Optional request-side flag for reasoning models (DeepSeek / Qwen style).
     /// When nil, the field is omitted from the request body.
     var reasoningRequested: Bool?
@@ -25,109 +26,59 @@ struct OpenAICompatibleConfiguration: Equatable, Sendable {
         baseURL: String = Self.defaultBaseURL,
         model: String = Self.defaultModel,
         temperature: Double = Self.defaultTemperature,
-        reasoningRequested: Bool? = nil
+        reasoningRequested: Bool? = nil,
+        apiFormat: ModelAPIFormat = .chatCompletions
     ) {
         self.baseURL = baseURL
         self.model = model
         self.temperature = temperature
         self.reasoningRequested = reasoningRequested
+        self.apiFormat = apiFormat
+    }
+
+    private var baseComponents: URLComponents? {
+        guard let components = URLComponents(string: normalizedBaseURL),
+              let host = components.host, !host.isEmpty,
+              Self.isAllowedScheme(components.scheme, host: host),
+              components.user == nil, components.password == nil, components.fragment == nil else {
+            return nil
+        }
+        return components
     }
 
     var validationError: OpenAICompatibleConfigurationError? {
-        if normalizedBaseURL.isEmpty {
-            return .blankBaseURL
+        if let serviceError { return serviceError }
+        if normalizedModel.isEmpty { return .blankModel }
+        if apiFormat == .geminiGenerateContent && ModelAPIFormat.geminiModelID(normalizedModel) == nil {
+            return .invalidGeminiModel
         }
+        return nil
+    }
 
-        guard let components = URLComponents(string: normalizedBaseURL),
-              let host = components.host,
-              !host.isEmpty,
-              Self.isAllowedScheme(components.scheme, host: host)
-        else {
-            return .invalidBaseURL
+    private var serviceError: OpenAICompatibleConfigurationError? {
+        if normalizedBaseURL.isEmpty { return .blankBaseURL }
+        guard let components = baseComponents else { return .invalidBaseURL }
+        if let explicit = ModelAPIFormat.explicitFormat(in: components), explicit != apiFormat {
+            return .endpointFormatMismatch
         }
-
-        if normalizedModel.isEmpty {
-            return .blankModel
-        }
-
         return nil
     }
 
     func endpointURL() throws -> URL {
-        if let validationError {
-            throw validationError
-        }
-
-        guard var components = URLComponents(string: normalizedBaseURL),
-              let host = components.host,
-              !host.isEmpty,
-              Self.isAllowedScheme(components.scheme, host: host)
-        else {
+        if let validationError { throw validationError }
+        guard let components = baseComponents,
+              let url = apiFormat.completionURL(from: components, model: normalizedModel, preserveCustomChatBase: true) else {
             throw OpenAICompatibleConfigurationError.invalidBaseURL
         }
-
-        let basePath = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        let pathComponents = basePath.isEmpty ? [] : basePath.split(separator: "/").map(String.init)
-        let lowercasedPathComponents = pathComponents.map { $0.lowercased() }
-        let completionPathComponents: [String]
-
-        if Array(lowercasedPathComponents.suffix(2)) == ["chat", "completions"] {
-            completionPathComponents = pathComponents
-        } else if pathComponents.isEmpty {
-            // Use the standard /v1/chat/completions path for an origin without a path.
-            completionPathComponents = ["v1", "chat", "completions"]
-        } else {
-            // Append /chat/completions to a user-supplied base path.
-            completionPathComponents = pathComponents + ["chat", "completions"]
-        }
-
-        components.path = "/" + completionPathComponents.joined(separator: "/")
-
-        guard let url = components.url else {
-            throw OpenAICompatibleConfigurationError.invalidBaseURL
-        }
-
         return url
     }
 
-    /// Builds the `GET /models` endpoint from the same base URL.
-    /// Appends `/models` to the base URL, replacing a trailing `chat/completions` if present.
     func modelsEndpointURL() throws -> URL {
-        if let validationError {
-            throw validationError
-        }
-
-        guard var components = URLComponents(string: normalizedBaseURL),
-              let host = components.host,
-              !host.isEmpty,
-              Self.isAllowedScheme(components.scheme, host: host)
-        else {
+        if let serviceError { throw serviceError }
+        guard let components = baseComponents,
+              let url = apiFormat.modelsURL(from: components, preserveCustomChatBase: true) else {
             throw OpenAICompatibleConfigurationError.invalidBaseURL
         }
-
-        let basePath = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        let pathComponents = basePath.isEmpty ? [] : basePath.split(separator: "/").map(String.init)
-        let lowercasedPathComponents = pathComponents.map { $0.lowercased() }
-        let modelsPathComponents: [String]
-
-        if Array(lowercasedPathComponents.suffix(2)) == ["chat", "completions"] {
-            modelsPathComponents = Array(pathComponents.dropLast(2)) + ["models"]
-        } else if lowercasedPathComponents.last == "models" {
-            modelsPathComponents = pathComponents
-        } else if pathComponents.isEmpty {
-            // Use the standard /v1/models path for an origin without a path.
-            modelsPathComponents = ["v1", "models"]
-        } else {
-            // Append /models to a user-supplied base path.
-            modelsPathComponents = pathComponents + ["models"]
-        }
-
-        components.path = "/" + modelsPathComponents.joined(separator: "/")
-
-        guard let url = components.url else {
-            throw OpenAICompatibleConfigurationError.invalidBaseURL
-        }
-
         return url
     }
 
@@ -210,6 +161,8 @@ enum OpenAICompatibleConfigurationError: Error, Equatable, Sendable {
     case blankBaseURL
     case invalidBaseURL
     case blankModel
+    case invalidGeminiModel
+    case endpointFormatMismatch
 }
 
 extension OpenAICompatibleConfigurationError: LocalizedError {
@@ -225,6 +178,10 @@ extension OpenAICompatibleConfigurationError: LocalizedError {
             return localization.string("openAIConfiguration.error.invalidBaseURL", defaultValue: "Base URL 无效。")
         case .blankModel:
             return localization.string("openAIConfiguration.error.blankModel", defaultValue: "模型不能为空。")
+        case .invalidGeminiModel:
+            return localization.string("settings.model.error.invalidGeminiModel", defaultValue: "请输入有效的 Gemini 模型 ID。")
+        case .endpointFormatMismatch:
+            return localization.string("settings.model.error.endpointFormatMismatch", defaultValue: "服务地址与所选接口格式不匹配。")
         }
     }
 }

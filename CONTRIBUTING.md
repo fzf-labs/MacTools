@@ -155,6 +155,8 @@ When changing Apple Translation, verify the local provider with an installed lan
 | Changelog fragments | `make validate-changelog` before committing or pushing. |
 | Documentation only | Check changed links, examples, formatting, and rendered layout; no app build is needed. |
 
+When renaming a plugin, update its manifest and runtime title together, preserve the plugin ID and existing panel item IDs, and regenerate the website data and backup inventory.
+
 Plugins using `PluginFloatingPanelSurface`, `PluginFloatingPanelShape`, or `PluginFloatingPanelAppearance` require MacTools 2.0.1 or later. Keep menu-bar themes separate from this system-managed floating-panel preference.
 
 ## Submit a pull request

@@ -10,6 +10,7 @@ final class AIPromptsPanel: NSPanel {
 
     var onClose: (() -> Void)?
     var onResignKey: (() -> Void)?
+    var onSubmit: ((_ copyOnly: Bool) -> Void)?
 
     init(plugin: AIPromptsPlugin) {
         let frame = NSRect(x: 0, y: 0, width: 900, height: 600)
@@ -48,10 +49,33 @@ final class AIPromptsPanel: NSPanel {
         onResignKey?()
     }
 
+    override func keyDown(with event: NSEvent) {
+        if attachedSheet == nil,
+           !(firstResponder is NSTextView),
+           !(firstResponder is NSTextField),
+           event.keyCode == 36 || event.keyCode == 76,
+           event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty {
+            onSubmit?(false)
+            return
+        }
+        super.keyDown(with: event)
+    }
+
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
         if attachedSheet == nil, modifiers == .command, event.charactersIgnoringModifiers == "w" {
             performClose(self)
+            return true
+        }
+        if attachedSheet == nil,
+           !(firstResponder is NSTextView),
+           !(firstResponder is NSTextField),
+           PluginPaletteSearchField.isAlternateSubmitKeyEquivalent(
+               keyCode: event.keyCode,
+               modifierFlags: event.modifierFlags,
+               alternateSubmitModifier: .command
+           ) {
+            onSubmit?(true)
             return true
         }
         return super.performKeyEquivalent(with: event)

@@ -7615,60 +7615,60 @@
     {
       "capabilities": {
         "panelItems": [
-          "widget"
+          "row"
         ],
         "settings": "form"
       },
       "category": "monitoring",
-      "displayName": "Apple Container状态",
+      "displayName": "Apple Container",
       "id": "container-indicator",
       "localizedMetadata": {
         "ar": {
-          "displayName": "حالة Apple Container",
+          "displayName": "Apple Container",
           "summary": "عرض والتحكم في خدمة container والحاويات والأجهزة الافتراضية."
         },
         "de": {
-          "displayName": "Apple Container Status",
+          "displayName": "Apple Container",
           "summary": "Dienst, Container und virtuelle Maschinen von container anzeigen und steuern."
         },
         "en": {
-          "displayName": "Apple Container Status",
+          "displayName": "Apple Container",
           "summary": "View and control the container service, containers, and virtual machines."
         },
         "es": {
-          "displayName": "Estado de Apple Container",
+          "displayName": "Apple Container",
           "summary": "Muestra y controla el servicio container, los contenedores y las máquinas virtuales."
         },
         "fr": {
-          "displayName": "Statut d'Apple Container",
+          "displayName": "Apple Container",
           "summary": "Affiche et contrôle le service container, les conteneurs et les machines virtuelles."
         },
         "ja": {
-          "displayName": "Apple Container のステータス",
+          "displayName": "Apple Container",
           "summary": "container サービス、コンテナ、仮想マシンを確認して操作します。"
         },
         "ko": {
-          "displayName": "Apple Container 상태",
+          "displayName": "Apple Container",
           "summary": "container 서비스, 컨테이너, 가상 머신을 확인하고 제어합니다."
         },
         "pt": {
-          "displayName": "Status do Apple Container",
+          "displayName": "Apple Container",
           "summary": "Visualize e controle o serviço container, os contêineres e as máquinas virtuais."
         },
         "ru": {
-          "displayName": "Состояние Apple Container",
+          "displayName": "Apple Container",
           "summary": "Просмотр и управление службой container, контейнерами и виртуальными машинами."
         },
         "tr": {
-          "displayName": "Apple Container Durumu",
+          "displayName": "Apple Container",
           "summary": "container hizmetini, konteynerleri ve sanal makineleri görüntüleyin ve yönetin."
         },
         "zh-Hans": {
-          "displayName": "Apple Container状态",
+          "displayName": "Apple Container",
           "summary": "查看并控制 container 服务、容器与虚拟机"
         },
         "zh-Hant": {
-          "displayName": "Apple Container狀態",
+          "displayName": "Apple Container",
           "summary": "檢視並控制 container 服務、容器與虛擬機"
         }
       },
@@ -7745,18 +7745,18 @@
             {
               "id": "primary-use",
               "title": {
-                "ar": "حالة Apple Container",
-                "de": "Apple Container Status",
-                "en": "Apple Container Status",
-                "es": "Estado de Apple Container",
-                "fr": "Statut d'Apple Container",
-                "ja": "Apple Container のステータス",
-                "ko": "Apple Container 상태",
-                "pt": "Status do Apple Container",
-                "ru": "Состояние Apple Container",
-                "tr": "Apple Container Durumu",
-                "zh-Hans": "Apple Container状态",
-                "zh-Hant": "Apple Container狀態"
+                "ar": "Apple Container",
+                "de": "Apple Container",
+                "en": "Apple Container",
+                "es": "Apple Container",
+                "fr": "Apple Container",
+                "ja": "Apple Container",
+                "ko": "Apple Container",
+                "pt": "Apple Container",
+                "ru": "Apple Container",
+                "tr": "Apple Container",
+                "zh-Hans": "Apple Container",
+                "zh-Hant": "Apple Container"
               }
             }
           ]
@@ -7859,18 +7859,18 @@
               },
               "id": "review-requirements",
               "title": {
-                "ar": "إعداد حالة Apple Container",
-                "de": "Apple Container Status einrichten",
-                "en": "Set Up Apple Container Status",
-                "es": "Configurar Estado de Apple Container",
-                "fr": "Configurer Statut d'Apple Container",
-                "ja": "Apple Container のステータスを設定",
-                "ko": "Apple Container 상태 설정",
-                "pt": "Configurar Status do Apple Container",
-                "ru": "Настройка «Состояние Apple Container»",
-                "tr": "Apple Container Durumu Kurulumu",
-                "zh-Hans": "设置Apple Container状态",
-                "zh-Hant": "設定Apple Container狀態"
+                "ar": "إعداد Apple Container",
+                "de": "Apple Container einrichten",
+                "en": "Set Up Apple Container",
+                "es": "Configurar Apple Container",
+                "fr": "Configurer Apple Container",
+                "ja": "Apple Containerを設定",
+                "ko": "Apple Container 설정",
+                "pt": "Configurar Apple Container",
+                "ru": "Настройка «Apple Container»",
+                "tr": "Apple Container Kurulumu",
+                "zh-Hans": "设置Apple Container",
+                "zh-Hant": "設定Apple Container"
               }
             }
           ]

@@ -24,7 +24,7 @@ Declare items with `MacToolsPlugin.panelItems`. Read a cached snapshot. Do not s
 | Icon control | One button or toggle. Often the control that opens another surface. | Library, then the user or a companion row places it |
 | Widget | A card the plugin draws itself: a chart, list, or preview. | Dashboard |
 
-Clipboard uses a row plus an icon button, and both open its own window. Disk Clean uses a row that opens its own window. System Status, Calendar, and Device Battery put the reading on a dashboard widget.
+Clipboard uses a row plus an icon button, and both open its own window. Disk Clean and Apple Container use a feature-panel row to open their own windows. System Status, Calendar, and Device Battery put the reading on a dashboard widget.
 
 ## Settings
 

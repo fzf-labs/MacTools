@@ -28,6 +28,7 @@ final class AIAssistantCoordinator {
     private let providerFactory: AIAssistantProviderFactory
     private let clipboardTextProvider: () -> String?
     private let clipboardChangeCountProvider: () -> Int
+    private let templateLookup: (String) -> AIAssistantPrompt?
     private weak var panelController: AIAssistantPanelControlling?
     private let localization: PluginLocalization
 
@@ -35,6 +36,7 @@ final class AIAssistantCoordinator {
     private var activeTask: Task<Void, Never>?
     private var lastSourceText: String?
     private var lastPrompt: AIAssistantPrompt?
+    private var shortcutTemplateID: String?
     private var lastCaptureContext: SelectedTextCaptureContext?
     private var lastUsesClipboardFallback = false
     /// The latest terminal snapshot (success or error), used to restore the
@@ -57,12 +59,14 @@ final class AIAssistantCoordinator {
         panelController: AIAssistantPanelControlling?,
         clipboardTextProvider: @escaping () -> String? = { NSPasteboard.general.string(forType: .string) },
         clipboardChangeCountProvider: @escaping () -> Int = { NSPasteboard.general.changeCount },
+        templateLookup: @escaping (String) -> AIAssistantPrompt? = { _ in nil },
         localization: PluginLocalization = PluginLocalization(bundle: .main)
     ) {
         self.selectedTextCapturePipeline = selectedTextCapturePipeline
         self.providerFactory = providerFactory
         self.clipboardTextProvider = clipboardTextProvider
         self.clipboardChangeCountProvider = clipboardChangeCountProvider
+        self.templateLookup = templateLookup
         self.panelController = panelController
         self.localization = localization
     }
@@ -73,7 +77,7 @@ final class AIAssistantCoordinator {
     /// running task or a finished snapshot). Used to reopen instead of
     /// recapturing.
     func hasSession(forPromptID promptID: String) -> Bool {
-        guard lastPrompt?.id == promptID else { return false }
+        guard shortcutTemplateID == promptID || lastPrompt?.id == promptID else { return false }
         return activeTask != nil || finishedSnapshot != nil || snapshot.phase != .idle
     }
 
@@ -95,6 +99,7 @@ final class AIAssistantCoordinator {
         context: SelectedTextCaptureContext = SelectedTextCaptureContext(),
         useClipboardWhenNoSelection: Bool = false
     ) {
+        shortcutTemplateID = prompt.id
         lastUsesClipboardFallback = useClipboardWhenNoSelection
         lastCaptureContext = context
         let changeCount = clipboardChangeCountProvider()
@@ -116,8 +121,10 @@ final class AIAssistantCoordinator {
         switch action {
         case .retry:
             retry()
-        case let .reprocess(sourceText):
-            reprocess(with: sourceText)
+        case let .reprocess(sourceText, templateID):
+            let prompt = if let templateID { templateLookup(templateID) } else { lastPrompt }
+            guard let prompt, prompt.isEnabled else { return }
+            reprocess(with: sourceText, prompt: prompt)
         case .confirmSource:
             confirmSource()
         case .stop:
@@ -151,6 +158,10 @@ final class AIAssistantCoordinator {
         activeTask = nil
         if let finishedSnapshot {
             snapshot = finishedSnapshot
+            if let templateID = finishedSnapshot.templateID, let prompt = templateLookup(templateID) {
+                lastPrompt = prompt
+                lastSourceText = finishedSnapshot.sourceText
+            }
         } else {
             sessionID = UUID()
             snapshot = .idle
@@ -166,6 +177,7 @@ final class AIAssistantCoordinator {
         activeTask = nil
         lastSourceText = nil
         lastPrompt = nil
+        shortcutTemplateID = nil
         lastCaptureContext = nil
         lastUsesClipboardFallback = false
         finishedSnapshot = nil
@@ -323,7 +335,7 @@ final class AIAssistantCoordinator {
     /// stale dismissal marker from a previous run.
     private func present(_ newSnapshot: AIAssistantPanelSnapshot) {
         isPanelDismissedByUser = false
-        snapshot = newSnapshot
+        snapshot = snapshotForCurrentTemplate(newSnapshot)
         panelController?.show(snapshot: snapshot)
     }
 
@@ -331,11 +343,17 @@ final class AIAssistantCoordinator {
     /// panel for this run the snapshot is retained but the panel is not
     /// reopened; `reopenSession` shows it on request.
     private func finish(_ newSnapshot: AIAssistantPanelSnapshot) {
-        snapshot = newSnapshot
-        finishedSnapshot = newSnapshot
+        snapshot = snapshotForCurrentTemplate(newSnapshot)
+        finishedSnapshot = snapshot
         if !isPanelDismissedByUser {
             panelController?.show(snapshot: snapshot)
         }
+    }
+
+    private func snapshotForCurrentTemplate(_ snapshot: AIAssistantPanelSnapshot) -> AIAssistantPanelSnapshot {
+        var snapshot = snapshot
+        snapshot.templateID = lastPrompt?.id
+        return snapshot
     }
 
     private func confirmSource() {
@@ -374,11 +392,12 @@ final class AIAssistantCoordinator {
         }
     }
 
-    private func reprocess(with sourceText: String) {
+    private func reprocess(with sourceText: String, prompt: AIAssistantPrompt) {
         let trimmed = sourceText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let prompt = lastPrompt else { return }
+        guard !trimmed.isEmpty else { return }
 
         lastSourceText = trimmed
+        lastPrompt = prompt
         activeTask?.cancel()
         activeTask = Task { [weak self] in
             guard let self else { return }
@@ -402,7 +421,8 @@ final class AIAssistantCoordinator {
             sourceText: sourceText,
             result: nil,
             errorMessage: error.message(localization: localization),
-            retainedResult: snapshot.retainedResult
+            retainedResult: snapshot.retainedResult,
+            templateID: lastPrompt?.id
         )
         finishedSnapshot = snapshot
     }

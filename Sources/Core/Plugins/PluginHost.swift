@@ -667,6 +667,7 @@ final class PluginHost: ObservableObject {
     var panelItems: [PluginPanelRowSnapshot] { panelItems(in: MenuBarPanelDefinition.featuresID) }
     var componentItems: [PluginPanelWidgetSnapshot] { componentItems(in: MenuBarPanelDefinition.componentsID) }
     @Published private(set) var pluginSettingsItems: [PluginSettingsPageItem] = []
+    @Published private(set) var pluginSettingsRevision: UInt64 = 0
     @Published private(set) var permissionCards: [PluginPermissionCard] = []
     private(set) lazy var permissionCoordinator = PermissionCoordinator(
         specializedActionHandler: { [weak self] pluginID, permissionID in
@@ -4446,6 +4447,7 @@ final class PluginHost: ObservableObject {
             settingsViewCache.removeAll()
         }
         pluginSettingsItems = settingsItems
+        pluginSettingsRevision &+= 1
 
         if isolatedPluginFailures.count > isolatedPluginCountAtStart {
             rebuildDerivedState(synchronizingShortcuts: synchronizingShortcuts)

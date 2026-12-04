@@ -35,22 +35,6 @@ struct OpenAICompatibleClient: AIProcessing, Sendable {
         configuration: OpenAICompatibleConfiguration,
         apiKey: String
     ) async throws -> AIProcessResult {
-        var messages: [OpenAIChatCompletionsRequest.Message] = []
-        if let systemPrompt, !systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            messages.append(
-                OpenAIChatCompletionsRequest.Message(role: "system", content: systemPrompt)
-            )
-        }
-        messages.append(OpenAIChatCompletionsRequest.Message(role: "user", content: prompt))
-
-        let requestBody = OpenAIChatCompletionsRequest(
-            model: configuration.normalizedModel,
-            messages: messages,
-            temperature: configuration.temperature,
-            reasoning: configuration.reasoningRequested,
-            stream: false
-        )
-
         var request = URLRequest(
             url: try configuration.endpointURL(),
             cachePolicy: .reloadIgnoringLocalCacheData,
@@ -58,53 +42,32 @@ struct OpenAICompatibleClient: AIProcessing, Sendable {
         )
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        request.setValue(apiKey, forHTTPHeaderField: "api-key")
-        request.httpBody = try JSONEncoder().encode(requestBody)
-
-        let data: Data
-        let response: HTTPURLResponse
-
-        do {
-            (data, response) = try await httpClient.data(for: request)
-        } catch let error as OpenAICompatibleClientError {
-            throw error
-        } catch {
-            AIAssistantLog.provider.error("completion request transport error")
-            throw OpenAICompatibleClientError.requestFailed
-        }
-
-        guard (200 ... 299).contains(response.statusCode) else {
-            let serverMessage = Self.extractErrorMessage(from: data)
-            // Log the status code only: response bodies can echo prompt content.
-            AIAssistantLog.provider.error(
-                "completion request failed with status \(response.statusCode, privacy: .private)"
-            )
-
-            if response.statusCode == 401 || response.statusCode == 403 {
-                throw OpenAICompatibleClientError.unauthorized(message: serverMessage)
-            }
-
-            let detail = serverMessage ?? "HTTP \(response.statusCode)"
-            throw OpenAICompatibleClientError.requestFailed(message: detail)
-        }
-
-        let decoded = try decodeResponse(from: data)
-        return AIProcessResult(
-            providerTitle: localization.string("openAIClient.providerTitle", defaultValue: "AI 助手"),
-            text: decoded.content,
-            reasoningText: decoded.reasoningContent,
-            sourceText: "",
-            promptName: ""
+        try ModelAPIExchange.configure(
+            &request, format: configuration.apiFormat, model: configuration.normalizedModel,
+            prompt: prompt, systemPrompt: systemPrompt, temperature: configuration.temperature,
+            reasoningRequested: configuration.reasoningRequested, apiKey: apiKey
         )
+
+        let data = try await execute(request)
+        do {
+            let output = try ModelAPIExchange.output(from: data, format: configuration.apiFormat)
+            return AIProcessResult(
+                providerTitle: localization.string("openAIClient.providerTitle", defaultValue: "AI 助手"),
+                text: output.text,
+                reasoningText: output.reasoning,
+                sourceText: "",
+                promptName: ""
+            )
+        } catch ModelAPIExchange.Failure.emptyResponse {
+            throw OpenAICompatibleClientError.emptyResponse
+        } catch ModelAPIExchange.Failure.requestFailed {
+            throw OpenAICompatibleClientError.requestFailed
+        } catch {
+            throw OpenAICompatibleClientError.parseFailed
+        }
     }
 
-    /// Fetches the list of available model IDs from the provider's `/models`
-    /// endpoint. Returns an empty list if the provider returns no entries.
-    func listModels(
-        configuration: OpenAICompatibleConfiguration,
-        apiKey: String
-    ) async throws -> [String] {
+    func listModels(configuration: OpenAICompatibleConfiguration, apiKey: String) async throws -> [String] {
         var request = URLRequest(
             url: try configuration.modelsEndpointURL(),
             cachePolicy: .reloadIgnoringLocalCacheData,
@@ -112,37 +75,47 @@ struct OpenAICompatibleClient: AIProcessing, Sendable {
         )
         request.httpMethod = "GET"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        request.setValue(apiKey, forHTTPHeaderField: "api-key")
+        ModelAPIExchange.authorize(&request, format: configuration.apiFormat, apiKey: apiKey)
+        let data = try await execute(request)
+        let decoder = JSONDecoder()
+        do {
+            let ids: [String]
+            if configuration.apiFormat == .geminiGenerateContent {
+                let models = try decoder.decode(GeminiModelsResponse.self, from: data).models ?? []
+                ids = models.filter { $0.supportedGenerationMethods?.contains("generateContent") ?? true }
+                    .compactMap { ModelAPIFormat.geminiModelID($0.name) }
+            } else {
+                ids = try decoder.decode(OpenAIModelsResponse.self, from: data).data.map(\.id)
+            }
+            return ids.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        } catch {
+            throw OpenAICompatibleClientError.parseFailed
+        }
+    }
 
+    private func execute(_ request: URLRequest) async throws -> Data {
         let data: Data
         let response: HTTPURLResponse
-
         do {
             (data, response) = try await httpClient.data(for: request)
         } catch let error as OpenAICompatibleClientError {
             throw error
         } catch {
-            AIAssistantLog.provider.error("models request transport error")
+            try Task.checkCancellation()
+            AIAssistantLog.provider.error("Model request transport error")
             throw OpenAICompatibleClientError.requestFailed
         }
 
         guard (200 ... 299).contains(response.statusCode) else {
             let serverMessage = Self.extractErrorMessage(from: data)
-            // Log the status code only: response bodies can echo prompt content.
-            AIAssistantLog.provider.error(
-                "models request failed with status \(response.statusCode, privacy: .private)"
-            )
-
+            // Response bodies can contain user text. Log only the status.
+            AIAssistantLog.provider.error("Model request failed with status \(response.statusCode, privacy: .private)")
             if response.statusCode == 401 || response.statusCode == 403 {
                 throw OpenAICompatibleClientError.unauthorized(message: serverMessage)
             }
-
-            let detail = serverMessage ?? "HTTP \(response.statusCode)"
-            throw OpenAICompatibleClientError.requestFailed(message: detail)
+            throw OpenAICompatibleClientError.requestFailed(message: serverMessage ?? "HTTP \(response.statusCode)")
         }
-
-        return try decodeModelsResponse(from: data)
+        return data
     }
 
     /// Extracts a user-presentable error message from a non-2xx response body.
@@ -173,45 +146,6 @@ struct OpenAICompatibleClient: AIProcessing, Sendable {
         return nil
     }
 
-    private func decodeModelsResponse(from data: Data) throws -> [String] {
-        let response: OpenAIModelsResponse
-
-        do {
-            response = try JSONDecoder().decode(OpenAIModelsResponse.self, from: data)
-        } catch {
-            throw OpenAICompatibleClientError.parseFailed
-        }
-
-        let models = response.data
-            .map(\.id)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-
-        return models
-    }
-
-    private func decodeResponse(from data: Data) throws -> (content: String, reasoningContent: String?) {
-        let response: OpenAIChatCompletionsResponse
-
-        do {
-            response = try JSONDecoder().decode(OpenAIChatCompletionsResponse.self, from: data)
-        } catch {
-            throw OpenAICompatibleClientError.parseFailed
-        }
-
-        guard let content = response.choices.first?.message.content else {
-            throw OpenAICompatibleClientError.parseFailed
-        }
-
-        let trimmedContent = content.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedContent.isEmpty else {
-            throw OpenAICompatibleClientError.emptyResponse
-        }
-
-        let trimmedReasoning = response.choices.first?.message.reasoningContent?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return (trimmedContent, trimmedReasoning?.isEmpty == false ? trimmedReasoning : nil)
-    }
 }
 
 enum OpenAICompatibleClientError: Error, Equatable, Sendable {
@@ -252,36 +186,6 @@ extension OpenAICompatibleClientError: LocalizedError {
     }
 }
 
-private struct OpenAIChatCompletionsRequest: Encodable {
-    struct Message: Encodable {
-        let role: String
-        let content: String
-    }
-
-    let model: String
-    let messages: [Message]
-    let temperature: Double
-    let reasoning: Bool?
-    let stream: Bool
-
-    private enum CodingKeys: String, CodingKey {
-        case model
-        case messages
-        case temperature
-        case reasoning
-        case stream
-    }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(model, forKey: .model)
-        try container.encode(messages, forKey: .messages)
-        try container.encode(temperature, forKey: .temperature)
-        try container.encodeIfPresent(reasoning, forKey: .reasoning)
-        try container.encode(stream, forKey: .stream)
-    }
-}
-
 private struct OpenAIModelsResponse: Decodable {
     struct Model: Decodable {
         let id: String
@@ -290,20 +194,11 @@ private struct OpenAIModelsResponse: Decodable {
     let data: [Model]
 }
 
-private struct OpenAIChatCompletionsResponse: Decodable {
-    struct Message: Decodable {
-        let content: String
-        let reasoningContent: String?
-
-        enum CodingKeys: String, CodingKey {
-            case content
-            case reasoningContent = "reasoning_content"
-        }
+private struct GeminiModelsResponse: Decodable {
+    struct Model: Decodable {
+        let name: String
+        let supportedGenerationMethods: [String]?
     }
 
-    struct Choice: Decodable {
-        let message: Message
-    }
-
-    let choices: [Choice]
+    let models: [Model]?
 }

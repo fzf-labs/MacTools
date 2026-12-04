@@ -25,7 +25,7 @@ Every enabled feature also has a setup/review entry through the host. Opening th
 | Clear Clipboard | 1 | — | — |
 | Clipboard | 9 | — | — |
 | Object Storage Upload | 1 | — | — |
-| Apple Container Status | — | — | — |
+| Apple Container | — | — | — |
 | Device Battery | — | — | — |
 | Disk Cleanup | 1 | — | — |
 | Display Brightness | 5 | — | Display list and fresh brightness readback |

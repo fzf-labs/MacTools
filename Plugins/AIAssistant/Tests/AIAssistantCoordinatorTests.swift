@@ -293,6 +293,31 @@ final class AIAssistantCoordinatorTests: XCTestCase {
         XCTAssertEqual(client.callCount, 0)
     }
 
+    func testConfirmedClipboardTextUsesTheSelectedTemplateWithoutRecapturing() async {
+        capturePipeline = StubCapturePipeline(result: .unverified("剪贴板文本"))
+        let client = StubProcessingClient(result: .success(Self.makeResult()))
+        let alternateTemplate = AIAssistantPrompt(
+            id: "summary", name: "Summary", template: "Summarize: {{text}}", isEnabled: true
+        )
+        let coordinator = makeCoordinator(client: client, templateLookup: { id in
+            id == alternateTemplate.id ? alternateTemplate : nil
+        })
+
+        coordinator.startProcessing(prompt: Self.makePrompt())
+        await waitForPhase(coordinator) { $0 == .awaitingConfirmation }
+        XCTAssertEqual(client.callCount, 0)
+
+        coordinator.handle(.reprocess(sourceText: "剪贴板文本", templateID: alternateTemplate.id))
+        await waitForPhase(coordinator) { $0 == .success }
+
+        XCTAssertEqual(coordinator.snapshot.templateID, alternateTemplate.id)
+        XCTAssertEqual(coordinator.snapshot.result?.promptName, alternateTemplate.name)
+        XCTAssertEqual(coordinator.snapshot.result?.sourceText, "剪贴板文本")
+        XCTAssertEqual(client.callCount, 1)
+        XCTAssertEqual(capturePipeline.captureCount, 1)
+        XCTAssertTrue(coordinator.hasSession(forPromptID: "translate"))
+    }
+
     func testUnchangedClipboardIsUsedWhenSelectionIsMissing() async {
         capturePipeline = StubCapturePipeline(result: .missing)
         let client = StubProcessingClient(result: .success(Self.makeResult()))
@@ -423,7 +448,8 @@ final class AIAssistantCoordinatorTests: XCTestCase {
     private func makeCoordinator(
         client: any AIProcessing,
         clipboardTextProvider: @escaping () -> String? = { nil },
-        clipboardChangeCountProvider: @escaping () -> Int = { 10 }
+        clipboardChangeCountProvider: @escaping () -> Int = { 10 },
+        templateLookup: @escaping (String) -> AIAssistantPrompt? = { _ in nil }
     ) -> AIAssistantCoordinator {
         AIAssistantCoordinator(
             selectedTextCapturePipeline: capturePipeline,
@@ -439,7 +465,8 @@ final class AIAssistantCoordinatorTests: XCTestCase {
             },
             panelController: panelController,
             clipboardTextProvider: clipboardTextProvider,
-            clipboardChangeCountProvider: clipboardChangeCountProvider
+            clipboardChangeCountProvider: clipboardChangeCountProvider,
+            templateLookup: templateLookup
         )
     }
 
@@ -500,6 +527,8 @@ private final class RecordingPanelController: AIAssistantPanelControlling {
     private(set) var hiddenCount = 0
 
     var isVisible = false
+
+    func setTemplates(_ templates: [AIAssistantPanelTemplate], selectedID: String) {}
 
     func show(snapshot: AIAssistantPanelSnapshot) {
         shownSnapshots.append(snapshot)

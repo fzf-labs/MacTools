@@ -533,6 +533,73 @@ final class AIAssistantPluginTests: XCTestCase {
         XCTAssertEqual(secret.saveCount, 1)
     }
 
+    func testDefaultServiceSelectedInSettingsUsesItsOwnKeyAfterRelaunch() async throws {
+        let storage = AIAssistantInMemoryPluginStorage()
+        let secret = CountingAIAssistantSecretStore(apiKey: "legacy-key")
+        let defaultProfile = AIAssistantProviderProfile.defaultProfile()
+        let second = AIAssistantProviderProfile(
+            id: "second", name: "Second", baseURL: "https://second.example/v1", model: "test-model",
+            apiFormat: .responses
+        )
+        let plugin = makePlugin(storage: storage, secretStore: secret)
+        XCTAssertNil(plugin.saveProviderConfiguration(
+            profiles: [defaultProfile, second], defaultID: defaultProfile.id, apiKeys: [second.id: "second-key"]
+        ))
+
+        let section = try XCTUnwrap(plugin.settingsCollectionSectionIDs.first)
+        let editor = try XCTUnwrap(plugin.makeSettingsCollectionSession(sectionID: section))
+        editor.handle(.select(itemID: second.id))
+        editor.handle(.field(itemID: second.id, action: .invoke(controlID: "defaultService")))
+        editor.handle(.command(id: "save", itemID: nil))
+        XCTAssertNil(editor.snapshot?.error)
+
+        let client = RecordingDefaultServiceClient()
+        let panel = RecordingAIAssistantPanelController()
+        let reloaded = makePlugin(storage: storage, secretStore: secret, panelController: panel,
+                                  modelHTTPClient: client, strategies: [StaticSelectionCapture(text: "sample")])
+        reloaded.handleShortcutAction(id: "translate")
+        for _ in 0..<50 where panel.snapshot?.phase != .success {
+            await Task.yield()
+        }
+
+        let recorded = await client.lastRequest()
+        let request = try XCTUnwrap(recorded)
+        XCTAssertEqual(request.url?.absoluteString, "https://second.example/v1/responses")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer second-key")
+        XCTAssertEqual(panel.snapshot?.result?.providerTitle, second.name)
+        XCTAssertEqual(try secret.loadAPIKey(forProfileID: nil), "legacy-key")
+
+        let backup = try XCTUnwrap(reloaded.makePortablePreferencesBackup())
+        let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: backup) as? [String: Any])
+        XCTAssertEqual(payload["defaultProviderID"] as? String, second.id)
+        XCTAssertEqual(payload["formatVersion"] as? Int, 2)
+        XCTAssertFalse(String(decoding: backup, as: UTF8.self).contains("second-key"))
+    }
+
+    func testRestoredFormatCannotReuseKeyAuthorizedForAnotherProtocol() async throws {
+        let storage = AIAssistantInMemoryPluginStorage()
+        let secret = CountingAIAssistantSecretStore(apiKey: "legacy-key")
+        let client = RecordingDefaultServiceClient()
+        let plugin = makePlugin(storage: storage, secretStore: secret, modelHTTPClient: client)
+        var backup = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: XCTUnwrap(plugin.makePortablePreferencesBackup())
+        ) as? [String: Any])
+        var profiles = try XCTUnwrap(backup["profiles"] as? [[String: Any]])
+        profiles[0]["apiFormat"] = ModelAPIFormat.responses.rawValue
+        backup["profiles"] = profiles
+        backup["formatVersion"] = 2
+        XCTAssertTrue(plugin.restorePortablePreferencesReportingResult(from: try JSONSerialization.data(withJSONObject: backup)))
+
+        let profile = try JSONDecoder().decode([AIAssistantProviderProfile].self,
+            from: JSONSerialization.data(withJSONObject: profiles))[0]
+        guard case .failure = await plugin.testConnection(profile: profile, apiKey: "") else {
+            return XCTFail("Changing the protocol in a backup must require a new key")
+        }
+        let request = await client.lastRequest()
+        XCTAssertNil(request)
+        XCTAssertEqual(secret.loadCount, 0)
+    }
+
     func testSavedIncompleteDisabledDraftTransfersWithoutCredentialAccess() throws {
         let source = makePlugin()
         let active = AIAssistantProviderProfile.defaultProfile()
@@ -677,6 +744,153 @@ final class AIAssistantPluginTests: XCTestCase {
         }
     }
 
+    func testServiceEditorIgnoresLateFocusCommitAfterSaveAndDuringInspection() async throws {
+        let storage = AIAssistantInMemoryPluginStorage()
+        let secret = CountingAIAssistantSecretStore(apiKey: "legacy-key")
+        let client = ScriptedServiceHTTPClient { request in
+            if request.httpMethod == "GET" {
+                let json = #"{"data":[{"id":"claude-sonnet-4-5"}]}"#
+                return (Data(json.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            }
+            let json = #"{"error":{"message":"Invalid key"}}"#
+            return (Data(json.utf8), HTTPURLResponse(url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!)
+        }
+        let plugin = makePlugin(storage: storage, secretStore: secret, modelHTTPClient: client)
+        var stateChanges = 0
+        plugin.onStateChange = { stateChanges += 1 }
+        let section = try XCTUnwrap(plugin.settingsCollectionSectionIDs.first)
+        let editor = try XCTUnwrap(plugin.makeSettingsCollectionSession(sectionID: section))
+
+        // Adding a service enters draft state, and late `.committed` focus-loss must not cancel async inspection.
+        editor.handle(.command(id: "add", itemID: nil))
+        let secondID = try XCTUnwrap(editor.snapshot?.editor?.itemID)
+        editor.handle(.field(itemID: secondID, action: .setText(controlID: "name", value: "Claude", phase: .changed)))
+        editor.handle(.field(itemID: secondID, action: .setSelection(controlID: "apiFormat", optionID: ModelAPIFormat.claudeMessages.rawValue)))
+        editor.handle(.field(itemID: secondID, action: .setText(controlID: "baseURL", value: "https://api.anthropic.com", phase: .changed)))
+        editor.handle(.field(itemID: secondID, action: .setText(controlID: "apiKey", value: "claude-key", phase: .changed)))
+
+        let beforeFetch = stateChanges
+        editor.handle(.command(id: "fetchModels", itemID: secondID))
+        editor.handle(.field(itemID: secondID, action: .setText(controlID: "apiKey", value: "claude-key", phase: .committed)))
+        for _ in 0..<100 where stateChanges == beforeFetch {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let fetched = try XCTUnwrap(editor.snapshot)
+        XCTAssertNil(fetched.error)
+        XCTAssertTrue(fetched.editor?.fields.contains { $0.id == "listedModel" } == true)
+
+        editor.handle(.field(itemID: secondID, action: .setSelection(controlID: "listedModel", optionID: "claude-sonnet-4-5")))
+        let beforeTest = stateChanges
+        editor.handle(.command(id: "testConnection", itemID: secondID))
+        editor.handle(.field(itemID: secondID, action: .setText(controlID: "baseURL", value: "https://api.anthropic.com", phase: .committed)))
+        for _ in 0..<100 where stateChanges == beforeTest {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(editor.snapshot?.error?.message, "Invalid key")
+        XCTAssertEqual(editor.snapshot?.error?.itemID, secondID)
+
+        // Saving and receiving a late focus-loss `.committed` event must keep the clean saved state.
+        editor.handle(.field(itemID: secondID, action: .invoke(controlID: "defaultService")))
+        editor.handle(.command(id: "save", itemID: nil))
+        editor.handle(.field(itemID: secondID, action: .setText(controlID: "apiKey", value: "claude-key", phase: .committed)))
+        let saved = try XCTUnwrap(editor.snapshot)
+        XCTAssertNil(saved.error)
+        XCTAssertEqual(saved.footerCommands.first { $0.id == "save" }?.isEnabled, false)
+        XCTAssertEqual(try secret.loadAPIKey(forProfileID: secondID), "claude-key")
+    }
+
+    func testSwitchingDefaultServiceUsesEachFormatAndKeyWithoutCrossLeakage() async throws {
+        let storage = AIAssistantInMemoryPluginStorage()
+        let secret = CountingAIAssistantSecretStore(apiKey: "legacy-deepseek-key")
+        let defaultProfile = AIAssistantProviderProfile.defaultProfile()
+        let claude = AIAssistantProviderProfile(
+            id: "claude", name: "Claude", baseURL: "https://api.anthropic.com",
+            model: "claude-sonnet-4-5", apiFormat: .claudeMessages
+        )
+        let gemini = AIAssistantProviderProfile(
+            id: "gemini", name: "Gemini", baseURL: "https://generativelanguage.googleapis.com",
+            model: "gemini-2.5-flash", apiFormat: .geminiGenerateContent
+        )
+
+        let client = ScriptedServiceHTTPClient { request in
+            let url = try XCTUnwrap(request.url)
+            let body: String
+            if url.path.hasSuffix("/messages") {
+                body = #"{"stop_reason":"end_turn","content":[{"type":"text","text":"claude reply"}]}"#
+            } else if url.path.contains(":generateContent") {
+                body = #"{"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"gemini reply"}]}}]}"#
+            } else {
+                body = #"{"choices":[{"message":{"content":"deepseek reply"}}]}"#
+            }
+            return (Data(body.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+
+        let panel = RecordingAIAssistantPanelController()
+        let plugin = makePlugin(
+            storage: storage, secretStore: secret, panelController: panel,
+            modelHTTPClient: client, strategies: [StaticSelectionCapture(text: "hello")]
+        )
+        XCTAssertNil(plugin.saveProviderConfiguration(
+            profiles: [defaultProfile, claude, gemini],
+            defaultID: claude.id,
+            apiKeys: [claude.id: "claude-key", gemini.id: "gemini-key"]
+        ))
+
+        plugin.handleShortcutAction(id: "translate")
+        for _ in 0..<100 where panel.snapshot?.result?.text != "claude reply" {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let recordedClaude = await client.lastRequest()
+        let claudeRequest = try XCTUnwrap(recordedClaude)
+        XCTAssertEqual(claudeRequest.url?.absoluteString, "https://api.anthropic.com/v1/messages")
+        XCTAssertEqual(claudeRequest.value(forHTTPHeaderField: "Authorization"), "Bearer claude-key")
+        XCTAssertEqual(panel.snapshot?.result?.providerTitle, "Claude")
+
+        XCTAssertNil(plugin.saveProviderConfiguration(
+            profiles: [defaultProfile, claude, gemini], defaultID: gemini.id, apiKeys: [:]
+        ))
+        plugin.handleShortcutAction(id: "translate")
+        for _ in 0..<100 where panel.snapshot?.result?.text != "gemini reply" {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let recordedGemini = await client.lastRequest()
+        let geminiRequest = try XCTUnwrap(recordedGemini)
+        XCTAssertEqual(geminiRequest.url?.absoluteString, "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent")
+        XCTAssertEqual(geminiRequest.value(forHTTPHeaderField: "x-goog-api-key"), "gemini-key")
+        XCTAssertNil(geminiRequest.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertEqual(panel.snapshot?.result?.providerTitle, "Gemini")
+
+        // Deleting Gemini via editor promotes the next enabled profile and removes Gemini's key.
+        let section = try XCTUnwrap(plugin.settingsCollectionSectionIDs.first)
+        let editor = try XCTUnwrap(plugin.makeSettingsCollectionSession(sectionID: section))
+        editor.handle(.command(id: "delete", itemID: gemini.id))
+        editor.handle(.command(id: "save", itemID: nil))
+        XCTAssertNil(editor.snapshot?.error)
+        XCTAssertNil(try secret.loadAPIKey(forProfileID: gemini.id))
+        XCTAssertEqual(try secret.loadAPIKey(forProfileID: nil), "legacy-deepseek-key")
+
+        plugin.handleShortcutAction(id: "translate")
+        for _ in 0..<100 where panel.snapshot?.result?.text != "deepseek reply" {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let recordedLegacy = await client.lastRequest()
+        let legacyRequest = try XCTUnwrap(recordedLegacy)
+        XCTAssertEqual(legacyRequest.url?.absoluteString, "https://api.deepseek.com/v1/chat/completions")
+        XCTAssertEqual(legacyRequest.value(forHTTPHeaderField: "Authorization"), "Bearer legacy-deepseek-key")
+    }
+
+    func testFetchModelsValidatesEndpointBeforeReadingKeychain() async {
+        let secret = CountingAIAssistantSecretStore(apiKey: "legacy-key")
+        let plugin = makePlugin(secretStore: secret)
+        let blankURLProfile = AIAssistantProviderProfile(name: "Blank", baseURL: "", model: "")
+
+        guard case let .failure(message) = await plugin.fetchModels(profile: blankURLProfile, apiKey: "") else {
+            return XCTFail("Expected blank baseURL to fail")
+        }
+        XCTAssertEqual(message, "Base URL 不能为空。")
+        XCTAssertEqual(secret.loadCount, 0)
+    }
+
     // MARK: - Helpers
 
     private func makePlugin(
@@ -686,6 +900,7 @@ final class AIAssistantPluginTests: XCTestCase {
         panelController: RecordingAIAssistantPanelController? = nil,
         clipboardTextProvider: @escaping () -> String? = { nil },
         providerFactoryOverride: AIAssistantProviderFactory? = nil,
+        modelHTTPClient: any AIAssistantHTTPClient = URLSession.shared,
         strategies: [any SelectedTextCapturing] = []
     ) -> AIAssistantPlugin {
         let storage = storage ?? AIAssistantInMemoryPluginStorage()
@@ -697,8 +912,38 @@ final class AIAssistantPluginTests: XCTestCase {
             panelController: panelController ?? RecordingAIAssistantPanelController(),
             selectedTextCapturePipeline: SelectedTextCapturePipeline(strategies: strategies),
             providerFactoryOverride: providerFactoryOverride,
+            modelHTTPClient: modelHTTPClient,
             clipboardTextProvider: clipboardTextProvider
         )
+    }
+}
+
+private actor RecordingDefaultServiceClient: AIAssistantHTTPClient {
+    private var request: URLRequest?
+
+    func lastRequest() -> URLRequest? { request }
+
+    func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        self.request = request
+        let data = Data(#"{"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"sample result"}]}]}"#.utf8)
+        let url = try XCTUnwrap(request.url)
+        return (data, try XCTUnwrap(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)))
+    }
+}
+
+private actor ScriptedServiceHTTPClient: AIAssistantHTTPClient {
+    private let handler: @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
+    private var requests: [URLRequest] = []
+
+    init(handler: @escaping @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)) {
+        self.handler = handler
+    }
+
+    func lastRequest() -> URLRequest? { requests.last }
+
+    func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        requests.append(request)
+        return try await handler(request)
     }
 }
 
@@ -736,36 +981,36 @@ private final class StaticSelectionCapture: SelectedTextCapturing {
 }
 
 private final class CountingAIAssistantSecretStore: AIAssistantSecretStoring, @unchecked Sendable {
-    private var apiKey: String?
+    private var keys: [String?: String] = [:]
     private(set) var loadCount = 0
     private(set) var saveCount = 0
     var saveFailure: (changesKey: Bool, readFails: Bool)?
 
     init(apiKey: String?) {
-        self.apiKey = apiKey
+        keys[nil] = apiKey
     }
 
-    func containsAPIKey() throws -> Bool {
-        apiKey?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+    func containsAPIKey(forProfileID profileID: String?) throws -> Bool {
+        keys[profileID]?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
     }
 
-    func loadAPIKey() throws -> String? {
+    func loadAPIKey(forProfileID profileID: String?) throws -> String? {
         loadCount += 1
         if saveCount > 0, saveFailure?.readFails == true { throw CocoaError(.fileReadUnknown) }
-        return apiKey
+        return keys[profileID]
     }
 
-    func saveAPIKey(_ apiKey: String) throws {
+    func saveAPIKey(_ apiKey: String, forProfileID profileID: String?) throws {
         saveCount += 1
         if let saveFailure {
-            if saveFailure.changesKey { self.apiKey = apiKey }
+            if saveFailure.changesKey { keys[profileID] = apiKey }
             throw CocoaError(.fileWriteUnknown)
         }
-        self.apiKey = apiKey
+        keys[profileID] = apiKey
     }
 
-    func deleteAPIKey() throws {
-        apiKey = nil
+    func deleteAPIKey(forProfileID profileID: String?) throws {
+        keys[profileID] = nil
     }
 }
 
@@ -774,6 +1019,8 @@ private final class RecordingAIAssistantPanelController: AIAssistantPanelControl
     var onAction: ((AIAssistantPanelAction) -> Void)?
     var isVisible = false
     private(set) var snapshot: AIAssistantPanelSnapshot?
+
+    func setTemplates(_ templates: [AIAssistantPanelTemplate], selectedID: String) {}
 
     func show(snapshot: AIAssistantPanelSnapshot) {
         isVisible = true

@@ -4,10 +4,10 @@ import MacToolsPluginKit
 import Security
 
 protocol AIAssistantSecretStoring: Sendable {
-    func containsAPIKey() throws -> Bool
-    func loadAPIKey() throws -> String?
-    func saveAPIKey(_ apiKey: String) throws
-    func deleteAPIKey() throws
+    func containsAPIKey(forProfileID profileID: String?) throws -> Bool
+    func loadAPIKey(forProfileID profileID: String?) throws -> String?
+    func saveAPIKey(_ apiKey: String, forProfileID profileID: String?) throws
+    func deleteAPIKey(forProfileID profileID: String?) throws
 }
 
 struct AIAssistantSecretStore: AIAssistantSecretStoring {
@@ -25,9 +25,9 @@ struct AIAssistantSecretStore: AIAssistantSecretStoring {
         self.account = account
     }
 
-    func containsAPIKey() throws -> Bool {
+    func containsAPIKey(forProfileID profileID: String?) throws -> Bool {
         var query = baseQuery
-        query[kSecAttrAccount as String] = account
+        query[kSecAttrAccount as String] = keychainAccount(for: profileID)
         let context = LAContext()
         context.interactionNotAllowed = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -49,9 +49,9 @@ struct AIAssistantSecretStore: AIAssistantSecretStoring {
         }
     }
 
-    func loadAPIKey() throws -> String? {
+    func loadAPIKey(forProfileID profileID: String?) throws -> String? {
         var query = baseQuery
-        query[kSecAttrAccount as String] = account
+        query[kSecAttrAccount as String] = keychainAccount(for: profileID)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
 
@@ -75,17 +75,17 @@ struct AIAssistantSecretStore: AIAssistantSecretStoring {
         }
     }
 
-    func saveAPIKey(_ apiKey: String) throws {
+    func saveAPIKey(_ apiKey: String, forProfileID profileID: String?) throws {
         let trimmedAPIKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard !trimmedAPIKey.isEmpty else {
-            try deleteAPIKey()
+            try deleteAPIKey(forProfileID: profileID)
             return
         }
 
         let data = Data(trimmedAPIKey.utf8)
         var attributes = baseQuery
-        attributes[kSecAttrAccount as String] = account
+        attributes[kSecAttrAccount as String] = keychainAccount(for: profileID)
         attributes[kSecValueData as String] = data
         attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
 
@@ -100,7 +100,7 @@ struct AIAssistantSecretStore: AIAssistantSecretStoring {
             updateAttributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
 
             var updateQuery = baseQuery
-            updateQuery[kSecAttrAccount as String] = account
+            updateQuery[kSecAttrAccount as String] = keychainAccount(for: profileID)
             let updateStatus = SecItemUpdate(updateQuery as CFDictionary, updateAttributes as CFDictionary)
             guard updateStatus == errSecSuccess else {
                 throw AIAssistantSecretStoreError.security(updateStatus)
@@ -110,14 +110,18 @@ struct AIAssistantSecretStore: AIAssistantSecretStoring {
         }
     }
 
-    func deleteAPIKey() throws {
+    func deleteAPIKey(forProfileID profileID: String?) throws {
         var query = baseQuery
-        query[kSecAttrAccount as String] = account
+        query[kSecAttrAccount as String] = keychainAccount(for: profileID)
         let status = SecItemDelete(query as CFDictionary)
 
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw AIAssistantSecretStoreError.security(status)
         }
+    }
+
+    private func keychainAccount(for profileID: String?) -> String {
+        profileID.map { "ai-assistant.provider.\($0).api-key" } ?? account
     }
 
     private var baseQuery: [String: Any] {

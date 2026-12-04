@@ -150,4 +150,44 @@ final class AIAssistantOpenAICompatibleConfigurationTests: XCTestCase {
             "http://172.29.227.37:51381/v1/models"
         )
     }
+
+    func testRejectsMismatchedExplicitEndpointsAndInvalidGeminiModels() throws {
+        XCTAssertEqual(
+            OpenAICompatibleConfiguration(
+                baseURL: "https://api.openai.com/v1/chat/completions",
+                apiFormat: .responses
+            ).validationError,
+            .endpointFormatMismatch
+        )
+        XCTAssertEqual(
+            OpenAICompatibleConfiguration(
+                baseURL: "https://api.anthropic.com/v1/messages",
+                apiFormat: .chatCompletions
+            ).validationError,
+            .endpointFormatMismatch
+        )
+        XCTAssertEqual(
+            OpenAICompatibleConfiguration(
+                baseURL: "https://generativelanguage.googleapis.com",
+                model: "bad/model",
+                apiFormat: .geminiGenerateContent
+            ).validationError,
+            .invalidGeminiModel
+        )
+
+        let gemini = OpenAICompatibleConfiguration(
+            baseURL: "https://generativelanguage.googleapis.com",
+            model: "models/gemini-2.5-flash",
+            apiFormat: .geminiGenerateContent
+        )
+        XCTAssertNil(gemini.validationError)
+        XCTAssertEqual(
+            try gemini.endpointURL().absoluteString,
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+        )
+        XCTAssertEqual(
+            try gemini.modelsEndpointURL().absoluteString,
+            "https://generativelanguage.googleapis.com/v1beta/models"
+        )
+    }
 }

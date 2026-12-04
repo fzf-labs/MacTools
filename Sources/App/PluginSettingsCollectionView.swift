@@ -1,15 +1,24 @@
+import AppKit
 import SwiftUI
 import MacToolsPluginKit
+
+private struct ScopedCollectionField: Identifiable {
+    let scope: String
+    let field: PluginSettingsCollectionField
+
+    var id: String { "\(scope):\(field.id)" }
+}
 
 struct PluginSettingsCollectionView: View {
     let pluginID: String
     let access: PluginSettingsCollectionAccess?
+    var externalRevision: UInt64 = 0
     let reload: () -> Void
     @State private var revision = 0
     @FocusState private var focusedField: String?
 
     var body: some View {
-        let _ = revision
+        let _ = (revision, externalRevision)
         if let snapshot = access?.snapshot() {
             ScrollViewReader { proxy in
                 Form {
@@ -22,11 +31,12 @@ struct PluginSettingsCollectionView: View {
                         }
                     }
                     if let editor = snapshot.editor {
+                        let scope = editor.itemID ?? "__addition__"
                         Section(editor.title) {
-                            ForEach(editor.fields) { field in
-                                fieldRow(field, itemID: editor.itemID, error: snapshot.error)
-                                    .focused($focusedField, equals: field.id)
-                                    .id(field.id)
+                            ForEach(editor.fields.map { ScopedCollectionField(scope: scope, field: $0) }) { scoped in
+                                fieldRow(scoped.field, itemID: editor.itemID, error: snapshot.error)
+                                    .focused($focusedField, equals: scoped.field.id)
+                                    .id(scoped.field.id)
                             }
                             if !editor.commands.isEmpty {
                                 commands(editor.commands, itemID: editor.itemID)
@@ -43,7 +53,14 @@ struct PluginSettingsCollectionView: View {
                     focusedField = fieldID
                 }
                 .onChange(of: snapshot.editor?.itemID) { _, _ in
-                    if snapshot.error == nil { proxy.scrollTo("collection-editor", anchor: .top) }
+                    if snapshot.error == nil {
+                        clearEditorFocus()
+                    }
+                }
+                .onChange(of: snapshot.editor != nil) { hadEditor, hasEditor in
+                    if !hadEditor && hasEditor && snapshot.error == nil {
+                        proxy.scrollTo("collection-editor", anchor: .center)
+                    }
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if snapshot.status != nil || snapshot.error != nil || !snapshot.footerCommands.isEmpty {
@@ -153,7 +170,17 @@ struct PluginSettingsCollectionView: View {
     }
 
     private func send(_ action: PluginSettingsCollectionAction) {
+        if case .select = action {
+            clearEditorFocus()
+        }
         access?.send(action)
         revision &+= 1
+    }
+
+    private func clearEditorFocus() {
+        focusedField = nil
+        if NSApp.keyWindow?.firstResponder is NSTextView {
+            NSApp.keyWindow?.makeFirstResponder(nil)
+        }
     }
 }

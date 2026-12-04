@@ -24,7 +24,7 @@ localOnly: 8; none: 16; partial: 32; portable: 6; unsupported: 1.
 | [Clipboard](../../Plugins/ClipboardHistory) | `clipboard` | partial | private-content, local-activation |
 | [Object Storage Upload](../../Plugins/CloudflareR2) | `cloudflare-r2` | partial | credentials, local-activation, history |
 | [Color Picker](../../Plugins/ColorPicker) | `color-picker` | localOnly | history |
-| [Apple Container Status](../../Plugins/ContainerIndicator) | `container-indicator` | none | — |
+| [Apple Container](../../Plugins/ContainerIndicator) | `container-indicator` | none | — |
 | [Device Battery](../../Plugins/DeviceBattery) | `device-battery` | partial | device-state, permissions |
 | [Disk Cleanup](../../Plugins/DiskClean) | `disk-clean` | localOnly | local-policy |
 | [Display Brightness](../../Plugins/DisplayBrightness) | `display-brightness` | partial | device-state |

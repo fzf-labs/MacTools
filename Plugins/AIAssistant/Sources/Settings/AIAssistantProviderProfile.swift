@@ -11,6 +11,7 @@ struct AIAssistantProviderProfile: Codable, Equatable, Identifiable, Sendable {
     var model: String
     var temperature: Double
     var enableReasoning: Bool
+    var apiFormat: ModelAPIFormat
 
     init(
         id: String = UUID().uuidString,
@@ -19,7 +20,8 @@ struct AIAssistantProviderProfile: Codable, Equatable, Identifiable, Sendable {
         baseURL: String = OpenAICompatibleConfiguration.defaultBaseURL,
         model: String = OpenAICompatibleConfiguration.defaultModel,
         temperature: Double = OpenAICompatibleConfiguration.defaultTemperature,
-        enableReasoning: Bool = false
+        enableReasoning: Bool = false,
+        apiFormat: ModelAPIFormat = .chatCompletions
     ) {
         self.id = id
         self.name = name
@@ -28,6 +30,7 @@ struct AIAssistantProviderProfile: Codable, Equatable, Identifiable, Sendable {
         self.model = model
         self.temperature = temperature
         self.enableReasoning = enableReasoning
+        self.apiFormat = apiFormat
     }
 
     static func defaultProfile(
@@ -49,8 +52,17 @@ struct AIAssistantProviderProfile: Codable, Equatable, Identifiable, Sendable {
             baseURL: baseURL,
             model: model,
             temperature: temperature,
-            reasoningRequested: enableReasoning ? true : nil
+            reasoningRequested: enableReasoning ? true : nil,
+            apiFormat: apiFormat
         )
+    }
+
+    var credentialDestination: String {
+        let address = configuration.normalizedBaseURL
+        guard apiFormat != .chatCompletions, var components = URLComponents(string: address) else { return address }
+        // Include the protocol in the local grant without modifying the request URL.
+        components.fragment = apiFormat.rawValue
+        return components.string ?? address
     }
 
     var validationError: AIAssistantProviderProfileValidationError? {
@@ -81,6 +93,7 @@ struct AIAssistantProviderProfile: Codable, Equatable, Identifiable, Sendable {
         case model
         case temperature
         case enableReasoning
+        case apiFormat
     }
 
     init(from decoder: Decoder) throws {
@@ -92,6 +105,7 @@ struct AIAssistantProviderProfile: Codable, Equatable, Identifiable, Sendable {
         model = try container.decodeIfPresent(String.self, forKey: .model) ?? OpenAICompatibleConfiguration.defaultModel
         temperature = try container.decodeIfPresent(Double.self, forKey: .temperature) ?? OpenAICompatibleConfiguration.defaultTemperature
         enableReasoning = try container.decodeIfPresent(Bool.self, forKey: .enableReasoning) ?? false
+        apiFormat = try container.decodeIfPresent(ModelAPIFormat.self, forKey: .apiFormat) ?? .chatCompletions
     }
 
     func encode(to encoder: Encoder) throws {
@@ -103,6 +117,7 @@ struct AIAssistantProviderProfile: Codable, Equatable, Identifiable, Sendable {
         try container.encode(model, forKey: .model)
         try container.encode(temperature, forKey: .temperature)
         try container.encode(enableReasoning, forKey: .enableReasoning)
+        try container.encode(apiFormat, forKey: .apiFormat)
     }
 }
 

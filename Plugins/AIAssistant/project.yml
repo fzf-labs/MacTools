@@ -7,3 +7,6 @@ core:
     - ../../Sources/PluginSupport/PortablePreferencesStore.swift
     - ../../Sources/PluginSupport/PortablePreferencesValidation.swift
     - ../../Sources/PluginSupport/PortableCredentialAuthorization.swift
+    - ../../Sources/PluginSupport/ModelAPIFormat.swift
+    - ../../Sources/PluginSupport/ModelAPIExchange.swift
+    - ../../Sources/PluginSupport/ModelAPIRedirectDelegate.swift

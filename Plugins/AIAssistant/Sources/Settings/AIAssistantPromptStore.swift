@@ -71,7 +71,7 @@ struct AIAssistantPromptStore {
     static func defaultPrompts(localization: PluginLocalization = PluginLocalization(bundle: .main)) -> [AIAssistantPrompt] {
         [
             AIAssistantPrompt(
-                id: "translate",
+                id: AIAssistantConstants.PromptID.translate,
                 name: localization.string("prompt.default.translate.name", defaultValue: "翻译"),
                 template: localization.string(
                     "prompt.default.translate.template",
@@ -84,7 +84,7 @@ struct AIAssistantPromptStore {
                 isEnabled: true
             ),
             AIAssistantPrompt(
-                id: "summarize",
+                id: AIAssistantConstants.PromptID.summarize,
                 name: localization.string("prompt.default.summarize.name", defaultValue: "总结"),
                 template: localization.string(
                     "prompt.default.summarize.template",
@@ -97,7 +97,7 @@ struct AIAssistantPromptStore {
                 isEnabled: true
             ),
             AIAssistantPrompt(
-                id: "polish",
+                id: AIAssistantConstants.PromptID.polish,
                 name: localization.string("prompt.default.polish.name", defaultValue: "润色"),
                 template: localization.string(
                     "prompt.default.polish.template",

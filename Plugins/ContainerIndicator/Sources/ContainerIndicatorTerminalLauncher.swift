@@ -3,7 +3,7 @@ import Darwin
 import Foundation
 
 /// A running resource that can open an interactive shell.
-public enum ContainerTerminalTarget: Equatable, Sendable {
+public enum ContainerTerminalTarget: Hashable, Sendable {
     case container(id: String)
     case machine(id: String)
 

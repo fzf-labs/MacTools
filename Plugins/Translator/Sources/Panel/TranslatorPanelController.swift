@@ -84,13 +84,7 @@ final class TranslatorPanelController: TranslatorPanelControlling {
         panel.onRestore = { [weak self] in self?.resizeVisiblePanel(includingHidden: true) }
         panel.onFrameChange = { [weak self] in self?.syncPlacementScreen() }
 
-        let rootView = TranslatorPanelHostView(model: model, localization: localization, onHeightChange: { [weak self] height in
-            guard let self, height.isFinite, height > 0 else { return }
-            let height = min(height.rounded(.up), Self.maximumHeight)
-            guard height != contentHeight else { return }
-            contentHeight = height
-            DispatchQueue.main.async { [weak self] in self?.resizeVisiblePanel() }
-        }) { [weak self] action in
+        let handleAction: (TranslatorPanelAction) -> Void = { [weak self] action in
             guard let self else { return }
             if action == .togglePin, let panelWindow {
                 panelWindow.isPinned.toggle()
@@ -101,6 +95,13 @@ final class TranslatorPanelController: TranslatorPanelControlling {
                 onAction?(action)
             }
         }
+        let rootView = TranslatorPanelHostView(model: model, localization: localization, onHeightChange: { [weak self] height in
+            guard let self, height.isFinite, height > 0 else { return }
+            let height = min(height.rounded(.up), Self.maximumHeight)
+            guard height != contentHeight else { return }
+            contentHeight = height
+            DispatchQueue.main.async { [weak self] in self?.resizeVisiblePanel() }
+        }, onAction: handleAction)
         let hostingView = NSHostingView(rootView: rootView
             .background {
                 PluginPaletteSurface(reducesTransparency: false)
@@ -108,6 +109,16 @@ final class TranslatorPanelController: TranslatorPanelControlling {
             })
         hostingView.sizingOptions = []
         panel.contentView = hostingView
+
+        let titlebarView = NSHostingView(rootView: TranslatorPanelTitlebar(
+            model: model, localization: localization, onAction: handleAction
+        ))
+        titlebarView.frame.size = titlebarView.fittingSize
+        titlebarView.sizingOptions = []
+        let titlebarAccessory = NSTitlebarAccessoryViewController()
+        titlebarAccessory.layoutAttribute = .right
+        titlebarAccessory.view = titlebarView
+        panel.addTitlebarAccessoryViewController(titlebarAccessory)
         return panel
     }
 

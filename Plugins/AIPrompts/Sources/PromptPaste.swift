@@ -14,6 +14,7 @@ protocol PromptPasteAccess {
     func focusedInput(in pid: pid_t) async -> Focus?
     func elementStillFocused(_ focus: Focus, in pid: pid_t) async -> Bool
     func focusStillMatches(_ focus: Focus, in pid: pid_t) async -> Bool
+    func nativeFocusState(_ focus: Focus, in pid: pid_t) async -> PromptNativeFocusState
     func discard(_ focus: Focus)
     func refocus(_ focus: Focus) async
     func textValue(_ focus: Focus) async -> String?
@@ -24,6 +25,18 @@ protocol PromptPasteAccess {
     func activate(_ pid: pid_t) -> Bool
     func writeClipboard(_ text: String, replacing version: Int) -> PromptClipboardWrite
     func sendPaste(to pid: pid_t) -> Bool
+}
+
+extension PromptPasteAccess {
+    func nativeFocusState(_ focus: Focus, in pid: pid_t) async -> PromptNativeFocusState {
+        await focusStillMatches(focus, in: pid) ? .matched : .mismatched
+    }
+}
+
+enum PromptNativeFocusState: Equatable, Sendable {
+    case matched
+    case settling
+    case mismatched
 }
 
 enum PromptInsertionAttempt {
@@ -178,10 +191,17 @@ struct PromptPaste<Access: PromptPasteAccess> {
     private func pasteAtNativeCaret(
         pid: pid_t, capturedTarget: Target?, version: Int, isCurrent: () -> Bool, isOriginCurrent: () -> Bool
     ) async -> PromptOutput {
-        let deadline = ContinuousClock.now + .milliseconds(300)
+        let modifierDeadline = ContinuousClock.now + .milliseconds(300)
         while access.modifiersHeld, isCurrent(), isOriginCurrent(), !Task.isCancelled,
-              ContinuousClock.now < deadline {
+              ContinuousClock.now < modifierDeadline {
             try? await Task.sleep(for: .milliseconds(15))
+        }
+        guard isCurrent(), !Task.isCancelled else { return .cancelled }
+        guard isOriginCurrent() else { return .copied }
+        // Reclaim key-window focus explicitly when returning from a nonactivating picker,
+        // especially for Electron/WebView windows and when another host window exists.
+        if access.frontmostPID == pid || access.frontmostPID == access.hostPID {
+            _ = access.activate(pid)
         }
         // Give the external window time to reclaim key focus after the picker orders out.
         try? await Task.sleep(for: .milliseconds(80))
@@ -189,12 +209,43 @@ struct PromptPaste<Access: PromptPasteAccess> {
         guard isOriginCurrent(), access.frontmostPID == pid, !access.modifiersHeld,
               await access.allowsNativePaste(in: pid) else { return .copied }
         if let capturedTarget {
-            guard capturedTarget.pid == pid, await access.focusStillMatches(capturedTarget.focus, in: pid),
-                  await access.originalCaretMatches(capturedTarget.focus, allowingUnreportedSelection: true)
-            else { return .copied }
+            guard capturedTarget.pid == pid else { return .copied }
+            var settledAfterWait = false
+            var nudgedFocus = false
+            var settlingCount = 0
+            let focusDeadline = ContinuousClock.now + .milliseconds(240)
+            while true {
+                let state = await access.nativeFocusState(capturedTarget.focus, in: pid)
+                guard isCurrent(), !Task.isCancelled else { return .cancelled }
+                guard isOriginCurrent(), access.frontmostPID == pid, !access.modifiersHeld else { return .copied }
+                switch state {
+                case .matched:
+                    break
+                case .mismatched:
+                    return .copied
+                case .settling:
+                    if ContinuousClock.now >= focusDeadline {
+                        break
+                    }
+                    settlingCount += 1
+                    if !nudgedFocus, settlingCount >= 2 {
+                        nudgedFocus = true
+                        await access.refocus(capturedTarget.focus)
+                    }
+                    settledAfterWait = true
+                    try? await Task.sleep(for: .milliseconds(25))
+                    continue
+                }
+                break
+            }
+            if settledAfterWait {
+                guard isCurrent(), !Task.isCancelled else { return .cancelled }
+                guard isOriginCurrent(), access.frontmostPID == pid, !access.modifiersHeld,
+                      await access.allowsNativePaste(in: pid) else { return .copied }
+            }
         }
         guard isCurrent(), !Task.isCancelled else { return .cancelled }
-        guard isOriginCurrent(), access.frontmostPID == pid else { return .copied }
+        guard isOriginCurrent(), access.frontmostPID == pid, !access.modifiersHeld else { return .copied }
         guard access.clipboardVersion == version else { return .clipboardChanged }
         return access.sendPaste(to: pid) ? .pasteDispatched : .copied
     }
@@ -327,6 +378,13 @@ struct SystemPromptPasteAccess: PromptPasteAccess {
         return isTrusted && frontmostPID == pid && !modifiersHeld
     }
 
+    func nativeFocusState(_ focus: UUID, in pid: pid_t) async -> PromptNativeFocusState {
+        guard isTrusted, frontmostPID == pid, !modifiersHeld else { return .mismatched }
+        let state = await PromptFieldRegistry.shared.nativeFocusState(focus, pid: pid)
+        guard isTrusted, frontmostPID == pid, !modifiersHeld else { return .mismatched }
+        return state
+    }
+
     func discard(_ focus: UUID) {
         PromptFieldRegistry.shared.discard(focus)
     }
@@ -381,7 +439,8 @@ struct SystemPromptPasteAccess: PromptPasteAccess {
 /// Remote Accessibility reads stay on one serial queue so a slow app cannot block the main thread.
 final class PromptFieldRegistry: @unchecked Sendable {
     static let shared = PromptFieldRegistry()
-    private static let messagingTimeout: Float = 0.08
+    private static let messagingTimeout: Float = 0.2
+    private static let maxReadableCharacterCount = 100_000
 
     private struct Input {
         let element: AXUIElement
@@ -416,11 +475,64 @@ final class PromptFieldRegistry: @unchecked Sendable {
                 guard let field = self.fields[id], field.pid == pid,
                       let window = self.elementAttribute(kAXFocusedWindowAttribute, of: app),
                       CFEqual(field.window, window),
-                      let input = self.focusedInput(in: app, window: window, pid: pid) else {
+                      let element = self.focusedElement(in: app, window: window, pid: pid) else {
                     continuation.resume(returning: false)
                     return
                 }
-                continuation.resume(returning: CFEqual(field.element, input.element))
+                if CFEqual(field.element, element) {
+                    continuation.resume(returning: true)
+                    return
+                }
+                guard self.isSameLogicalField(field.element, element),
+                      self.inputMethod(for: element) != nil else {
+                    continuation.resume(returning: false)
+                    return
+                }
+                continuation.resume(returning: true)
+            }
+        }
+    }
+
+    func nativeFocusState(_ id: UUID, pid: pid_t) async -> PromptNativeFocusState {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                guard let field = self.fields[id], field.pid == pid else {
+                    continuation.resume(returning: .mismatched)
+                    return
+                }
+                let app = AXUIElementCreateApplication(pid)
+                guard let window = self.elementAttribute(kAXFocusedWindowAttribute, of: app) else {
+                    continuation.resume(returning: .settling)
+                    return
+                }
+                guard CFEqual(field.window, window) else {
+                    continuation.resume(returning: .mismatched)
+                    return
+                }
+                guard let element = self.focusedElement(in: app, window: window, pid: pid) else {
+                    continuation.resume(returning: .settling)
+                    return
+                }
+                if self.isSecureElement(element) {
+                    continuation.resume(returning: .mismatched)
+                    return
+                }
+                if CFEqual(field.element, element) || self.isSameLogicalField(field.element, element) {
+                    if field.input.method == .accessibilityReplacement, field.selection != nil {
+                        _ = self.restoreCaret(field, currentValue: self.textValue(of: element), element: element)
+                    }
+                    continuation.resume(returning: .matched)
+                    return
+                }
+                if self.isChildOfField(element, parent: field.element) {
+                    continuation.resume(returning: .matched)
+                    return
+                }
+                if self.inputMethod(for: element) != nil {
+                    continuation.resume(returning: .mismatched)
+                    return
+                }
+                continuation.resume(returning: .settling)
             }
         }
     }
@@ -433,8 +545,9 @@ final class PromptFieldRegistry: @unchecked Sendable {
         await withCheckedContinuation { continuation in
             queue.async {
                 if let field = self.fields[id] {
-                    AXUIElementSetMessagingTimeout(field.window, Self.messagingTimeout)
+                    self.applyMessagingTimeout(to: field.window)
                     AXUIElementPerformAction(field.window, kAXRaiseAction as CFString)
+                    self.applyMessagingTimeout(to: field.element)
                     AXUIElementSetAttributeValue(field.element, kAXFocusedAttribute as CFString, kCFBooleanTrue)
                 }
                 continuation.resume()
@@ -470,6 +583,7 @@ final class PromptFieldRegistry: @unchecked Sendable {
                     continuation.resume(returning: .ready(previous: previous, accepted: false))
                     return
                 }
+                self.applyMessagingTimeout(to: field.element)
                 let status = AXUIElementSetAttributeValue(
                     field.element, kAXSelectedTextAttribute as CFString, text as CFString
                 )
@@ -510,9 +624,7 @@ final class PromptFieldRegistry: @unchecked Sendable {
                 let app = AXUIElementCreateApplication(pid)
                 let element = self.elementAttribute(kAXFocusedUIElementAttribute, of: app)
                     ?? self.elementAttribute(kAXFocusedUIElementAttribute, of: AXUIElementCreateSystemWide())
-                let secure = element.map {
-                    self.attribute(kAXSubroleAttribute, of: $0) as? String == kAXSecureTextFieldSubrole
-                }
+                let secure = element.map { self.isSecureElement($0) }
                 continuation.resume(returning: secure == true)
             }
         }
@@ -560,28 +672,35 @@ final class PromptFieldRegistry: @unchecked Sendable {
     }
 
     private func focusedInput(in app: AXUIElement, window: AXUIElement, pid: pid_t) -> Input? {
-        if let input = verifiedInput(of: app, window: window, pid: pid) {
-            return input
-        }
-        return verifiedInput(of: AXUIElementCreateSystemWide(), window: window, pid: pid)
-    }
-
-    private func verifiedInput(of application: AXUIElement, window: AXUIElement, pid: pid_t) -> Input? {
-        guard let element = elementAttribute(kAXFocusedUIElementAttribute, of: application),
-              belongs(element, to: window, pid: pid),
+        guard let element = focusedElement(in: app, window: window, pid: pid),
               let method = inputMethod(for: element) else { return nil }
         return Input(element: element, method: method)
     }
 
-    private func restoreCaret(_ field: Field, currentValue: String?) -> Bool {
+    private func focusedElement(in app: AXUIElement, window: AXUIElement, pid: pid_t) -> AXUIElement? {
+        if let element = verifiedElement(of: app, window: window, pid: pid) {
+            return element
+        }
+        return verifiedElement(of: AXUIElementCreateSystemWide(), window: window, pid: pid)
+    }
+
+    private func verifiedElement(of application: AXUIElement, window: AXUIElement, pid: pid_t) -> AXUIElement? {
+        guard let element = elementAttribute(kAXFocusedUIElementAttribute, of: application),
+              belongs(element, to: window, pid: pid) else { return nil }
+        return element
+    }
+
+    private func restoreCaret(_ field: Field, currentValue: String?, element: AXUIElement? = nil) -> Bool {
+        let targetElement = element ?? field.element
         guard var range = PromptCaretRestore.range(
             saved: field.selection, savedValue: field.value, currentValue: currentValue
         ) else { return false }
-        if PromptCaretRestore.matches(range, current: selectedRange(of: field.element)) { return true }
+        if PromptCaretRestore.matches(range, current: selectedRange(of: targetElement)) { return true }
+        applyMessagingTimeout(to: targetElement)
         guard let value = AXValueCreate(.cfRange, &range),
-              AXUIElementSetAttributeValue(field.element, kAXSelectedTextRangeAttribute as CFString, value) == .success
+              AXUIElementSetAttributeValue(targetElement, kAXSelectedTextRangeAttribute as CFString, value) == .success
         else { return false }
-        return PromptCaretRestore.matches(range, current: selectedRange(of: field.element))
+        return PromptCaretRestore.matches(range, current: selectedRange(of: targetElement))
     }
 
     private func selectedRange(of element: AXUIElement) -> CFRange? {
@@ -620,17 +739,80 @@ final class PromptFieldRegistry: @unchecked Sendable {
 
     private func enabledWebAttributes(of element: AXUIElement) -> [String] {
         guard (attribute(kAXEnabledAttribute, of: element) as? Bool) != false else { return [] }
+        applyMessagingTimeout(to: element)
         var names: CFArray?
         guard AXUIElementCopyAttributeNames(element, &names) == .success else { return [] }
         return names as? [String] ?? []
     }
 
     private func textValue(of element: AXUIElement) -> String? {
-        let value = attribute(kAXValueAttribute, of: element)
-        return (value as? String) ?? (value as? NSAttributedString)?.string
+        if let value = attribute(kAXValueAttribute, of: element) {
+            if let text = value as? String { return text }
+            if let attributed = value as? NSAttributedString { return attributed.string }
+        }
+        guard let count = (attribute(kAXNumberOfCharactersAttribute, of: element) as? NSNumber)?.intValue,
+              count >= 0, count <= Self.maxReadableCharacterCount else { return nil }
+        var range = CFRange(location: 0, length: count)
+        guard let parameter = AXValueCreate(.cfRange, &range) else { return nil }
+        applyMessagingTimeout(to: element)
+        var raw: CFTypeRef?
+        guard AXUIElementCopyParameterizedAttributeValue(
+            element, kAXStringForRangeParameterizedAttribute as CFString, parameter, &raw
+        ) == .success else { return nil }
+        return (raw as? String) ?? (raw as? NSAttributedString)?.string
+    }
+
+    private func isSecureElement(_ element: AXUIElement) -> Bool {
+        attribute(kAXSubroleAttribute, of: element) as? String == kAXSecureTextFieldSubrole
+    }
+
+    private func isChildOfField(_ element: AXUIElement, parent expected: AXUIElement) -> Bool {
+        guard let parent = elementAttribute(kAXParentAttribute, of: element) else { return false }
+        return CFEqual(parent, expected)
+    }
+
+    private func isSameLogicalField(_ saved: AXUIElement, _ current: AXUIElement) -> Bool {
+        guard let savedRole = attribute(kAXRoleAttribute, of: saved) as? String,
+              let currentRole = attribute(kAXRoleAttribute, of: current) as? String,
+              savedRole == currentRole else { return false }
+        let savedSubrole = attribute(kAXSubroleAttribute, of: saved) as? String
+        let currentSubrole = attribute(kAXSubroleAttribute, of: current) as? String
+        guard savedSubrole == currentSubrole else { return false }
+        if let savedDOM = attribute("AXDOMIdentifier", of: saved) as? String, !savedDOM.isEmpty,
+           let currentDOM = attribute("AXDOMIdentifier", of: current) as? String,
+           savedDOM == currentDOM {
+            return true
+        }
+        if let savedID = attribute(kAXIdentifierAttribute, of: saved) as? String, !savedID.isEmpty,
+           let currentID = attribute(kAXIdentifierAttribute, of: current) as? String,
+           savedID == currentID {
+            return true
+        }
+        guard let savedFrame = frame(of: saved), let currentFrame = frame(of: current) else { return false }
+        return abs(savedFrame.origin.x - currentFrame.origin.x) <= 1
+            && abs(savedFrame.origin.y - currentFrame.origin.y) <= 1
+            && abs(savedFrame.size.width - currentFrame.size.width) <= 1
+            && abs(savedFrame.size.height - currentFrame.size.height) <= 1
+    }
+
+    private func frame(of element: AXUIElement) -> CGRect? {
+        guard let rawPosition = attribute(kAXPositionAttribute, of: element),
+              CFGetTypeID(rawPosition) == AXValueGetTypeID(),
+              let rawSize = attribute(kAXSizeAttribute, of: element),
+              CFGetTypeID(rawSize) == AXValueGetTypeID() else { return nil }
+        let positionValue = rawPosition as! AXValue
+        let sizeValue = rawSize as! AXValue
+        guard AXValueGetType(positionValue) == .cgPoint, AXValueGetType(sizeValue) == .cgSize else { return nil }
+        var point = CGPoint.zero
+        var size = CGSize.zero
+        guard AXValueGetValue(positionValue, .cgPoint, &point),
+              AXValueGetValue(sizeValue, .cgSize, &size),
+              size.width > 0, size.height > 0 else { return nil }
+        return CGRect(origin: point, size: size)
     }
 
     private func isSettable(_ attribute: String, on element: AXUIElement) -> Bool {
+        applyMessagingTimeout(to: element)
         var editable = DarwinBoolean(false)
         return AXUIElementIsAttributeSettable(element, attribute as CFString, &editable) == .success
             && editable.boolValue
@@ -641,8 +823,13 @@ final class PromptFieldRegistry: @unchecked Sendable {
         return AXUIElementGetPid(element, &pid) == .success ? pid : nil
     }
 
-    private func attribute(_ name: String, of element: AXUIElement) -> CFTypeRef? {
+    private func applyMessagingTimeout(to element: AXUIElement) {
+        guard owner(of: element) != nil else { return }
         AXUIElementSetMessagingTimeout(element, Self.messagingTimeout)
+    }
+
+    private func attribute(_ name: String, of element: AXUIElement) -> CFTypeRef? {
+        applyMessagingTimeout(to: element)
         var value: CFTypeRef?
         return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
     }

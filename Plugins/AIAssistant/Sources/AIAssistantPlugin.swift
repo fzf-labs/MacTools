@@ -22,6 +22,7 @@ private struct AIAssistantPluginProvider: PluginProvider {
 final class AIAssistantPlugin:
     MacToolsPlugin,
     PluginSettingsPresenting,
+    PluginSettingsCollectionProviding,
     PluginActionProviding,
     PluginActionPermissionProviding,
     PluginShortcutEventHandling,
@@ -71,14 +72,15 @@ final class AIAssistantPlugin:
     private let panelController: any AIAssistantPanelControlling
     private let selectedTextCapturePipeline: SelectedTextCapturePipeline
     private let providerFactoryOverride: AIAssistantProviderFactory?
+    private let modelClient: OpenAICompatibleClient
     private let clipboardTextProvider: () -> String?
     private let providerProfileStore: AIAssistantProviderProfileStore
+    private let legacyCredentialProfileID: String?
     private let promptStore: AIAssistantPromptStore
     private let localization: PluginLocalization
     private var providerProfiles: [AIAssistantProviderProfile]
     private var prompts: [AIAssistantPrompt]
-    private var cachedAPIKey: String?
-    private var didLoadAPIKey = false
+    private var cachedAPIKeys: [String: String] = [:]
     private var apiKeyState: APIKeyState
     private var coordinator: AIAssistantCoordinator?
 
@@ -90,6 +92,7 @@ final class AIAssistantPlugin:
         panelController: (any AIAssistantPanelControlling)? = nil,
         selectedTextCapturePipeline: SelectedTextCapturePipeline? = nil,
         providerFactoryOverride: AIAssistantProviderFactory? = nil,
+        modelHTTPClient: any AIAssistantHTTPClient = URLSession.shared,
         clipboardTextProvider: @escaping () -> String? = { NSPasteboard.general.string(forType: .string) },
         localization: PluginLocalization? = nil
     ) {
@@ -106,18 +109,36 @@ final class AIAssistantPlugin:
             allowsSimulatedCopy: { context.storage.bool(forKey: AIAssistantConstants.StorageKey.allowsSimulatedCopy) }
         )
         self.providerFactoryOverride = providerFactoryOverride
+        self.modelClient = OpenAICompatibleClient(httpClient: modelHTTPClient, localization: localization)
         self.clipboardTextProvider = clipboardTextProvider
         let providerProfileStore = AIAssistantProviderProfileStore(storage: context.storage, localization: localization)
         self.providerProfileStore = providerProfileStore
-        self.providerProfiles = providerProfileStore.loadProfiles()
+        let profiles = providerProfileStore.loadProfiles()
+        self.providerProfiles = profiles
+        let legacyProfile = profiles.first { $0.apiFormat == .chatCompletions && $0.isEnabled && $0.validationError == nil }
+        // The old Keychain entry belonged to the one service that could actually run.
+        // Remember that identity locally before any import or service change.
+        let legacyKey = AIAssistantConstants.StorageKey.legacyCredentialProfileID
+        let portableStore = Self.portableStore(storage: context.storage)
+        if let existingID = context.storage.string(forKey: legacyKey) {
+            self.legacyCredentialProfileID = existingID.isEmpty ? nil : existingID
+        } else {
+            let legacyID = legacyProfile?.id ?? ""
+            let committed = portableStore.commit([legacyKey: .string(legacyID)])
+            self.legacyCredentialProfileID = committed ? legacyProfile?.id : nil
+        }
+        let seededEndpoints: [String: String]
+        if let legacyProfile, legacyProfile.id == self.legacyCredentialProfileID {
+            seededEndpoints = [legacyProfile.id: legacyProfile.credentialDestination]
+        } else {
+            seededEndpoints = [:]
+        }
         if !PortableCredentialAuthorization(storage: context.storage).seedIfNeeded(
-            profiles: Dictionary(self.providerProfiles.map { ($0.id, $0.baseURL) }, uniquingKeysWith: { first, _ in first }),
-            store: Self.portableStore(storage: context.storage)) {
+            profiles: seededEndpoints, store: portableStore) {
             AIAssistantLog.provider.error("Could not initialize local credential authorization.")
         }
         self.promptStore = AIAssistantPromptStore(storage: context.storage, localization: localization)
         self.prompts = promptStore.loadPrompts()
-        self.cachedAPIKey = nil
         self.apiKeyState = .unknown
         self.panelController.onAction = { [weak self] action in
             self?.handlePanelAction(action)
@@ -191,11 +212,11 @@ final class AIAssistantPlugin:
     /// (Option+1 / Option+2 / Option+3); custom prompts have no default.
     private func defaultBinding(for prompt: AIAssistantPrompt) -> ShortcutBinding? {
         switch prompt.id {
-        case "translate":
+        case AIAssistantConstants.PromptID.translate:
             return AIAssistantConstants.Defaults.translateShortcut
-        case "summarize":
+        case AIAssistantConstants.PromptID.summarize:
             return AIAssistantConstants.Defaults.summarizeShortcut
-        case "polish":
+        case AIAssistantConstants.PromptID.polish:
             return AIAssistantConstants.Defaults.polishShortcut
         default:
             return nil
@@ -268,7 +289,7 @@ final class AIAssistantPlugin:
                 )
             )
         }
-        guard !enabledValidProfiles.isEmpty else {
+        guard let profile = defaultProvider, profile.validationError == nil else {
             return .unavailable(
                 localization.string(
                     "action.unavailable.provider",
@@ -308,50 +329,41 @@ final class AIAssistantPlugin:
         return nil
     }
 
+    private static let servicesSectionID = "ai-service"
+
+    var settingsCollectionSectionIDs: Set<String> { [Self.servicesSectionID] }
+
+    func makeSettingsCollectionSession(sectionID: String) -> (any PluginSettingsCollectionSession)? {
+        guard sectionID == Self.servicesSectionID else { return nil }
+        let revision = providerEditorRevision
+        let resolvedDefaultID = defaultProvider?.id ?? providerProfiles.first(where: \.isEnabled)?.id
+        let keyIDs = Set(providerProfiles.filter { (try? hasStoredAPIKey(for: $0)) == true }.map(\.id))
+        return AIAssistantServiceEditor(
+            profiles: providerProfiles, defaultID: resolvedDefaultID, storedKeyIDs: keyIDs, localization: localization,
+            isCurrent: { [weak self] in self?.providerEditorRevision == revision },
+            isCredentialAuthorized: { [weak self] profile in self?.isCredentialAuthorized(for: profile) == true },
+            save: { [weak self] profiles, defaultID, keys in
+                self?.saveProviderConfiguration(profiles: profiles, defaultID: defaultID, apiKeys: keys)
+            },
+            fetchModels: { [weak self] profile, key in
+                await self?.fetchModels(profile: profile, apiKey: key) ?? .failure("")
+            },
+            testConnection: { [weak self] profile, key in
+                await self?.testConnection(profile: profile, apiKey: key) ?? .failure("")
+            },
+            onChange: { [weak self] in self?.onStateChange?() }
+        )
+    }
+
     var settingsPage: PluginSettingsPage? {
         .form(description: metadata.defaultDescription, sections: [
             promptBackupSection,
             PluginSettingsSection(
-                id: "ai-service",
+                id: Self.servicesSectionID,
                 title: localization.string("settings.service.title", defaultValue: "AI 服务"),
                 systemImage: "sparkles",
-                presentation: .groupedForm
-            ) { [weak self] _ in
-                if let self {
-                    let localization = self.localization
-                    AIAssistantServiceSettingsView(
-                        profiles: self.providerProfiles,
-                        apiKey: "",
-                        localization: localization,
-                        onSave: { [weak self] profiles, apiKey in
-                            self?.saveProviderConfiguration(profiles: profiles, apiKey: apiKey)
-                        },
-                        onFetchModels: { [weak self] profile, apiKey in
-                            guard let self else {
-                                return .failure(
-                                    localization.string(
-                                        "settings.modelList.unavailable",
-                                        defaultValue: "暂时无法获取模型列表"
-                                    )
-                                )
-                            }
-                            return await self.fetchModels(profile: profile, apiKey: apiKey)
-                        },
-                        onTestConnection: { [weak self] profile, apiKey in
-                            guard let self else {
-                                return .failure(
-                                    localization.string(
-                                        "settings.test.unavailable",
-                                        defaultValue: "暂时无法测试连接"
-                                    )
-                                )
-                            }
-                            return await self.testConnection(profile: profile, apiKey: apiKey)
-                        }
-                    )
-                    .id(self.providerEditorRevision)
-                }
-            },
+                rows: []
+            ),
             PluginSettingsSection(
                 id: "shortcut-input",
                 title: localization.string("settings.shortcutInput.title", defaultValue: "快捷键输入"),
@@ -522,6 +534,10 @@ final class AIAssistantPlugin:
         if !shortcutUsesClipboard, coordinator.hasSession(forPromptID: prompt.id), !coordinator.isPanelVisible {
             coordinator.reopenSession()
         } else {
+            panelController.setTemplates(
+                prompts.filter(\.isEnabled).map { AIAssistantPanelTemplate(id: $0.id, title: $0.normalizedName) },
+                selectedID: prompt.id
+            )
             let context = SelectedTextCaptureContext(
                 frontmostApplication: focusedWindowTargetProvider?()?.application
             )
@@ -564,7 +580,7 @@ final class AIAssistantPlugin:
         if !shortcutUsesClipboard && !accessibilityTrustProvider() {
             return localization.string("panel.subtitle.permissionRequired", defaultValue: "启用前需要辅助功能授权")
         }
-        if enabledValidProfiles.isEmpty {
+        if defaultProvider == nil || defaultProvider?.validationError != nil {
             return localization.string("panel.subtitle.needsProvider", defaultValue: "需要配置 AI 服务")
         }
 
@@ -579,8 +595,12 @@ final class AIAssistantPlugin:
         }
     }
 
-    private var enabledValidProfiles: [AIAssistantProviderProfile] {
-        providerProfiles.filter { $0.isEnabled && $0.validationError == nil }
+    private var defaultProvider: AIAssistantProviderProfile? {
+        let enabled = providerProfiles.filter(\.isEnabled)
+        if let id = storage.string(forKey: AIAssistantConstants.StorageKey.defaultProviderID), !id.isEmpty {
+            return enabled.first { $0.id == id }
+        }
+        return enabled.first { $0.validationError == nil }
     }
 
     private func handlePanelAction(_ action: AIAssistantPanelAction) {
@@ -622,22 +642,25 @@ final class AIAssistantPlugin:
             },
             panelController: panelController,
             clipboardTextProvider: clipboardTextProvider,
+            templateLookup: { [weak self] id in self?.prompts.first { $0.id == id && $0.isEnabled } },
             localization: localization
         )
     }
 
     private func resolveProvider() -> Result<ResolvedAIProvider, AIAssistantProviderError> {
-        guard let profile = enabledValidProfiles.first else {
+        let previousState = apiKeyState
+        defer {
+            if apiKeyState != previousState {
+                onStateChange?()
+            }
+        }
+        guard let profile = defaultProvider, profile.validationError == nil else {
             return .failure(AIAssistantProviderError(
                 message: localization.string("panelError.missingProvider", defaultValue: "请先配置 AI 服务")
             ))
         }
-
-        guard credentialAuthorization.allows(profileID: profile.id, baseURL: profile.baseURL) else {
-            return .failure(AIAssistantProviderError(message: localization.string("panelError.missingAPIKey", defaultValue: "请配置 API Key")))
-        }
         do {
-            let apiKey = try loadAPIKey()
+            let apiKey = try loadAPIKey(for: profile)
             guard let trimmedKey = Self.normalizedAPIKey(apiKey) else {
                 return .failure(AIAssistantProviderError(
                     message: localization.string("panelError.missingAPIKey", defaultValue: "请配置 API Key")
@@ -647,7 +670,7 @@ final class AIAssistantPlugin:
             return .success(
                 ResolvedAIProvider(
                     title: profile.normalizedName,
-                    client: OpenAICompatibleClient(localization: localization),
+                    client: modelClient,
                     configuration: profile.configuration,
                     apiKey: trimmedKey
                 )
@@ -664,14 +687,18 @@ final class AIAssistantPlugin:
         profile: AIAssistantProviderProfile,
         apiKey: String
     ) async -> AIAssistantOutcome<[String]> {
-        let resolved = await resolveAPIKey(preferred: apiKey, profile: profile)
+        do {
+            _ = try profile.configuration.modelsEndpointURL()
+        } catch {
+            return .failure(userFacingMessage(for: error))
+        }
+        let resolved = resolveAPIKey(preferred: apiKey, profile: profile)
         switch resolved {
         case let .failure(message):
             return .failure(message)
         case let .success(key):
-            let client = OpenAICompatibleClient(localization: localization)
             do {
-                let models = try await client.listModels(
+                let models = try await modelClient.listModels(
                     configuration: profile.configuration,
                     apiKey: key
                 )
@@ -693,14 +720,13 @@ final class AIAssistantPlugin:
             return .failure(validationError.errorDescription(localization: localization))
         }
 
-        let resolved = await resolveAPIKey(preferred: apiKey, profile: profile)
+        let resolved = resolveAPIKey(preferred: apiKey, profile: profile)
         switch resolved {
         case let .failure(message):
             return .failure(message)
         case let .success(key):
-            let client = OpenAICompatibleClient(localization: localization)
             do {
-                _ = try await client.complete(
+                _ = try await modelClient.complete(
                     prompt: localization.string(
                         "settings.test.prompt",
                         defaultValue: "请回复：连接成功"
@@ -720,95 +746,137 @@ final class AIAssistantPlugin:
 
     /// Resolves the effective API key for a request, preferring the edited field
     /// and falling back to the stored Keychain entry. Runs on `@MainActor`.
-    private func resolveAPIKey(preferred: String, profile: AIAssistantProviderProfile) async -> AIAssistantOutcome<String> {
-        if let normalizedKey = Self.normalizedAPIKey(preferred) {
-            return .success(normalizedKey)
+    private func resolveAPIKey(preferred: String, profile: AIAssistantProviderProfile) -> AIAssistantOutcome<String> {
+        if let key = Self.normalizedAPIKey(preferred) {
+            return .success(key)
         }
 
-        guard credentialAuthorization.allows(profileID: profile.id, baseURL: profile.baseURL) else {
-            return .failure(localization.string("panelError.missingAPIKey", defaultValue: "请配置 API Key"))
-        }
         do {
-            let key = try loadAPIKey()
-            if let normalizedKey = Self.normalizedAPIKey(key) {
-                return .success(normalizedKey)
-            }
-            return .failure(
-                localization.string("panelError.missingAPIKey", defaultValue: "请配置 API Key")
-            )
+            if let key = try loadAPIKey(for: profile) { return .success(key) }
+            return .failure(localization.string("panelError.missingAPIKey", defaultValue: "请配置 API Key"))
         } catch {
             return .failure(userFacingMessage(for: error))
         }
     }
 
-    private func loadAPIKey() throws -> String? {
-        if didLoadAPIKey {
-            return cachedAPIKey
-        }
+    private func isCredentialAuthorized(for profile: AIAssistantProviderProfile) -> Bool {
+        credentialAuthorization.allows(profileID: profile.id, baseURL: credentialDestination(for: profile))
+    }
 
-        let key = try secretStore.loadAPIKey()
-        cachedAPIKey = key
-        didLoadAPIKey = true
-        apiKeyState = Self.hasNonEmptyAPIKey(key) ? .present : .missing
-        return key
+    private func credentialDestination(for profile: AIAssistantProviderProfile) -> String {
+        let destination = profile.credentialDestination
+        guard credentialScope(for: profile.id) != nil,
+              var components = URLComponents(string: destination) else { return destination }
+        // Older plugins treat an unqualified grant as permission to use the shared legacy key.
+        components.fragment = "profile-key.\(profile.apiFormat.rawValue)"
+        return components.string ?? destination
+    }
+
+    private func credentialScope(for profileID: String) -> String? {
+        profileID == legacyCredentialProfileID ? nil : profileID
+    }
+
+    private func loadAPIKey(for profile: AIAssistantProviderProfile) throws -> String? {
+        let isDefault = defaultProvider?.id == profile.id
+        guard isCredentialAuthorized(for: profile) else {
+            if isDefault { apiKeyState = .missing }
+            return nil
+        }
+        if let cached = cachedAPIKeys[profile.id] { return cached }
+        do {
+            let key = Self.normalizedAPIKey(try secretStore.loadAPIKey(forProfileID: credentialScope(for: profile.id)))
+            cachedAPIKeys[profile.id] = key
+            if isDefault { apiKeyState = key == nil ? .missing : .present }
+            return key
+        } catch {
+            if isDefault { apiKeyState = .error(userFacingMessage(for: error)) }
+            throw error
+        }
+    }
+
+    private func hasStoredAPIKey(for profile: AIAssistantProviderProfile) throws -> Bool {
+        guard isCredentialAuthorized(for: profile) else { return false }
+        return try secretStore.containsAPIKey(forProfileID: credentialScope(for: profile.id))
     }
 
     @discardableResult
+    func saveProviderConfiguration(profiles: [AIAssistantProviderProfile], apiKey: String) -> String? {
+        let selectedID = profiles.first { $0.isEnabled && $0.id == defaultProvider?.id }?.id
+            ?? profiles.first(where: \.isEnabled)?.id
+        let keys = selectedID.map { [$0: apiKey] } ?? [:]
+        return saveProviderConfiguration(profiles: profiles, defaultID: selectedID, apiKeys: keys)?.message
+    }
+
     func saveProviderConfiguration(
-        profiles: [AIAssistantProviderProfile],
-        apiKey: String
-    ) -> String? {
-        guard profiles.contains(where: \.isEnabled) else {
-            return localization.string("settings.error.noEnabledProvider", defaultValue: "至少启用一个 AI 服务。")
+        profiles: [AIAssistantProviderProfile], defaultID: String?, apiKeys: [String: String]
+    ) -> PluginSettingsCollectionError? {
+        guard (1...64).contains(profiles.count), Set(profiles.map(\.id)).count == profiles.count,
+              profiles.allSatisfy({ PortablePreferencesValidation.identifier($0.id) }),
+              let selected = profiles.first(where: { $0.id == defaultID && $0.isEnabled }) else {
+            return .init(message: localization.string(
+                "settings.error.noEnabledProvider", defaultValue: "至少启用一个 AI 服务。"
+            ))
         }
 
-        for profile in profiles where profile.isEnabled {
-            if let validationError = profile.validationError {
+        for profile in profiles where profile.isEnabled || Self.normalizedAPIKey(apiKeys[profile.id]) != nil {
+            if let error = profile.validationError {
                 let title = profile.normalizedName.isEmpty
                     ? localization.string("settings.provider.fallbackName", defaultValue: "AI 服务")
                     : profile.normalizedName
-                return localization.format(
-                    "settings.error.providerValidationFormat",
-                    defaultValue: "%@：%@",
-                    title,
-                    validationError.errorDescription(localization: localization)
+                return .init(
+                    message: localization.format("settings.error.providerValidationFormat", defaultValue: "%@：%@",
+                                                 title, error.errorDescription(localization: localization)),
+                    itemID: profile.id,
+                    fieldID: AIAssistantServiceEditor.fieldID(for: error)
                 )
             }
         }
 
-        if Self.normalizedAPIKey(apiKey) == nil,
-           profiles.contains(where: { $0.isEnabled && !credentialAuthorization.allows(profileID: $0.id, baseURL: $0.baseURL) }) {
-            return localization.string("panelError.missingAPIKey", defaultValue: "请配置 API Key")
-        }
+        let previousBackup = makePortablePreferencesBackup()
         do {
-            let previousBackup = makePortablePreferencesBackup()
+            guard try Self.normalizedAPIKey(apiKeys[selected.id]) != nil || hasStoredAPIKey(for: selected) else {
+                return .init(message: localization.string("panelError.missingAPIKey", defaultValue: "请配置 API Key"),
+                             itemID: selected.id, fieldID: AIAssistantServiceEditor.Field.apiKey.rawValue)
+            }
             let profilesData = try JSONEncoder().encode(profiles.map { $0.normalized() })
+            let retainedIDs = Set(profiles.map(\.id))
+            let removedIDs = providerProfiles.map(\.id).filter { !retainedIDs.contains($0) }
             var replacements: [PortableCredentialAuthorization.Replacement] = []
             var endpoints: [String: String] = [:]
-            if let key = Self.normalizedAPIKey(apiKey) {
-                cachedAPIKey = nil
-                didLoadAPIKey = false
-                replacements = [.init(profileIDs: nil,
-                    load: { try self.secretStore.loadAPIKey() },
-                    save: { try self.secretStore.saveAPIKey(key) })]
-                endpoints = Dictionary(profiles.map { ($0.id, $0.baseURL) }, uniquingKeysWith: { first, _ in first })
+            for profile in profiles {
+                guard let key = Self.normalizedAPIKey(apiKeys[profile.id]) else { continue }
+                let scope = credentialScope(for: profile.id)
+                endpoints[profile.id] = credentialDestination(for: profile)
+                replacements.append(.init(profileIDs: [profile.id],
+                    load: { try self.secretStore.loadAPIKey(forProfileID: scope) },
+                    save: { try self.secretStore.saveAPIKey(key, forProfileID: scope) }))
             }
-            try credentialAuthorization.replaceCredentials(replacements, authorizing: endpoints,
-                values: [AIAssistantConstants.StorageKey.providerProfiles: .data(profilesData)], store: portableStore)
+            for id in removedIDs {
+                let scope = credentialScope(for: id)
+                replacements.append(.init(profileIDs: [id],
+                    load: { try self.secretStore.loadAPIKey(forProfileID: scope) },
+                    save: { try self.secretStore.deleteAPIKey(forProfileID: scope) }))
+            }
+            invalidateAPIKeyCache()
+            try credentialAuthorization.replaceCredentials(replacements, authorizing: endpoints, values: [
+                AIAssistantConstants.StorageKey.providerProfiles: .data(profilesData),
+                AIAssistantConstants.StorageKey.defaultProviderID: .string(selected.id)
+            ], store: portableStore)
             providerProfiles = providerProfileStore.loadProfiles()
             apiKeyState = .present
-            if let coordinator {
-                coordinator.close()
-            } else {
-                panelController.close()
-            }
+            if let coordinator { coordinator.close() } else { panelController.close() }
             coordinator = nil
             if previousBackup != makePortablePreferencesBackup() { onPersistentPreferencesChange?() }
             onStateChange?()
             return nil
         } catch {
-            return error.localizedDescription
+            return .init(message: userFacingMessage(for: error))
         }
+    }
+
+    private func invalidateAPIKeyCache() {
+        cachedAPIKeys.removeAll()
+        apiKeyState = .unknown
     }
 
     @discardableResult
@@ -896,15 +964,25 @@ extension AIAssistantPlugin: PluginPortablePreferencesProviding, PluginPortableP
     private struct PortablePreferences: Codable {
         let formatVersion: Int
         let profiles: [AIAssistantProviderProfile]
+        let defaultProviderID: String?
         let shortcutEnabled: Bool
         let shortcutUsesClipboard: Bool
         let prompts: [AIAssistantPrompt]?
     }
+    private static var providerIDField: PortablePreferenceField {
+        .init(fallback: .string("")) {
+            guard case let .string(id) = $0 else { return false }
+            return id.isEmpty || PortablePreferencesValidation.identifier(id)
+        }
+    }
+
     private static func portableStore(storage: any PluginStorage) -> PortablePreferencesStore {
         PortablePreferencesStore(storage: storage, fields: [
             AIAssistantConstants.StorageKey.providerProfiles: .data(Data("[]".utf8), maximumBytes: 1_024 * 1_024) {
                 (try? JSONDecoder().decode([AIAssistantProviderProfile].self, from: $0)).map { $0.count <= 64 } == true
             },
+            AIAssistantConstants.StorageKey.defaultProviderID: providerIDField,
+            AIAssistantConstants.StorageKey.legacyCredentialProfileID: providerIDField,
             AIAssistantConstants.StorageKey.prompts: .data(Data("[]".utf8), maximumBytes: 1_024 * 1_024) {
                 (try? JSONDecoder().decode([AIAssistantPrompt].self, from: $0)).map { $0.count <= 256 } == true
             },
@@ -916,7 +994,8 @@ extension AIAssistantPlugin: PluginPortablePreferencesProviding, PluginPortableP
     }
     private var portableStore: PortablePreferencesStore { Self.portableStore(storage: storage) }
     private func decodedPortable(_ data: Data) -> PortablePreferences? {
-        guard data.count <= 2 * 1_024 * 1_024, let payload = try? JSONDecoder().decode(PortablePreferences.self, from: data), payload.formatVersion == 1,
+        guard data.count <= 2 * 1_024 * 1_024, let payload = try? JSONDecoder().decode(PortablePreferences.self, from: data),
+              (1...2).contains(payload.formatVersion),
               (1...64).contains(payload.profiles.count), Set(payload.profiles.map(\.id)).count == payload.profiles.count,
               payload.profiles.allSatisfy({ profile in
                   PortablePreferencesValidation.identifier(profile.id)
@@ -926,6 +1005,9 @@ extension AIAssistantPlugin: PluginPortablePreferencesProviding, PluginPortableP
                       && profile.temperature.isFinite && (0...2).contains(profile.temperature)
                       && (!profile.isEnabled || profile.validationError == nil)
               }) else { return nil }
+        if payload.formatVersion == 1, payload.profiles.contains(where: { $0.apiFormat != .chatCompletions }) { return nil }
+        if let defaultID = payload.defaultProviderID,
+           !payload.profiles.contains(where: { $0.id == defaultID && $0.isEnabled }) { return nil }
         if let prompts = payload.prompts {
             guard prompts.count <= 256, Set(prompts.map(\.id)).count == prompts.count,
                   prompts.allSatisfy({ prompt in
@@ -938,11 +1020,13 @@ extension AIAssistantPlugin: PluginPortablePreferencesProviding, PluginPortableP
         return payload
     }
     func makePortablePreferencesBackup() -> Data? {
-        var keys: Set<String> = [AIAssistantConstants.StorageKey.providerProfiles,
+        var keys: Set<String> = [AIAssistantConstants.StorageKey.providerProfiles, AIAssistantConstants.StorageKey.defaultProviderID,
             AIAssistantConstants.StorageKey.shortcutEnabled, AIAssistantConstants.StorageKey.shortcutUsesClipboard]
         if includesPromptText { keys.insert(AIAssistantConstants.StorageKey.prompts) }
         guard portableStore.backup(including: keys) != nil else { return nil }
-        let payload = PortablePreferences(formatVersion: 1, profiles: providerProfiles, shortcutEnabled: isShortcutEnabled,
+        let version = providerProfiles.count > 1 || providerProfiles.contains { $0.apiFormat != .chatCompletions } ? 2 : 1
+        let payload = PortablePreferences(formatVersion: version, profiles: providerProfiles,
+            defaultProviderID: defaultProvider?.id, shortcutEnabled: isShortcutEnabled,
             shortcutUsesClipboard: shortcutUsesClipboard, prompts: includesPromptText ? prompts : nil)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -955,6 +1039,7 @@ extension AIAssistantPlugin: PluginPortablePreferencesProviding, PluginPortableP
         let before = makePortablePreferencesBackup()
         var values: [String: PortablePreferenceValue] = [
             AIAssistantConstants.StorageKey.providerProfiles: .data(profileData),
+            AIAssistantConstants.StorageKey.defaultProviderID: .string(payload.defaultProviderID ?? ""),
             AIAssistantConstants.StorageKey.shortcutEnabled: .boolean(payload.shortcutEnabled),
             AIAssistantConstants.StorageKey.shortcutUsesClipboard: .boolean(payload.shortcutUsesClipboard)
         ]
@@ -973,7 +1058,8 @@ extension AIAssistantPlugin: PluginPortablePreferencesProviding, PluginPortableP
         if let coordinator { coordinator.close() } else { panelController.close() }
         coordinator = nil
         providerEditorRevision += 1
-        if let profile = enabledValidProfiles.first, !credentialAuthorization.allows(profileID: profile.id, baseURL: profile.baseURL) { apiKeyState = .missing }
+        invalidateAPIKeyCache()
+        if let profile = defaultProvider, !isCredentialAuthorized(for: profile) { apiKeyState = .missing }
         // Keep destination credential state; import does not read or manufacture Keychain grants.
         if before != makePortablePreferencesBackup() { onPersistentPreferencesChange?() }
         onStateChange?()

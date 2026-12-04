@@ -15,6 +15,8 @@ enum AIAssistantConstants {
         static let shortcutUsesClipboard = "ai-assistant.shortcut.uses-clipboard"
         static let allowsSimulatedCopy = "ai-assistant.capture.allows-simulated-copy"
         static let providerProfiles = "ai-assistant.providers.profiles"
+        static let defaultProviderID = "ai-assistant.providers.default"
+        static let legacyCredentialProfileID = "ai-assistant.providers.legacy-credential"
         static let prompts = "ai-assistant.prompts"
     }
 
@@ -23,5 +25,11 @@ enum AIAssistantConstants {
         static let translateShortcut = ShortcutBinding(keyCode: UInt16(kVK_ANSI_1), modifiers: [.option])
         static let summarizeShortcut = ShortcutBinding(keyCode: UInt16(kVK_ANSI_2), modifiers: [.option])
         static let polishShortcut = ShortcutBinding(keyCode: UInt16(kVK_ANSI_3), modifiers: [.option])
+    }
+
+    enum PromptID {
+        static let translate = "translate"
+        static let summarize = "summarize"
+        static let polish = "polish"
     }
 }

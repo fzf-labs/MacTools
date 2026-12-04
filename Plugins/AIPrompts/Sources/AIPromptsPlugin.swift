@@ -249,6 +249,9 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
                 guard let self, handoffPID == nil else { return }
                 discardNativeOrigin()
             }
+            window.onSubmit = { [weak self] copyOnly in
+                self?.useSelection(copyOnly: copyOnly)
+            }
             panel = window
         }
         window.present(centering: isNew)
@@ -257,11 +260,21 @@ final class AIPromptsPlugin: ObservableObject, MacToolsPlugin, PluginWorkspaceWi
 
     private func trackNativeOrigin(_ pid: pid_t) {
         let mask: NSEvent.EventTypeMask = [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
-        guard let monitor = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] _ in
-            MainActor.assumeIsolated { self?.discardNativeOrigin() }
+        guard let monitor = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] event in
+            MainActor.assumeIsolated { self?.handleOutsideInput(event) }
         }) else { return }
         outsideInputMonitor = monitor
         nativeOriginPID = pid
+    }
+
+    private func handleOutsideInput(_ event: NSEvent) {
+        // Clicking in the external IME candidate bar completes composition in the search field.
+        if event.type != .keyDown,
+           panel?.isKeyWindow == true,
+           (panel?.firstResponder as? NSTextView)?.hasMarkedText() == true {
+            return
+        }
+        discardNativeOrigin()
     }
 
     private func discardNativeOrigin() {

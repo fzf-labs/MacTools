@@ -2,11 +2,11 @@ import AppKit
 
 @MainActor
 final class AIAssistantPanelWindow: NSPanel, NSWindowDelegate {
-    /// Closes the panel and keeps the session available for reopening.
+    /// Hides the panel and keeps the session available for reopening.
     var onDismissRequest: (() -> Void)?
     var onMiniaturize: (() -> Void)?
-
-    private var suppressesFocusLossDismissal = false
+    var onResizeEnd: (() -> Void)?
+    private(set) var hasUserResized = false
 
     init(size: NSSize) {
         super.init(
@@ -18,62 +18,43 @@ final class AIAssistantPanelWindow: NSPanel, NSWindowDelegate {
 
         isFloatingPanel = true
         level = .floating
-        backgroundColor = .clear
-        isOpaque = false
-        hasShadow = true
-        isMovableByWindowBackground = true
+        hidesOnDeactivate = false
         isReleasedWhenClosed = false
-        titleVisibility = .hidden
-        titlebarAppearsTransparent = true
-        titlebarSeparatorStyle = .none
-        let titlebarHeight = max(0, frame.height - contentLayoutRect.maxY)
-        let windowSize = NSSize(width: size.width, height: size.height + titlebarHeight)
-        contentMinSize = windowSize
-        setContentSize(windowSize)
+        toolbarStyle = .unifiedCompact
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         delegate = self
     }
 
-    private var presentationTime: Date = .distantPast
-
-    func markPresented() {
-        presentationTime = Date()
+    var titlebarHeight: CGFloat {
+        max(0, frame.height - contentLayoutRect.maxY)
     }
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
     override func performClose(_ sender: Any?) {
-        requestClose()
+        onDismissRequest?()
     }
 
-    override func miniaturize(_ sender: Any?) {
-        withoutFocusLossDismissal { super.miniaturize(sender) }
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        if modifiers == .command, event.charactersIgnoringModifiers == "w" {
+            performClose(self)
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
     }
 
     func windowWillMiniaturize(_ notification: Notification) {
         onMiniaturize?()
     }
 
+    func windowDidEndLiveResize(_ notification: Notification) {
+        hasUserResized = true
+        onResizeEnd?()
+    }
+
     override func cancelOperation(_ sender: Any?) {
-        requestClose()
-    }
-
-    override func resignKey() {
-        super.resignKey()
-
-        guard isVisible, !isMiniaturized, !suppressesFocusLossDismissal else { return }
-        guard Date().timeIntervalSince(presentationTime) > 0.4 else { return }
-        requestClose()
-    }
-
-    func withoutFocusLossDismissal(_ action: () -> Void) {
-        suppressesFocusLossDismissal = true
-        defer { suppressesFocusLossDismissal = false }
-        action()
-    }
-
-    private func requestClose() {
         onDismissRequest?()
     }
 }

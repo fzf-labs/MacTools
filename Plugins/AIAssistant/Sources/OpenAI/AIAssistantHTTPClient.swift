@@ -6,7 +6,7 @@ protocol AIAssistantHTTPClient: Sendable {
 
 extension URLSession: AIAssistantHTTPClient {
     func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        let (data, response) = try await data(for: request, delegate: nil)
+        let (data, response) = try await data(for: request, delegate: ModelAPIRedirectDelegate())
 
         guard let httpResponse = response as? HTTPURLResponse else {
             throw OpenAICompatibleClientError.invalidResponse

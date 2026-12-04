@@ -25,11 +25,8 @@ private struct ContainerIndicatorPluginProvider: PluginProvider {
     }
 }
 
-/// Panel-only entry point for Apple's `container` CLI: a single dashboard card
-/// shows the container service status with start/stop controls, plus the
-/// container and machine lists with their own lifecycle buttons.
 @MainActor
-final class ContainerIndicatorPlugin: MacToolsPlugin {
+final class ContainerIndicatorPlugin: MacToolsPlugin, PluginWorkspaceWindowPresenting, PluginSettingsPresenting {
     var onStateChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
     var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
@@ -39,18 +36,29 @@ final class ContainerIndicatorPlugin: MacToolsPlugin {
     let controller: ContainerIndicatorController
     let localization: PluginLocalization
 
-    private var visibleItemIDs = Set<String>()
-    /// The configuration window keeps polling alive on its own: the panel is
-    /// often dismissed while the inspector stays on screen.
-    private let detailPresenter = ContainerIndicatorDetailPresenter()
-    private var detailWindowIsOpen = false
+    private lazy var workspacePresenter = PluginWorkspaceWindowPresenter(
+        title: metadata.title,
+        contentSize: NSSize(width: 960, height: 680),
+        minimumSize: NSSize(width: 720, height: 460),
+        onClose: { [weak self] in self?.controller.stopMonitoring() },
+        content: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(
+                ContainerIndicatorWorkspaceView(
+                    controller: controller,
+                    localization: localization,
+                    openSettings: { [weak self] in self?.requestSettingsPresentation?() }
+                )
+            )
+        }
+    )
 
     private let storage: any PluginStorage
     private let installedTerminalApplications: () -> [ContainerTerminalApplication]
     private var terminalApplication: ContainerTerminalApplication
 
     private enum ItemID {
-        static let widget = "overview"
+        static let control = "control"
     }
 
     private enum ControlID {
@@ -87,7 +95,7 @@ final class ContainerIndicatorPlugin: MacToolsPlugin {
         self.terminalApplication = selectedApplication
         self.metadata = PluginMetadata(
             id: "container-indicator",
-            title: localization.string("metadata.title", defaultValue: "Apple Container状态"),
+            title: localization.string("metadata.title", defaultValue: "Apple Container"),
             iconName: "shippingbox",
             iconTint: Color(nsColor: .systemBlue),
             order: 75,
@@ -97,88 +105,46 @@ final class ContainerIndicatorPlugin: MacToolsPlugin {
             )
         )
         controller.terminalApplication = selectedApplication
-        controller.onStateChange = { [weak self] in
-            self?.onStateChange?()
-        }
-        detailPresenter.onVisibilityChange = { [weak self] isVisible in
-            guard let self else { return }
-            let wasMonitoring = detailWindowIsOpen || !visibleItemIDs.isEmpty
-            detailWindowIsOpen = isVisible
-            let isMonitoring = isVisible || !visibleItemIDs.isEmpty
-            if isMonitoring, !wasMonitoring {
-                controller.startMonitoring()
-            } else if !isMonitoring, wasMonitoring {
-                controller.stopMonitoring()
-            }
-        }
     }
 
     // MARK: - Panel
 
     var panelItems: [PluginPanelItem] {
-        [
-            .widget(
-                id: ItemID.widget,
-                initialPlacement: .dashboard,
-                descriptor: widgetDescriptor,
-                state: widgetState,
-                content: { [weak self] context in
-                    guard let self else { return AnyView(EmptyView()) }
-                    return AnyView(
-                        ContainerIndicatorWidgetCard(
-                            controller: controller,
-                            localization: localization,
-                            pluginTitle: metadata.title,
-                            reportContentHeight: context.reportContentHeight,
-                            openDetails: { [weak self] container in
-                                self?.openDetails(container)
-                            }
-                        )
-                    )
+        let descriptor = PluginPanelRowDescriptor(
+            controlStyle: .button,
+            menuActionBehavior: .dismissBeforeHandling,
+            buttonTitleProvider: { [localization] in
+                localization.string("panel.button.open", defaultValue: "打开")
+            }
+        )
+        return [
+            .row(
+                id: ItemID.control,
+                initialPlacement: .featurePanel,
+                descriptor: descriptor,
+                state: PluginPanelRowState(
+                    subtitle: metadata.defaultDescription,
+                    isOn: false,
+                    isEnabled: true,
+                    isAvailable: true,
+                    detail: nil,
+                    errorMessage: nil
+                ),
+                action: { [weak self] action in
+                    guard case .invokeAction("execute") = action else { return }
+                    self?.presentPluginWorkspaceWindow()
                 }
-            )
-            .onVisibilityChange { [weak self] isVisible in
-                self?.updateVisibility(of: ItemID.widget, isVisible: isVisible)
-            },
+            ),
         ]
     }
 
-    private var widgetDescriptor: PluginPanelWidgetDescriptor {
-        // Fallback span before the first height report; the host then resizes
-        // the card from the intrinsic height reported by the widget content.
-        PluginPanelWidgetDescriptor(
-            span: PluginPanelWidgetSpan(
-                width: 4,
-                height: PluginPanelWidgetLayoutMetrics.default.heightSpan(
-                    fittingContentHeight: ContainerIndicatorWidgetLayout.cardContentHeight
-                )
-            )!
-        )
+    func presentPluginWorkspaceWindow() {
+        controller.startMonitoring()
+        workspacePresenter.present()
     }
 
-    private var widgetState: PluginPanelWidgetState {
-        PluginPanelWidgetState(
-            subtitle: controller.statusText,
-            isActive: controller.snapshot.status == .running,
-            isEnabled: controller.isCommandAvailable,
-            isAvailable: true,
-            errorMessage: controller.lastErrorMessage
-        )
-    }
-
-    private func updateVisibility(of itemID: String, isVisible: Bool) {
-        let wasMonitoring = detailWindowIsOpen || !visibleItemIDs.isEmpty
-        if isVisible {
-            visibleItemIDs.insert(itemID)
-        } else {
-            visibleItemIDs.remove(itemID)
-        }
-        let isMonitoring = detailWindowIsOpen || !visibleItemIDs.isEmpty
-        if isMonitoring, !wasMonitoring {
-            controller.startMonitoring()
-        } else if !isMonitoring, wasMonitoring {
-            controller.stopMonitoring()
-        }
+    func closePluginWorkspaceWindow() {
+        workspacePresenter.close()
     }
 
     // MARK: - Settings
@@ -255,29 +221,15 @@ final class ContainerIndicatorPlugin: MacToolsPlugin {
         onStateChange?()
     }
 
-    // MARK: - Details
-
-    private func openDetails(_ container: ContainerInstance) {
-        detailPresenter.present(
-            container: container,
-            controller: controller,
-            localization: localization
-        )
-    }
-
     // MARK: - Lifecycle
 
-    func activate(context: PluginRuntimeContext) {
-        controller.refreshNow()
-    }
-
     func deactivate(reason: PluginDeactivationReason) {
-        detailPresenter.close()
-        detailWindowIsOpen = false
-        controller.stopMonitoring()
+        closePluginWorkspaceWindow()
     }
 
     func refresh() {
-        controller.refreshNow()
+        if controller.isMonitoring {
+            controller.refreshNow()
+        }
     }
 }
