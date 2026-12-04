@@ -19,8 +19,8 @@ struct RightClickNavigationRow: View {
             }
             .font(PluginSettingsTheme.Typography.rowTitle)
             .foregroundStyle(selected ? Color.accentColor : .primary)
-            .padding(.horizontal, PluginSettingsTheme.Spacing.sectionHeaderContent)
-            .padding(.vertical, PluginSettingsTheme.Spacing.rowVertical)
+            .frame(minHeight: PluginSettingsTheme.Size.controlHeight)
+            .pluginSettingsListRowPadding()
             .background(selected ? PluginSettingsTheme.Palette.sidebarSelectionBackground : hovering ? PluginSettingsTheme.Palette.sidebarHoverBackground : Color.clear,
                         in: RoundedRectangle(cornerRadius: PluginSettingsTheme.Radius.control))
             .contentShape(Rectangle())

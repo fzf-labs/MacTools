@@ -7,70 +7,37 @@ struct RightClickMenuLayoutView: View {
     let configure: (RightClickAction) -> Void
     @State private var menuCategory = RightClickCategory.create
     @State private var menuSelection: RightClickAction?
-    @State private var showsPreview = false
-    @State private var previewScenario = "files"
     @State private var drag: RightClickMenuDrag?
     @StateObject private var dragSource = RightClickMenuDragSource()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private typealias Spacing = PluginSettingsTheme.Spacing
     private typealias Typography = PluginSettingsTheme.Typography
     private func text(_ key: String) -> String { localization.string(key, defaultValue: key) }
+
     var body: some View {
-        GeometryReader { geometry in
-            VStack(alignment: .leading, spacing: Spacing.sectionHeaderContent) {
-                previewControls.frame(maxWidth: .infinity, alignment: .trailing)
-                Text(text("Drag to reorder."))
-                    .font(Typography.rowDescription).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                menuArrangement(categoryWidth: min(220, max(150, min(840, geometry.size.width) * 0.32)))
-            }
-            .frame(maxWidth: 840, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .onDisappear { showsPreview = false }
-    }
-
-    private var previewControls: some View {
-        HStack(spacing: Spacing.rowContentControl) {
-            Toggle(text("Show Icons"), isOn: $session.configuration.showIcons)
-                .toggleStyle(.switch)
-                .controlSize(.small)
-            Button { showsPreview.toggle() } label: {
-                Label(text("Preview Menu"), systemImage: "eye")
-            }
-            .buttonStyle(.bordered).controlSize(.small).fixedSize()
-            .popover(isPresented: $showsPreview, arrowEdge: .bottom) {
-                RightClickMenuPreview(session: session, localization: localization, previewScenario: $previewScenario)
-                    .frame(width: 320, height: 440)
-                    .padding(Spacing.cardContent)
-                    .controlSize(.small)
-            }
-        }
-        .fixedSize()
-    }
-
-    private func menuArrangement(categoryWidth: CGFloat) -> some View {
-        HStack(alignment: .top, spacing: Spacing.section) {
-            VStack(alignment: .leading, spacing: Spacing.sectionHeaderContent) {
-                sectionHeader("Category", symbol: "list.bullet")
-                ScrollView { categoryList }
-            }
-            .frame(width: categoryWidth)
-            VStack(alignment: .leading, spacing: Spacing.sectionHeaderContent) {
-                sectionHeader(menuCategory.title, symbol: menuCategory.symbol)
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(categoryActions(menuCategory)) { action in
-                            menuActionRow(action)
-                            if action != categoryActions(menuCategory).last { PluginSettingsListDivider() }
-                        }
-                    }
-                    .pluginSettingsCardBackground(.standard)
-                    .animation(reorderAnimation, value: displayedActions)
+        RightClickWorkspaceColumns(category: menuCategory, localization: localization, showsIcons: session.configuration.showIcons) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.sectionHeaderContent) {
+                    categoryList
+                    Text(text("Drag to reorder."))
+                        .font(Typography.rowDescription).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .scrollIndicators(.hidden)
+        } detail: {
+            ScrollView {
+                let actions = categoryActions(menuCategory)
+                VStack(spacing: 0) {
+                    ForEach(actions) { action in
+                        menuActionRow(action)
+                        if action != actions.last { PluginSettingsListDivider() }
+                    }
+                }
+                .pluginSettingsCardBackground(.standard)
+                .animation(reorderAnimation, value: displayedActions)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var categoryList: some View {
@@ -161,10 +128,6 @@ struct RightClickMenuLayoutView: View {
     private var displayedCategories: [RightClickCategory] { drag?.categories ?? session.configuration.orderedCategories }
     private var displayedActions: [RightClickAction] { drag?.actions ?? session.configuration.orderedActions }
     private var reorderAnimation: Animation? { reduceMotion ? nil : .interactiveSpring(response: 0.24, dampingFraction: 0.88) }
-
-    private func sectionHeader(_ title: String, symbol: String) -> some View {
-        RightClickSectionHeader(title: text(title), symbol: symbol, showsIcon: session.configuration.showIcons)
-    }
 
     @ViewBuilder
     private func insertionMarker(for item: RightClickMenuDrag.Item) -> some View {

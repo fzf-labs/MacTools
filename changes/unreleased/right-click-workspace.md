@@ -2,4 +2,4 @@
 release: plugin
 type: changed
 ---
-Arrange Right Click categories and actions side by side with animated reordering and an on-demand preview. Icon visibility applies to both columns, with redundant menu headings removed.
+Function Settings and Menu Layout now align their category and action columns. Reorder categories and actions in Menu Layout and preview the Finder menu from the toolbar.

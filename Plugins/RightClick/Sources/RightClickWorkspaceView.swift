@@ -14,6 +14,8 @@ struct RightClickWorkspaceView: View {
     @State private var category = RightClickCategory.create
     @State private var expandedAction: RightClickAction?
     @State private var revealAction: RightClickAction?
+    @State private var showsPreview = false
+    @State private var previewScenario = "files"
 
     private typealias Spacing = PluginSettingsTheme.Spacing
     private typealias Typography = PluginSettingsTheme.Typography
@@ -51,6 +53,9 @@ struct RightClickWorkspaceView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .buttonStyle(.bordered).controlSize(.small)
+        .onChange(of: tab) { _, selected in
+            if selected != .menu { showsPreview = false }
+        }
     }
 
     private var toolbar: some View {
@@ -61,6 +66,9 @@ struct RightClickWorkspaceView: View {
             .labelsHidden().pickerStyle(.segmented).fixedSize()
             .accessibilityLabel(text("Function Settings") + ", " + text("Menu Layout"))
             Spacer(minLength: 0)
+            if tab == .menu {
+                previewControls.disabled(session.isWorking)
+            }
             if session.isWorking {
                 ProgressView().controlSize(.small).accessibilityLabel(text("Processing files…"))
             }
@@ -73,22 +81,29 @@ struct RightClickWorkspaceView: View {
         }
     }
 
-    private var functions: some View {
-        GeometryReader { geometry in
-            if geometry.size.width >= 620 {
-                HStack(alignment: .top, spacing: Spacing.section) {
-                    navigation.frame(width: 140)
-                    actionSettings
-                }
-            } else {
-                VStack(alignment: .leading, spacing: Spacing.sectionHeaderContent) {
-                    Picker(text("Category"), selection: Binding(get: { category }, set: navigate)) {
-                        ForEach(RightClickCategory.allCases) { Text(text($0.title)).tag($0) }
-                    }
-                    .fixedSize().accessibilityLabel(text("Category"))
-                    actionSettings
-                }
+    private var previewControls: some View {
+        HStack(spacing: Spacing.rowContentControl) {
+            Toggle(text("Show Icons"), isOn: $session.configuration.showIcons)
+                .toggleStyle(.switch)
+            Button { showsPreview.toggle() } label: {
+                Label(text("Preview Menu"), systemImage: "eye")
             }
+            .popover(isPresented: $showsPreview, arrowEdge: .bottom) {
+                RightClickMenuPreview(session: session, localization: localization, previewScenario: $previewScenario)
+                    .frame(width: 320, height: 440)
+                    .padding(Spacing.cardContent)
+                    .controlSize(.small)
+            }
+        }
+        .fixedSize()
+    }
+
+    private var functions: some View {
+        RightClickWorkspaceColumns(category: category, localization: localization) {
+            navigation
+        } detail: {
+            RightClickActionSettingsView(session: session, localization: localization, category: category,
+                                         expandedAction: $expandedAction, revealAction: $revealAction)
         }
     }
 
@@ -102,15 +117,6 @@ struct RightClickWorkspaceView: View {
             }
         }
         .scrollIndicators(.hidden)
-    }
-
-    private var actionSettings: some View {
-        VStack(alignment: .leading, spacing: Spacing.sectionHeaderContent) {
-            RightClickSectionHeader(title: text(category.title), symbol: category.symbol)
-            RightClickActionSettingsView(session: session, localization: localization, category: category,
-                                         expandedAction: $expandedAction, revealAction: $revealAction)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var commands: RightClickResourceCommands { .init(session: session, localization: localization) }
@@ -127,5 +133,40 @@ struct RightClickWorkspaceView: View {
         expandedAction = RightClickResourceEditorKind(action: action) == nil ? nil : action
         revealAction = action
         tab = .functions
+    }
+}
+
+struct RightClickWorkspaceColumns<Sidebar: View, Detail: View>: View {
+    let category: RightClickCategory
+    let localization: PluginLocalization
+    var showsIcons = true
+    @ViewBuilder let sidebar: Sidebar
+    @ViewBuilder let detail: Detail
+
+    private typealias Spacing = PluginSettingsTheme.Spacing
+
+    var body: some View {
+        GeometryReader { geometry in
+            let sidebarWidth = min(200, max(120, geometry.size.width * 0.25))
+
+            VStack(alignment: .leading, spacing: Spacing.sectionHeaderContent) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.section) {
+                    header("Category", symbol: "list.bullet")
+                        .frame(width: sidebarWidth, alignment: .leading)
+                    header(category.title, symbol: category.symbol)
+                }
+                .lineLimit(1)
+                .frame(minHeight: PluginSettingsTheme.Size.rowIcon)
+
+                HStack(alignment: .top, spacing: Spacing.section) {
+                    sidebar.frame(width: sidebarWidth)
+                    detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                }
+            }
+        }
+    }
+
+    private func header(_ title: String, symbol: String) -> some View {
+        RightClickSectionHeader(title: localization.string(title, defaultValue: title), symbol: symbol, showsIcon: showsIcons)
     }
 }
