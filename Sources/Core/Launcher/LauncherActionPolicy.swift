@@ -16,10 +16,8 @@ enum LauncherActionPolicy {
     /// Launcher workspace entries now derive from `PluginWorkspaceWindowPresenting`
     /// in `PluginHost.launcherWorkspaces`; do not add migrated plugins here.
     static let workspaces: Set<String> = ["key-stats", "com.mactools.plugin.storage-explorer", "system-data"]
-    /// Reviewed keys for packages that predate explicit launcher declarations. The six
-    /// Phase 5–retired duplicates (lock screen, display sleep, power, system/microphone
-    /// mute, empty Trash) stay here: already-installed legacy packages keep working and
-    /// must still be classified correctly. Do not add new plugins to this inventory.
+    /// Reviewed keys for packages that predate explicit launcher declarations.
+    /// Retain the keys of retired packages so previously installed versions keep working.
     static let systemActions: [String: Set<String>] = [
         "lock-screen": ["execute"],
         "system-power": ["sleep", "log-out", "restart", "shut-down"],

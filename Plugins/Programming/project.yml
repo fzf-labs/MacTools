@@ -2,9 +2,14 @@ settings:
   base:
     # Yams's Swift module references its Clang target when loaded from an Xcode project.
     SWIFT_INCLUDE_PATHS: $(BUILD_DIR)/../../SourcePackages/checkouts/Yams/Sources/CYaml/include
+    OTHER_LDFLAGS: -framework Charts
 core:
   dependencies:
     - package: Yams
+    - target: MacToolsFileSystem
+      link: false
 bundle:
   dependencies:
     - package: Yams
+    - target: MacToolsFileSystem
+      link: true

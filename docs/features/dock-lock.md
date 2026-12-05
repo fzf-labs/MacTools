@@ -69,7 +69,7 @@ Source of truth: yes
 
 | Zone | Files |
 |---|---|
-| Plugin similaire | `Plugins/MouseEnhancer/`, `Plugins/AutoHideDock/` |
+| Plugin similaire | `Plugins/MouseEnhancer/` |
 | Documentation | `docs/plugins/local-native-plugins.md` |
 
 ## Files à créer/modifier

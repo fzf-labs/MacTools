@@ -34,7 +34,9 @@ struct StarterPackPanelPreview: View {
     }
 
     private var panelIDs: [String] {
-        itemsByPanelID[previewPanelID, default: []].map(\.pluginID)
+        itemsByPanelID[previewPanelID, default: []].map { item in
+            item.pluginID == "com.mactools.plugin.programming" ? item.itemID : item.pluginID
+        }
     }
 
     private var definition: MenuBarPanelThemeDefinition? {
@@ -301,7 +303,7 @@ private struct StarterPackSamplePanelRows: View {
     }
 
     private func previewRow(_ id: String) -> some View {
-        let switches: Set<String> = ["keep-awake", "translator", "stage-manager", "auto-hide-dock", "night-shift", "display-true-color", "auto-input", "app-hotkey"]
+        let switches: Set<String> = ["keep-awake", "translator", "auto-input", "app-hotkey"]
         let disclosures: Set<String> = ["display-brightness", "display-resolution", "display-volume", "app-volume", "sidecar", "saved-scripts", "xcode-clean", "disk-clean"]
         let buttonTitle: String = switch id {
         case "quit-apps": FeatureL10n.string("starterPack.preview.manage")
@@ -315,7 +317,6 @@ private struct StarterPackSamplePanelRows: View {
         case "keep-awake": FeatureL10n.string("starterPack.preview.keepAwake.subtitle")
         case "app-hotkey": FeatureL10n.string("starterPack.preview.hotkey.subtitle")
         case "auto-input": FeatureL10n.string("starterPack.preview.autoInput.subtitle")
-        case "auto-hide-dock", "stage-manager", "night-shift", "display-true-color": FeatureL10n.string("已关闭")
         default: ""
         }
         let snapshot = PluginPanelRowSnapshot(

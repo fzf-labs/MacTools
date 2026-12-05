@@ -233,8 +233,6 @@ private struct AuditReport: Codable {
     let runLinkWorkflowName: String?
     let runLinkWorkflowStepCount: Int
     let runLinkWorkflowIsIdempotent: Bool
-    let stageManagerValue: Bool?
-    let stageManagerStatePreserved: Bool
     let ruleCount: Int
     let ruleNames: [String]
     let primaryHelperRuleEnabled: Bool
@@ -264,7 +262,7 @@ private struct AuditReport: Codable {
 }
 
 private enum Fixture {
-    static let version = 9
+    static let version = 10
     static let markerKey = "mactools.e2e.fixture-version"
     static let shortcutKey = "action-shortcuts.assignments"
     static let workflowKey = "automation.workflows.v1"
@@ -316,16 +314,12 @@ private enum Fixture {
         )
     }
 
-    /// Phase 5 retired the `system-mute` plugin. The idempotent background action now
-    /// uses the retained Stage Manager plugin, whose boolean state is readable from the
-    /// `com.apple.WindowManager` domain and can be written back unchanged.
-    static func preserveStageManager(_ isEnabled: Bool) -> ActionReference {
-        ActionReference(
-            providerID: "stage-manager",
-            actionID: "set-enabled",
-            booleanParameters: ["enabled": isEnabled]
-        )
-    }
+    // Disabling the isolated app's Keep Awake session is safe to repeat from either surface.
+    static let stopKeepAwake = ActionReference(
+        providerID: "keep-awake",
+        actionID: "set-enabled",
+        booleanParameters: ["enabled": false]
+    )
 
     static let openSettingsShortcut = ShortcutAssignment(
         id: UUID(uuidString: "00000000-0000-4000-8000-000000000250")!,
@@ -376,18 +370,18 @@ private enum Fixture {
         updatedAt: timestamp
     )
 
-    static func automationWorkflow(stageManagerEnabled: Bool) -> WorkflowDefinition {
+    static func automationWorkflow() -> WorkflowDefinition {
         WorkflowDefinition(
             formatVersion: 1,
             id: automationWorkflowID,
             name: "E2E Background Workflow",
-            systemImage: "sidebar.squares.leading",
+            systemImage: "moon",
             isEnabled: true,
             steps: [
                 WorkflowStep(
                     id: UUID(uuidString: "00000000-0000-4000-8000-000000000257")!,
-                    reference: preserveStageManager(stageManagerEnabled),
-                    label: "Preserve Stage Manager",
+                    reference: stopKeepAwake,
+                    label: "Stop Keep Awake",
                     delaySeconds: 0,
                     errorPolicy: "stop"
                 ),
@@ -397,7 +391,7 @@ private enum Fixture {
         )
     }
 
-    static func runLinkWorkflow(stageManagerEnabled: Bool) -> WorkflowDefinition {
+    static func runLinkWorkflow() -> WorkflowDefinition {
         WorkflowDefinition(
             formatVersion: 1,
             id: runLinkWorkflowID,
@@ -407,8 +401,8 @@ private enum Fixture {
             steps: [
                 WorkflowStep(
                     id: UUID(uuidString: "00000000-0000-4000-8000-000000000267")!,
-                    reference: preserveStageManager(stageManagerEnabled),
-                    label: "Preserve Stage Manager From Run Link",
+                    reference: stopKeepAwake,
+                    label: "Stop Keep Awake From Run Link",
                     delaySeconds: 0,
                     errorPolicy: "stop"
                 ),
@@ -612,15 +606,6 @@ private enum Fixture {
 
 }
 
-private enum StageManagerState {
-    static let domain = "com.apple.WindowManager"
-    static let key = "GloballyEnabled"
-
-    static func currentValue() -> Bool {
-        UserDefaults(suiteName: domain)?.object(forKey: key) as? Bool ?? false
-    }
-}
-
 private let encoder: JSONEncoder = {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys]
@@ -655,7 +640,6 @@ private func seed(bundleIdentifier: String, allowRealDomain: Bool) throws {
     guard let defaults = UserDefaults(suiteName: bundleIdentifier) else {
         throw FixtureError.invalidArguments("Could not open preferences domain \(bundleIdentifier).")
     }
-    let stageManagerEnabled = StageManagerState.currentValue()
 
     var shortcuts = loadShortcutPayload(from: defaults).assignments
     let fixtureShortcuts = [
@@ -679,12 +663,12 @@ private func seed(bundleIdentifier: String, allowRealDomain: Bool) throws {
             formatVersion: 1,
             workflows: [
                 Fixture.workflow,
-                Fixture.automationWorkflow(stageManagerEnabled: stageManagerEnabled),
+                Fixture.automationWorkflow(),
                 Fixture.continueWorkflow,
                 Fixture.stopWorkflow,
                 Fixture.delayWorkflow,
                 Fixture.visualWorkflow,
-                Fixture.runLinkWorkflow(stageManagerEnabled: stageManagerEnabled),
+                Fixture.runLinkWorkflow(),
             ]
         )),
         forKey: Fixture.workflowKey
@@ -758,43 +742,9 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
     let visualWorkflowUsesSavedScript = visualWorkflow?.steps.first?.reference
         == Fixture.savedScriptAction
     let automationWorkflow = workflows.first { $0.id == Fixture.automationWorkflowID }
-    let automationStageManagerSetting: Bool? = {
-        guard let value = automationWorkflow?.steps.first?.reference.parameters.first?.value,
-              case let .boolean(isEnabled) = value else {
-            return nil
-        }
-        return isEnabled
-    }()
-    let automationWorkflowIsIdempotent = automationWorkflow?.steps.count == 1
-        && automationWorkflow?.steps.first?.reference.key
-            == ActionKey(providerID: "stage-manager", actionID: "set-enabled")
-        && automationWorkflow?.steps.first?.reference.parameters.count == 1
-        && automationWorkflow?.steps.first?.reference.parameters.first?.name == "enabled"
-        && {
-            guard let value = automationWorkflow?.steps.first?.reference.parameters.first?.value,
-                  case .boolean = value else {
-                return false
-            }
-            return true
-        }()
+    let automationWorkflowIsIdempotent = automationWorkflow?.steps.map(\.reference) == [Fixture.stopKeepAwake]
     let runLinkWorkflow = workflows.first { $0.id == Fixture.runLinkWorkflowID }
-    let runLinkStageManagerSetting: Bool? = {
-        guard let value = runLinkWorkflow?.steps.first?.reference.parameters.first?.value,
-              case let .boolean(isEnabled) = value else {
-            return nil
-        }
-        return isEnabled
-    }()
-    let runLinkWorkflowIsIdempotent = runLinkWorkflow?.steps.count == 1
-        && runLinkWorkflow?.steps.first?.reference.key
-            == ActionKey(providerID: "stage-manager", actionID: "set-enabled")
-        && runLinkWorkflow?.steps.first?.reference.parameters.count == 1
-        && runLinkWorkflow?.steps.first?.reference.parameters.first?.name == "enabled"
-        && runLinkStageManagerSetting == automationStageManagerSetting
-    let currentStageManager = StageManagerState.currentValue()
-    let stageManagerStatePreserved = automationStageManagerSetting != nil
-        && automationStageManagerSetting == currentStageManager
-        && runLinkStageManagerSetting == automationStageManagerSetting
+    let runLinkWorkflowIsIdempotent = runLinkWorkflow?.steps.map(\.reference) == [Fixture.stopKeepAwake]
     let primaryHelperRuleEnabled = rules.contains {
         guard $0.id == Fixture.ruleID,
               $0.workflowID == Fixture.automationWorkflowID,
@@ -852,6 +802,7 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
     let retiredPluginProviders: Set<String> = [
         "lock-screen", "display-sleep", "system-power", "system-mute",
         "microphone-mute", "empty-trash",
+        "appearance", "auto-hide-dock", "auto-hide-menu-bar", "display-true-color", "night-shift", "stage-manager",
     ]
     let hasRetiredPluginWorkflowStep = workflows.contains { workflow in
         workflow.steps.contains { retiredPluginProviders.contains($0.reference.key.providerID) }
@@ -893,7 +844,6 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
         && !hasRetiredPluginWorkflowStep
         && workflow?.steps.count == 3
         && automationWorkflowIsIdempotent
-        && stageManagerStatePreserved
         && primaryHelperRuleEnabled
         && primaryHelperSkipRuleEnabled
         && secondaryHelperRuleEnabled
@@ -935,8 +885,6 @@ private func audit(bundleIdentifier: String) throws -> AuditReport {
         runLinkWorkflowName: runLinkWorkflow?.name,
         runLinkWorkflowStepCount: runLinkWorkflow?.steps.count ?? 0,
         runLinkWorkflowIsIdempotent: runLinkWorkflowIsIdempotent,
-        stageManagerValue: automationStageManagerSetting,
-        stageManagerStatePreserved: stageManagerStatePreserved,
         ruleCount: rules.count,
         ruleNames: rules.map(\.name),
         primaryHelperRuleEnabled: primaryHelperRuleEnabled,

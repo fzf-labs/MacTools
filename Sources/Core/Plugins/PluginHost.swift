@@ -424,7 +424,13 @@ final class PluginHost: ObservableObject {
         })
     }
     let launcherOperations = LauncherOperationRegistry(providerID: "mactools-launcher")
-    let launcherSystemActions = LauncherSystemActionProvider()
+    lazy var launcherSystemActions = LauncherSystemActionProvider { [weak self] command, previousApplication in
+        let result = await LauncherSystemActionRunner.run(command, previousApplication: previousApplication)
+        if let pluginID = command.affectedPluginID {
+            self?.refreshLauncherProviderIfNeeded(pluginID)
+        }
+        return result
+    }
     var launcherPluginIDs: Set<String> {
         Set(activePlugins.filter { !isPluginIsolated($0) }.map { $0.metadata.id })
     }

@@ -83,6 +83,12 @@ enum LauncherText {
     static var automationRequired: String { PluginRuntimeLocalization.string("launcher.automationRequired", defaultValue: "Allow MacTools to control Finder or System Events in System Settings > Privacy & Security > Automation, then try again.", table: "Launcher", bundle: .main) }
     static var audioUnavailable: String { PluginRuntimeLocalization.string("launcher.audioUnavailable", defaultValue: "The current audio device does not support this control. Check the device and try again.", table: "Launcher", bundle: .main) }
     static var systemActionFailed: String { PluginRuntimeLocalization.string("launcher.systemActionFailed", defaultValue: "Unable to perform this system action. Check its permissions and try again.", table: "Launcher", bundle: .main) }
+    static var displayActionUnavailable: String { PluginRuntimeLocalization.string("launcher.displayActionUnavailable", defaultValue: "This feature is unavailable on the current displays.", table: "Launcher", bundle: .main) }
+    static var appearanceUnavailable: String { PluginRuntimeLocalization.string("launcher.appearanceUnavailable", defaultValue: "This macOS version cannot set the appearance mode directly.", table: "Launcher", bundle: .main) }
+    static var appearanceRestored: String { PluginRuntimeLocalization.string("launcher.appearanceRestored", defaultValue: "Appearance verification failed. The original mode was restored.", table: "Launcher", bundle: .main) }
+    static var appearanceNotRestored: String { PluginRuntimeLocalization.string("launcher.appearanceNotRestored", defaultValue: "Appearance verification failed. The original mode could not be fully restored.", table: "Launcher", bundle: .main) }
+    static var menuBarRestored: String { PluginRuntimeLocalization.string("launcher.menuBarRestored", defaultValue: "Could not verify the menu bar setting. The original mode was restored.", table: "Launcher", bundle: .main) }
+    static var menuBarNotRestored: String { PluginRuntimeLocalization.string("launcher.menuBarNotRestored", defaultValue: "Could not verify the menu bar setting, and the original mode could not be fully restored.", table: "Launcher", bundle: .main) }
     static var systemSettingsDescription: String { PluginRuntimeLocalization.string("launcher.systemSettingsDescription", defaultValue: "Choose macOS settings pages to open from the launcher.", table: "Launcher", bundle: .main) }
     static var tryAnotherSearch: String { PluginRuntimeLocalization.string("launcher.tryAnotherSearch", defaultValue: "Try another search term.", table: "Launcher", bundle: .main) }
     static var energy: String { PluginRuntimeLocalization.string("launcher.energy", defaultValue: "Energy", table: "Launcher", bundle: .main) }
@@ -117,6 +123,17 @@ enum LauncherText {
         case .volume75: PluginRuntimeLocalization.string("launcher.action.volume-75", defaultValue: "Set Volume to 75%", table: "Launcher", bundle: .main)
         case .volume100: PluginRuntimeLocalization.string("launcher.action.volume-100", defaultValue: "Set Volume to 100%", table: "Launcher", bundle: .main)
         case .toggleAppearance: PluginRuntimeLocalization.string("launcher.action.toggle-appearance", defaultValue: "Toggle Light / Dark Appearance", table: "Launcher", bundle: .main)
+        case .appearanceAuto: PluginRuntimeLocalization.string("launcher.action.appearance-auto", defaultValue: "System Appearance: Auto", table: "Launcher", bundle: .main)
+        case .appearanceLight: PluginRuntimeLocalization.string("launcher.action.appearance-light", defaultValue: "System Appearance: Light", table: "Launcher", bundle: .main)
+        case .appearanceDark: PluginRuntimeLocalization.string("launcher.action.appearance-dark", defaultValue: "System Appearance: Dark", table: "Launcher", bundle: .main)
+        case .toggleStageManager: PluginRuntimeLocalization.string("launcher.action.toggle-stage-manager", defaultValue: "Toggle Stage Manager", table: "Launcher", bundle: .main)
+        case .toggleNightShift: PluginRuntimeLocalization.string("launcher.action.toggle-night-shift", defaultValue: "Toggle Night Shift", table: "Launcher", bundle: .main)
+        case .toggleTrueTone: PluginRuntimeLocalization.string("launcher.action.toggle-true-tone", defaultValue: "Toggle True Tone", table: "Launcher", bundle: .main)
+        case .toggleDockAutoHide: PluginRuntimeLocalization.string("launcher.action.toggle-dock-auto-hide", defaultValue: "Toggle Dock Auto-Hide", table: "Launcher", bundle: .main)
+        case .menuBarAutoHideAlways: PluginRuntimeLocalization.string("launcher.action.menu-bar-auto-hide-always", defaultValue: "Auto-Hide Menu Bar: Always", table: "Launcher", bundle: .main)
+        case .menuBarAutoHideDesktop: PluginRuntimeLocalization.string("launcher.action.menu-bar-auto-hide-desktop", defaultValue: "Auto-Hide Menu Bar: On Desktop Only", table: "Launcher", bundle: .main)
+        case .menuBarAutoHideFullScreen: PluginRuntimeLocalization.string("launcher.action.menu-bar-auto-hide-full-screen", defaultValue: "Auto-Hide Menu Bar: In Full Screen Only", table: "Launcher", bundle: .main)
+        case .menuBarAutoHideNever: PluginRuntimeLocalization.string("launcher.action.menu-bar-auto-hide-never", defaultValue: "Auto-Hide Menu Bar: Never", table: "Launcher", bundle: .main)
         case .openTrash: PluginRuntimeLocalization.string("launcher.action.open-trash", defaultValue: "Open Trash", table: "Launcher", bundle: .main)
         case .emptyTrash: PluginRuntimeLocalization.string("launcher.action.empty-trash", defaultValue: "Empty Trash", table: "Launcher", bundle: .main)
         case .hideOtherApps: PluginRuntimeLocalization.string("launcher.action.hide-other-apps", defaultValue: "Hide Other Apps", table: "Launcher", bundle: .main)

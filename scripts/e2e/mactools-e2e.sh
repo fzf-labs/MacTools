@@ -1754,21 +1754,21 @@ verify_code_session() {
         -only-testing:MacToolsTests/AutomationControllerTests \
         -only-testing:MacToolsTests/WorkflowRunnerTests \
         -only-testing:MacToolsTests/PluginHostActionRegistryTests \
+        -only-testing:MacToolsTests/LauncherSystemActionTests \
+        -only-testing:MacToolsTests/MenuBarAutoHideControllerTests \
+        -only-testing:MacToolsTests/NightShiftCoreBrightnessClientTests \
+        -only-testing:MacToolsTests/SystemAppearanceControllerTests \
         -only-testing:MacToolsTests/ActivityBarPluginTests \
         -only-testing:MacToolsTests/AIAssistantPluginTests \
-        -only-testing:MacToolsTests/AppearancePluginTests \
         -only-testing:MacToolsTests/AppleShortcutsPluginTests \
         -only-testing:MacToolsTests/AppHotkeyPluginTests \
         -only-testing:MacToolsTests/AppVolumePluginTests \
-        -only-testing:MacToolsTests/AutoHideDockPluginTests \
-        -only-testing:MacToolsTests/AutoHideMenuBarPluginTests \
         -only-testing:MacToolsTests/AutoInputPluginPanelTests \
         -only-testing:MacToolsTests/ClipboardHistoryPluginTests \
         -only-testing:MacToolsTests/CloudflareR2PluginTests \
         -only-testing:MacToolsTests/DiskCleanPluginTests \
         -only-testing:MacToolsTests/DisplayBrightnessPluginTests \
         -only-testing:MacToolsTests/DisplayResolutionPluginTests \
-        -only-testing:MacToolsTests/DisplayTrueColorPluginTests \
         -only-testing:MacToolsTests/DisplayVolumePluginTests \
         -only-testing:MacToolsTests/DockLockPluginTests \
         -only-testing:MacToolsTests/EjectDiskPluginTests \
@@ -1781,13 +1781,11 @@ verify_code_session() {
         -only-testing:MacToolsTests/LaunchpadPluginActionTests \
         -only-testing:MacToolsTests/MenuBarHiddenPluginTests \
         -only-testing:MacToolsTests/MiddleClickPluginTests \
-        -only-testing:MacToolsTests/NightShiftPluginTests \
         -only-testing:MacToolsTests/PhysicalCleanModePluginTests \
         -only-testing:MacToolsTests/QuitAppsPluginTests \
         -only-testing:MacToolsTests/SavedScriptsPluginTests \
         -only-testing:MacToolsTests/ScreenshotPluginTests \
         -only-testing:MacToolsTests/SidecarPluginTests \
-        -only-testing:MacToolsTests/StageManagerPluginTests \
         -only-testing:MacToolsTests/SystemSoftRestartPluginTests \
         -only-testing:MacToolsTests/TranslatorPluginTests \
         -only-testing:MacToolsTests/WindowLayoutsPluginTests \

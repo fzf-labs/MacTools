@@ -11,10 +11,10 @@ This inventory records the current migration boundary. It prevents a plugin from
 The following plugin source directories publish canonical actions:
 
 - App and input control: `AppHotkey`, `AppVolume`, `AutoInput`, `MiddleClick`.
-- Display and workspace control: `Appearance`, `DisplayBrightness`, `DisplayResolution`, `DisplayTrueColor`, `DisplayVolume`, `DockLock`, `HideNotch`, `NightShift`, `Sidecar`, `StageManager`.
-- Menu bar and Dock control: `AutoHideDock`, `AutoHideMenuBar`, `MenuBarHidden`.
+- Display and workspace control: `DisplayBrightness`, `DisplayResolution`, `DisplayVolume`, `DockLock`, `HideNotch`, `Sidecar`.
+- Menu bar control: `MenuBarHidden`.
 - System and device control: `FanControl`, `KeepAwake`, `SystemSoftRestart`.
-- Productivity and maintenance: `ActivityBar`, `AIAssistant`, `AppleShortcuts`, `ClipboardHistory`, `CloudflareR2`, `DiskClean`, `EjectDisk`, `FixDamagedApp`, `IPOverview`, `LaunchControl`, `Launchpad`, `PhysicalCleanMode`, `QuitApps`, `SavedScripts`, `Screenshot`, `Translator`, `WindowLayouts`, `XcodeClean`.
+- Productivity and maintenance: `ActivityBar`, `AIAssistant`, `AppleShortcuts`, `ClipboardHistory`, `CloudflareR2`, `DiskClean`, `EjectDisk`, `FixDamagedApp`, `IPOverview`, `LaunchControl`, `Launchpad`, `PhysicalCleanMode`, `Programming`, `QuitApps`, `SavedScripts`, `Screenshot`, `Translator`, `WindowLayouts`.
 
 Parameterized actions publish concrete catalog entries rather than asking each action surface to construct parameters. For example, Sidecar publishes per-device entries, Display Resolution publishes current display modes, App Volume publishes current audio apps, and Fan Control publishes saved presets. Availability is resolved again at execution time so stale hardware, processes, or configuration fail safely.
 
@@ -28,7 +28,7 @@ Unattended automation is also an explicit provider decision. An action must publ
 
 The maintenance providers use deliberately narrow contracts:
 
-- Disk Clean and Xcode Clean expose only a foreground **scan and review** action. It opens the owning settings page and starts a scan; deletion still requires the plugin's existing selection, safety validation, and confirmation flow.
+- Disk Clean and Programming's Xcode Cleanup expose foreground **scan and review** actions. Both start a scan and present a review surface. Deletion still requires the existing selection, safety validation, and confirmation flow.
 - [Object Storage Upload](object-storage-upload.md) uses a foreground file picker and the saved default destination. File selection and cancellation remain interactive.
 - Launch Items exposes start, stop, and restart only for user-owned items that the user has marked as favorites. Item IDs are local-only, stop/restart require confirmation, and stale or no-longer-favorite targets become unavailable.
 - IP Check exposes refreshed copy actions for local and public IPv4 addresses. Keep Awake exposes useful timed sessions, Activity Stats exposes its existing reset flow with confirmation, Display Brightness exposes guarded built-in-display disable/restore operations, and App Volume includes a 50% preset.
@@ -41,7 +41,7 @@ These plugins should not publish a canonical action merely to appear in action p
 
 - `DuoStatus` displays battery, network, and volume snapshots in one standalone or host-primary menu-bar icon. Its settings request exclusive placement through the host and otherwise expose only appearance options; it has no repeatable system mutation to publish as an action.
 - `Calendar`, `DeviceBattery`, and `SystemStatus` primarily present information without a stable repeatable mutation. Calendar's selected-date context belongs in its view, while app launching is already covered by App Hotkeys.
-- `MouseEnhancer` and `ZshConfig` are configuration editors. Saved Scripts provides actions for runnable shell tasks.
+- `MouseEnhancer` is a configuration editor. Programming's zsh Config action opens its editor, and Saved Scripts provides actions for runnable shell tasks.
 - `InputRemapping` is an input-lifecycle and configuration surface rather than one stable repeatable operation. If it adopts canonical MacTools actions as mapping outputs, it remains an action consumer rather than publishing a parallel provider surface.
 - `RightClick` extends Finder context menus rather than representing one repeatable operation.
 - `StorageExplorer` is a visual disk-usage analysis workspace with interactive folder navigation and reviewed Trash confirmation. File analysis and removal are foreground-interactive and not exposed as unattended canonical actions.

@@ -37,26 +37,26 @@ class GenerateWebsitePluginDataTests(unittest.TestCase):
         projection = project_manifests(REPO_ROOT / "Plugins")
         action = next(
             item for item in projection["actions"]
-            if item["pluginID"] == "appearance" and item["action"]["id"] == "toggle"
+            if item["pluginID"] == "keep-awake" and item["action"]["id"] == "toggle"
         )
 
         self.assertEqual(
             action["openInMacToolsURL"],
-            "mactools://app/settings/plugins/marketplace/appearance?provider=appearance&action=toggle",
+            "mactools://app/settings/plugins/marketplace/keep-awake?provider=keep-awake&action=toggle",
         )
         self.assertIn(action["route"], {route["path"] for route in projection["routes"]})
         self.assertTrue(any(
-            entry.get("actionID") == "toggle" and entry.get("providerID") == "appearance"
+            entry.get("actionID") == "toggle" and entry.get("providerID") == "keep-awake"
             for entry in projection["search"]
         ))
         self.assertEqual(
-            mac_tools_url("appearance"),
-            "mactools://app/settings/plugins/marketplace/appearance",
+            mac_tools_url("keep-awake"),
+            "mactools://app/settings/plugins/marketplace/keep-awake",
         )
         with self.assertRaises(ValueError):
-            mac_tools_url("appearance", provider_id="appearance")
+            mac_tools_url("keep-awake", provider_id="keep-awake")
         with self.assertRaises(ValueError):
-            mac_tools_url("appearance", action_id="toggle")
+            mac_tools_url("keep-awake", action_id="toggle")
 
     def test_plugin_search_projection_contains_every_supported_locale(self) -> None:
         projection = project_manifests(REPO_ROOT / "Plugins")

@@ -1,6 +1,14 @@
 # Programming
 
-Install and enable Programming, then search for **JSON**, **JWT**, **URL**, **Base64**, **Time**, **Cron**, **Hash**, **UUID**, **Number Base**, **Identifier Case**, **Text Diff**, **Regular Expression**, **Random String**, **Mock Data**, **Text Utilities**, **String Codec**, **SQL Formatter**, or **QR** in the MacTools Launcher. Each tool opens its own window, and further programming tools are added the same way. Placing a JWT, JSON value, URL, Cron expression, Unix timestamp, or Base64 text in the launcher can offer the matching tool. Choosing that result opens the tool with the launcher text filled in.
+Install and enable Programming, then search for **JSON**, **JWT**, **URL**, **Base64**, **Time**, **Cron**, **Hash**, **UUID**, **Number Base**, **Identifier Case**, **Text Diff**, **Regular Expression**, **Random String**, **Mock Data**, **Text Utilities**, **String Codec**, **SQL Formatter**, or **QR** in the MacTools Launcher. Each tool opens its own window. Placing a JWT, JSON value, URL, Cron expression, Unix timestamp, or Base64 text in the launcher can offer the matching tool. Choosing that result opens the tool with the launcher text filled in.
+
+## Development environment
+
+- **zsh Config** opens the zsh configuration editor. Its Automation permission is used when applying configuration through Terminal. Existing configuration files and backups remain in their original locations.
+- **Xcode Cleanup** opens the cleanup window. **Xcode Cleanup · Scan** also starts a scan. Review candidates and confirm separately before deleting anything.
+- **Apple Container** opens the container and virtual-machine workspace. This tool uses the separately installed Apple `container` CLI. Choose its terminal application in Programming preferences. Programming copies an existing Apple Container terminal choice when it first loads.
+
+All three also have individual feature-panel entries. When switching from the standalone packages, enable Programming and check the new entries before uninstalling the old packages in MacTools Settings. Reassign any custom panel placements and shortcuts or workflows that pointed to the standalone Xcode scan action.
 
 ## JSON
 

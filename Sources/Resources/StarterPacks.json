@@ -60,7 +60,6 @@
         "system-status",
         "keep-awake",
         "display-volume",
-        "night-shift",
         "quit-apps",
         "display-brightness"
       ],
@@ -77,11 +76,6 @@
         },
         {
           "pluginID": "display-volume",
-          "itemID": "control",
-          "initialPlacement": "featurePanel"
-        },
-        {
-          "pluginID": "night-shift",
           "itemID": "control",
           "initialPlacement": "featurePanel"
         },
@@ -133,19 +127,19 @@
         }
       },
       "permission": {
-        "zh": "辅助功能 · 程序坞控制需要自动化权限",
-        "en": "Accessibility · Automation for Dock controls",
-        "zhHant": "輔助使用 · Dock 控制需要自動化權限",
+        "zh": "辅助功能",
+        "en": "Accessibility",
+        "zhHant": "輔助使用",
         "translations": {
-          "de": "Bedienungshilfen · Automation für Dock-Steuerungen",
-          "es": "Accesibilidad · Automatización para los controles del Dock",
-          "fr": "Accessibilité · Automatisation pour les commandes du Dock",
-          "pt": "Acessibilidade · Automação para controles do Dock",
-          "ru": "Универсальный доступ · Автоматизация для управления Dock",
-          "ja": "アクセシビリティ · Dock操作用のオートメーション",
-          "ko": "손쉬운 사용 · Dock 제어를 위한 자동화",
-          "ar": "تسهيلات الاستخدام · الأتمتة للتحكم في Dock",
-          "tr": "Erişilebilirlik · Dock denetimleri için Otomasyon"
+          "de": "Bedienungshilfen",
+          "es": "Accesibilidad",
+          "fr": "Accessibilité",
+          "pt": "Acessibilidade",
+          "ru": "Универсальный доступ",
+          "ja": "アクセシビリティ",
+          "ko": "손쉬운 사용",
+          "ar": "تسهيلات الاستخدام",
+          "tr": "Erişilebilirlik"
         }
       },
       "setup": {
@@ -167,23 +161,11 @@
       "pluginIDs": [
         "window-layouts",
         "app-hotkey",
-        "stage-manager",
-        "auto-hide-dock",
         "keep-awake"
       ],
       "panelItems": [
         {
           "pluginID": "app-hotkey",
-          "itemID": "control",
-          "initialPlacement": "featurePanel"
-        },
-        {
-          "pluginID": "stage-manager",
-          "itemID": "control",
-          "initialPlacement": "featurePanel"
-        },
-        {
-          "pluginID": "auto-hide-dock",
           "itemID": "control",
           "initialPlacement": "featurePanel"
         },
@@ -346,7 +328,6 @@
         "calendar",
         "display-volume",
         "app-volume",
-        "night-shift",
         "keep-awake",
         "screenshot",
         "display-resolution"
@@ -364,11 +345,6 @@
         },
         {
           "pluginID": "app-volume",
-          "itemID": "control",
-          "initialPlacement": "featurePanel"
-        },
-        {
-          "pluginID": "night-shift",
           "itemID": "control",
           "initialPlacement": "featurePanel"
         },
@@ -409,35 +385,35 @@
         }
       },
       "summary": {
-        "zh": "调节显示器、色温和音量，连接 iPad。",
-        "en": "Set up displays, lighting, audio, and an iPad.",
-        "zhHant": "調整顯示器、色溫和音量，連接 iPad。",
+        "zh": "调节显示器和音量，连接 iPad。",
+        "en": "Adjust displays and audio, and connect an iPad.",
+        "zhHant": "調整顯示器和音量，連接 iPad。",
         "translations": {
-          "de": "Richte Displays, Beleuchtung, Audio und ein iPad ein.",
-          "es": "Configura pantallas, iluminación, audio y un iPad.",
-          "fr": "Configurez les écrans, l’éclairage, l’audio et un iPad.",
-          "pt": "Configure monitores, iluminação, áudio e um iPad.",
-          "ru": "Настройте дисплеи, освещение, звук и iPad.",
-          "ja": "ディスプレイ、照明、オーディオ、iPadを設定します。",
-          "ko": "디스플레이, 조명, 오디오 및 iPad를 설정하세요.",
-          "ar": "اضبط الشاشات والإضاءة والصوت وجهاز iPad.",
-          "tr": "Ekranları, aydınlatmayı, sesi ve bir iPad’i ayarlayın."
+          "de": "Passe Displays und Audio an und verbinde ein iPad.",
+          "es": "Ajusta las pantallas y el audio, y conecta un iPad.",
+          "fr": "Réglez les écrans et le son, et connectez un iPad.",
+          "pt": "Ajuste os monitores e o áudio e conecte um iPad.",
+          "ru": "Настраивайте дисплеи и звук и подключайте iPad.",
+          "ja": "ディスプレイや音量を調整し、iPadを接続します。",
+          "ko": "디스플레이와 음량을 조절하고 iPad를 연결하세요.",
+          "ar": "اضبط شاشات العرض والصوت ووصّل جهاز iPad.",
+          "tr": "Ekranları ve sesi ayarlayın, iPad’i bağlayın."
         }
       },
       "permission": {
-        "zh": "自动化 · 部分工具需要兼容设备",
-        "en": "Automation · Some tools need compatible hardware",
-        "zhHant": "自動化 · 部分工具需要相容裝置",
+        "zh": "部分工具需要兼容设备",
+        "en": "Some tools need compatible hardware",
+        "zhHant": "部分工具需要相容裝置",
         "translations": {
-          "de": "Automation · Einige Tools erfordern kompatible Hardware",
-          "es": "Automatización · Algunas herramientas requieren hardware compatible",
-          "fr": "Automatisation · Certains outils nécessitent du matériel compatible",
-          "pt": "Automação · Algumas ferramentas requerem hardware compatível",
-          "ru": "Автоматизация · Некоторым инструментам нужно совместимое оборудование",
-          "ja": "オートメーション · 一部のツールには対応ハードウェアが必要",
-          "ko": "자동화 · 일부 도구는 호환되는 하드웨어가 필요함",
-          "ar": "الأتمتة · تتطلب بعض الأدوات أجهزة متوافقة",
-          "tr": "Otomasyon · Bazı araçlar uyumlu donanım gerektirir"
+          "de": "Einige Tools erfordern kompatible Hardware",
+          "es": "Algunas herramientas requieren hardware compatible",
+          "fr": "Certains outils nécessitent du matériel compatible",
+          "pt": "Algumas ferramentas requerem hardware compatível",
+          "ru": "Некоторым инструментам нужно совместимое оборудование",
+          "ja": "一部のツールには対応ハードウェアが必要",
+          "ko": "일부 도구는 호환되는 하드웨어가 필요함",
+          "ar": "تتطلب بعض الأدوات أجهزة متوافقة",
+          "tr": "Bazı araçlar uyumlu donanım gerektirir"
         }
       },
       "setup": {
@@ -449,10 +425,7 @@
         "display-brightness",
         "display-resolution",
         "display-volume",
-        "night-shift",
-        "display-true-color",
-        "sidecar",
-        "auto-hide-dock"
+        "sidecar"
       ],
       "panelItems": [
         {
@@ -471,22 +444,7 @@
           "initialPlacement": "featurePanel"
         },
         {
-          "pluginID": "night-shift",
-          "itemID": "control",
-          "initialPlacement": "featurePanel"
-        },
-        {
-          "pluginID": "display-true-color",
-          "itemID": "control",
-          "initialPlacement": "featurePanel"
-        },
-        {
           "pluginID": "sidecar",
-          "itemID": "control",
-          "initialPlacement": "featurePanel"
-        },
-        {
-          "pluginID": "auto-hide-dock",
           "itemID": "control",
           "initialPlacement": "featurePanel"
         }
@@ -550,8 +508,7 @@
       },
       "pluginIDs": [
         "saved-scripts",
-        "zsh-config",
-        "xcode-clean",
+        "com.mactools.plugin.programming",
         "ip-overview",
         "clipboard",
         "keep-awake"
@@ -563,13 +520,13 @@
           "initialPlacement": "featurePanel"
         },
         {
-          "pluginID": "zsh-config",
-          "itemID": "control",
+          "pluginID": "com.mactools.plugin.programming",
+          "itemID": "zsh-config",
           "initialPlacement": "featurePanel"
         },
         {
-          "pluginID": "xcode-clean",
-          "itemID": "control",
+          "pluginID": "com.mactools.plugin.programming",
+          "itemID": "xcode-clean",
           "initialPlacement": "featurePanel"
         },
         {
@@ -648,7 +605,7 @@
       "pluginIDs": [
         "com.mactools.plugin.storage-explorer",
         "disk-clean",
-        "xcode-clean",
+        "com.mactools.plugin.programming",
         "eject-disk"
       ],
       "panelItems": [
@@ -658,8 +615,8 @@
           "initialPlacement": "featurePanel"
         },
         {
-          "pluginID": "xcode-clean",
-          "itemID": "control",
+          "pluginID": "com.mactools.plugin.programming",
+          "itemID": "xcode-clean",
           "initialPlacement": "featurePanel"
         },
         {
@@ -772,48 +729,6 @@
       },
       "permissionIDs": [],
       "symbol": "keyboard"
-    },
-    "stage-manager": {
-      "title": {
-        "zh": "台前调度",
-        "en": "Stage Manager",
-        "zhHant": "幕前調度",
-        "translations": {
-          "de": "Stage Manager",
-          "es": "Organizador Visual",
-          "fr": "Stage Manager",
-          "pt": "Organizador Visual",
-          "ru": "Stage Manager",
-          "ja": "ステージマネージャ",
-          "ko": "스테이지 매니저",
-          "ar": "Stage Manager",
-          "tr": "Stage Manager"
-        }
-      },
-      "permissionIDs": [],
-      "symbol": "sidebar.squares.leading"
-    },
-    "auto-hide-dock": {
-      "title": {
-        "zh": "自动隐藏程序坞",
-        "en": "Auto-hide Dock",
-        "zhHant": "自動隱藏 Dock",
-        "translations": {
-          "de": "Dock automatisch ausblenden",
-          "es": "Ocultar Dock automáticamente",
-          "fr": "Masquer le Dock automatiquement",
-          "pt": "Ocultar Dock automaticamente",
-          "ru": "Автоскрытие Dock",
-          "ja": "Dockを自動的に隠す",
-          "ko": "Dock 자동 숨기기",
-          "ar": "إخفاء Dock تلقائيًا",
-          "tr": "Dock'u Otomatik Gizleme"
-        }
-      },
-      "permissionIDs": [
-        "automation"
-      ],
-      "symbol": "rectangle.bottomthird.inset.filled"
     },
     "clipboard": {
       "title": {
@@ -1012,46 +927,6 @@
       "permissionIDs": [],
       "symbol": "speaker.wave.2"
     },
-    "night-shift": {
-      "title": {
-        "zh": "夜览",
-        "en": "Night Shift",
-        "zhHant": "Night Shift",
-        "translations": {
-          "de": "Night Shift",
-          "es": "Night Shift",
-          "fr": "Night Shift",
-          "pt": "Night Shift",
-          "ru": "Night Shift",
-          "ja": "Night Shift",
-          "ko": "Night Shift",
-          "ar": "Night Shift",
-          "tr": "Night Shift"
-        }
-      },
-      "permissionIDs": [],
-      "symbol": "lamp.floor"
-    },
-    "display-true-color": {
-      "title": {
-        "zh": "原彩显示",
-        "en": "True Tone",
-        "zhHant": "原彩顯示",
-        "translations": {
-          "de": "True Tone",
-          "es": "True Tone",
-          "fr": "True Tone",
-          "pt": "True Tone",
-          "ru": "True Tone",
-          "ja": "True Tone",
-          "ko": "True Tone",
-          "ar": "True Tone",
-          "tr": "True Tone"
-        }
-      },
-      "permissionIDs": [],
-      "symbol": "circle.righthalf.filled"
-    },
     "sidecar": {
       "title": {
         "zh": "Sidecar",
@@ -1091,6 +966,28 @@
       },
       "permissionIDs": [],
       "symbol": "terminal.fill"
+    },
+    "com.mactools.plugin.programming": {
+      "title": {
+        "zh": "编程工具",
+        "en": "Programming",
+        "zhHant": "程式工具",
+        "translations": {
+          "ar": "البرمجة",
+          "de": "Programmierung",
+          "es": "Programación",
+          "fr": "Programmation",
+          "ja": "プログラミング",
+          "ko": "프로그래밍",
+          "pt": "Programação",
+          "ru": "Программирование",
+          "tr": "Programlama"
+        }
+      },
+      "permissionIDs": [
+        "automation"
+      ],
+      "symbol": "chevron.left.forwardslash.chevron.right"
     },
     "zsh-config": {
       "title": {

@@ -25,7 +25,8 @@ private struct AppVolumePluginProvider: PluginProvider {
 }
 
 @MainActor
-final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginActionPermissionProviding {
+final class AppVolumePlugin: ObservableObject, MacToolsPlugin, PluginActionProviding, PluginActionPermissionProviding,
+    PluginWorkspaceWindowPresenting, ApplicationCatalogHostContextConsuming {
     var panelItems: [PluginPanelItem] {
         return [
             .row(id: PanelItemID.control, initialPlacement: .featurePanel,
@@ -50,6 +51,7 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
     private enum ControlID {
         static let volumePrefix = "application-volume."
         static let openPermission = "open-system-audio-permission"
+        static let openMixer = "open-mixer"
     }
 
     private enum PermissionID {
@@ -69,7 +71,7 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
             order: 46,
             defaultDescription: localization.string(
                 "metadata.description",
-                defaultValue: "分别调节正在播放音频的应用音量"
+                defaultValue: "分别调节或预设应用音量"
             )
         )
     }
@@ -88,6 +90,11 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
     private let storage: PluginStorage
     private let localization: PluginLocalization
     private let openSystemAudioPrivacySettings: () -> Void
+
+    var applicationCatalogHostContext: ApplicationCatalogHostContext?
+    private let mixerCatalog = AppVolumeMixerCatalog()
+    private var mixerPresenter: PluginWorkspaceWindowPresenter?
+    private var mixerPreview: (id: String, gain: Double)?
 
     private var snapshot = AudioApplicationSnapshot.empty
     var onPersistentPreferencesChange: (() -> Void)?
@@ -215,42 +222,6 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
         }
     }
 
-    var settingsPage: PluginSettingsPage? {
-        guard snapshot.applications.isEmpty else { return nil }
-        return PluginSettingsPage(
-            body: .form([
-                PluginSettingsSection(
-                    id: "playing-apps",
-                    title: localization.string("metadata.title", defaultValue: "应用音量"),
-                    systemImage: "speaker.wave.2",
-                    rows: [
-                        PluginSettingsRow(
-                            id: "no-playing-apps",
-                            title: localization.string(
-                                "panel.subtitle.empty",
-                                defaultValue: "暂无正在播放音频的应用"
-                            ),
-                            description: metadata.defaultDescription,
-                            control: .status(
-                                text: localization.string(
-                                    "panel.subtitle.empty",
-                                    defaultValue: "暂无正在播放音频的应用"
-                                ),
-                                systemImage: "speaker.slash",
-                                tone: .neutral,
-                                actionTitle: nil
-                            )
-                        ),
-                    ]
-                ),
-            ]),
-            visibilityHandler: { [weak self] isVisible in
-                guard isVisible else { return }
-                self?.monitor.refresh()
-            }
-        )
-    }
-
     func permissionRequirementIDs(for actionKey: ActionKey) -> [String] {
         actionKey == ActionKey(providerID: metadata.id, actionID: ActionID.setVolume)
             ? [PermissionID.systemAudio]
@@ -298,6 +269,8 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
     func deactivate(reason: PluginDeactivationReason) {
         lifecycleGeneration &+= 1
         isActive = false
+        closePluginWorkspaceWindow()
+        isExpanded = false
         canonicalRouteToken = nil
         canonicalRoutingVolumes = nil
         preservedPlaybackVolumes.removeAll()
@@ -312,7 +285,7 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
         monitor.stop()
         router.stop()
         snapshot = .empty
-        onStateChange?()
+        notifyStateChange()
     }
 
     func refresh() {
@@ -333,7 +306,7 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
                 isGranted: false,
                 footnote: localization.string(
                     "permission.systemAudio.footnote.unknown",
-                    defaultValue: "首次调节应用音量时，macOS 会请求系统音频录制权限。"
+                    defaultValue: "首次处理应用音频时，macOS 会请求系统音频录制权限。"
                 ),
                 statusText: localization.string("permission.status.onDemand", defaultValue: "按需授权"),
                 statusSystemImage: "waveform",
@@ -382,7 +355,7 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
             if expanded {
                 monitor.refresh()
             }
-            onStateChange?()
+            notifyStateChange()
         case let .setSlider(controlID, value, phase):
             guard !isCanonicalRouteInProgress,
                   let applicationID = controlApplicationIDs[controlID] else {
@@ -391,7 +364,7 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
 
             let gain = max(0, min(1, value))
             pendingPanelVolumes[applicationID] = gain
-            onStateChange?()
+            notifyStateChange()
             switch phase {
             case .changed:
                 if !Self.isUnity(gain), accessState == .unknown {
@@ -408,18 +381,108 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
                     if case let .failed(message) = result {
                         lastRouteErrorMessage = message
                     }
-                    onStateChange?()
+                    notifyStateChange()
                 }
             }
         case let .invokeAction(controlID) where controlID == ControlID.openPermission:
             requestAccess(force: true, openSettingsOnFailure: true)
+        case let .invokeAction(controlID) where controlID == ControlID.openMixer:
+            presentPluginWorkspaceWindow()
         default:
             break
         }
     }
 
-    func handleSettingsAction(_ action: PluginSettingsAction) {}
     func handleShortcutAction(id: String) {}
+
+    func presentPluginWorkspaceWindow() {
+        guard isActive, router.isSupported else { return }
+        if let mixerPresenter {
+            mixerPresenter.present()
+            return
+        }
+        let presenter = PluginWorkspaceWindowPresenter(
+            title: metadata.title,
+            contentSize: NSSize(width: 680, height: 640),
+            minimumSize: NSSize(width: 460, height: 360),
+            onClose: { [weak self] in self?.mixerDidClose() },
+            content: { [weak self] in
+                guard let self else { return AnyView(EmptyView()) }
+                return AnyView(AppVolumeMixerWindow(plugin: self, catalog: mixerCatalog, localization: localization))
+            }
+        )
+        mixerPresenter = presenter
+        mixerCatalog.start()
+        applicationCatalogDidChange()
+        applicationCatalogHostContext?.refresh()
+        refresh()
+        presenter.present()
+    }
+
+    func closePluginWorkspaceWindow() {
+        mixerPresenter?.close()
+    }
+
+    private func mixerDidClose() {
+        mixerCatalog.stop()
+        mixerPresenter = nil
+        if let mixerPreview { cancelMixerPreview(for: mixerPreview.id) }
+    }
+
+    func applicationCatalogDidChange() {
+        guard mixerPresenter != nil, let applicationCatalogHostContext else { return }
+        mixerCatalog.updateInstalledApplications(applicationCatalogHostContext.snapshot())
+    }
+
+    var mixerErrorMessage: String? { panelErrorMessage }
+    var mixerNeedsPermission: Bool { accessState == .denied }
+
+    func canEditMixerVolume(for applicationID: String) -> Bool {
+        isActive && router.isSupported && !isCanonicalRouteInProgress
+            && !applicationID.isEmpty && applicationID != Bundle.main.bundleIdentifier
+    }
+
+    private func isPlaying(_ applicationID: String) -> Bool {
+        snapshot.applications.contains { $0.id == applicationID }
+    }
+
+    func requestMixerPermission() {
+        handlePermissionAction(id: PermissionID.systemAudio)
+    }
+
+    func previewMixerVolume(_ gain: Double, for applicationID: String) {
+        guard canEditMixerVolume(for: applicationID), accessState == .granted, isPlaying(applicationID) else { return }
+        mixerPreview = (applicationID, gain)
+        applyCurrentTargets()
+    }
+
+    func cancelMixerPreview(for applicationID: String) {
+        guard mixerPreview?.id == applicationID else { return }
+        mixerPreview = nil
+        if isActive { applyCurrentTargets() }
+    }
+
+    @discardableResult
+    func setMixerVolume(_ gain: Double, for application: AppVolumeMixerApplication) async -> ActionExecutionResult {
+        let applicationID = application.id
+        guard canEditMixerVolume(for: applicationID), (0...1).contains(gain),
+              AppVolumeApplicationLocation.contains(application.url) else {
+            cancelMixerPreview(for: applicationID)
+            return .failed(message: PluginKitLocalization.actionUnavailable)
+        }
+        if mixerPreview?.id == applicationID { mixerPreview = nil }
+        let generation = lifecycleGeneration
+        let result = await setVolume(gain, for: applicationID, allowsPreset: true)
+        guard isActive, lifecycleGeneration == generation else { return .cancelled }
+        if case let .failed(message) = result { lastRouteErrorMessage = message }
+        notifyStateChange()
+        return result
+    }
+
+    private func notifyStateChange() {
+        objectWillChange.send()
+        onStateChange?()
+    }
 
     func beginAction(_ invocation: ActionInvocation) throws -> ActionExecutionHandle {
         guard let target = actionTarget(for: invocation.reference) else {
@@ -444,7 +507,13 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
         self.snapshot = snapshot
         rebuildControlApplicationIDs()
         applyCurrentTargets()
-        onStateChange?()
+        if !isCanonicalRouteInProgress, accessState == .unknown {
+            let saved = playbackVolumes
+            if snapshot.applications.contains(where: { !Self.isUnity(saved[$0.id] ?? 1) }) {
+                requestAccess(force: false, openSettingsOnFailure: false)
+            }
+        }
+        notifyStateChange()
     }
 
     private func applicationID(in reference: ActionReference) -> String? {
@@ -470,6 +539,9 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
         }
         for (applicationID, gain) in pendingPanelVolumes {
             effectiveVolumes[applicationID] = gain
+        }
+        if let mixerPreview, canonicalRoutingVolumes?[mixerPreview.id] == nil {
+            effectiveVolumes[mixerPreview.id] = mixerPreview.gain
         }
         let targets = routingTargets(volumes: effectiveVolumes)
         let needsProcessing = targets.contains { !Self.isUnity($0.gain) }
@@ -511,9 +583,10 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
         return (applicationID, gain)
     }
 
-    private func setVolume(_ gain: Double, for applicationID: String) async -> ActionExecutionResult {
-        guard isActive,
-              snapshot.applications.contains(where: { $0.id == applicationID }) else {
+    private func setVolume(
+        _ gain: Double, for applicationID: String, allowsPreset: Bool = false
+    ) async -> ActionExecutionResult {
+        guard isActive, allowsPreset || isPlaying(applicationID) else {
             return .failed(message: localization.string(
                 "panel.subtitle.empty",
                 defaultValue: "暂无正在播放音频的应用"
@@ -523,16 +596,19 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
         guard canonicalRouteToken == nil else {
             return .failed(message: PluginKitLocalization.actionUnavailable)
         }
+        if allowsPreset, !isPlaying(applicationID) {
+            return saveMixerPreset(gain, for: applicationID)
+        }
         let operationToken = UUID()
         let operationGeneration = lifecycleGeneration
         canonicalRouteToken = operationToken
         lastRouteErrorMessage = nil
-        onStateChange?()
+        notifyStateChange()
         defer {
             if canonicalRouteToken == operationToken {
                 canonicalRoutingVolumes = nil
                 canonicalRouteToken = nil
-                onStateChange?()
+                notifyStateChange()
             }
         }
 
@@ -548,6 +624,7 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
                 guard !Task.isCancelled else {
                     return .cancelled
                 }
+                if allowsPreset, !isPlaying(applicationID) { return saveMixerPreset(gain, for: applicationID) }
                 guard accessState == .granted else {
                     return .failed(message: localization.string(
                         "permission.systemAudio.footnote.denied",
@@ -556,7 +633,7 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
                 }
             } else {
                 accessState = .requesting
-                onStateChange?()
+                notifyStateChange()
                 let granted = await router.requestSystemAudioAccess()
                 guard isCurrentCanonicalOperation(
                     token: operationToken,
@@ -566,12 +643,13 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
                 }
                 guard !Task.isCancelled else {
                     accessState = .unknown
-                    onStateChange?()
+                    notifyStateChange()
                     return .cancelled
                 }
                 accessState = granted ? .granted : .denied
+                if allowsPreset, !isPlaying(applicationID) { return saveMixerPreset(gain, for: applicationID) }
                 guard granted else {
-                    onStateChange?()
+                    notifyStateChange()
                     return .failed(message: localization.string(
                         "permission.systemAudio.footnote.denied",
                         defaultValue: "前往系统设置 → 隐私与安全性 → 屏幕与系统音频录制，授权 MacTools。"
@@ -605,7 +683,7 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
                 preservedPlaybackVolumes.removeValue(forKey: applicationID)
                 if candidateVolumes != previousVolumes { onPersistentPreferencesChange?() }
                 lastRouteErrorMessage = nil
-                onStateChange?()
+                notifyStateChange()
                 return .succeeded()
             case let .rejected(rollbackSucceeded):
                 canonicalRoutingVolumes = nil
@@ -639,6 +717,10 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
                 lastRouteErrorMessage = message
                 return .failed(message: message)
             }
+        case .failed where allowsPreset && !isPlaying(applicationID):
+            canonicalRoutingVolumes = nil
+            applyCurrentTargets()
+            return saveMixerPreset(gain, for: applicationID)
         case .failed:
             canonicalRoutingVolumes = nil
             let rollbackResult = await router.applyAndWait(
@@ -677,6 +759,21 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
             && canonicalRouteToken == token
     }
 
+    private func saveMixerPreset(_ gain: Double, for applicationID: String) -> ActionExecutionResult {
+        var candidate = volumes
+        candidate[applicationID] = gain
+        if candidate != volumes {
+            guard case .committed = persistVolumes(candidate) else {
+                return .failed(message: localization.string("action.persistenceFailed", defaultValue: "无法保存应用音量设置。"))
+            }
+            volumes = candidate
+            preservedPlaybackVolumes.removeValue(forKey: applicationID)
+            onPersistentPreferencesChange?()
+        }
+        lastRouteErrorMessage = nil
+        return .succeeded()
+    }
+
     private func routingTargets(
         volumes: [String: Double]
     ) -> [ApplicationVolumeTarget] {
@@ -708,7 +805,7 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
         }
 
         accessState = .requesting
-        onStateChange?()
+        notifyStateChange()
         accessTask = Task { [weak self] in
             guard let self else {
                 return
@@ -730,7 +827,7 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
                     openSystemAudioPrivacySettings()
                 }
             }
-            onStateChange?()
+            notifyStateChange()
         }
     }
 
@@ -793,6 +890,24 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
                 isEnabled: accessState != .requesting && !isCanonicalRouteInProgress
             )
         }
+        controls.insert(
+            PluginPanelControl(
+                id: ControlID.openMixer,
+                kind: .actionRow,
+                options: [],
+                selectedOptionID: nil,
+                dateValue: nil,
+                minimumDate: nil,
+                displayedComponents: nil,
+                datePickerStyle: nil,
+                sectionTitle: nil,
+                actionTitle: localization.string("panel.openMixer", defaultValue: "打开音量混音器"),
+                actionIconSystemName: "slider.horizontal.3",
+                actionBehavior: .dismissBeforeHandling,
+                isEnabled: true
+            ),
+            at: 0
+        )
 
         if accessState == .denied {
             controls.append(
@@ -835,7 +950,7 @@ final class AppVolumePlugin: MacToolsPlugin, PluginActionProviding, PluginAction
         ControlID.volumePrefix + Data(applicationID.utf8).base64EncodedString()
     }
 
-    private func volume(for applicationID: String) -> Double {
+    func volume(for applicationID: String) -> Double {
         max(0, min(1, pendingPanelVolumes[applicationID] ?? volumes[applicationID] ?? 1))
     }
 
@@ -951,7 +1066,7 @@ extension AppVolumePlugin: PluginPortablePreferencesProviding, PluginPortablePre
             volumes = candidate
             onPersistentPreferencesChange?()
         }
-        onStateChange?()
+        notifyStateChange()
         return true
     }
 }

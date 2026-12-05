@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MacToolsPluginKit
 import SwiftUI
@@ -13,12 +14,13 @@ private struct ProgrammingPluginProvider: PluginProvider {
     let context: PluginRuntimeContext
 
     func makePlugins() -> [any MacToolsPlugin] {
-        [ProgrammingPlugin(localization: PluginLocalization(bundle: context.resourceBundle))]
+        [ProgrammingPlugin(context: context)]
     }
 }
 
 @MainActor
-private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, PluginLauncherActionProviding, PluginLauncherContentMatching, PluginRuntimeLocalizationRefreshing {
+private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, PluginLauncherActionProviding,
+    PluginLauncherContentMatching, PluginRuntimeLocalizationRefreshing, PluginSettingsPresenting, DropZoneAnchorProviding {
     private let localization: PluginLocalization
     private let session: JSONEditorSession
     private let jwtDraft: JWTCodecDraft
@@ -37,15 +39,40 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
     private let batchDraft: TextBatchDraft
     private let stringDraft: StringCodecDraft
     private let sqlDraft: SQLFormatterDraft
+    private let zshConfig: ZshConfigFeature
+    private let xcodeClean: XcodeCleanFeature
+    private let containerIndicator: ContainerIndicatorFeature
     private let tools: [ProgrammingToolWindow]
     private var launcherContent: (toolID: String, text: String)?
 
     var onStateChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
     var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
+    var requestSettingsPresentation: (() -> Void)?
+    var anchorRectProvider: (() -> NSRect?)? {
+        get { xcodeClean.anchorRectProvider }
+        set { xcodeClean.anchorRectProvider = newValue }
+    }
 
-    init(localization: PluginLocalization) {
+    init(context: PluginRuntimeContext) {
+        let localization = PluginLocalization(bundle: context.resourceBundle)
         self.localization = localization
+        zshConfig = ZshConfigFeature(localization: localization)
+        xcodeClean = XcodeCleanFeature(
+            controller: XcodeCleanController(
+                scanner: XcodeCleanScanner(localization: localization),
+                executor: XcodeCleanExecutor(),
+                localization: localization
+            ),
+            runningMonitor: XcodeCleanRunningMonitor(),
+            localization: localization
+        )
+        containerIndicator = ContainerIndicatorFeature(
+            controller: ContainerIndicatorController(localization: localization),
+            localization: localization,
+            storage: context.storage,
+            legacyStorage: UserDefaultsPluginStorage(pluginID: ContainerIndicatorFeature.id)
+        )
         let session = JSONEditorSession()
         let jwtDraft = JWTCodecDraft()
         let timeDraft = TimeConverterDraft()
@@ -370,6 +397,11 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
                 content: { AnyView(SQLFormatterWorkspace(draft: sqlDraft, localization: localization)) }
             ),
         ]
+        zshConfig.onStateChange = { [weak self] in self?.onStateChange?() }
+        zshConfig.requestPermissionGuidance = { [weak self] in self?.requestPermissionGuidance?($0) }
+        xcodeClean.onStateChange = { [weak self] in self?.onStateChange?() }
+        containerIndicator.onStateChange = { [weak self] in self?.onStateChange?() }
+        containerIndicator.requestSettingsPresentation = { [weak self] in self?.requestSettingsPresentation?() }
     }
 
     var metadata: PluginMetadata {
@@ -380,17 +412,61 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
             iconTint: .blue,
             order: 56,
             defaultDescription: localization.string(
-                "metadata.description", defaultValue: "在本地处理 JSON、SQL 和文本列表，编解码字符串与 URL，转换时间、进制和命名，解析 Cron、计算哈希、生成 UUID 和随机串、测试正则，或制作和识别二维码。"
+                "metadata.description", defaultValue: "在本地处理 JSON、SQL 和文本列表，编解码字符串与 URL，转换时间、进制和命名，解析 Cron、计算哈希、生成 UUID 和随机串、测试正则，或制作和识别二维码。还可编辑 zsh 配置、清理 Xcode 数据和管理 Apple Container。"
             )
         )
     }
 
+    var panelItems: [PluginPanelItem] {
+        zshConfig.panelItems + xcodeClean.panelItems + containerIndicator.panelItems
+    }
+
+    var permissionRequirements: [PluginPermissionRequirement] { zshConfig.permissionRequirements }
+
+    func permissionState(for permissionID: String) -> PluginPermissionState {
+        zshConfig.permissionState(for: permissionID)
+    }
+
+    func handlePermissionAction(id: String) {
+        zshConfig.handlePermissionAction(id: id)
+    }
+
+    var settingsPage: PluginSettingsPage? { containerIndicator.settingsPage }
+
+    func handleSettingsAction(_ action: PluginSettingsAction) {
+        containerIndicator.handleSettingsAction(action)
+    }
+
     var actionDefinitions: [ActionDefinition] {
-        tools.map { $0.actionDefinition(providerID: metadata.id) }
+        let providerID = metadata.id
+        return tools.map { $0.actionDefinition(providerID: providerID) } + [
+            openAction(for: zshConfig.metadata, keywords: ["zsh", "shell", ".zshrc", ".zprofile"]),
+            openAction(for: xcodeClean.metadata, keywords: ["Xcode", "cleanup", "DerivedData", "Simulator"]),
+            openAction(for: containerIndicator.metadata, keywords: ["Apple Container", "container", "VM", "容器"]),
+            xcodeClean.scanActionDefinition(providerID: providerID),
+        ]
     }
 
     func launcherRole(for reference: ActionReference) -> LauncherActionRole? {
-        tools.contains { $0.id == reference.key.actionID } ? .pluginFeature : nil
+        switch reference.key.actionID {
+        case ZshConfigFeature.id, XcodeCleanFeature.id, ContainerIndicatorFeature.id, XcodeCleanFeature.scanActionID:
+            return .pluginFeature
+        default:
+            break
+        }
+        return tools.contains { $0.id == reference.key.actionID } ? .pluginFeature : nil
+    }
+
+    private func openAction(for feature: PluginMetadata, keywords: [String]) -> ActionDefinition {
+        ActionDefinition(
+            key: ActionKey(providerID: metadata.id, actionID: feature.id),
+            title: feature.title,
+            description: feature.defaultDescription,
+            keywords: keywords,
+            systemImage: feature.iconName,
+            externalInvocationPolicy: .unavailable,
+            capabilities: [.foregroundInteractive]
+        )
     }
 
     func launcherContentMatch(for query: String) -> ActionReference? {
@@ -406,10 +482,26 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
         launcherContent = (reference.key.actionID, text)
     }
 
+    func actionAvailability(for reference: ActionReference) -> ActionAvailability {
+        reference.key.actionID == XcodeCleanFeature.scanActionID ? xcodeClean.scanAvailability : .available
+    }
+
     func beginAction(_ invocation: ActionInvocation) throws -> ActionExecutionHandle {
         let actionID = invocation.reference.key.actionID
         let seeded = launcherContent?.toolID == actionID ? launcherContent?.text : nil
         launcherContent = nil
+        switch actionID {
+        case ZshConfigFeature.id:
+            return presentFeature(zshConfig.presentPluginWorkspaceWindow)
+        case XcodeCleanFeature.id:
+            return presentFeature(xcodeClean.presentPluginWorkspaceWindow)
+        case ContainerIndicatorFeature.id:
+            return presentFeature(containerIndicator.presentPluginWorkspaceWindow)
+        case XcodeCleanFeature.scanActionID:
+            return xcodeClean.beginScan(openReview: xcodeClean.presentPluginWorkspaceWindow)
+        default:
+            break
+        }
         guard let tool = tools.first(where: { $0.id == actionID }) else {
             return ActionExecutionHandle { .failed(message: PluginKitLocalization.actionUnavailable) }
         }
@@ -425,7 +517,29 @@ private final class ProgrammingPlugin: MacToolsPlugin, PluginActionProviding, Pl
         }
     }
 
+    private func presentFeature(_ present: @escaping () -> Void) -> ActionExecutionHandle {
+        ActionExecutionHandle {
+            present()
+            return .succeeded()
+        }
+    }
+
+    func activate(context: PluginRuntimeContext) {
+        zshConfig.refresh()
+        xcodeClean.activate()
+    }
+
+    func refresh() {
+        zshConfig.refresh()
+        xcodeClean.refresh()
+        containerIndicator.refresh()
+    }
+
     func deactivate(reason: PluginDeactivationReason) {
+        launcherContent = nil
+        zshConfig.closePluginWorkspaceWindow()
+        xcodeClean.deactivate()
+        containerIndicator.closePluginWorkspaceWindow()
         tools.forEach { $0.close() }
         session.reset()
         jwtDraft.discard()

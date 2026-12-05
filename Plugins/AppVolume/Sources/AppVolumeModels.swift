@@ -8,6 +8,27 @@ struct AudioApplication: Identifiable, Equatable, Sendable {
     let processObjectIDs: [AudioObjectID]
 }
 
+enum AppVolumeApplicationLocation {
+    private static let applicationFolders = [
+        "/Applications",
+        NSHomeDirectory() + "/Applications",
+        "/System/Volumes/Data/Applications",
+        "/System/Applications",
+        "/System/Cryptexes/App/System/Applications",
+        "/System/Volumes/Preboot/Cryptexes/App/System/Applications",
+    ].map { URL(fileURLWithPath: $0, isDirectory: true).pathComponents }
+
+    static func contains(_ bundleURL: URL) -> Bool {
+        guard bundleURL.isFileURL else { return false }
+        let url = bundleURL.standardizedFileURL
+        guard url.pathExtension.lowercased() == "app" else { return false }
+
+        let parents = url.pathComponents.dropLast()
+        return !parents.contains(where: { $0.lowercased().hasSuffix(".app") })
+            && applicationFolders.contains { parents.starts(with: $0) }
+    }
+}
+
 struct AudioApplicationSnapshot: Equatable, Sendable {
     let applications: [AudioApplication]
     let outputDeviceUID: String?

@@ -93,9 +93,10 @@ Search actions, settings, workflows, and plugins from the **Command Palette**. P
 | Area | What you can do |
 | --- | --- |
 | Capture & clipboard | Annotate screenshots, use OCR and QR recognition, pin images, and capture scrolling content. Record the screen with the separate Screen Recording plugin. Keep encrypted local clipboard history, snippets, and paste queues, with a default clipboard content limit of 30 MB per item. |
-| Windows & workspace | Arrange windows, launch apps, manage Stage Manager, and customize Finder's right-click menu. |
+| Windows & workspace | Arrange windows, launch apps, and customize Finder's right-click menu. |
 | Keyboard, mouse & trackpad | Remap inputs, assign gestures and app shortcuts, tune scrolling, add middle-click, and type text with Auto Input. Switch each app's input source and top-row behavior automatically. |
-| Displays & appearance | Adjust brightness and resolution, connect Sidecar, toggle True Tone and Night Shift, hide the notch, and organize menu bar icons and the Dock. |
+| Displays & appearance | Adjust brightness and resolution, connect Sidecar, hide the notch, and organize menu bar icons and the Dock. |
+| Launcher system actions | Toggle Stage Manager, True Tone, and Night Shift, choose the system appearance, and control when the menu bar and Dock hide. |
 | Audio & power | Control system, microphone, app, and display volume; keep the Mac awake; manage fans; lock, sleep, or shut down. |
 | Monitoring & calendar | Follow system performance, device batteries, activity statistics, per-key and trackpad usage with a seven-day trend, and network status, manage Apple containers and virtual machines, or combine battery, Wi-Fi, and volume into one resizable menu bar icon with the battery percentage, status colors, detailed network states, and a Bluetooth audio mark. Check your calendar and upcoming events. Monitor live system power consumption, AC input, battery charging/discharging wattage, battery health, temperature, and cycle count in a dedicated power panel. |
 | Cleanup & maintenance | Explore disk usage visually, review large files and folders before moving them to Trash, see where storage goes across caches, developer tools, app data, and IM chat tools, clean caches, installers, and project artifacts, uninstall writable third-party apps and review leftovers, clean Xcode files, manage login items, eject disks, empty Trash, quit apps, repair quarantined apps, soft-restart macOS, and use physical Clean Mode. |

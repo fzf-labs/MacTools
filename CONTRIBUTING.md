@@ -79,7 +79,9 @@ Stable plugin publication reuses one aggregate `Release` build for package signi
 
 Ordinary plugins do not need root `project.yml` edits. Put necessary build overrides in the plugin's own `project.yml`; app extensions such as Finder Sync must be embedded by the host.
 
-When retiring a plugin, remove its source directory and update the generated website data and backup inventory. See [plugin retirement](docs/plugins/plugin-catalog.md#plugin-retirement) for catalog publication and installed packages.
+When retiring a plugin, remove its source directory and update starter packs, generated website data, and the backup inventory. The built-in display and appearance controls are owned by Launcher. See [plugin retirement](docs/plugins/plugin-catalog.md#plugin-retirement) for catalog publication and installed packages.
+
+Programming owns the zsh Config, Xcode Cleanup, and Apple Container features. Develop and package them through the Programming scheme. Each feature keeps its own Launcher action and task window. See [Programming](docs/plugins/programming.md#development-environment) for the transition from the standalone packages.
 
 [Programming](docs/plugins/programming.md) provides JSON editing and field extraction, JWT encoding, text processing, string codecs, SQL formatting, mock data generation, time conversion, and Cron parsing. Each top-level tool opens its own Launcher window. JSON queries, JSON comparison, and URL parameter editing extend the existing tools. Build its Debug package with `make build-plugin PLUGIN=Programming`.
 
@@ -117,6 +119,8 @@ Translator's private-IP HTTP support requires host 2.2.0 for the matching system
 Shared filesystem metadata code lives in `Sources/MacToolsFileSystem`. Disk Clean, Storage Explorer, and Xcode Clean link this static module into their bundles; their core targets use it as a build dependency. Use `FileSystemDirectoryReader.readBatches` to bound enumeration memory for wide folders. Keep cleanup policy in the owning plugin and run the affected plugins' filesystem tests after changing the shared reader or parser.
 
 Installed application enumeration is shared by Launchpad and voice app control through `Sources/PluginSupport/InstalledApplicationScanner.swift`. Keep scans off the UI thread; voice issues opaque targets, revalidates the app before opening, and never accepts an application path supplied by the model. Voice owners expose only fixed self-controls declared through `PluginVoiceSelfActionProviding`, retaining canonical validation and native confirmation.
+
+Task windows that need the Launcher's installed-app inventory, including the [App Volume mixer](docs/plugins/app-volume.md#volume-mixer), can consume `ApplicationCatalogHostContext` to share its snapshot and user-configured search locations.
 
 ## Validation
 

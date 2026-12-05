@@ -156,7 +156,6 @@ enum AudioApplicationAttribution {
 private enum CoreAudioApplicationQuery {
     private struct Group {
         var displayName: String
-        var bundleIdentifier: String?
         var processObjectIDs: [AudioObjectID]
     }
 
@@ -190,24 +189,19 @@ private enum CoreAudioApplicationQuery {
                 objectID: processObjectID,
                 selector: kAudioProcessPropertyBundleID
             )
-            let runningApplication = responsibleApplication(
+            guard let application = installedApplication(
                 processID: pid,
                 audioBundleIdentifier: audioBundleIdentifier
-            )
-            let bundleIdentifier = runningApplication?.bundleIdentifier ?? audioBundleIdentifier
-            let stableID = bundleIdentifier ?? "pid.\(pid)"
-            let displayName = runningApplication?.localizedName
-                ?? executableName(processID: pid)
-                ?? bundleIdentifier?.split(separator: ".").last.map(String.init)
-                ?? "PID \(pid)"
+            ), let bundleIdentifier = application.bundleIdentifier, !bundleIdentifier.isEmpty else { continue }
 
-            if var group = groups[stableID] {
+            if var group = groups[bundleIdentifier] {
                 group.processObjectIDs.append(processObjectID)
-                groups[stableID] = group
+                groups[bundleIdentifier] = group
             } else {
-                groups[stableID] = Group(
-                    displayName: displayName,
-                    bundleIdentifier: bundleIdentifier,
+                groups[bundleIdentifier] = Group(
+                    displayName: application.localizedName
+                        ?? application.bundleURL?.deletingPathExtension().lastPathComponent
+                        ?? bundleIdentifier,
                     processObjectIDs: [processObjectID]
                 )
             }
@@ -217,7 +211,7 @@ private enum CoreAudioApplicationQuery {
             AudioApplication(
                 id: id,
                 displayName: group.displayName,
-                bundleIdentifier: group.bundleIdentifier,
+                bundleIdentifier: id,
                 processObjectIDs: group.processObjectIDs.sorted()
             )
         }
@@ -337,18 +331,30 @@ private enum CoreAudioApplicationQuery {
             },
             parentProcessID: parentProcessID(processID:),
             regularApplicationID: { bundleIdentifier in
-                NSWorkspace.shared.runningApplications.first { application in
-                    guard application.activationPolicy == .regular,
-                          let applicationBundleIdentifier = application.bundleIdentifier else {
-                        return false
-                    }
-                    return bundleIdentifier == applicationBundleIdentifier
-                        || bundleIdentifier.hasPrefix(applicationBundleIdentifier + ".")
-                }?.processIdentifier
+                NSWorkspace.shared.runningApplications.compactMap { application -> (pid_t, String)? in
+                    guard let url = application.bundleURL, AppVolumeApplicationLocation.contains(url),
+                          let identifier = application.bundleIdentifier,
+                          bundleIdentifier == identifier || bundleIdentifier.hasPrefix(identifier + ".") else { return nil }
+                    return (application.processIdentifier, identifier)
+                }
+                .max(by: { $0.1.count < $1.1.count })?.0
             }
         )
         guard let resolvedID else { return nil }
         return NSRunningApplication(processIdentifier: resolvedID)
+    }
+
+    private static func installedApplication(
+        processID: pid_t,
+        audioBundleIdentifier: String?
+    ) -> NSRunningApplication? {
+        if let process = NSRunningApplication(processIdentifier: processID),
+           let bundleURL = process.bundleURL, AppVolumeApplicationLocation.contains(bundleURL) {
+            return process
+        }
+        guard let application = responsibleApplication(processID: processID, audioBundleIdentifier: audioBundleIdentifier),
+              let bundleURL = application.bundleURL, AppVolumeApplicationLocation.contains(bundleURL) else { return nil }
+        return application
     }
 
     private static func isHelperProcess(

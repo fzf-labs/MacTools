@@ -102,9 +102,9 @@ class GeneratePluginCatalogTests(unittest.TestCase):
     def test_source_and_package_metadata_must_match(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = pathlib.Path(temporary_directory)
-            package = root / "Appearance.mactoolsplugin"
+            package = root / "ip-overview.mactoolsplugin"
             package.mkdir()
-            source = PLUGINS_ROOT / "Appearance" / "plugin.json"
+            source = PLUGINS_ROOT / "IPOverview" / "plugin.json"
             subprocess.run(
                 [
                     sys.executable,

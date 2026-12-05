@@ -1,71 +1,71 @@
 {
   "id": "app-volume",
   "displayName": "应用音量",
-  "summary": "分别调节正在播放音频的应用音量",
+  "summary": "分别调节或预设应用音量",
   "localizedMetadata": {
     "ar": {
       "displayName": "مستوى صوت التطبيقات",
-      "summary": "اضبط مستوى صوت كل تطبيق يشغّل الصوت على حدة."
+      "summary": "اضبط مستوى الصوت لكل تطبيق أو عيّنه مسبقًا."
     },
     "de": {
       "displayName": "App-Lautstärke",
-      "summary": "Lautstärke aktiver Audio-Apps einzeln anpassen."
+      "summary": "Die Lautstärke einzelner Apps anpassen oder voreinstellen."
     },
     "en": {
       "displayName": "App Volume",
-      "summary": "Adjust the volume of each app currently playing audio."
+      "summary": "Adjust or preset per-app volume."
     },
     "es": {
       "displayName": "Volumen por aplicación",
-      "summary": "Ajusta por separado el volumen de cada aplicación con audio."
+      "summary": "Ajusta o preconfigura el volumen de cada app."
     },
     "fr": {
       "displayName": "Volume des apps",
-      "summary": "Réglez séparément le volume de chaque app qui diffuse du son."
+      "summary": "Réglez ou prédéfinissez le volume de chaque app."
     },
     "ja": {
       "displayName": "アプリ音量",
-      "summary": "再生中のアプリごとに音量を調整します。"
+      "summary": "アプリごとに音量を調整したり、事前に設定したりできます。"
     },
     "ko": {
       "displayName": "앱 음량",
-      "summary": "오디오를 재생 중인 앱별로 음량을 조절합니다."
+      "summary": "앱별 음량을 조절하거나 미리 설정합니다."
     },
     "pt": {
       "displayName": "Volume por app",
-      "summary": "Ajuste separadamente o volume de cada app que reproduz áudio."
+      "summary": "Ajuste ou predefina o volume de cada app."
     },
     "ru": {
       "displayName": "Громкость приложений",
-      "summary": "Настраивайте громкость каждого приложения с активным звуком."
+      "summary": "Настраивайте или задавайте заранее громкость отдельных приложений."
     },
     "tr": {
       "displayName": "Uygulama Sesi",
-      "summary": "O anda ses çalan her uygulamanın ses düzeyini ayrı ayrı ayarlayın."
+      "summary": "Her uygulamanın ses düzeyini ayarlayın veya önceden belirleyin."
     },
     "zh-Hans": {
       "displayName": "应用音量",
-      "summary": "分别调节正在播放音频的应用音量"
+      "summary": "分别调节或预设应用音量"
     },
     "zh-Hant": {
       "displayName": "應用程式音量",
-      "summary": "分別調整正在播放音訊的應用程式音量"
+      "summary": "分別調整或預設 App 音量"
     }
   },
   "productStrings": {
     "long-description": {
-      "ar": "تحكّم في مستوى صوت كل تطبيق يشغّل الصوت على حدة، بما في ذلك الكتم ومستويات الصوت القابلة لإعادة الاستخدام.",
-      "de": "Steuere die Lautstärke jeder aktiven Audio-App einzeln, einschließlich Stummschaltung und wiederverwendbarer Pegel.",
-      "en": "Control each audio-playing app independently, including mute and reusable volume levels.",
-      "es": "Controla por separado cada aplicación que reproduce audio, incluido el silencio y los niveles reutilizables.",
-      "fr": "Contrôlez séparément chaque app qui diffuse du son, avec sourdine et niveaux réutilisables.",
-      "ja": "音声を再生中のアプリごとに、ミュートや再利用可能な音量を個別に調整します。",
-      "ko": "오디오를 재생 중인 앱마다 음소거 및 재사용 가능한 음량을 개별 제어합니다.",
-      "pt": "Controle separadamente cada app que reproduz áudio, incluindo silêncio e níveis reutilizáveis.",
-      "ru": "Управляйте громкостью каждого приложения со звуком отдельно, включая отключение и повторное использование уровней.",
-      "tr": "Ses çalan her uygulamayı bağımsız olarak denetleyin; sessize alma ve yeniden kullanılabilir ses düzeyleri dahil.",
-      "zh-Hans": "分别控制每个正在播放音频的应用，包括静音和可复用的音量级别。",
-      "zh-Hant": "分別控制每個正在播放音訊的 App，包括靜音和可重複使用的音量級別。"
+      "ar": "اضبط مستوى الصوت في مِزج الصوت للتطبيقات قيد التشغيل أو عيّنه مسبقًا للتطبيقات المغلقة.",
+      "de": "Passe im Mixer die Lautstärke laufender Apps an oder lege sie für geschlossene Apps im Voraus fest.",
+      "en": "Use the mixer to adjust volume for running apps or preset it for closed apps.",
+      "es": "Usa el mezclador para ajustar el volumen de las apps en ejecución o preconfigurarlo para las apps cerradas.",
+      "fr": "Utilisez le mixeur pour régler le volume des apps ouvertes ou le prédéfinir pour les apps fermées.",
+      "ja": "ミキサーで実行中のアプリの音量を調整したり、閉じているアプリの音量を事前に設定したりできます。",
+      "ko": "믹서에서 실행 중인 앱의 음량을 조절하거나 종료된 앱의 음량을 미리 설정합니다.",
+      "pt": "Use o mixer para ajustar o volume dos apps em execução ou predefini-lo para os apps fechados.",
+      "ru": "Используйте микшер, чтобы настроить громкость запущенных приложений или задать её заранее для закрытых.",
+      "tr": "Karıştırıcıda çalışan uygulamaların sesini ayarlayın veya kapalı uygulamalar için önceden belirleyin.",
+      "zh-Hans": "在混音器中调节运行中的应用音量，或为未运行的应用预设音量。",
+      "zh-Hant": "在混音器中調整執行中的 App 音量，或為未執行的 App 預設音量。"
     },
     "example-meeting-volume": {
       "ar": "اخفض صوت تطبيق الموسيقى مع إبقاء تطبيق الاجتماع مرتفعًا.",
@@ -152,18 +152,18 @@
       "zh-Hant": "允許系統音訊"
     },
     "setup-grant-system-audio-description": {
-      "ar": "امنح الإذن عند أول تعديل لمستوى الصوت.",
-      "de": "Erteile die Berechtigung bei der ersten Lautstärkeänderung.",
-      "en": "Grant permission when changing an app volume for the first time.",
-      "es": "Concede permiso al cambiar por primera vez el volumen de una aplicación.",
-      "fr": "Accordez l’autorisation au premier changement de volume d’une app.",
-      "ja": "初めてアプリ音量を変更するときに許可します。",
-      "ko": "앱 음량을 처음 변경할 때 권한을 허용합니다.",
-      "pt": "Conceda permissão ao alterar o volume de um app pela primeira vez.",
-      "ru": "Предоставьте разрешение при первом изменении громкости приложения.",
-      "tr": "İlk kez bir uygulamanın ses düzeyini değiştirirken izin verin.",
-      "zh-Hans": "首次更改应用音量时授予权限。",
-      "zh-Hant": "首次更改 App 音量時授予權限。"
+      "ar": "امنح الإذن عندما يعالج MacTools صوت أحد التطبيقات لأول مرة.",
+      "de": "Erlaube den Zugriff, wenn MacTools zum ersten Mal App-Audio verarbeitet.",
+      "en": "Grant permission when MacTools first processes an app’s audio.",
+      "es": "Concede permiso la primera vez que MacTools procese el audio de una app.",
+      "fr": "Accordez l’autorisation lorsque MacTools traite l’audio d’une app pour la première fois.",
+      "ja": "MacTools が初めてアプリの音声を処理するときに許可します。",
+      "ko": "MacTools가 앱 오디오를 처음 처리할 때 권한을 허용합니다.",
+      "pt": "Conceda permissão quando o MacTools processar o áudio de um app pela primeira vez.",
+      "ru": "Предоставьте разрешение, когда MacTools впервые обработает звук приложения.",
+      "tr": "MacTools ilk kez bir uygulamanın sesini işlediğinde izin verin.",
+      "zh-Hans": "MacTools 首次处理应用音频时授予权限。",
+      "zh-Hant": "MacTools 第一次處理 App 音訊時授予權限。"
     },
     "discovery.per-app-volume": {
       "ar": "مستوى الصوت لكل تطبيق",
@@ -221,7 +221,7 @@
     "panelItems": [
       "row"
     ],
-    "settings": "form"
+    "settings": "none"
   },
   "permissions": [
     "system-audio-recording"
@@ -338,6 +338,8 @@
   "privacy": {
     "dataObserved": [
       "active-audio-applications",
+      "installed-applications",
+      "running-applications",
       "application-audio-levels"
     ],
     "dataPersisted": [

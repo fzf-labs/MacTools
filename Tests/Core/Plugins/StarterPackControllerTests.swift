@@ -112,19 +112,19 @@ final class StarterPackControllerTests: XCTestCase {
         controller.updateDraft { $0.panelID = MenuBarPanelDefinition.featuresID; $0.addToPanel = true }
         let preview = controller.panelItemsByPanelID()
         XCTAssertEqual(preview[customPanel.id], [existing.item, copy.item])
-        XCTAssertEqual(preview[MenuBarPanelDefinition.featuresID]?.count, 5)
+        XCTAssertEqual(preview[MenuBarPanelDefinition.featuresID]?.count, 4)
         controller.apply()
         await controller.waitForInstallation()
-        XCTAssertEqual(fixture.installs, ["display-volume", "night-shift", "quit-apps", "display-brightness"])
+        XCTAssertEqual(fixture.installs, ["display-volume", "quit-apps", "display-brightness"])
         XCTAssertEqual(fixture.layout.placementsByPanelID[customPanel.id], [existing, copy])
-        XCTAssertEqual(fixture.layout.placementsByPanelID[MenuBarPanelDefinition.featuresID]?.count, 5)
+        XCTAssertEqual(fixture.layout.placementsByPanelID[MenuBarPanelDefinition.featuresID]?.count, 4)
         XCTAssertNil(fixture.layout.placementsByPanelID[MenuBarPanelDefinition.componentsID])
         XCTAssertEqual(controller.panelItemsByPanelID(showsAppliedSelection: true), preview)
         XCTAssertEqual(controller.resultPanelID, MenuBarPanelDefinition.featuresID)
         XCTAssertFalse(controller.hasChanges)
         controller.apply()
         await controller.waitForInstallation()
-        XCTAssertEqual(fixture.installs.count, 4)
+        XCTAssertEqual(fixture.installs.count, 3)
     }
 
     func testCatalogMustLoadBeforeDownloadsStartAndOnboardingCompletes() async {
@@ -142,7 +142,7 @@ final class StarterPackControllerTests: XCTestCase {
         XCTAssertNil(controller.draft.panelID)
         let preview = controller.panelItemsByPanelID()
         XCTAssertEqual(preview[MenuBarPanelDefinition.componentsID], [.init(pluginID: "system-status", itemID: "widget")])
-        XCTAssertEqual(preview[MenuBarPanelDefinition.featuresID]?.count, 5)
+        XCTAssertEqual(preview[MenuBarPanelDefinition.featuresID]?.count, 4)
         XCTAssertTrue(controller.apply())
         await controller.waitForInstallation()
         XCTAssertEqual(fixture.installed, Set(StarterPack.everyday.pluginIDs))
@@ -157,7 +157,7 @@ final class StarterPackControllerTests: XCTestCase {
         let controller = StarterPackController(defaults: defaults(), hasExistingSetup: false, services: fixture.services)
         let preview = controller.panelItemsByPanelID()
         XCTAssertEqual(Set(preview.keys), [MenuBarPanelDefinition.featuresID])
-        XCTAssertEqual(preview[MenuBarPanelDefinition.featuresID]?.count, 6)
+        XCTAssertEqual(preview[MenuBarPanelDefinition.featuresID]?.count, 5)
         XCTAssertTrue(controller.apply())
         await controller.waitForInstallation()
         XCTAssertEqual(controller.panelItemsByPanelID(showsAppliedSelection: true), preview)
@@ -187,7 +187,7 @@ final class StarterPackControllerTests: XCTestCase {
         let preview = controller.panelItemsByPanelID(showsAppliedSelection: true)
         XCTAssertNil(preview[MenuBarPanelDefinition.componentsID])
         XCTAssertEqual(Set(preview[MenuBarPanelDefinition.featuresID, default: []].map(\.pluginID)),
-                       ["keep-awake", "night-shift", "quit-apps", "display-brightness"])
+                       ["keep-awake", "quit-apps", "display-brightness"])
         XCTAssertEqual(controller.resultPanelID, MenuBarPanelDefinition.featuresID)
         XCTAssertEqual(controller.setupMessages.count, 1)
     }
@@ -202,7 +202,7 @@ final class StarterPackControllerTests: XCTestCase {
         XCTAssertTrue(controller.apply())
         await controller.waitForInstallation()
         XCTAssertTrue(fixture.installs.isEmpty)
-        XCTAssertEqual(fixture.layout.placementsByPanelID.values.flatMap { $0 }.count, 6)
+        XCTAssertEqual(fixture.layout.placementsByPanelID.values.flatMap { $0 }.count, 5)
     }
 
     func testOptingOutOfPanelLayoutDoesNotAddPlacements() async {
@@ -211,7 +211,7 @@ final class StarterPackControllerTests: XCTestCase {
         controller.updateDraft { $0.addToPanel = false }
         controller.apply()
         await controller.waitForInstallation()
-        XCTAssertEqual(fixture.installs.count, 6)
+        XCTAssertEqual(fixture.installs.count, 5)
         XCTAssertTrue(fixture.layout.placementsByPanelID.isEmpty)
         XCTAssertTrue(controller.panelItemsByPanelID(showsAppliedSelection: true).isEmpty)
     }
@@ -225,7 +225,7 @@ final class StarterPackControllerTests: XCTestCase {
         let controller = StarterPackController(defaults: defaults(), hasExistingSetup: false, services: services)
         controller.apply()
         await controller.waitForInstallation()
-        XCTAssertEqual(fixture.installed.count, 6)
+        XCTAssertEqual(fixture.installed.count, 5)
         XCTAssertTrue(controller.results.allSatisfy { $0.outcome == .failed(loadFailure) })
         XCTAssertTrue(fixture.layout.placementsByPanelID.isEmpty)
     }
@@ -237,13 +237,13 @@ final class StarterPackControllerTests: XCTestCase {
         controller.apply()
         await controller.waitForInstallation()
         XCTAssertEqual(controller.results.filter { if case .failed = $0.outcome { true } else { false } }.count, 1)
-        XCTAssertEqual(fixture.layout.placementsByPanelID.values.flatMap { $0 }.count, 5)
+        XCTAssertEqual(fixture.layout.placementsByPanelID.values.flatMap { $0 }.count, 4)
         let preserved = fixture.layout.placementsByPanelID
         fixture.failures = []
         controller.apply()
         await controller.waitForInstallation()
         XCTAssertEqual(fixture.installs.suffix(1), ["display-volume"])
-        XCTAssertEqual(fixture.installs.count, 7)
+        XCTAssertEqual(fixture.installs.count, 6)
         XCTAssertEqual(fixture.layout.placementsByPanelID[MenuBarPanelDefinition.componentsID]?.prefix(3), preserved[MenuBarPanelDefinition.componentsID]?.prefix(3))
     }
 
@@ -254,7 +254,7 @@ final class StarterPackControllerTests: XCTestCase {
         controller.apply()
         await controller.waitForInstallation()
         XCTAssertEqual(fixture.installs, ["system-status"])
-        XCTAssertEqual(controller.results.filter { $0.outcome == .skipped }.count, 5)
+        XCTAssertEqual(controller.results.filter { $0.outcome == .skipped }.count, 4)
         XCTAssertEqual(fixture.layout.placementsByPanelID.values.flatMap { $0 }.count, 1)
     }
 
@@ -323,13 +323,13 @@ final class StarterPackControllerTests: XCTestCase {
         XCTAssertEqual(Set(controller.selectedIDs), expectedIDs)
         XCTAssertEqual(controller.selectedIDs.count, expectedIDs.count)
         XCTAssertTrue(controller.draft.addToPanel)
-        controller.updateDraft { $0.selectedPluginIDs.remove("night-shift") }
+        controller.updateDraft { $0.selectedPluginIDs.remove("display-volume") }
         controller.selectPack(.meetings, isSelected: true)
-        XCTAssertFalse(controller.selectedIDs.contains("night-shift"))
+        XCTAssertFalse(controller.selectedIDs.contains("display-volume"))
         controller.selectPack(.meetings, isSelected: false)
         controller.selectPack(.everyday, isSelected: false)
         XCTAssertTrue(controller.selectedIDs.contains("keep-awake"))
-        XCTAssertFalse(controller.selectedIDs.contains("display-volume"))
+        XCTAssertFalse(controller.selectedIDs.contains("system-status"))
         controller.apply()
         await controller.waitForInstallation()
         XCTAssertEqual(Set(fixture.installs), Set(StarterPack.windows.pluginIDs).subtracting(["keep-awake"]))
@@ -358,6 +358,21 @@ final class StarterPackControllerTests: XCTestCase {
         XCTAssertEqual(controller.appliedPacks, [.windows, .meetings])
         XCTAssertEqual(controller.appliedDraft?.selectedPluginIDs, Set(reviewed))
         XCTAssertEqual(controller.appliedPanelItems, appliedPanelItems)
+    }
+
+    func testResumedOnboardingUsesProgrammingForSelectedStandaloneTools() throws {
+        let store = defaults()
+        let saved: [String: Any] = [
+            "packs": ["developer"],
+            "draft": ["selectedPluginIDs": ["zsh-config"], "addToPanel": true],
+            "excludedPluginIDs": ["xcode-clean"],
+            "hasEditedSelection": true,
+        ]
+        store.set(try JSONSerialization.data(withJSONObject: saved), forKey: "app.starterPacks.onboardingDraft.v1")
+        let controller = StarterPackController(defaults: store, hasExistingSetup: false, services: Fixture().services)
+
+        XCTAssertEqual(controller.selectedIDs, ["com.mactools.plugin.programming"])
+        XCTAssertEqual(controller.recommendedPanelItems.map(\.itemID), ["zsh-config", "xcode-clean"])
     }
 
     func testAllPacksHaveOneReversiblePluginSelectionAndDeduplicatedPlacements() async {

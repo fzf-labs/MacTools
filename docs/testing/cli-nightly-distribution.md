@@ -49,7 +49,7 @@ Keep the same terminal session open for the remaining snippets; they reuse the u
 
 ## Try the CLI without installing it
 
-Install `MacTools Nightly.app` from the DMG and launch it once. In **Settings > Plugins > Marketplace**, install **Night Shift** from the Nightly catalog and wait until it is shown as installed. If `night-shift/toggle` does not appear after installation, relaunch MacTools Nightly once so the plugin can activate. Then, in **Settings > General > Command Line**, enable Command-Line Integration. Allow the MacTools Nightly background item in **System Settings > General > Login Items** if macOS requests approval.
+Install `MacTools Nightly.app` from the DMG and launch it once. In **Settings > Plugins > Marketplace**, install **Keep Awake** from the Nightly catalog and wait until it is shown as installed. If `keep-awake/toggle` does not appear after installation, relaunch MacTools Nightly once so the plugin can activate. Then, in **Settings > General > Command Line**, enable Command-Line Integration. Allow the MacTools Nightly background item in **System Settings > General > Login Items** if macOS requests approval.
 
 Verify Gatekeeper acceptance against the installed app bundle:
 
@@ -67,16 +67,16 @@ Use the extracted executable by absolute path first:
 "$CLI_PATH" actions list --json
 ```
 
-Copy complete action IDs from `actions list`; do not shorten or reconstruct them. To exercise and restore the harmless Night Shift toggle, record its current state and run:
+Copy complete action IDs from `actions list`; do not shorten or reconstruct them. To exercise and restore the harmless Keep Awake toggle, record its current state and run:
 
 ```bash
-"$CLI_PATH" actions describe night-shift/toggle --json
-"$CLI_PATH" actions availability night-shift/toggle --json
-"$CLI_PATH" actions run night-shift/toggle --timeout 15 --json
-"$CLI_PATH" actions run night-shift/toggle --timeout 15 --json
+"$CLI_PATH" actions describe keep-awake/toggle --json
+"$CLI_PATH" actions availability keep-awake/toggle --json
+"$CLI_PATH" actions run keep-awake/toggle --timeout 15 --json
+"$CLI_PATH" actions run keep-awake/toggle --timeout 15 --json
 ```
 
-Both runs should exit 0 and restore the recorded state. If either run fails, restore Night Shift manually in System Settings.
+Both runs should exit 0 and restore the recorded state. If either run fails, restore Keep Awake with its panel switch.
 
 ## Install on `PATH`
 

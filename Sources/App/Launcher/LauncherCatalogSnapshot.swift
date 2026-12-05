@@ -23,7 +23,7 @@ enum LauncherCatalogSnapshot {
         if category == nil || category == .systemOperations {
             output += LauncherSystemAction.allCases.map { command in
                 .init(id: command.identity, title: command.title, subtitle: "macOS",
-                      systemImage: command.systemImage, keywords: [command.englishTitle],
+                      systemImage: command.systemImage, keywords: command.keywords,
                       category: .systemOperations, pluginID: nil, target: .action(command.reference))
             }
         }

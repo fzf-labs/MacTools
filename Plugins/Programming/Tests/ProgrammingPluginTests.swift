@@ -9,7 +9,14 @@ final class ProgrammingPluginTests: XCTestCase {
         let id = "com.mactools.plugin.programming"
         let suite = "ProgrammingPluginTests.\(UUID().uuidString)"
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-        let plugins = try ProgrammingPluginFactory.makeProvider(context: PluginRuntimeContext(pluginID: id)).makePlugins()
+        let storage = UserDefaultsPluginStorage(pluginID: id, userDefaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        let context = PluginRuntimeContext(pluginID: id, storage: storage)
+        let plugins = try ProgrammingPluginFactory.makeProvider(context: context).makePlugins()
+        let plugin = try XCTUnwrap(plugins.first)
+        XCTAssertEqual(plugins.count, 1)
+        XCTAssertEqual(plugin.panelItems.map(\.id), ["zsh-config", "zsh-config-quick-control", "xcode-clean", "container-indicator"])
+        XCTAssertEqual(plugin.permissionRequirements.map(\.id), ["automation"])
+        XCTAssertNotNil(plugin.settingsPage)
         let host = makePluginHostForTests(
             plugins: plugins, suiteName: suite, loadDynamicPluginsOnInit: false
         )
@@ -26,6 +33,7 @@ final class ProgrammingPluginTests: XCTestCase {
         XCTAssertEqual(actionIDs, [
             "json", "jwt", "url", "time", "cron", "hash", "uuid", "qr",
             "base64", "radix", "case", "diff", "regex", "random", "mock-data", "text", "string", "sql",
+            "zsh-config", "xcode-clean", "container-indicator", "scan-and-review",
         ])
         XCTAssertTrue(results.contains { $0.title.localizedCaseInsensitiveContains("json") })
         XCTAssertTrue(results.contains { $0.title.localizedCaseInsensitiveContains("jwt") })

@@ -53,13 +53,7 @@ const interactionGroups: Array<{ type: InteractionType; ids: string[] }> = [
   {
     type: "switch",
     ids: [
-      "appearance",
-      "auto-hide-menu-bar",
-      "auto-hide-dock",
-      "display-true-color",
-      "night-shift",
       "hide-notch",
-      "stage-manager",
       "keep-awake",
       "menu-bar-hidden",
       "dock-lock",
@@ -90,14 +84,10 @@ const interactionGroups: Array<{ type: InteractionType; ids: string[] }> = [
 const pluginSymbols: Record<string, string> = {
   "activity-bar": "chart.bar.xaxis",
   "app-hotkey": "keyboard",
-  "appearance": "circle.lefthalf.filled",
-  "auto-hide-dock": "rectangle.bottomthird.inset.filled",
-  "auto-hide-menu-bar": "menubar.rectangle",
   "clipboard": "clipboard",
   "disk-clean": "internaldrive",
   "display-brightness": "sun.max",
   "display-resolution": "display",
-  "display-true-color": "circle.righthalf.filled",
   "dock-lock": "lock",
   "eject-disk": "eject",
   "fan-control": "fan",
@@ -109,13 +99,11 @@ const pluginSymbols: Record<string, string> = {
   "launchpad": "square.grid.3x3.fill",
   "menu-bar-hidden": "menubar.arrow.up.rectangle",
   "mouse-enhancer": "computermouse",
-  "night-shift": "lamp.floor",
   "physical-clean-mode": "sparkles",
   "quit-apps": "power",
   "right-click": "contextualmenu.and.cursorarrow",
   "saved-scripts": "scroll",
   "sidecar": "display",
-  "stage-manager": "sidebar.squares.leading",
   "system-soft-restart": "arrow.clockwise",
   "translator": "text.bubble",
   "window-layouts": "macwindow.on.rectangle",
@@ -222,8 +210,6 @@ const simulatedDisplayResolutions = [
 ];
 
 const defaultEnabled = new Set([
-  "appearance",
-  "display-true-color",
   "keep-awake",
   "app-hotkey",
 ]);

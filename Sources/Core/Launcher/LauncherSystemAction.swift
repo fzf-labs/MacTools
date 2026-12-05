@@ -11,6 +11,11 @@ enum LauncherSystemAction: String, CaseIterable, Sendable {
     case volumeUp = "volume-up", volumeDown = "volume-down"
     case volume0 = "volume-0", volume25 = "volume-25", volume50 = "volume-50", volume75 = "volume-75", volume100 = "volume-100"
     case toggleAppearance = "toggle-appearance", openTrash = "open-trash", emptyTrash = "empty-trash"
+    case appearanceAuto = "appearance-auto", appearanceLight = "appearance-light", appearanceDark = "appearance-dark"
+    case toggleStageManager = "toggle-stage-manager", toggleNightShift = "toggle-night-shift"
+    case toggleTrueTone = "toggle-true-tone", toggleDockAutoHide = "toggle-dock-auto-hide"
+    case menuBarAutoHideAlways = "menu-bar-auto-hide-always", menuBarAutoHideDesktop = "menu-bar-auto-hide-desktop"
+    case menuBarAutoHideFullScreen = "menu-bar-auto-hide-full-screen", menuBarAutoHideNever = "menu-bar-auto-hide-never"
     case hideOtherApps = "hide-other-apps", unhideAllApps = "unhide-all-apps"
 
     static let providerID = "mactools-system-actions"
@@ -40,6 +45,17 @@ enum LauncherSystemAction: String, CaseIterable, Sendable {
         case .volume75: "Set Volume to 75%"
         case .volume100: "Set Volume to 100%"
         case .toggleAppearance: "Toggle Light / Dark Appearance"
+        case .appearanceAuto: "System Appearance: Auto"
+        case .appearanceLight: "System Appearance: Light"
+        case .appearanceDark: "System Appearance: Dark"
+        case .toggleStageManager: "Toggle Stage Manager"
+        case .toggleNightShift: "Toggle Night Shift"
+        case .toggleTrueTone: "Toggle True Tone"
+        case .toggleDockAutoHide: "Toggle Dock Auto-Hide"
+        case .menuBarAutoHideAlways: "Auto-Hide Menu Bar: Always"
+        case .menuBarAutoHideDesktop: "Auto-Hide Menu Bar: On Desktop Only"
+        case .menuBarAutoHideFullScreen: "Auto-Hide Menu Bar: In Full Screen Only"
+        case .menuBarAutoHideNever: "Auto-Hide Menu Bar: Never"
         case .openTrash: "Open Trash"
         case .emptyTrash: "Empty Trash"
         case .hideOtherApps: "Hide Other Apps"
@@ -47,6 +63,18 @@ enum LauncherSystemAction: String, CaseIterable, Sendable {
         }
     }
     var title: String { LauncherText.systemActionTitle(self) }
+    var keywords: [String] {
+        let aliases: [String]
+        switch self {
+        case .toggleAppearance, .appearanceDark: aliases = ["Dark Mode", "深色模式"]
+        case .appearanceLight: aliases = ["Light Mode", "浅色模式", "淺色模式"]
+        case .appearanceAuto: aliases = ["Automatic Appearance", "自动外观", "自動外觀"]
+        case .toggleDockAutoHide: aliases = ["Auto-Hide Dock", "自动隐藏程序坞", "自動隱藏 Dock", "自動隱藏程式塢"]
+        default: aliases = []
+        }
+        return [englishTitle] + aliases
+    }
+
     var systemImage: String {
         switch self {
         case .lockScreen: "lock"
@@ -66,17 +94,35 @@ enum LauncherSystemAction: String, CaseIterable, Sendable {
         case .volumeUp: "speaker.plus"
         case .volumeDown: "speaker.minus"
         case .volume0, .volume25, .volume50, .volume75, .volume100: "speaker.wave.2"
-        case .toggleAppearance: "circle.lefthalf.filled"
+        case .toggleAppearance, .appearanceAuto, .appearanceLight, .appearanceDark: "circle.lefthalf.filled"
+        case .toggleStageManager: "sidebar.squares.leading"
+        case .toggleNightShift: "moon.stars"
+        case .toggleTrueTone: "circle.righthalf.filled"
+        case .toggleDockAutoHide: "dock.rectangle"
+        case .menuBarAutoHideAlways, .menuBarAutoHideDesktop, .menuBarAutoHideFullScreen, .menuBarAutoHideNever: "menubar.rectangle"
         case .openTrash: "trash"
         case .emptyTrash: "trash.slash"
         case .hideOtherApps: "eye.slash"
         case .unhideAllApps: "eye"
         }
     }
+
+    var affectedPluginID: String? {
+        switch self {
+        case .toggleAppearance, .appearanceAuto, .appearanceLight, .appearanceDark: "appearance"
+        case .toggleStageManager: "stage-manager"
+        case .toggleNightShift: "night-shift"
+        case .toggleTrueTone: "display-true-color"
+        case .toggleDockAutoHide: "auto-hide-dock"
+        case .menuBarAutoHideAlways, .menuBarAutoHideDesktop, .menuBarAutoHideFullScreen, .menuBarAutoHideNever: "auto-hide-menu-bar"
+        default: nil
+        }
+    }
+
     var requiresConfirmation: Bool { [.restart, .shutDown, .logOut, .emptyTrash].contains(self) }
     var definition: ActionDefinition {
         .init(key: reference.key, title: title, description: LauncherText.systemOperations,
-              keywords: [englishTitle], systemImage: systemImage,
+              keywords: keywords, systemImage: systemImage,
               risk: requiresConfirmation ? .confirmationRequired : .safe,
               confirmation: requiresConfirmation ? .init(title: title,
                   message: self == .emptyTrash ? LauncherText.trashWarning : LauncherText.sessionWarning,

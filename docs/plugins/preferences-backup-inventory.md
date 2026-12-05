@@ -6,7 +6,7 @@ Run `python3 scripts/plugins/generate-preferences-backup-inventory.py` after cha
 Declarations describe supported field boundaries. Runtime availability and export/restore failures are reported separately.
 See [the backup contract](preferences-backup.md) for exclusions and recovery limits.
 
-localOnly: 8; none: 16; partial: 32; portable: 6; unsupported: 1.
+localOnly: 8; none: 7; partial: 32; portable: 6; unsupported: 1.
 
 | Plugin | ID | Coverage | Exclusion codes |
 | --- | --- | --- | --- |
@@ -15,21 +15,16 @@ localOnly: 8; none: 16; partial: 32; portable: 6; unsupported: 1.
 | [Activity Stats](../../Plugins/ActivityBar) | `activity-bar` | partial | local-activation, history |
 | [App Hotkeys](../../Plugins/AppHotkey) | `app-hotkey` | partial | application-paths |
 | [App Volume](../../Plugins/AppVolume) | `app-volume` | partial | permissions, device-state |
-| [Dark Mode](../../Plugins/Appearance) | `appearance` | none | — |
 | [Apple Shortcuts](../../Plugins/AppleShortcuts) | `apple-shortcuts` | partial | private-content |
-| [Auto-hide Dock](../../Plugins/AutoHideDock) | `auto-hide-dock` | none | — |
-| [Auto-hide Menu Bar](../../Plugins/AutoHideMenuBar) | `auto-hide-menu-bar` | none | — |
 | [Auto Input](../../Plugins/AutoInput) | `auto-input` | partial | application-paths |
 | [Calendar](../../Plugins/Calendar) | `calendar` | partial | permissions, private-content |
 | [Clipboard](../../Plugins/ClipboardHistory) | `clipboard` | partial | private-content, local-activation |
 | [Object Storage Upload](../../Plugins/CloudflareR2) | `cloudflare-r2` | partial | credentials, local-activation, history |
 | [Color Picker](../../Plugins/ColorPicker) | `color-picker` | localOnly | history |
-| [Apple Container](../../Plugins/ContainerIndicator) | `container-indicator` | none | — |
 | [Device Battery](../../Plugins/DeviceBattery) | `device-battery` | partial | device-state, permissions |
 | [Disk Cleanup](../../Plugins/DiskClean) | `disk-clean` | localOnly | local-policy |
 | [Display Brightness](../../Plugins/DisplayBrightness) | `display-brightness` | partial | device-state |
 | [Display Resolution](../../Plugins/DisplayResolution) | `display-resolution` | none | — |
-| [True Tone](../../Plugins/DisplayTrueColor) | `display-true-color` | none | — |
 | [Display Volume](../../Plugins/DisplayVolume) | `display-volume` | partial | device-state |
 | [Dock Lock](../../Plugins/DockLock) | `dock-lock` | portable | — |
 | [Duo Status](../../Plugins/DuoStatus) | `duo-status` | partial | device-state |
@@ -51,7 +46,6 @@ localOnly: 8; none: 16; partial: 32; portable: 6; unsupported: 1.
 | [Hide Menu Bar Icons](../../Plugins/MenuBarHidden) | `menu-bar-hidden` | partial | device-state |
 | [Middle Click](../../Plugins/MiddleClick) | `middle-click` | portable | — |
 | [Mouse Enhancer](../../Plugins/MouseEnhancer) | `mouse-enhancer` | partial | device-state |
-| [Night Shift](../../Plugins/NightShift) | `night-shift` | none | — |
 | [Clean Mode](../../Plugins/PhysicalCleanMode) | `physical-clean-mode` | none | — |
 | [Power Status](../../Plugins/PowerStatus) | `power-status` | none | — |
 | [Programming](../../Plugins/Programming) | `com.mactools.plugin.programming` | none | — |
@@ -61,7 +55,6 @@ localOnly: 8; none: 16; partial: 32; portable: 6; unsupported: 1.
 | [Screen Recording](../../Plugins/ScreenRecording) | `screen-recording` | partial | private-content, device-state |
 | [Screenshot](../../Plugins/Screenshot) | `screenshot` | partial | private-content, device-state |
 | [Sidecar](../../Plugins/Sidecar) | `sidecar` | partial | device-state |
-| [Stage Manager](../../Plugins/StageManager) | `stage-manager` | none | — |
 | [Storage Explorer](../../Plugins/StorageExplorer) | `com.mactools.plugin.storage-explorer` | none | — |
 | [System Data](../../Plugins/SystemData) | `system-data` | partial | history |
 | [System Soft Restart](../../Plugins/SystemSoftRestart) | `system-soft-restart` | portable | — |
@@ -71,5 +64,3 @@ localOnly: 8; none: 16; partial: 32; portable: 6; unsupported: 1.
 | [Voice Assistant](../../Plugins/VoiceControl) | `voice-control` | partial | credentials, permissions, history, private-content |
 | [Wallpaper](../../Plugins/Wallpaper) | `wallpaper` | unsupported | application-paths, private-content, device-state |
 | [Window Layouts](../../Plugins/WindowLayouts) | `window-layouts` | partial | external-authorization |
-| [Xcode Cleanup](../../Plugins/XcodeClean) | `xcode-clean` | none | — |
-| [zsh Config](../../Plugins/ZshConfig) | `zsh-config` | none | — |

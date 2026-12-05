@@ -8,6 +8,8 @@ The panel cannot be dragged and opens at the center of the pointer’s display w
 
 System Actions includes a host-owned catalog even when no plugins are installed or enabled. It covers locking, system/display sleep, session-ending operations, screen saver, desktop and Mission Control, media transport, output volume presets and stepping, output/input mute, appearance, Trash, and application visibility. These are fixed commands, not an arbitrary script runtime.
 
+Search System Actions to toggle Stage Manager, Night Shift, True Tone, or Dock auto-hide. Appearance supports Auto, Light, and Dark. Menu bar auto-hide supports Always, On Desktop Only, In Full Screen Only, and Never. Night Shift and True Tone check support on the current displays when run.
+
 The host registers canonical definitions with the existing ActionExecutor. Restart, shutdown, logout, and emptying Trash require confirmation. Media transport requires Accessibility; fixed Finder/System Events adapters report Automation denial with recovery guidance. Unsupported audio controls fail explicitly. Discovery and search never execute commands or probe the pasteboard.
 
 System Actions contains only host-owned commands that directly operate macOS. Its references and identities do not depend on plugin declarations, installation, or lifecycle. There is no plugin override or fallback. Plugin-owned commands appear under Plugin Features with their provider name, even when their effect controls the system. Inclusion, favorites, aliases, hidden state, and usage remain independent for each owner; existing plugin preferences and stored identities are preserved.

@@ -37,7 +37,6 @@ test('task queries discover the owning static action and existing names still ma
     assert.deepEqual(owners.map(([id]) => id), [pluginID]);
     assert.equal(owners[0][1].actions.find(action => actionMatchRank(action, query)).id, actionID);
   }
-  for (const term of ['theme', 'dark mode', 'switch the system']) assert.ok(search.get('appearance').terms.includes(term));
 });
 
 test('implemented capabilities and device names discover their owners without inventing actions', () => {
@@ -64,8 +63,6 @@ test('implemented capabilities and device names discover their owners without in
     ['imleci izle', 'display-volume'],
     ['izleme dörtgeni hareketi', 'input-remapping'],
     ['işlemler', 'system-status'],
-    ['Işığı azaltın', 'night-shift'],
-    ['Ortam Işığına', 'display-true-color'],
     ['lunar calendar', 'calendar'],
     ['AirPods', 'device-battery'],
     ['CPU', 'system-status'],

@@ -145,7 +145,7 @@ class PluginSourceManifestTests(unittest.TestCase):
         self.assertEqual(manifest["discovery"]["localizedSynonyms"]["fr"], ["Amélioration de la souris"])
 
     def test_discovery_reference_errors_reject_invalid_authoring(self) -> None:
-        path = PLUGINS_ROOT / "Appearance" / "plugin.json"
+        path = PLUGINS_ROOT / "IPOverview" / "plugin.json"
         manifest = json.loads(path.read_text(encoding="utf-8"))
         known_ids = load_known_plugin_ids(PLUGINS_ROOT)
         for refs, error in [
@@ -174,7 +174,7 @@ class PluginSourceManifestTests(unittest.TestCase):
                 self.assertNotIn("productStrings", projected)
 
     def test_inline_missing_and_unused_product_strings_are_rejected(self) -> None:
-        path = PLUGINS_ROOT / "Appearance" / "plugin.json"
+        path = PLUGINS_ROOT / "IPOverview" / "plugin.json"
         manifest = json.loads(path.read_text(encoding="utf-8"))
         known_ids = load_known_plugin_ids(PLUGINS_ROOT)
 
@@ -197,14 +197,11 @@ class PluginSourceManifestTests(unittest.TestCase):
         expected_permissions = {
             "ActivityBar": ["inputMonitoring"],
             "AppVolume": ["system-audio-recording"],
-            "Appearance": ["automation"],
             "AppleShortcuts": ["automation"],
-            "AutoHideDock": ["automation"],
-            "AutoHideMenuBar": ["automation"],
             "RightClick": [],
             "DeviceBattery": ["inputMonitoring"],
             "DiskClean": ["full-disk-access"],
-            "ZshConfig": ["automation"],
+            "Programming": ["automation"],
         }
         for directory, permissions in expected_permissions.items():
             manifest = json.loads(
@@ -243,10 +240,10 @@ class PluginSourceManifestTests(unittest.TestCase):
                     steps["verify-compatible-hardware"]["description"]["en"],
                 )
 
-        zsh_path = PLUGINS_ROOT / "ZshConfig" / "plugin.json"
-        zsh_manifest = json.loads(zsh_path.read_text(encoding="utf-8"))
-        zsh_projected, _ = validate_and_project_manifest(zsh_manifest, zsh_path, known_ids)
-        zsh_retention = zsh_projected["privacy"]["retention"]["description"]["en"]
+        programming_path = PLUGINS_ROOT / "Programming" / "plugin.json"
+        programming_manifest = json.loads(programming_path.read_text(encoding="utf-8"))
+        programming_projected, _ = validate_and_project_manifest(programming_manifest, programming_path, known_ids)
+        zsh_retention = programming_projected["privacy"]["retention"]["description"]["en"]
         self.assertIn("one .bak backup per edited shell file", zsh_retention)
         self.assertIn("next save of that file replaces its backup", zsh_retention)
         self.assertIn("until you remove them", zsh_retention)
@@ -356,17 +353,14 @@ class PluginSourceManifestTests(unittest.TestCase):
             "permission.automation.status",
         }
         expected_locales = {
-            "Appearance": SUPPORTED_LOCALES,
             "AppleShortcuts": SUPPORTED_LOCALES,
-            "AutoHideDock": SUPPORTED_LOCALES,
-            "AutoHideMenuBar": SUPPORTED_LOCALES,
-            "ZshConfig": SUPPORTED_LOCALES,
+            "Programming": SUPPORTED_LOCALES,
         }
 
         for directory, locales in expected_locales.items():
             source = "\n".join(
                 path.read_text(encoding="utf-8")
-                for path in sorted((PLUGINS_ROOT / directory / "Sources").glob("*.swift"))
+                for path in sorted((PLUGINS_ROOT / directory / "Sources").rglob("*.swift"))
             )
             source_keys = set(
                 re.findall(r'localization\.string\(\s*"(permission\.automation\.[^"]+)"', source)
@@ -384,9 +378,11 @@ class PluginSourceManifestTests(unittest.TestCase):
                     self.assertEqual(set(catalog[key]["localizations"]), locales)
 
     def test_action_permissions_must_be_declared_by_plugin_and_requirements(self) -> None:
-        path = PLUGINS_ROOT / "Appearance" / "plugin.json"
+        path = PLUGINS_ROOT / "AppleShortcuts" / "plugin.json"
         manifest = json.loads(path.read_text(encoding="utf-8"))
         known_ids = load_known_plugin_ids(PLUGINS_ROOT)
+
+        manifest["actions"]["providers"][0]["dynamicTemplates"][0]["permissionIDs"] = ["automation"]
 
         missing_top_level = copy.deepcopy(manifest)
         missing_top_level["permissions"] = []
@@ -399,7 +395,7 @@ class PluginSourceManifestTests(unittest.TestCase):
             validate_and_project_manifest(missing_requirements, path, known_ids)
 
     def test_optional_urls_reject_explicit_null(self) -> None:
-        path = PLUGINS_ROOT / "Appearance" / "plugin.json"
+        path = PLUGINS_ROOT / "IPOverview" / "plugin.json"
         known_ids = load_known_plugin_ids(PLUGINS_ROOT)
         for key in ("documentationURL", "supportURL"):
             manifest = json.loads(path.read_text(encoding="utf-8"))
@@ -411,7 +407,7 @@ class PluginSourceManifestTests(unittest.TestCase):
                 validate_and_project_manifest(manifest, path, known_ids)
 
     def test_presentation_example_ids_match_json_schema(self) -> None:
-        path = PLUGINS_ROOT / "Appearance" / "plugin.json"
+        path = PLUGINS_ROOT / "IPOverview" / "plugin.json"
         manifest = json.loads(path.read_text(encoding="utf-8"))
         manifest["presentation"]["examples"][0]["id"] = "bad/example"
 
@@ -423,7 +419,7 @@ class PluginSourceManifestTests(unittest.TestCase):
             )
 
     def test_versions_match_json_schema_shape(self) -> None:
-        path = PLUGINS_ROOT / "Appearance" / "plugin.json"
+        path = PLUGINS_ROOT / "IPOverview" / "plugin.json"
         known_ids = load_known_plugin_ids(PLUGINS_ROOT)
         schema = json.loads(
             (REPO_ROOT / "docs" / "plugins" / "plugin-manifest.schema.json").read_text(
@@ -523,7 +519,7 @@ class PluginSourceManifestTests(unittest.TestCase):
                     self.assertEqual(assets, [])
 
     def test_runtime_envelope_mutations_are_rejected(self) -> None:
-        path = PLUGINS_ROOT / "Appearance" / "plugin.json"
+        path = PLUGINS_ROOT / "IPOverview" / "plugin.json"
         manifest = json.loads(path.read_text(encoding="utf-8"))
         known_ids = load_known_plugin_ids(PLUGINS_ROOT)
         mutations = {
@@ -567,17 +563,17 @@ class PluginSourceManifestTests(unittest.TestCase):
     def test_catalog_rejects_invalid_packaged_runtime_envelope(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = pathlib.Path(temporary_directory)
-            package = root / "appearance.mactoolsplugin"
+            package = root / "ip-overview.mactoolsplugin"
             package.mkdir()
             packaged_manifest = json.loads(
-                (PLUGINS_ROOT / "Appearance" / "plugin.json").read_text(encoding="utf-8")
+                (PLUGINS_ROOT / "IPOverview" / "plugin.json").read_text(encoding="utf-8")
             )
             packaged_manifest["capabilities"] = []
             package.joinpath("plugin.json").write_text(
                 json.dumps(packaged_manifest),
                 encoding="utf-8",
             )
-            package.joinpath("Appearance.bundle").mkdir()
+            package.joinpath("IPOverview.bundle").mkdir()
 
             result = subprocess.run(
                 [
@@ -610,7 +606,7 @@ class PluginSourceManifestTests(unittest.TestCase):
                 load_known_plugin_ids(root)
 
     def test_rejects_missing_localization_invalid_domain_and_duplicate_action(self) -> None:
-        path = PLUGINS_ROOT / "Appearance" / "plugin.json"
+        path = PLUGINS_ROOT / "IPOverview" / "plugin.json"
         manifest = json.loads(path.read_text(encoding="utf-8"))
         known_ids = load_known_plugin_ids(PLUGINS_ROOT)
 
@@ -642,7 +638,7 @@ class PluginSourceManifestTests(unittest.TestCase):
             validate_and_project_manifest(manifest, path, load_known_plugin_ids(PLUGINS_ROOT))
 
     def test_parameterless_static_action_rejects_parameter_summary(self) -> None:
-        path = PLUGINS_ROOT / "Appearance" / "plugin.json"
+        path = PLUGINS_ROOT / "IPOverview" / "plugin.json"
         manifest = json.loads(path.read_text(encoding="utf-8"))
         action = manifest["actions"]["providers"][0]["staticActions"][0]
         action["parameterSummary"] = action["description"]
@@ -696,7 +692,7 @@ class PluginSourceManifestTests(unittest.TestCase):
                             self.assertEqual(len(values), len(set(values)))
 
     def test_rejects_action_surfaces_that_runtime_policy_cannot_expose(self) -> None:
-        path = PLUGINS_ROOT / "Appearance" / "plugin.json"
+        path = PLUGINS_ROOT / "IPOverview" / "plugin.json"
         manifest = json.loads(path.read_text(encoding="utf-8"))
         known_ids = load_known_plugin_ids(PLUGINS_ROOT)
 
@@ -740,7 +736,7 @@ class PluginSourceManifestTests(unittest.TestCase):
             validate_and_project_manifest(saved_scripts, saved_scripts_path, known_ids)
 
     def test_rejects_values_that_do_not_match_the_catalog_codable_shape(self) -> None:
-        path = PLUGINS_ROOT / "Appearance" / "plugin.json"
+        path = PLUGINS_ROOT / "IPOverview" / "plugin.json"
         manifest = json.loads(path.read_text(encoding="utf-8"))
         known_ids = load_known_plugin_ids(PLUGINS_ROOT)
         mutations = [
@@ -762,16 +758,16 @@ class PluginSourceManifestTests(unittest.TestCase):
                     validate_and_project_manifest(invalid, path, known_ids)
 
     def test_static_dynamic_and_mixed_provider_shapes_validate(self) -> None:
-        appearance_path = PLUGINS_ROOT / "Appearance" / "plugin.json"
+        ip_path = PLUGINS_ROOT / "IPOverview" / "plugin.json"
         app_volume_path = PLUGINS_ROOT / "AppVolume" / "plugin.json"
-        appearance = json.loads(appearance_path.read_text(encoding="utf-8"))
+        ip = json.loads(ip_path.read_text(encoding="utf-8"))
         app_volume = json.loads(app_volume_path.read_text(encoding="utf-8"))
         known_ids = load_known_plugin_ids(PLUGINS_ROOT)
 
-        validate_and_project_manifest(appearance, appearance_path, known_ids)
+        validate_and_project_manifest(ip, ip_path, known_ids)
         validate_and_project_manifest(app_volume, app_volume_path, known_ids)
 
-        mixed = copy.deepcopy(appearance)
+        mixed = copy.deepcopy(ip)
         provider = mixed["actions"]["providers"][0]
         provider["kind"] = "mixed"
         template = copy.deepcopy(
@@ -785,10 +781,10 @@ class PluginSourceManifestTests(unittest.TestCase):
             key = template[field].removeprefix("@productStrings.")
             mixed["productStrings"][key] = app_volume["productStrings"][key]
 
-        validate_and_project_manifest(mixed, appearance_path, known_ids)
+        validate_and_project_manifest(mixed, ip_path, known_ids)
 
     def test_rejects_invalid_action_permission_relationship_asset_and_test_action(self) -> None:
-        path = PLUGINS_ROOT / "Appearance" / "plugin.json"
+        path = PLUGINS_ROOT / "IPOverview" / "plugin.json"
         manifest = json.loads(path.read_text(encoding="utf-8"))
         known_ids = load_known_plugin_ids(PLUGINS_ROOT)
 
@@ -952,7 +948,7 @@ class PluginSourceManifestTests(unittest.TestCase):
                 validate_and_project_manifest(manifest, path, {"asset-demo"})
 
     def test_catalog_rejects_discovery_authoring_references_without_source(self) -> None:
-        source = PLUGINS_ROOT / "AutoHideDock" / "plugin.json"
+        source = PLUGINS_ROOT / "IPOverview" / "plugin.json"
         projected, _ = validate_and_project_manifest(
             json.loads(source.read_text(encoding="utf-8")),
             source,
@@ -960,7 +956,7 @@ class PluginSourceManifestTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = pathlib.Path(temporary_directory)
-            package = root / "auto-hide-dock.mactoolsplugin"
+            package = root / "ip-overview.mactoolsplugin"
             package.mkdir()
             catalog = root / "catalog.json"
             website = root / "website" / "plugins.json"
@@ -993,9 +989,9 @@ class PluginSourceManifestTests(unittest.TestCase):
     def test_catalog_and_website_generation_are_deterministic(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = pathlib.Path(temporary_directory)
-            package = root / "appearance.mactoolsplugin"
+            package = root / "ip-overview.mactoolsplugin"
             package.mkdir()
-            source = PLUGINS_ROOT / "Appearance" / "plugin.json"
+            source = PLUGINS_ROOT / "IPOverview" / "plugin.json"
             subprocess.run(
                 [
                     sys.executable,
@@ -1008,8 +1004,8 @@ class PluginSourceManifestTests(unittest.TestCase):
                 ],
                 check=True,
             )
-            package.joinpath("Appearance.bundle").mkdir()
-            package.joinpath("Appearance.bundle", "payload").write_text("fixture", encoding="utf-8")
+            package.joinpath("IPOverview.bundle").mkdir()
+            package.joinpath("IPOverview.bundle", "payload").write_text("fixture", encoding="utf-8")
             first_catalog = root / "first.json"
             second_catalog = root / "second.json"
             first_website = root / "first-website" / "plugins.json"

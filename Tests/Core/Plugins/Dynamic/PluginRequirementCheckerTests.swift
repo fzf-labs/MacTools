@@ -27,10 +27,10 @@ final class PluginRequirementCheckerTests: XCTestCase {
         struct SourceManifest: Decodable {
             let requirements: PluginProductMetadata.Requirements
         }
-        let data = try Data(contentsOf: root.appendingPathComponent("Plugins/XcodeClean/plugin.json"))
+        let data = try Data(contentsOf: root.appendingPathComponent("Plugins/Programming/plugin.json"))
         let manifest = try JSONDecoder().decode(SourceManifest.self, from: data)
         let checker = PluginRequirementChecker(macOSVersion: { "27.0" }, applicationInstalled: { _ in false })
-        XCTAssertNil(checker.failure(for: manifest.requirements), "Leftover Xcode data can be cleaned without the app installed")
+        XCTAssertNil(checker.failure(for: manifest.requirements), "Programming must remain available without Xcode or the container CLI")
     }
 
     func testLegacyPackagesWithoutRequirementsRemainCompatible() {

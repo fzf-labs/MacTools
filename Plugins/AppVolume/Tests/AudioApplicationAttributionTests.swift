@@ -2,6 +2,23 @@ import XCTest
 @testable import AppVolumePlugin
 
 final class AudioApplicationAttributionTests: XCTestCase {
+    func testApplicationLocationsIncludeStandardFoldersAndExcludeHelpersAndOtherFolders() {
+        let installedPaths = [
+            "/Applications/Vendor/Player.app",
+            NSHomeDirectory() + "/Applications/Player.app",
+            "/System/Applications/Music.app",
+            "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app",
+        ]
+        let excludedPaths = [
+            "/Applications/Player.app/Contents/Helpers/Audio Helper.app",
+            "/Applications/Utilities/afplay",
+            "/ApplicationsBackup/Player.app",
+            "/Users/Shared/Player.app",
+        ]
+        XCTAssertTrue(installedPaths.allSatisfy { AppVolumeApplicationLocation.contains(URL(fileURLWithPath: $0)) })
+        XCTAssertFalse(excludedPaths.contains { AppVolumeApplicationLocation.contains(URL(fileURLWithPath: $0)) })
+    }
+
     func testRegularApplicationKeepsItsOwnName() {
         let cursor = pid_t(10)
         let music = pid_t(20)

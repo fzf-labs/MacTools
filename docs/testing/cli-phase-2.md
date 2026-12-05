@@ -28,8 +28,8 @@ The app, embedded broker, and standalone CLI must use this same team and prefix.
 ```bash
 make build
 make build-cli
-make build-plugin PLUGIN=NightShift
-make run PLUGIN=NightShift
+make build-plugin PLUGIN=KeepAwake
+make run PLUGIN=KeepAwake
 ```
 
 `make run` installs the matching app at `~/Applications/MacTools Dev.app`, installs only the selected local plugin package, and stays attached until the app exits. Leave it running and use a second terminal, opened at the same repository root, for the remaining commands. On a machine with an existing `MacTools Dev.app`, preserve that installation or use a separate development account instead of replacing it.
@@ -48,22 +48,22 @@ Use the standalone product at its absolute checkout path; do not use a `mactools
 
 `doctor` should report a completed request using protocol version 3. Copy IDs from the current `actions list` response instead of shortening, guessing, or reconstructing them.
 
-### 4. Exercise and restore Night Shift
+### 4. Exercise and restore Keep Awake
 
-Record the current Night Shift state in System Settings before executing the action. Confirm that the exact parameterless ID `night-shift/toggle` appears in the current list, then run it twice:
+Record the current Keep Awake state in MacTools before executing the action. Confirm that the exact parameterless ID `keep-awake/toggle` appears in the current list, then run it twice:
 
 ```bash
 "$PWD/build/DerivedData/Build/Products/Debug/mactools" \
-  actions describe night-shift/toggle --json
+  actions describe keep-awake/toggle --json
 "$PWD/build/DerivedData/Build/Products/Debug/mactools" \
-  actions availability night-shift/toggle --json
+  actions availability keep-awake/toggle --json
 "$PWD/build/DerivedData/Build/Products/Debug/mactools" \
-  actions run night-shift/toggle --timeout 15 --json
+  actions run keep-awake/toggle --timeout 15 --json
 "$PWD/build/DerivedData/Build/Products/Debug/mactools" \
-  actions run night-shift/toggle --timeout 15 --json
+  actions run keep-awake/toggle --timeout 15 --json
 ```
 
-Both executions should exit 0. Verify that Night Shift returned to its recorded state. If either command is interrupted or fails, or if the final state differs from the recorded state, restore the recorded state manually in System Settings before continuing.
+Both executions should exit 0. Verify that Keep Awake returned to its recorded state. If either command is interrupted or fails, or if the final state differs from the recorded state, restore the recorded state using the Keep Awake switch before continuing.
 
 ### 5. Check bounded rejection paths
 
@@ -75,11 +75,11 @@ These commands must not execute a system action:
 echo "exit=$?" # expected: 3
 
 "$PWD/build/DerivedData/Build/Products/Debug/mactools" \
-  actions run night-shift/toggle --timeout 0 --json
+  actions run keep-awake/toggle --timeout 0 --json
 echo "exit=$?" # expected: 2
 ```
 
-Also copy one complete `night-shift/set-enabled@…` ID from `actions list` and pass it to `actions run`; Phase 2 must reject that parameterized reference with exit 2. Do not test timeout or cancellation by invoking a destructive, privileged, privacy-sensitive, or disruptive real action; the fake-provider XCTest coverage is the acceptance evidence for those paths.
+Also copy one complete `keep-awake/set-enabled@…` ID from `actions list` and pass it to `actions run`; Phase 2 must reject that parameterized reference with exit 2. Do not test timeout or cancellation by invoking a destructive, privileged, privacy-sensitive, or disruptive real action; the fake-provider XCTest coverage is the acceptance evidence for those paths.
 
 ### 6. Finish and clean up
 

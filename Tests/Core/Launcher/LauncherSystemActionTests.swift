@@ -32,6 +32,12 @@ final class LauncherSystemActionTests: XCTestCase {
         model.preferences.update { $0.disabledSources = [LauncherCategory.applications.rawValue, LauncherCategory.systemSettings.rawValue] }
         model.present()
         XCTAssertTrue(model.results.isEmpty)
+        for command in [LauncherSystemAction.toggleNightShift, .appearanceAuto, .menuBarAutoHideDesktop] {
+            model.query = command.title
+            XCTAssertTrue(model.results.contains { $0.id == command.identity && $0.category == .systemOperations })
+        }
+        model.query = "自动隐藏程序坞"
+        XCTAssertTrue(model.results.contains { $0.id == LauncherSystemAction.toggleDockAutoHide.identity })
         model.query = "Sleep Displays"
         XCTAssertEqual(model.results.first?.id, LauncherSystemAction.sleepDisplays.identity)
         XCTAssertTrue(model.preferences.setAlias("screenoff", for: LauncherSystemAction.sleepDisplays.identity, title: "Sleep Displays"))

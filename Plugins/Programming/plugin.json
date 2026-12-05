@@ -5,7 +5,10 @@
   },
   "bundleRelativePath": "Programming.bundle",
   "capabilities": {
-    "panelItems": [],
+    "panelItems": [
+      "row",
+      "widget"
+    ],
     "settings": "form"
   },
   "category": "productivity",
@@ -92,7 +95,30 @@
       "SQL 格式化",
       "jsonpath",
       "json diff",
-      "query parameters"
+      "query parameters",
+      "zsh",
+      "config",
+      "productivity",
+      "alias",
+      "environment variable",
+      "PATH directory",
+      ".zprofile",
+      ".zshenv",
+      "xcode",
+      "clean",
+      "cleanup",
+      "storage",
+      "simulator caches",
+      "preview caches",
+      "dSYM",
+      "container",
+      "containers",
+      "container service",
+      "machine",
+      "virtual machine",
+      "容器",
+      "虚拟机",
+      "apple container"
     ],
     "localizedSynonymRefs": [],
     "localizedSynonyms": {
@@ -117,7 +143,11 @@
         "سلسلة عشوائية",
         "أدوات النص",
         "ترميز النص",
-        "تنسيق SQL"
+        "تنسيق SQL",
+        "إعدادات zsh",
+        "تنظيف Xcode",
+        "حالة Apple Container",
+        "حالة الحاويات"
       ],
       "de": [
         "JSON-Editor",
@@ -140,7 +170,11 @@
         "Zufallszeichenfolge",
         "Textwerkzeuge",
         "Zeichenfolgen-Codec",
-        "SQL-Formatierung"
+        "SQL-Formatierung",
+        "zsh-Konfig.",
+        "Xcode-Bereinigung",
+        "Apple Container Status",
+        "Container-Status"
       ],
       "en": [
         "JSON Editor",
@@ -163,7 +197,11 @@
         "Random String",
         "Text Utilities",
         "String Codec",
-        "SQL Formatter"
+        "SQL Formatter",
+        "zsh Config",
+        "Xcode Cleanup",
+        "Apple Container Status",
+        "Container Status"
       ],
       "es": [
         "Editor JSON",
@@ -186,7 +224,11 @@
         "Cadena aleatoria",
         "Utilidades de texto",
         "Codificador de cadenas",
-        "Formateador SQL"
+        "Formateador SQL",
+        "Config. zsh",
+        "Limpieza de Xcode",
+        "Estado de Apple Container",
+        "Estado de contenedores"
       ],
       "fr": [
         "Éditeur JSON",
@@ -209,7 +251,11 @@
         "Chaîne aléatoire",
         "Outils texte",
         "Encodage de chaînes",
-        "Formatage SQL"
+        "Formatage SQL",
+        "Config. zsh",
+        "Nettoyage Xcode",
+        "Statut d'Apple Container",
+        "État des conteneurs"
       ],
       "ja": [
         "JSON エディタ",
@@ -232,7 +278,11 @@
         "ランダム文字列",
         "テキスト処理",
         "文字列変換",
-        "SQL 整形"
+        "SQL 整形",
+        "zsh 設定",
+        "Xcode クリーンアップ",
+        "Apple Container のステータス",
+        "コンテナのステータス"
       ],
       "ko": [
         "JSON 편집기",
@@ -255,7 +305,11 @@
         "무작위 문자열",
         "텍스트 처리",
         "문자열 인코딩",
-        "SQL 포맷터"
+        "SQL 포맷터",
+        "zsh 설정",
+        "Xcode 정리",
+        "Apple Container 상태",
+        "컨테이너 상태"
       ],
       "pt": [
         "Editor JSON",
@@ -278,7 +332,11 @@
         "Cadeia aleatória",
         "Ferramentas de texto",
         "Codificador de texto",
-        "Formatador SQL"
+        "Formatador SQL",
+        "Config. zsh",
+        "Limpeza do Xcode",
+        "Status do Apple Container",
+        "Status de contêineres"
       ],
       "ru": [
         "Редактор JSON",
@@ -301,7 +359,11 @@
         "Случайная строка",
         "Обработка текста",
         "Кодирование строк",
-        "Форматирование SQL"
+        "Форматирование SQL",
+        "Настройки zsh",
+        "Очистка Xcode",
+        "Состояние Apple Container",
+        "Статус контейнеров"
       ],
       "tr": [
         "JSON Düzenleyici",
@@ -324,7 +386,11 @@
         "Rastgele dize",
         "Metin Araçları",
         "Dize Kodlayıcı",
-        "SQL Biçimlendirici"
+        "SQL Biçimlendirici",
+        "zsh Yapılandırması",
+        "Xcode Temizliği",
+        "Apple Container Durumu",
+        "Konteyner Durumu"
       ],
       "zh-Hans": [
         "JSON 编辑器",
@@ -347,7 +413,16 @@
         "随机串",
         "文本处理",
         "字符串编解码",
-        "SQL 格式化"
+        "SQL 格式化",
+        "zsh 配置",
+        "别名",
+        "环境变量",
+        "PATH 路径",
+        "Xcode 清理",
+        "模拟器缓存",
+        "预览缓存",
+        "Apple Container状态",
+        "容器状态"
       ],
       "zh-Hant": [
         "JSON 編輯器",
@@ -370,7 +445,11 @@
         "隨機字串",
         "文字處理",
         "字串編解碼",
-        "SQL 格式化"
+        "SQL 格式化",
+        "zsh 設定",
+        "Xcode 清理",
+        "Apple Container狀態",
+        "容器狀態"
       ]
     },
     "relatedPluginIDs": [],
@@ -387,55 +466,57 @@
   "localizedMetadata": {
     "ar": {
       "displayName": "البرمجة",
-      "summary": "أدوات محلية لـ JSON وSQL وقوائم النص وترميز النصوص وURL والوقت وCron والتجزئة وUUID والنصوص العشوائية وأنظمة الأعداد والأسماء والتعابير النمطية ورموز QR."
+      "summary": "أدوات محلية لـ JSON وSQL وقوائم النص وترميز النصوص وURL والوقت وCron والتجزئة وUUID والنصوص العشوائية وأنظمة الأعداد والأسماء والتعابير النمطية ورموز QR. ويتضمن أيضًا إعداد zsh وتنظيف Xcode وإدارة Apple Container."
     },
     "de": {
       "displayName": "Programmierung",
-      "summary": "Lokale Werkzeuge für JSON, SQL, Textlisten, Zeichenfolgen- und URL-Kodierung, Zeit, Cron, Hashes, UUIDs, Zufallszeichenfolgen, Zahlensysteme, Bezeichner, reguläre Ausdrücke und QR-Codes."
+      "summary": "Lokale Werkzeuge für JSON, SQL, Textlisten, Zeichenfolgen- und URL-Kodierung, Zeit, Cron, Hashes, UUIDs, Zufallszeichenfolgen, Zahlensysteme, Bezeichner, reguläre Ausdrücke und QR-Codes. Enthält auch Werkzeuge für zsh-Konfiguration, Xcode-Bereinigung und Apple Container."
     },
     "en": {
       "displayName": "Programming",
-      "summary": "Local tools for JSON, SQL, text lists, string and URL encoding, time, Cron, hashes, UUIDs, random strings, number bases, identifier case, regular expressions, and QR codes."
+      "summary": "Local tools for JSON, SQL, text lists, string and URL encoding, time, Cron, hashes, UUIDs, random strings, number bases, identifier case, regular expressions, and QR codes. Also edit zsh configuration, clean up Xcode data, and manage Apple Container."
     },
     "es": {
       "displayName": "Programación",
-      "summary": "Herramientas locales para JSON, SQL, listas de texto, codificación de cadenas y URL, tiempo, Cron, hashes, UUID, cadenas aleatorias, bases numéricas, nombres, expresiones regulares y códigos QR."
+      "summary": "Herramientas locales para JSON, SQL, listas de texto, codificación de cadenas y URL, tiempo, Cron, hashes, UUID, cadenas aleatorias, bases numéricas, nombres, expresiones regulares y códigos QR. También permite configurar zsh, limpiar Xcode y gestionar Apple Container."
     },
     "fr": {
       "displayName": "Programmation",
-      "summary": "Outils locaux pour JSON, SQL, listes de texte, encodage de chaînes et d’URL, dates, Cron, hachages, UUID, chaînes aléatoires, bases numériques, identifiants, expressions régulières et codes QR."
+      "summary": "Outils locaux pour JSON, SQL, listes de texte, encodage de chaînes et d’URL, dates, Cron, hachages, UUID, chaînes aléatoires, bases numériques, identifiants, expressions régulières et codes QR. Permet aussi de configurer zsh, de nettoyer Xcode et de gérer Apple Container."
     },
     "ja": {
       "displayName": "プログラミング",
-      "summary": "JSON、SQL、テキストリスト、文字列と URL の符号化、時刻、Cron、ハッシュ、UUID、ランダム文字列、進数、命名形式、正規表現、QR コードをローカルで扱うツールです。"
+      "summary": "JSON、SQL、テキストリスト、文字列と URL の符号化、時刻、Cron、ハッシュ、UUID、ランダム文字列、進数、命名形式、正規表現、QR コードをローカルで扱うツールです。 zsh の設定、Xcode のクリーンアップ、Apple Container の管理もできます。"
     },
     "ko": {
       "displayName": "프로그래밍",
-      "summary": "JSON, SQL, 텍스트 목록, 문자열과 URL 인코딩, 시간, Cron, 해시, UUID, 무작위 문자열, 진법, 명명 형식, 정규식 및 QR 코드를 로컬에서 처리합니다."
+      "summary": "JSON, SQL, 텍스트 목록, 문자열과 URL 인코딩, 시간, Cron, 해시, UUID, 무작위 문자열, 진법, 명명 형식, 정규식 및 QR 코드를 로컬에서 처리합니다. zsh 설정 편집, Xcode 정리 및 Apple Container 관리도 지원합니다."
     },
     "pt": {
       "displayName": "Programação",
-      "summary": "Ferramentas locais para JSON, SQL, listas de texto, codificação de textos e URLs, tempo, Cron, hashes, UUIDs, textos aleatórios, bases numéricas, nomes, expressões regulares e códigos QR."
+      "summary": "Ferramentas locais para JSON, SQL, listas de texto, codificação de textos e URLs, tempo, Cron, hashes, UUIDs, textos aleatórios, bases numéricas, nomes, expressões regulares e códigos QR. Também permite configurar o zsh, limpar o Xcode e gerenciar o Apple Container."
     },
     "ru": {
       "displayName": "Программирование",
-      "summary": "Локальные инструменты для JSON, SQL, списков, кодирования строк и URL, времени, Cron, хешей, UUID, случайных строк, систем счисления, имён, регулярных выражений и QR-кодов."
+      "summary": "Локальные инструменты для JSON, SQL, списков, кодирования строк и URL, времени, Cron, хешей, UUID, случайных строк, систем счисления, имён, регулярных выражений и QR-кодов. Также доступны настройка zsh, очистка Xcode и управление Apple Container."
     },
     "tr": {
       "displayName": "Programlama",
-      "summary": "JSON, SQL, metin listeleri, dize ve URL kodlama, zaman, Cron, özetler, UUID, rastgele dizeler, sayı tabanları, adlandırma, düzenli ifadeler ve QR kodları için yerel araçlar."
+      "summary": "JSON, SQL, metin listeleri, dize ve URL kodlama, zaman, Cron, özetler, UUID, rastgele dizeler, sayı tabanları, adlandırma, düzenli ifadeler ve QR kodları için yerel araçlar. Ayrıca zsh yapılandırmasını düzenleyebilir, Xcode verilerini temizleyebilir ve Apple Container’ı yönetebilirsiniz."
     },
     "zh-Hans": {
       "displayName": "编程工具",
-      "summary": "在本地处理 JSON、SQL 和文本列表，编解码字符串与 URL，转换时间、进制和命名，解析 Cron、计算哈希、生成 UUID 和随机串、测试正则，或制作和识别二维码。"
+      "summary": "在本地处理 JSON、SQL 和文本列表，编解码字符串与 URL，转换时间、进制和命名，解析 Cron、计算哈希、生成 UUID 和随机串、测试正则，或制作和识别二维码。还可编辑 zsh 配置、清理 Xcode 数据和管理 Apple Container。"
     },
     "zh-Hant": {
       "displayName": "程式工具",
-      "summary": "在本機處理 JSON、SQL 與文字清單，編解碼字串與 URL，轉換時間、進制與命名，解析 Cron、計算雜湊、產生 UUID 與隨機字串、測試正則，或製作與辨識 QR Code。"
+      "summary": "在本機處理 JSON、SQL 與文字清單，編解碼字串與 URL，轉換時間、進制與命名，解析 Cron、計算雜湊、產生 UUID 與隨機字串、測試正則，或製作與辨識 QR Code。還可編輯 zsh 設定、清理 Xcode 資料與管理 Apple Container。"
     }
   },
   "minHostVersion": "2.2.1",
-  "permissions": [],
+  "permissions": [
+    "automation"
+  ],
   "pluginKitVersion": 7,
   "preferencesBackup": {
     "exclusions": [],
@@ -459,15 +540,24 @@
     "allowsUserConfiguredDomains": false,
     "dataObserved": [
       "user-provided-text",
-      "user-selected-files"
+      "user-selected-files",
+      "shell-configuration",
+      "developer-cache-paths",
+      "file-sizes",
+      "container-service-state"
     ],
-    "dataPersisted": [],
+    "dataPersisted": [
+      "plugin-configuration",
+      "shell-configuration",
+      "shell-configuration-backup"
+    ],
     "diagnosticExportsContainUserData": false,
     "networkDomains": [],
     "networkUse": "none",
     "processesSensitiveUserContent": true,
     "retention": {
-      "policy": "none"
+      "policy": "user-controlled",
+      "description": "@productStrings.retention-description"
     },
     "telemetry": "none"
   },
@@ -509,7 +599,42 @@
     "string-title": "@localizable.tool.string.title",
     "string-summary": "@localizable.tool.string.summary",
     "sql-title": "@localizable.tool.sql.title",
-    "sql-summary": "@localizable.tool.sql.summary"
+    "sql-summary": "@localizable.tool.sql.summary",
+    "retention-description": {
+      "ar": "يُحفظ محتوى ملفات shell ونسخة احتياطية واحدة بلاحقة .bak لكل ملف shell مُحرَّر. يستبدل الحفظ التالي لذلك الملف نسخته الاحتياطية، وتبقى النسخ الاحتياطية حتى تحذفها.",
+      "de": "Der Inhalt von Shell-Dateien und je eine .bak-Sicherung pro bearbeiteter Shell-Datei werden gespeichert. Beim nächsten Speichern derselben Datei wird ihre Sicherung ersetzt; andernfalls bleibt sie bestehen, bis du sie löschst.",
+      "en": "Shell file contents and one .bak backup per edited shell file are stored. The next save of that file replaces its backup; backups otherwise remain until you remove them.",
+      "es": "Se guardan el contenido de los archivos de shell y una copia .bak por cada archivo de shell editado. Al volver a guardar ese archivo se reemplaza su copia; las copias permanecen hasta que las elimines.",
+      "fr": "Le contenu des fichiers shell et une sauvegarde .bak par fichier shell modifié sont conservés. Le prochain enregistrement de ce fichier remplace sa sauvegarde ; les sauvegardes restent sinon jusqu’à leur suppression.",
+      "ja": "シェルファイルの内容と、編集したシェルファイルごとに 1 つの .bak バックアップを保存します。そのファイルを次回保存するとバックアップが置き換えられ、削除するまで保持されます。",
+      "ko": "셸 파일 내용과 편집한 셸 파일마다 하나의 .bak 백업을 저장합니다. 해당 파일을 다음에 저장하면 그 백업을 교체하며, 직접 삭제할 때까지 유지됩니다.",
+      "pt": "O conteúdo dos arquivos de shell e um backup .bak por arquivo de shell editado são armazenados. O próximo salvamento desse arquivo substitui seu backup; os backups permanecem até serem removidos.",
+      "ru": "Содержимое файлов оболочки и одна резервная копия .bak для каждого изменённого файла сохраняются. При следующем сохранении этого файла его копия заменяется; резервные копии хранятся до удаления пользователем.",
+      "tr": "Shell dosya içerikleri ve düzenlenen her shell dosyası için bir .bak yedeği saklanır. Bu dosyanın bir sonraki kaydı yedeğini değiştirir; bunun dışında yedekler siz kaldırana kadar kalır.",
+      "zh-Hans": "会保存 Shell 文件内容，并为每个编辑过的 Shell 文件保留一个 .bak 备份。再次保存该文件时会替换它的备份；这些备份会保留到你手动删除为止。",
+      "zh-Hant": "會儲存 Shell 檔案內容，並為每個編輯過的 Shell 檔案保留一個 .bak 備份。再次儲存該檔案時會取代它的備份；這些備份會保留到你手動刪除為止。"
+    },
+    "zsh-config-title": "@localizable.zsh.metadata.title",
+    "zsh-config-summary": "@localizable.zsh.metadata.description",
+    "xcode-clean-title": "@localizable.xcode-clean.metadata.title",
+    "xcode-clean-summary": "@localizable.xcode-clean.metadata.description",
+    "container-indicator-title": "@localizable.container.metadata.title",
+    "container-indicator-summary": "@localizable.container.metadata.description",
+    "xcode-scan-title": {
+      "ar": "تنظيف Xcode · فحص",
+      "de": "Xcode-Bereinigung · Scannen",
+      "en": "Xcode Cleanup · Scan",
+      "es": "Limpieza de Xcode · Analizar",
+      "fr": "Nettoyage Xcode · Analyser",
+      "ja": "Xcode クリーンアップ · スキャン",
+      "ko": "Xcode 정리 · 스캔",
+      "pt": "Limpeza do Xcode · Verificar",
+      "ru": "Очистка Xcode · Сканировать",
+      "tr": "Xcode Temizliği · Tara",
+      "zh-Hans": "Xcode 清理 · 扫描",
+      "zh-Hant": "Xcode 清理 · 掃描"
+    },
+    "xcode-scan-summary": "@localizable.xcode-clean.scan.description"
   },
   "actions": {
     "providers": [
@@ -953,6 +1078,100 @@
             ],
             "automaticEligible": false,
             "externalInvocation": "unavailable"
+          },
+          {
+            "id": "zsh-config",
+            "title": "@productStrings.zsh-config-title",
+            "description": "@productStrings.zsh-config-summary",
+            "keywords": [
+              "zsh",
+              "shell",
+              ".zshrc",
+              ".zprofile"
+            ],
+            "systemImage": "curlybraces",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": [
+              "unified-search",
+              "global-shortcut",
+              "manual"
+            ],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          },
+          {
+            "id": "xcode-clean",
+            "title": "@productStrings.xcode-clean-title",
+            "description": "@productStrings.xcode-clean-summary",
+            "keywords": [
+              "Xcode",
+              "cleanup",
+              "DerivedData",
+              "Simulator"
+            ],
+            "systemImage": "hammer",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": [
+              "unified-search",
+              "global-shortcut",
+              "manual"
+            ],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          },
+          {
+            "id": "container-indicator",
+            "title": "@productStrings.container-indicator-title",
+            "description": "@productStrings.container-indicator-summary",
+            "keywords": [
+              "Apple Container",
+              "container",
+              "VM",
+              "容器"
+            ],
+            "systemImage": "shippingbox",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": [
+              "unified-search",
+              "global-shortcut",
+              "manual"
+            ],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
+          },
+          {
+            "id": "scan-and-review",
+            "title": "@productStrings.xcode-scan-title",
+            "description": "@productStrings.xcode-scan-summary",
+            "keywords": [
+              "Xcode 清理",
+              "扫描",
+              "Xcode",
+              "xcode",
+              "clean",
+              "scan",
+              "and",
+              "review"
+            ],
+            "systemImage": "magnifyingglass",
+            "parameters": [],
+            "permissionIDs": [],
+            "risk": "safe",
+            "surfaces": [
+              "unified-search",
+              "global-shortcut",
+              "workflow",
+              "trackpad-gesture",
+              "manual"
+            ],
+            "automaticEligible": false,
+            "externalInvocation": "unavailable"
           }
         ],
         "dynamicTemplates": []
@@ -960,10 +1179,19 @@
     ]
   },
   "relationships": {
-    "includedPackIDs": [],
-    "relatedPluginIDs": [],
+    "includedPackIDs": [
+      "developer",
+      "maintenance"
+    ],
+    "relatedPluginIDs": [
+      "disk-clean"
+    ],
     "suggestedRecipeIDs": [],
-    "supersedesPluginIDs": []
+    "supersedesPluginIDs": [
+      "zsh-config",
+      "xcode-clean",
+      "container-indicator"
+    ]
   },
   "requirements": {
     "applications": [],
@@ -974,7 +1202,9 @@
     "executables": [],
     "hardware": [],
     "minimumMacOSVersion": "14.0",
-    "permissionIDs": [],
+    "permissionIDs": [
+      "automation"
+    ],
     "requiresRelaunch": false,
     "setupComplexity": "none"
   },
@@ -982,6 +1212,6 @@
     "optionalSurfaces": [],
     "steps": []
   },
-  "summary": "在本地处理 JSON、SQL 和文本列表，编解码字符串与 URL，转换时间、进制和命名，解析 Cron、计算哈希、生成 UUID 和随机串、测试正则，或制作和识别二维码。",
+  "summary": "在本地处理 JSON、SQL 和文本列表，编解码字符串与 URL，转换时间、进制和命名，解析 Cron、计算哈希、生成 UUID 和随机串、测试正则，或制作和识别二维码。还可编辑 zsh 配置、清理 Xcode 数据和管理 Apple Container。",
   "version": "1.0.0"
 }

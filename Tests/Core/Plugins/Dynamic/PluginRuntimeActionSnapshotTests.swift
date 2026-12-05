@@ -6,17 +6,13 @@ import ActivityBarPlugin
 import AIAssistantPlugin
 import AppHotkeyPlugin
 import AppVolumePlugin
-import AppearancePlugin
 import AppleShortcutsPlugin
-import AutoHideDockPlugin
-import AutoHideMenuBarPlugin
 import AutoInputPlugin
 import ClipboardHistoryPlugin
 import CloudflareR2Plugin
 import DiskCleanPlugin
 import DisplayBrightnessPlugin
 import DisplayResolutionPlugin
-import DisplayTrueColorPlugin
 import DisplayVolumePlugin
 import DockLockPlugin
 import EjectDiskPlugin
@@ -29,18 +25,16 @@ import LaunchControlPlugin
 import LaunchpadPlugin
 import MenuBarHiddenPlugin
 import MiddleClickPlugin
-import NightShiftPlugin
 import PhysicalCleanModePlugin
+import ProgrammingPlugin
 import QuitAppsPlugin
 import SavedScriptsPlugin
 import ScreenRecordingPlugin
 import ScreenshotPlugin
 import SidecarPlugin
-import StageManagerPlugin
 import SystemSoftRestartPlugin
 import TranslatorPlugin
 import WindowLayoutsPlugin
-import XcodeCleanPlugin
 
 @MainActor
 final class PluginRuntimeActionSnapshotTests: XCTestCase {
@@ -285,17 +279,13 @@ final class PluginRuntimeActionSnapshotTests: XCTestCase {
         .init(pluginID: "ai-assistant", makeProvider: AIAssistantPluginFactory.makeProvider),
         .init(pluginID: "app-hotkey", makeProvider: AppHotkeyPluginFactory.makeProvider),
         .init(pluginID: "app-volume", makeProvider: AppVolumePluginFactory.makeProvider),
-        .init(pluginID: "appearance", makeProvider: AppearancePluginFactory.makeProvider),
         .init(pluginID: "apple-shortcuts", makeProvider: AppleShortcutsPluginFactory.makeProvider),
-        .init(pluginID: "auto-hide-dock", makeProvider: AutoHideDockPluginFactory.makeProvider),
-        .init(pluginID: "auto-hide-menu-bar", makeProvider: AutoHideMenuBarPluginFactory.makeProvider),
         .init(pluginID: "auto-input", makeProvider: AutoInputPluginFactory.makeProvider),
         .init(pluginID: "clipboard", makeProvider: ClipboardHistoryPluginFactory.makeProvider),
         .init(pluginID: "cloudflare-r2", makeProvider: CloudflareR2PluginFactory.makeProvider),
         .init(pluginID: "disk-clean", makeProvider: DiskCleanPluginFactory.makeProvider),
         .init(pluginID: "display-brightness", makeProvider: DisplayBrightnessPluginFactory.makeProvider),
         .init(pluginID: "display-resolution", makeProvider: DisplayResolutionPluginFactory.makeProvider),
-        .init(pluginID: "display-true-color", makeProvider: DisplayTrueColorPluginFactory.makeProvider),
         .init(pluginID: "display-volume", makeProvider: DisplayVolumePluginFactory.makeProvider),
         .init(pluginID: "dock-lock", makeProvider: DockLockPluginFactory.makeProvider),
         .init(pluginID: "eject-disk", makeProvider: EjectDiskPluginFactory.makeProvider),
@@ -308,18 +298,16 @@ final class PluginRuntimeActionSnapshotTests: XCTestCase {
         .init(pluginID: "launchpad", makeProvider: LaunchpadPluginFactory.makeProvider),
         .init(pluginID: "menu-bar-hidden", makeProvider: MenuBarHiddenPluginFactory.makeProvider),
         .init(pluginID: "middle-click", makeProvider: MiddleClickPluginFactory.makeProvider),
-        .init(pluginID: "night-shift", makeProvider: NightShiftPluginFactory.makeProvider),
         .init(pluginID: "physical-clean-mode", makeProvider: PhysicalCleanModePluginFactory.makeProvider),
+        .init(pluginID: "com.mactools.plugin.programming", makeProvider: ProgrammingPluginFactory.makeProvider),
         .init(pluginID: "quit-apps", makeProvider: QuitAppsPluginFactory.makeProvider),
         .init(pluginID: "saved-scripts", makeProvider: SavedScriptsPluginFactory.makeProvider),
         .init(pluginID: "screen-recording", makeProvider: ScreenRecordingPluginFactory.makeProvider),
         .init(pluginID: "screenshot", makeProvider: ScreenshotPluginFactory.makeProvider),
         .init(pluginID: "sidecar", makeProvider: SidecarPluginFactory.makeProvider),
-        .init(pluginID: "stage-manager", makeProvider: StageManagerPluginFactory.makeProvider),
         .init(pluginID: "system-soft-restart", makeProvider: SystemSoftRestartPluginFactory.makeProvider),
         .init(pluginID: "translator", makeProvider: TranslatorPluginFactory.makeProvider),
         .init(pluginID: "window-layouts", makeProvider: WindowLayoutsPluginFactory.makeProvider),
-        .init(pluginID: "xcode-clean", makeProvider: XcodeCleanPluginFactory.makeProvider),
     ]
 
     private static let dynamicActionIDs: [String: Set<String>] = [

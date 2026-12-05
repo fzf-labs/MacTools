@@ -155,6 +155,18 @@ final class StarterPackController: ObservableObject {
         draft.panelID = nil
         excludedPluginIDs = saved?.excludedPluginIDs ?? []
         hasEditedSelection = saved?.hasEditedSelection ?? false
+
+        // A selection of either retired package now selects their shared package.
+        let programmingID = "com.mactools.plugin.programming"
+        let retiredProgrammingIDs: Set<String> = ["zsh-config", "xcode-clean"]
+        if !draft.selectedPluginIDs.isDisjoint(with: retiredProgrammingIDs) {
+            draft.selectedPluginIDs.insert(programmingID)
+            excludedPluginIDs.remove(programmingID)
+        } else if (!selectedPacks.contains(.developer) && excludedPluginIDs.contains("xcode-clean"))
+            || retiredProgrammingIDs.isSubset(of: excludedPluginIDs) {
+            excludedPluginIDs.insert(programmingID)
+        }
+        excludedPluginIDs.subtract(retiredProgrammingIDs)
         draft.selectedPluginIDs.formIntersection(candidateIDs)
         defaults.set(state.rawValue, forKey: Self.onboardingStateKey)
         if state == .completed { defaults.set(true, forKey: Self.onboardingKey) }

@@ -129,7 +129,10 @@ final class PluginCatalogTests: XCTestCase {
 
     func testEnrichedMetadataIsCoveredByCatalogSignature() throws {
         let privateKey = Curve25519.Signing.PrivateKey()
-        let manifest = try appearanceManifest()
+        let manifest = try JSONDecoder().decode(
+            PluginPackageManifest.self,
+            from: PluginSourceManifestTestProjection.data(pluginDirectoryName: "AppVolume")
+        )
         let entry = makeEntry(from: manifest)
         let unsignedCatalog = makeCatalog(schemaVersion: 3, plugins: [entry])
         let unsignedData = try PluginCatalogCoding.encoder.encode(unsignedCatalog)
@@ -142,7 +145,7 @@ final class PluginCatalogTests: XCTestCase {
         )
         let signedData = try PluginCatalogCoding.encoder.encode(signedCatalog)
         let verifier = PluginCatalogVerifier.production(
-            hostVersion: "1.2.0",
+            hostVersion: manifest.minHostVersion,
             publicKey: privateKey.publicKey
         )
 
@@ -240,13 +243,6 @@ final class PluginCatalogTests: XCTestCase {
             actions: manifest.actions,
             setup: manifest.setup,
             relationships: manifest.relationships
-        )
-    }
-
-    private func appearanceManifest() throws -> PluginPackageManifest {
-        return try JSONDecoder().decode(
-            PluginPackageManifest.self,
-            from: PluginSourceManifestTestProjection.data(pluginDirectoryName: "Appearance")
         )
     }
 }

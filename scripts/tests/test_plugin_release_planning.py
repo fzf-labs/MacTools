@@ -35,14 +35,14 @@ class InteractiveReleasePlanningTests(unittest.TestCase):
             ):
                 root = Path(directory)
                 source = root / "Plugins"
-                manifest_path = source / "AutoHideDock/plugin.json"
+                manifest_path = source / "KeepAwake/plugin.json"
                 manifest_path.parent.mkdir(parents=True)
                 shutil.copytree(
-                    SCRIPTS_DIR.parent / "Plugins/AutoHideDock/Resources",
+                    SCRIPTS_DIR.parent / "Plugins/KeepAwake/Resources",
                     manifest_path.parent / "Resources",
                 )
                 manifest = json.loads(
-                    (SCRIPTS_DIR.parent / "Plugins/AutoHideDock/plugin.json").read_text()
+                    (SCRIPTS_DIR.parent / "Plugins/KeepAwake/plugin.json").read_text()
                 )
                 manifest["version"] = "1.0.0"
                 manifest_path.write_text(json.dumps(manifest))

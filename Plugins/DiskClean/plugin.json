@@ -183,7 +183,7 @@
     ],
     "relatedPluginIDs": [
       "system-data",
-      "xcode-clean"
+      "com.mactools.plugin.programming"
     ],
     "alternativePluginIDs": [],
     "localizedSynonymRefs": [
@@ -240,7 +240,7 @@
   "relationships": {
     "relatedPluginIDs": [
       "system-data",
-      "xcode-clean"
+      "com.mactools.plugin.programming"
     ],
     "includedPackIDs": [],
     "suggestedRecipeIDs": [],

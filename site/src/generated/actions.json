@@ -330,594 +330,6 @@
       "action": {
         "automaticEligible": true,
         "description": {
-          "ar": "تشغيل الوضع الداكن أو إيقافه صراحةً.",
-          "de": "Dunkelmodus ausdrücklich ein- oder ausschalten.",
-          "en": "Explicitly turn Dark Mode on or off.",
-          "es": "Activa o desactiva explícitamente el modo oscuro.",
-          "fr": "Active ou désactive explicitement le mode sombre.",
-          "ja": "ダークモードを明示的にオンまたはオフにします。",
-          "ko": "다크 모드를 명시적으로 켜거나 끕니다.",
-          "pt": "Ative ou desative explicitamente o modo escuro.",
-          "ru": "Явно включает или выключает тёмный режим.",
-          "tr": "Karanlık Mod'u doğrudan açın veya kapatın.",
-          "zh-Hans": "明确开启或关闭深色模式。",
-          "zh-Hant": "明確開啟或關閉深色模式。"
-        },
-        "externalInvocation": "allowed",
-        "id": "set-enabled",
-        "keywords": [
-          "appearance",
-          "dark mode",
-          "set"
-        ],
-        "parameterSummary": {
-          "ar": "ما إذا كان الوضع الداكن مفعّلًا",
-          "de": "Ob der Dunkelmodus aktiviert ist",
-          "en": "Whether Dark Mode is enabled",
-          "es": "Si el modo oscuro está activado",
-          "fr": "Indique si le mode sombre est activé",
-          "ja": "ダークモードを有効にするかどうか",
-          "ko": "다크 모드 활성화 여부",
-          "pt": "Se o modo escuro está ativo",
-          "ru": "Включён ли тёмный режим",
-          "tr": "Karanlık Mod'un etkin olup olmadığı",
-          "zh-Hans": "是否开启深色模式",
-          "zh-Hant": "是否開啟深色模式"
-        },
-        "parameters": [
-          {
-            "id": "enabled",
-            "isRequired": true,
-            "kind": "boolean",
-            "portability": "portable"
-          }
-        ],
-        "permissionIDs": [
-          "automation"
-        ],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "run-link",
-          "workflow",
-          "automatic-rule",
-          "trackpad-gesture",
-          "app-intent",
-          "manual"
-        ],
-        "systemImage": "circle.lefthalf.filled",
-        "title": {
-          "ar": "تعيين الوضع الداكن",
-          "de": "Dunkelmodus festlegen",
-          "en": "Set Dark Mode",
-          "es": "Establecer modo oscuro",
-          "fr": "Définir le mode sombre",
-          "ja": "ダークモードを設定",
-          "ko": "다크 모드 설정",
-          "pt": "Definir modo escuro",
-          "ru": "Установить тёмный режим",
-          "tr": "Karanlık Modu Ayarla",
-          "zh-Hans": "设置深色模式",
-          "zh-Hant": "設定深色模式"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/appearance?provider=appearance&action=set-enabled",
-      "pluginID": "appearance",
-      "providerID": "appearance",
-      "route": "/plugins/appearance/actions/appearance/set-enabled/"
-    },
-    {
-      "action": {
-        "automaticEligible": true,
-        "description": {
-          "ar": "اختر مظهر النظام التلقائي أو الفاتح أو الداكن.",
-          "de": "Automatische, helle oder dunkle Systemdarstellung wählen.",
-          "en": "Choose automatic, light, or dark system appearance.",
-          "es": "Elige la apariencia automática, clara u oscura del sistema.",
-          "fr": "Choisissez une apparence automatique, claire ou sombre pour le système.",
-          "ja": "システムの外観を自動、ライト、ダークから選択します。",
-          "ko": "시스템 화면 모드를 자동, 라이트 또는 다크로 선택합니다.",
-          "pt": "Escolha a aparência automática, clara ou escura do sistema.",
-          "ru": "Выберите автоматическое, светлое или тёмное оформление системы.",
-          "tr": "Otomatik, aydınlık veya karanlık sistem görünümünü seçin.",
-          "zh-Hans": "选择自动、浅色或深色系统外观。",
-          "zh-Hant": "選擇自動、淺色或深色系統外觀。"
-        },
-        "externalInvocation": "allowed",
-        "id": "set-mode",
-        "keywords": [
-          "appearance",
-          "auto",
-          "light",
-          "dark"
-        ],
-        "parameters": [
-          {
-            "id": "mode",
-            "isRequired": true,
-            "kind": "string",
-            "portability": "portable"
-          }
-        ],
-        "permissionIDs": [],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "run-link",
-          "workflow",
-          "automatic-rule",
-          "trackpad-gesture",
-          "app-intent",
-          "manual"
-        ],
-        "systemImage": "circle.lefthalf.filled",
-        "title": {
-          "ar": "تعيين مظهر النظام",
-          "de": "Systemdarstellung festlegen",
-          "en": "Set System Appearance",
-          "es": "Establecer apariencia del sistema",
-          "fr": "Définir l’apparence du système",
-          "ja": "システムの外観を設定",
-          "ko": "시스템 화면 모드 설정",
-          "pt": "Definir aparência do sistema",
-          "ru": "Настроить оформление системы",
-          "tr": "Sistem Görünümünü Ayarla",
-          "zh-Hans": "设置系统外观",
-          "zh-Hant": "設定系統外觀"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/appearance?provider=appearance&action=set-mode",
-      "pluginID": "appearance",
-      "providerID": "appearance",
-      "route": "/plugins/appearance/actions/appearance/set-mode/"
-    },
-    {
-      "action": {
-        "automaticEligible": true,
-        "description": {
-          "ar": "التبديل بين المظهر الفاتح والداكن.",
-          "de": "Zwischen heller und dunkler Darstellung wechseln.",
-          "en": "Switch between light and dark appearance.",
-          "es": "Cambia entre la apariencia clara y oscura.",
-          "fr": "Bascule entre les apparences claire et sombre.",
-          "ja": "ライトとダークの外観を切り替えます。",
-          "ko": "라이트 및 다크 모드를 전환합니다.",
-          "pt": "Alterne entre os modos claro e escuro.",
-          "ru": "Переключает светлое и тёмное оформление.",
-          "tr": "Aydınlık ve karanlık görünüm arasında geçiş yapın.",
-          "zh-Hans": "在浅色与深色外观之间切换。",
-          "zh-Hant": "在淺色與深色外觀之間切換。"
-        },
-        "externalInvocation": "allowed",
-        "id": "toggle",
-        "keywords": [
-          "appearance",
-          "toggle",
-          "theme"
-        ],
-        "parameters": [],
-        "permissionIDs": [
-          "automation"
-        ],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "run-link",
-          "workflow",
-          "automatic-rule",
-          "trackpad-gesture",
-          "app-intent",
-          "manual"
-        ],
-        "systemImage": "circle.lefthalf.filled",
-        "title": {
-          "ar": "تبديل المظهر",
-          "de": "Darstellung wechseln",
-          "en": "Toggle Appearance",
-          "es": "Alternar apariencia",
-          "fr": "Basculer l’apparence",
-          "ja": "外観を切り替える",
-          "ko": "화면 모드 전환",
-          "pt": "Alternar aparência",
-          "ru": "Переключить оформление",
-          "tr": "Görünümü Değiştir",
-          "zh-Hans": "切换外观",
-          "zh-Hant": "切換外觀"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/appearance?provider=appearance&action=toggle",
-      "pluginID": "appearance",
-      "providerID": "appearance",
-      "route": "/plugins/appearance/actions/appearance/toggle/"
-    },
-    {
-      "action": {
-        "automaticEligible": true,
-        "description": {
-          "ar": "عيّن ما إذا كان «إخفاء Dock تلقائيًا» مفعّلًا.",
-          "de": "Legt fest, ob „Dock automatisch ausblenden“ aktiviert ist.",
-          "en": "Set whether Auto-hide Dock is enabled.",
-          "es": "Define si Ocultar Dock automáticamente está activado.",
-          "fr": "Définit si Masquer le Dock automatiquement est activé.",
-          "ja": "Dockを自動的に隠すを有効にするかどうかを設定します。",
-          "ko": "Dock 자동 숨기기의 활성화 여부를 설정합니다.",
-          "pt": "Define se Ocultar Dock automaticamente está ativado.",
-          "ru": "Определяет, включена ли функция «Автоскрытие Dock».",
-          "tr": "Dock'u Otomatik Gizleme özelliğinin etkin olup olmadığını ayarlar.",
-          "zh-Hans": "设置是否启用自动隐藏程序坞。",
-          "zh-Hant": "設定是否啟用自動隱藏 Dock。"
-        },
-        "externalInvocation": "allowed",
-        "id": "set-enabled",
-        "keywords": [
-          "自动隐藏程序坞",
-          "Dock",
-          "auto",
-          "hide",
-          "dock",
-          "set",
-          "enabled"
-        ],
-        "parameterSummary": {
-          "ar": "عيّن ما إذا كان «إخفاء Dock تلقائيًا» مفعّلًا.",
-          "de": "Legt fest, ob „Dock automatisch ausblenden“ aktiviert ist.",
-          "en": "Set whether Auto-hide Dock is enabled.",
-          "es": "Define si Ocultar Dock automáticamente está activado.",
-          "fr": "Définit si Masquer le Dock automatiquement est activé.",
-          "ja": "Dockを自動的に隠すを有効にするかどうかを設定します。",
-          "ko": "Dock 자동 숨기기의 활성화 여부를 설정합니다.",
-          "pt": "Define se Ocultar Dock automaticamente está ativado.",
-          "ru": "Определяет, включена ли функция «Автоскрытие Dock».",
-          "tr": "Dock'u Otomatik Gizleme özelliğinin etkin olup olmadığını ayarlar.",
-          "zh-Hans": "设置是否启用自动隐藏程序坞。",
-          "zh-Hant": "設定是否啟用自動隱藏 Dock。"
-        },
-        "parameters": [
-          {
-            "id": "enabled",
-            "isRequired": true,
-            "kind": "boolean",
-            "portability": "portable"
-          }
-        ],
-        "permissionIDs": [
-          "automation"
-        ],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "run-link",
-          "workflow",
-          "automatic-rule",
-          "trackpad-gesture",
-          "app-intent",
-          "manual"
-        ],
-        "systemImage": "rectangle.bottomthird.inset.filled",
-        "title": {
-          "ar": "تعيين حالة إخفاء Dock تلقائيًا",
-          "de": "Dock automatisch ausblenden-Status festlegen",
-          "en": "Set Auto-hide Dock State",
-          "es": "Definir estado de Ocultar Dock automáticamente",
-          "fr": "Définir l’état de Masquer le Dock automatiquement",
-          "ja": "Dockを自動的に隠すの状態を設定",
-          "ko": "Dock 자동 숨기기 상태 설정",
-          "pt": "Definir estado de Ocultar Dock automaticamente",
-          "ru": "Задать состояние «Автоскрытие Dock»",
-          "tr": "Dock'u Otomatik Gizleme Durumunu Ayarla",
-          "zh-Hans": "设置自动隐藏程序坞状态",
-          "zh-Hant": "設定自動隱藏 Dock狀態"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/auto-hide-dock?provider=auto-hide-dock&action=set-enabled",
-      "pluginID": "auto-hide-dock",
-      "providerID": "auto-hide-dock",
-      "route": "/plugins/auto-hide-dock/actions/auto-hide-dock/set-enabled/"
-    },
-    {
-      "action": {
-        "automaticEligible": true,
-        "description": {
-          "ar": "بدّل حالة «إخفاء Dock تلقائيًا» بين التشغيل والإيقاف.",
-          "de": "Schaltet „Dock automatisch ausblenden“ ein oder aus.",
-          "en": "Switch Auto-hide Dock between on and off.",
-          "es": "Activa o desactiva Ocultar Dock automáticamente.",
-          "fr": "Active ou désactive Masquer le Dock automatiquement.",
-          "ja": "Dockを自動的に隠すのオン／オフを切り替えます。",
-          "ko": "Dock 자동 숨기기을(를) 켜거나 끕니다.",
-          "pt": "Ativa ou desativa Ocultar Dock automaticamente.",
-          "ru": "Включает или выключает функцию «Автоскрытие Dock».",
-          "tr": "Dock'u Otomatik Gizleme özelliğini açar veya kapatır.",
-          "zh-Hans": "在开启和关闭之间切换自动隐藏程序坞。",
-          "zh-Hant": "在開啟和關閉之間切換自動隱藏 Dock。"
-        },
-        "externalInvocation": "allowed",
-        "id": "toggle",
-        "keywords": [
-          "自动隐藏程序坞",
-          "Dock",
-          "auto",
-          "hide",
-          "dock",
-          "toggle"
-        ],
-        "parameters": [],
-        "permissionIDs": [
-          "automation"
-        ],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "run-link",
-          "workflow",
-          "automatic-rule",
-          "trackpad-gesture",
-          "app-intent",
-          "manual"
-        ],
-        "systemImage": "rectangle.bottomthird.inset.filled",
-        "title": {
-          "ar": "تبديل حالة إخفاء Dock تلقائيًا",
-          "de": "Dock automatisch ausblenden umschalten",
-          "en": "Toggle Auto-hide Dock",
-          "es": "Alternar Ocultar Dock automáticamente",
-          "fr": "Activer ou désactiver Masquer le Dock automatiquement",
-          "ja": "Dockを自動的に隠すを切り替える",
-          "ko": "Dock 자동 숨기기 전환",
-          "pt": "Alternar Ocultar Dock automaticamente",
-          "ru": "Переключить «Автоскрытие Dock»",
-          "tr": "Dock'u Otomatik Gizleme Durumunu Değiştir",
-          "zh-Hans": "切换自动隐藏程序坞",
-          "zh-Hant": "切換自動隱藏 Dock"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/auto-hide-dock?provider=auto-hide-dock&action=toggle",
-      "pluginID": "auto-hide-dock",
-      "providerID": "auto-hide-dock",
-      "route": "/plugins/auto-hide-dock/actions/auto-hide-dock/toggle/"
-    },
-    {
-      "action": {
-        "automaticEligible": true,
-        "description": {
-          "ar": "عيّن ما إذا كان «إخفاء شريط القوائم تلقائيًا» مفعّلًا.",
-          "de": "Legt fest, ob „Menüleiste automatisch ausblenden“ aktiviert ist.",
-          "en": "Set whether Auto-hide Menu Bar is enabled.",
-          "es": "Define si Ocultar barra de menús automáticamente está activado.",
-          "fr": "Définit si Masquer la barre des menus automatiquement est activé.",
-          "ja": "メニューバーを自動的に隠すを有効にするかどうかを設定します。",
-          "ko": "메뉴 막대 자동 숨기기의 활성화 여부를 설정합니다.",
-          "pt": "Define se Ocultar barra de menus automaticamente está ativado.",
-          "ru": "Определяет, включена ли функция «Автоскрытие строки меню».",
-          "tr": "Menü Çubuğunu Otomatik Gizleme özelliğinin etkin olup olmadığını ayarlar.",
-          "zh-Hans": "设置是否启用自动隐藏菜单栏。",
-          "zh-Hant": "設定是否啟用自動隱藏選單列。"
-        },
-        "externalInvocation": "allowed",
-        "id": "set-enabled",
-        "keywords": [
-          "自动隐藏菜单栏",
-          "自动隐藏菜单栏，提供更完整的屏幕显示空间",
-          "auto",
-          "hide",
-          "menu",
-          "bar",
-          "set",
-          "enabled"
-        ],
-        "parameterSummary": {
-          "ar": "عيّن ما إذا كان «إخفاء شريط القوائم تلقائيًا» مفعّلًا.",
-          "de": "Legt fest, ob „Menüleiste automatisch ausblenden“ aktiviert ist.",
-          "en": "Set whether Auto-hide Menu Bar is enabled.",
-          "es": "Define si Ocultar barra de menús automáticamente está activado.",
-          "fr": "Définit si Masquer la barre des menus automatiquement est activé.",
-          "ja": "メニューバーを自動的に隠すを有効にするかどうかを設定します。",
-          "ko": "메뉴 막대 자동 숨기기의 활성화 여부를 설정합니다.",
-          "pt": "Define se Ocultar barra de menus automaticamente está ativado.",
-          "ru": "Определяет, включена ли функция «Автоскрытие строки меню».",
-          "tr": "Menü Çubuğunu Otomatik Gizleme özelliğinin etkin olup olmadığını ayarlar.",
-          "zh-Hans": "设置是否启用自动隐藏菜单栏。",
-          "zh-Hant": "設定是否啟用自動隱藏選單列。"
-        },
-        "parameters": [
-          {
-            "id": "enabled",
-            "isRequired": true,
-            "kind": "boolean",
-            "portability": "portable"
-          }
-        ],
-        "permissionIDs": [
-          "automation"
-        ],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "run-link",
-          "workflow",
-          "automatic-rule",
-          "trackpad-gesture",
-          "app-intent",
-          "manual"
-        ],
-        "systemImage": "menubar.rectangle",
-        "title": {
-          "ar": "تعيين حالة إخفاء شريط القوائم تلقائيًا",
-          "de": "Menüleiste automatisch ausblenden-Status festlegen",
-          "en": "Set Auto-hide Menu Bar State",
-          "es": "Definir estado de Ocultar barra de menús automáticamente",
-          "fr": "Définir l’état de Masquer la barre des menus automatiquement",
-          "ja": "メニューバーを自動的に隠すの状態を設定",
-          "ko": "메뉴 막대 자동 숨기기 상태 설정",
-          "pt": "Definir estado de Ocultar barra de menus automaticamente",
-          "ru": "Задать состояние «Автоскрытие строки меню»",
-          "tr": "Menü Çubuğunu Otomatik Gizleme Durumunu Ayarla",
-          "zh-Hans": "设置自动隐藏菜单栏状态",
-          "zh-Hant": "設定自動隱藏選單列狀態"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/auto-hide-menu-bar?provider=auto-hide-menu-bar&action=set-enabled",
-      "pluginID": "auto-hide-menu-bar",
-      "providerID": "auto-hide-menu-bar",
-      "route": "/plugins/auto-hide-menu-bar/actions/auto-hide-menu-bar/set-enabled/"
-    },
-    {
-      "action": {
-        "automaticEligible": true,
-        "description": {
-          "ar": "إخفاء شريط القائمة تلقائيًا لتوفير مساحة أكبر على الشاشة.",
-          "de": "Blenden Sie die Menüleiste automatisch aus, um mehr Platz auf dem Bildschirm zu schaffen.",
-          "en": "Hide the menu bar automatically for more screen space.",
-          "es": "Oculte la barra de menú automáticamente para obtener más espacio en la pantalla.",
-          "fr": "Masquez automatiquement la barre de menus pour plus d'espace sur l'écran.",
-          "ja": "画面スペースを増やすために、メニュー バーを自動的に非表示にします。",
-          "ko": "더 많은 화면 공간을 위해 메뉴 표시줄을 자동으로 숨깁니다.",
-          "pt": "Oculte a barra de menu automaticamente para obter mais espaço na tela.",
-          "ru": "Автоматически скрывайте строку меню, чтобы освободить больше места на экране.",
-          "tr": "Daha fazla ekran alanı için menü çubuğunu otomatik olarak gizleyin.",
-          "zh-Hans": "自动隐藏菜单栏，提供更完整的屏幕显示空间",
-          "zh-Hant": "自動隱藏選單列，提供更完整的螢幕顯示空間"
-        },
-        "externalInvocation": "allowed",
-        "id": "set-mode",
-        "keywords": [
-          "menu bar",
-          "always",
-          "desktop",
-          "full screen",
-          "never"
-        ],
-        "parameterSummary": {
-          "ar": "إخفاء شريط القائمة تلقائيًا لتوفير مساحة أكبر على الشاشة.",
-          "de": "Blenden Sie die Menüleiste automatisch aus, um mehr Platz auf dem Bildschirm zu schaffen.",
-          "en": "Hide the menu bar automatically for more screen space.",
-          "es": "Oculte la barra de menú automáticamente para obtener más espacio en la pantalla.",
-          "fr": "Masquez automatiquement la barre de menus pour plus d'espace sur l'écran.",
-          "ja": "画面スペースを増やすために、メニュー バーを自動的に非表示にします。",
-          "ko": "더 많은 화면 공간을 위해 메뉴 표시줄을 자동으로 숨깁니다.",
-          "pt": "Oculte a barra de menu automaticamente para obter mais espaço na tela.",
-          "ru": "Автоматически скрывайте строку меню, чтобы освободить больше места на экране.",
-          "tr": "Daha fazla ekran alanı için menü çubuğunu otomatik olarak gizleyin.",
-          "zh-Hans": "自动隐藏菜单栏，提供更完整的屏幕显示空间",
-          "zh-Hant": "自動隱藏選單列，提供更完整的螢幕顯示空間"
-        },
-        "parameters": [
-          {
-            "id": "mode",
-            "isRequired": true,
-            "kind": "string",
-            "portability": "portable"
-          }
-        ],
-        "permissionIDs": [
-          "automation"
-        ],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "run-link",
-          "workflow",
-          "automatic-rule",
-          "trackpad-gesture",
-          "app-intent",
-          "manual"
-        ],
-        "systemImage": "menubar.rectangle",
-        "title": {
-          "ar": "إخفاء شريط القوائم تلقائيًا",
-          "de": "Menüleiste automatisch ausblenden",
-          "en": "Auto-hide Menu Bar",
-          "es": "Ocultar barra de menús automáticamente",
-          "fr": "Masquer la barre des menus automatiquement",
-          "ja": "メニューバーを自動的に隠す",
-          "ko": "메뉴 막대 자동 숨기기",
-          "pt": "Ocultar barra de menus automaticamente",
-          "ru": "Автоскрытие строки меню",
-          "tr": "Menü Çubuğunu Otomatik Gizleme",
-          "zh-Hans": "自动隐藏菜单栏",
-          "zh-Hant": "自動隱藏選單列"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/auto-hide-menu-bar?provider=auto-hide-menu-bar&action=set-mode",
-      "pluginID": "auto-hide-menu-bar",
-      "providerID": "auto-hide-menu-bar",
-      "route": "/plugins/auto-hide-menu-bar/actions/auto-hide-menu-bar/set-mode/"
-    },
-    {
-      "action": {
-        "automaticEligible": true,
-        "description": {
-          "ar": "بدّل حالة «إخفاء شريط القوائم تلقائيًا» بين التشغيل والإيقاف.",
-          "de": "Schaltet „Menüleiste automatisch ausblenden“ ein oder aus.",
-          "en": "Switch Auto-hide Menu Bar between on and off.",
-          "es": "Activa o desactiva Ocultar barra de menús automáticamente.",
-          "fr": "Active ou désactive Masquer la barre des menus automatiquement.",
-          "ja": "メニューバーを自動的に隠すのオン／オフを切り替えます。",
-          "ko": "메뉴 막대 자동 숨기기을(를) 켜거나 끕니다.",
-          "pt": "Ativa ou desativa Ocultar barra de menus automaticamente.",
-          "ru": "Включает или выключает функцию «Автоскрытие строки меню».",
-          "tr": "Menü Çubuğunu Otomatik Gizleme özelliğini açar veya kapatır.",
-          "zh-Hans": "在开启和关闭之间切换自动隐藏菜单栏。",
-          "zh-Hant": "在開啟和關閉之間切換自動隱藏選單列。"
-        },
-        "externalInvocation": "allowed",
-        "id": "toggle",
-        "keywords": [
-          "自动隐藏菜单栏",
-          "自动隐藏菜单栏，提供更完整的屏幕显示空间",
-          "auto",
-          "hide",
-          "menu",
-          "bar",
-          "toggle"
-        ],
-        "parameters": [],
-        "permissionIDs": [
-          "automation"
-        ],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "run-link",
-          "workflow",
-          "automatic-rule",
-          "trackpad-gesture",
-          "app-intent",
-          "manual"
-        ],
-        "systemImage": "menubar.rectangle",
-        "title": {
-          "ar": "تبديل حالة إخفاء شريط القوائم تلقائيًا",
-          "de": "Menüleiste automatisch ausblenden umschalten",
-          "en": "Toggle Auto-hide Menu Bar",
-          "es": "Alternar Ocultar barra de menús automáticamente",
-          "fr": "Activer ou désactiver Masquer la barre des menus automatiquement",
-          "ja": "メニューバーを自動的に隠すを切り替える",
-          "ko": "메뉴 막대 자동 숨기기 전환",
-          "pt": "Alternar Ocultar barra de menus automaticamente",
-          "ru": "Переключить «Автоскрытие строки меню»",
-          "tr": "Menü Çubuğunu Otomatik Gizleme Durumunu Değiştir",
-          "zh-Hans": "切换自动隐藏菜单栏",
-          "zh-Hant": "切換自動隱藏選單列"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/auto-hide-menu-bar?provider=auto-hide-menu-bar&action=toggle",
-      "pluginID": "auto-hide-menu-bar",
-      "providerID": "auto-hide-menu-bar",
-      "route": "/plugins/auto-hide-menu-bar/actions/auto-hide-menu-bar/toggle/"
-    },
-    {
-      "action": {
-        "automaticEligible": true,
-        "description": {
           "ar": "عيّن ما إذا كان «تبديل مصادر الإدخال تلقائيًا» مفعّلًا.",
           "de": "Legt fest, ob „Eingabequelle automatisch wechseln“ aktiviert ist.",
           "en": "Set whether Auto Input is enabled.",
@@ -1834,6 +1246,60 @@
       "action": {
         "automaticEligible": false,
         "description": {
+          "ar": "راقب وأدر خدمة container والحاويات والأجهزة الافتراضية",
+          "de": "Container-Dienst, Container und virtuelle Maschinen überwachen und verwalten",
+          "en": "Monitor and manage the container service, containers, and virtual machines",
+          "es": "Supervisa y gestiona el servicio container, los contenedores y las máquinas virtuales",
+          "fr": "Surveille et gère le service container, les conteneurs et les machines virtuelles",
+          "ja": "container サービス、コンテナ、仮想マシンを監視して管理します",
+          "ko": "container 서비스, 컨테이너, 가상 머신을 모니터링하고 관리합니다",
+          "pt": "Monitore e gerencie o serviço container, os contêineres e as máquinas virtuais",
+          "ru": "Мониторинг и управление службой container, контейнерами и виртуальными машинами",
+          "tr": "container hizmetini, konteynerleri ve sanal makineleri izleyin ve yönetin",
+          "zh-Hans": "监控并管理 container 服务、容器与虚拟机",
+          "zh-Hant": "監控並管理 container 服務、容器與虛擬機"
+        },
+        "externalInvocation": "unavailable",
+        "id": "container-indicator",
+        "keywords": [
+          "Apple Container",
+          "container",
+          "VM",
+          "容器"
+        ],
+        "parameters": [],
+        "permissionIDs": [],
+        "risk": "safe",
+        "surfaces": [
+          "unified-search",
+          "global-shortcut",
+          "manual"
+        ],
+        "systemImage": "shippingbox",
+        "title": {
+          "ar": "Apple Container",
+          "de": "Apple Container",
+          "en": "Apple Container",
+          "es": "Apple Container",
+          "fr": "Apple Container",
+          "ja": "Apple Container",
+          "ko": "Apple Container",
+          "pt": "Apple Container",
+          "ru": "Apple Container",
+          "tr": "Apple Container",
+          "zh-Hans": "Apple Container",
+          "zh-Hant": "Apple Container"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/com.mactools.plugin.programming?provider=com.mactools.plugin.programming&action=container-indicator",
+      "pluginID": "com.mactools.plugin.programming",
+      "providerID": "com.mactools.plugin.programming",
+      "route": "/plugins/com.mactools.plugin.programming/actions/com.mactools.plugin.programming/container-indicator/"
+    },
+    {
+      "action": {
+        "automaticEligible": false,
+        "description": {
           "ar": "ترجم تعبير Cron إلى وصف مفهوم واعرض أوقات التشغيل التالية.",
           "de": "Cron-Ausdruck in Klartext übersetzen und die nächsten Ausführungszeiten anzeigen.",
           "en": "Translate a Cron expression into plain language and upcoming run times.",
@@ -2395,6 +1861,66 @@
       "action": {
         "automaticEligible": false,
         "description": {
+          "ar": "افحص بيانات Xcode وراجع العناصر القابلة للتنظيف قبل حذف الملفات.",
+          "de": "Xcode-Daten scannen und mögliche Bereinigungsschritte vor dem Löschen prüfen.",
+          "en": "Scan Xcode data and review cleanup candidates before deleting files.",
+          "es": "Analiza los datos de Xcode y revisa qué se puede limpiar antes de eliminar archivos.",
+          "fr": "Analyser les données de Xcode et vérifier les éléments à nettoyer avant toute suppression.",
+          "ja": "Xcode のデータをスキャンし、ファイルを削除する前にクリーンアップ候補を確認します。",
+          "ko": "Xcode 데이터를 스캔하고 파일을 삭제하기 전에 정리 대상을 검토합니다.",
+          "pt": "Verifique os dados do Xcode e revise os itens que podem ser limpos antes de excluir arquivos.",
+          "ru": "Просканируйте данные Xcode и проверьте, что можно очистить, перед удалением файлов.",
+          "tr": "Xcode verilerini tarayın ve dosyaları silmeden önce temizlenebilecek öğeleri inceleyin.",
+          "zh-Hans": "扫描 Xcode 数据，在删除文件前查看可清理的项目。",
+          "zh-Hant": "掃描 Xcode 資料，在刪除檔案前查看可清理的項目。"
+        },
+        "externalInvocation": "unavailable",
+        "id": "scan-and-review",
+        "keywords": [
+          "Xcode 清理",
+          "扫描",
+          "Xcode",
+          "xcode",
+          "clean",
+          "scan",
+          "and",
+          "review"
+        ],
+        "parameters": [],
+        "permissionIDs": [],
+        "risk": "safe",
+        "surfaces": [
+          "unified-search",
+          "global-shortcut",
+          "workflow",
+          "trackpad-gesture",
+          "manual"
+        ],
+        "systemImage": "magnifyingglass",
+        "title": {
+          "ar": "تنظيف Xcode · فحص",
+          "de": "Xcode-Bereinigung · Scannen",
+          "en": "Xcode Cleanup · Scan",
+          "es": "Limpieza de Xcode · Analizar",
+          "fr": "Nettoyage Xcode · Analyser",
+          "ja": "Xcode クリーンアップ · スキャン",
+          "ko": "Xcode 정리 · 스캔",
+          "pt": "Limpeza do Xcode · Verificar",
+          "ru": "Очистка Xcode · Сканировать",
+          "tr": "Xcode Temizliği · Tara",
+          "zh-Hans": "Xcode 清理 · 扫描",
+          "zh-Hant": "Xcode 清理 · 掃描"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/com.mactools.plugin.programming?provider=com.mactools.plugin.programming&action=scan-and-review",
+      "pluginID": "com.mactools.plugin.programming",
+      "providerID": "com.mactools.plugin.programming",
+      "route": "/plugins/com.mactools.plugin.programming/actions/com.mactools.plugin.programming/scan-and-review/"
+    },
+    {
+      "action": {
+        "automaticEligible": false,
+        "description": {
           "ar": "تنسيق عبارات MySQL وPostgreSQL محليًا.",
           "de": "MySQL- und PostgreSQL-Anweisungen lokal formatieren.",
           "en": "Format MySQL and PostgreSQL statements locally.",
@@ -2732,6 +2258,114 @@
       "pluginID": "com.mactools.plugin.programming",
       "providerID": "com.mactools.plugin.programming",
       "route": "/plugins/com.mactools.plugin.programming/actions/com.mactools.plugin.programming/uuid/"
+    },
+    {
+      "action": {
+        "automaticEligible": false,
+        "description": {
+          "ar": "تنظيف DerivedData ودعم الأجهزة والأرشيفات وذاكرات Xcode المؤقتة حسب الفئة.",
+          "de": "Xcode-DerivedData, Geräteunterstützung, Archive und Caches nach Kategorie bereinigen.",
+          "en": "Clean Xcode DerivedData, device support files, archives, and caches by category.",
+          "es": "Limpia DerivedData, soporte de dispositivos, archivos y cachés de Xcode por categoría.",
+          "fr": "Nettoie DerivedData, la prise en charge d’appareils, les archives et les caches Xcode par catégorie.",
+          "ja": "Xcode の DerivedData、デバイスサポート、アーカイブ、キャッシュをカテゴリ別に整理します。",
+          "ko": "Xcode DerivedData, 기기 지원 파일, 아카이브 및 캐시를 분류별로 정리합니다.",
+          "pt": "Limpa DerivedData, suporte de dispositivos, arquivos e caches do Xcode por categoria.",
+          "ru": "Очищает DerivedData, файлы поддержки устройств, архивы и кэши Xcode по категориям.",
+          "tr": "Xcode DerivedData, aygıt destek dosyaları, arşiv ve önbelleklerini kategoriye göre temizleyin.",
+          "zh-Hans": "分类清理 Xcode DerivedData、设备支持、归档与缓存",
+          "zh-Hant": "分類清理 Xcode DerivedData、裝置支援、封存與快取"
+        },
+        "externalInvocation": "unavailable",
+        "id": "xcode-clean",
+        "keywords": [
+          "Xcode",
+          "cleanup",
+          "DerivedData",
+          "Simulator"
+        ],
+        "parameters": [],
+        "permissionIDs": [],
+        "risk": "safe",
+        "surfaces": [
+          "unified-search",
+          "global-shortcut",
+          "manual"
+        ],
+        "systemImage": "hammer",
+        "title": {
+          "ar": "تنظيف Xcode",
+          "de": "Xcode-Bereinigung",
+          "en": "Xcode Cleanup",
+          "es": "Limpieza de Xcode",
+          "fr": "Nettoyage Xcode",
+          "ja": "Xcode クリーンアップ",
+          "ko": "Xcode 정리",
+          "pt": "Limpeza do Xcode",
+          "ru": "Очистка Xcode",
+          "tr": "Xcode Temizleme",
+          "zh-Hans": "Xcode 清理",
+          "zh-Hant": "Xcode 清理"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/com.mactools.plugin.programming?provider=com.mactools.plugin.programming&action=xcode-clean",
+      "pluginID": "com.mactools.plugin.programming",
+      "providerID": "com.mactools.plugin.programming",
+      "route": "/plugins/com.mactools.plugin.programming/actions/com.mactools.plugin.programming/xcode-clean/"
+    },
+    {
+      "action": {
+        "automaticEligible": false,
+        "description": {
+          "ar": "تحرير ملفات إعداد zsh بسرعة",
+          "de": "zsh-Konfigurationsdateien schnell bearbeiten",
+          "en": "Edit zsh config files quickly",
+          "es": "Edita archivos de config. zsh rápido",
+          "fr": "Modifiez vite les fichiers de config. zsh",
+          "ja": "zsh 設定ファイルをすばやく編集",
+          "ko": "zsh 설정 파일 빠르게 편집",
+          "pt": "Edite arquivos de config. zsh rapidamente",
+          "ru": "Быстрое редактирование файлов zsh",
+          "tr": "zsh yapılandırma dosyalarını hızla düzenleyin",
+          "zh-Hans": "快速编辑 zsh 配置文件",
+          "zh-Hant": "快速編輯 zsh 設定檔"
+        },
+        "externalInvocation": "unavailable",
+        "id": "zsh-config",
+        "keywords": [
+          "zsh",
+          "shell",
+          ".zshrc",
+          ".zprofile"
+        ],
+        "parameters": [],
+        "permissionIDs": [],
+        "risk": "safe",
+        "surfaces": [
+          "unified-search",
+          "global-shortcut",
+          "manual"
+        ],
+        "systemImage": "curlybraces",
+        "title": {
+          "ar": "إعدادات zsh",
+          "de": "zsh-Konfig.",
+          "en": "zsh Config",
+          "es": "Config. zsh",
+          "fr": "Config. zsh",
+          "ja": "zsh 設定",
+          "ko": "zsh 설정",
+          "pt": "Config. zsh",
+          "ru": "Настройки zsh",
+          "tr": "zsh Yapılandırması",
+          "zh-Hans": "zsh 配置",
+          "zh-Hant": "zsh 設定"
+        }
+      },
+      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/com.mactools.plugin.programming?provider=com.mactools.plugin.programming&action=zsh-config",
+      "pluginID": "com.mactools.plugin.programming",
+      "providerID": "com.mactools.plugin.programming",
+      "route": "/plugins/com.mactools.plugin.programming/actions/com.mactools.plugin.programming/zsh-config/"
     },
     {
       "action": {
@@ -3100,152 +2734,6 @@
       "pluginID": "display-brightness",
       "providerID": "display-brightness",
       "route": "/plugins/display-brightness/actions/display-brightness/set-brightness/"
-    },
-    {
-      "action": {
-        "automaticEligible": true,
-        "description": {
-          "ar": "عيّن ما إذا كان «True Tone» مفعّلًا.",
-          "de": "Legt fest, ob „True Tone“ aktiviert ist.",
-          "en": "Set whether True Tone is enabled.",
-          "es": "Define si True Tone está activado.",
-          "fr": "Définit si True Tone est activé.",
-          "ja": "True Toneを有効にするかどうかを設定します。",
-          "ko": "True Tone의 활성화 여부를 설정합니다.",
-          "pt": "Define se True Tone está ativado.",
-          "ru": "Определяет, включена ли функция «True Tone».",
-          "tr": "True Tone özelliğinin etkin olup olmadığını ayarlar.",
-          "zh-Hans": "设置是否启用原彩显示。",
-          "zh-Hant": "設定是否啟用原彩顯示。"
-        },
-        "externalInvocation": "allowed",
-        "id": "set-enabled",
-        "keywords": [
-          "原彩显示",
-          "自动调节显示器颜色以适应环境光",
-          "True Tone",
-          "display",
-          "true",
-          "color",
-          "set",
-          "enabled"
-        ],
-        "parameterSummary": {
-          "ar": "عيّن ما إذا كان «True Tone» مفعّلًا.",
-          "de": "Legt fest, ob „True Tone“ aktiviert ist.",
-          "en": "Set whether True Tone is enabled.",
-          "es": "Define si True Tone está activado.",
-          "fr": "Définit si True Tone est activé.",
-          "ja": "True Toneを有効にするかどうかを設定します。",
-          "ko": "True Tone의 활성화 여부를 설정합니다.",
-          "pt": "Define se True Tone está ativado.",
-          "ru": "Определяет, включена ли функция «True Tone».",
-          "tr": "True Tone özelliğinin etkin olup olmadığını ayarlar.",
-          "zh-Hans": "设置是否启用原彩显示。",
-          "zh-Hant": "設定是否啟用原彩顯示。"
-        },
-        "parameters": [
-          {
-            "id": "enabled",
-            "isRequired": true,
-            "kind": "boolean",
-            "portability": "portable"
-          }
-        ],
-        "permissionIDs": [],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "run-link",
-          "workflow",
-          "automatic-rule",
-          "trackpad-gesture",
-          "app-intent",
-          "manual"
-        ],
-        "systemImage": "circle.righthalf.filled",
-        "title": {
-          "ar": "تعيين حالة True Tone",
-          "de": "True Tone-Status festlegen",
-          "en": "Set True Tone State",
-          "es": "Definir estado de True Tone",
-          "fr": "Définir l’état de True Tone",
-          "ja": "True Toneの状態を設定",
-          "ko": "True Tone 상태 설정",
-          "pt": "Definir estado de True Tone",
-          "ru": "Задать состояние «True Tone»",
-          "tr": "True Tone Durumunu Ayarla",
-          "zh-Hans": "设置原彩显示状态",
-          "zh-Hant": "設定原彩顯示狀態"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/display-true-color?provider=display-true-color&action=set-enabled",
-      "pluginID": "display-true-color",
-      "providerID": "display-true-color",
-      "route": "/plugins/display-true-color/actions/display-true-color/set-enabled/"
-    },
-    {
-      "action": {
-        "automaticEligible": true,
-        "description": {
-          "ar": "بدّل حالة «True Tone» بين التشغيل والإيقاف.",
-          "de": "Schaltet „True Tone“ ein oder aus.",
-          "en": "Switch True Tone between on and off.",
-          "es": "Activa o desactiva True Tone.",
-          "fr": "Active ou désactive True Tone.",
-          "ja": "True Toneのオン／オフを切り替えます。",
-          "ko": "True Tone을(를) 켜거나 끕니다.",
-          "pt": "Ativa ou desativa True Tone.",
-          "ru": "Включает или выключает функцию «True Tone».",
-          "tr": "True Tone özelliğini açar veya kapatır.",
-          "zh-Hans": "在开启和关闭之间切换原彩显示。",
-          "zh-Hant": "在開啟和關閉之間切換原彩顯示。"
-        },
-        "externalInvocation": "allowed",
-        "id": "toggle",
-        "keywords": [
-          "原彩显示",
-          "自动调节显示器颜色以适应环境光",
-          "True Tone",
-          "display",
-          "true",
-          "color",
-          "toggle"
-        ],
-        "parameters": [],
-        "permissionIDs": [],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "run-link",
-          "workflow",
-          "automatic-rule",
-          "trackpad-gesture",
-          "app-intent",
-          "manual"
-        ],
-        "systemImage": "circle.righthalf.filled",
-        "title": {
-          "ar": "تبديل حالة True Tone",
-          "de": "True Tone umschalten",
-          "en": "Toggle True Tone",
-          "es": "Alternar True Tone",
-          "fr": "Activer ou désactiver True Tone",
-          "ja": "True Toneを切り替える",
-          "ko": "True Tone 전환",
-          "pt": "Alternar True Tone",
-          "ru": "Переключить «True Tone»",
-          "tr": "True Tone Durumunu Değiştir",
-          "zh-Hans": "切换原彩显示",
-          "zh-Hant": "切換原彩顯示"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/display-true-color?provider=display-true-color&action=toggle",
-      "pluginID": "display-true-color",
-      "providerID": "display-true-color",
-      "route": "/plugins/display-true-color/actions/display-true-color/toggle/"
     },
     {
       "action": {
@@ -4318,148 +3806,6 @@
     },
     {
       "action": {
-        "automaticEligible": true,
-        "description": {
-          "ar": "عيّن ما إذا كان «Night Shift» مفعّلًا.",
-          "de": "Legt fest, ob „Night Shift“ aktiviert ist.",
-          "en": "Set whether Night Shift is enabled.",
-          "es": "Define si Night Shift está activado.",
-          "fr": "Définit si Night Shift est activé.",
-          "ja": "Night Shiftを有効にするかどうかを設定します。",
-          "ko": "Night Shift의 활성화 여부를 설정합니다.",
-          "pt": "Define se Night Shift está ativado.",
-          "ru": "Определяет, включена ли функция «Night Shift».",
-          "tr": "Night Shift özelliğinin etkin olup olmadığını ayarlar.",
-          "zh-Hans": "设置是否启用夜览。",
-          "zh-Hant": "設定是否啟用Night Shift。"
-        },
-        "externalInvocation": "allowed",
-        "id": "set-enabled",
-        "keywords": [
-          "夜览",
-          "降低蓝光，使屏幕颜色更暖",
-          "night",
-          "shift",
-          "set",
-          "enabled"
-        ],
-        "parameterSummary": {
-          "ar": "عيّن ما إذا كان «Night Shift» مفعّلًا.",
-          "de": "Legt fest, ob „Night Shift“ aktiviert ist.",
-          "en": "Set whether Night Shift is enabled.",
-          "es": "Define si Night Shift está activado.",
-          "fr": "Définit si Night Shift est activé.",
-          "ja": "Night Shiftを有効にするかどうかを設定します。",
-          "ko": "Night Shift의 활성화 여부를 설정합니다.",
-          "pt": "Define se Night Shift está ativado.",
-          "ru": "Определяет, включена ли функция «Night Shift».",
-          "tr": "Night Shift özelliğinin etkin olup olmadığını ayarlar.",
-          "zh-Hans": "设置是否启用夜览。",
-          "zh-Hant": "設定是否啟用Night Shift。"
-        },
-        "parameters": [
-          {
-            "id": "enabled",
-            "isRequired": true,
-            "kind": "boolean",
-            "portability": "portable"
-          }
-        ],
-        "permissionIDs": [],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "run-link",
-          "workflow",
-          "automatic-rule",
-          "trackpad-gesture",
-          "app-intent",
-          "manual"
-        ],
-        "systemImage": "lamp.floor",
-        "title": {
-          "ar": "تعيين حالة Night Shift",
-          "de": "Night Shift-Status festlegen",
-          "en": "Set Night Shift State",
-          "es": "Definir estado de Night Shift",
-          "fr": "Définir l’état de Night Shift",
-          "ja": "Night Shiftの状態を設定",
-          "ko": "Night Shift 상태 설정",
-          "pt": "Definir estado de Night Shift",
-          "ru": "Задать состояние «Night Shift»",
-          "tr": "Night Shift Durumunu Ayarla",
-          "zh-Hans": "设置夜览状态",
-          "zh-Hant": "設定Night Shift狀態"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/night-shift?provider=night-shift&action=set-enabled",
-      "pluginID": "night-shift",
-      "providerID": "night-shift",
-      "route": "/plugins/night-shift/actions/night-shift/set-enabled/"
-    },
-    {
-      "action": {
-        "automaticEligible": true,
-        "description": {
-          "ar": "بدّل حالة «Night Shift» بين التشغيل والإيقاف.",
-          "de": "Schaltet „Night Shift“ ein oder aus.",
-          "en": "Switch Night Shift between on and off.",
-          "es": "Activa o desactiva Night Shift.",
-          "fr": "Active ou désactive Night Shift.",
-          "ja": "Night Shiftのオン／オフを切り替えます。",
-          "ko": "Night Shift을(를) 켜거나 끕니다.",
-          "pt": "Ativa ou desativa Night Shift.",
-          "ru": "Включает или выключает функцию «Night Shift».",
-          "tr": "Night Shift özelliğini açar veya kapatır.",
-          "zh-Hans": "在开启和关闭之间切换夜览。",
-          "zh-Hant": "在開啟和關閉之間切換Night Shift。"
-        },
-        "externalInvocation": "allowed",
-        "id": "toggle",
-        "keywords": [
-          "夜览",
-          "降低蓝光，使屏幕颜色更暖",
-          "night",
-          "shift",
-          "toggle"
-        ],
-        "parameters": [],
-        "permissionIDs": [],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "run-link",
-          "workflow",
-          "automatic-rule",
-          "trackpad-gesture",
-          "app-intent",
-          "manual"
-        ],
-        "systemImage": "lamp.floor",
-        "title": {
-          "ar": "تبديل حالة Night Shift",
-          "de": "Night Shift umschalten",
-          "en": "Toggle Night Shift",
-          "es": "Alternar Night Shift",
-          "fr": "Activer ou désactiver Night Shift",
-          "ja": "Night Shiftを切り替える",
-          "ko": "Night Shift 전환",
-          "pt": "Alternar Night Shift",
-          "ru": "Переключить «Night Shift»",
-          "tr": "Night Shift Durumunu Değiştir",
-          "zh-Hans": "切换夜览",
-          "zh-Hant": "切換Night Shift"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/night-shift?provider=night-shift&action=toggle",
-      "pluginID": "night-shift",
-      "providerID": "night-shift",
-      "route": "/plugins/night-shift/actions/night-shift/toggle/"
-    },
-    {
-      "action": {
         "automaticEligible": false,
         "description": {
           "ar": "تحويل الشاشة إلى اللون الأسود وتعطيل إدخال لوحة المفاتيح مؤقتًا.",
@@ -4981,150 +4327,6 @@
       "pluginID": "sidecar",
       "providerID": "sidecar",
       "route": "/plugins/sidecar/actions/sidecar/disconnect-all/"
-    },
-    {
-      "action": {
-        "automaticEligible": true,
-        "description": {
-          "ar": "عيّن ما إذا كان «Stage Manager» مفعّلًا.",
-          "de": "Legt fest, ob „Stage Manager“ aktiviert ist.",
-          "en": "Set whether Stage Manager is enabled.",
-          "es": "Define si Organizador Visual está activado.",
-          "fr": "Définit si Stage Manager est activé.",
-          "ja": "ステージマネージャを有効にするかどうかを設定します。",
-          "ko": "스테이지 매니저의 활성화 여부를 설정합니다.",
-          "pt": "Define se Organizador Visual está ativado.",
-          "ru": "Определяет, включена ли функция «Stage Manager».",
-          "tr": "Stage Manager özelliğinin etkin olup olmadığını ayarlar.",
-          "zh-Hans": "设置是否启用台前调度。",
-          "zh-Hant": "設定是否啟用幕前調度。"
-        },
-        "externalInvocation": "allowed",
-        "id": "set-enabled",
-        "keywords": [
-          "台前调度",
-          "开启台前调度，集中显示当前窗口并把其他窗口收纳到侧边",
-          "Stage Manager",
-          "stage",
-          "manager",
-          "set",
-          "enabled"
-        ],
-        "parameterSummary": {
-          "ar": "عيّن ما إذا كان «Stage Manager» مفعّلًا.",
-          "de": "Legt fest, ob „Stage Manager“ aktiviert ist.",
-          "en": "Set whether Stage Manager is enabled.",
-          "es": "Define si Organizador Visual está activado.",
-          "fr": "Définit si Stage Manager est activé.",
-          "ja": "ステージマネージャを有効にするかどうかを設定します。",
-          "ko": "스테이지 매니저의 활성화 여부를 설정합니다.",
-          "pt": "Define se Organizador Visual está ativado.",
-          "ru": "Определяет, включена ли функция «Stage Manager».",
-          "tr": "Stage Manager özelliğinin etkin olup olmadığını ayarlar.",
-          "zh-Hans": "设置是否启用台前调度。",
-          "zh-Hant": "設定是否啟用幕前調度。"
-        },
-        "parameters": [
-          {
-            "id": "enabled",
-            "isRequired": true,
-            "kind": "boolean",
-            "portability": "portable"
-          }
-        ],
-        "permissionIDs": [],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "run-link",
-          "workflow",
-          "automatic-rule",
-          "trackpad-gesture",
-          "app-intent",
-          "manual"
-        ],
-        "systemImage": "sidebar.squares.leading",
-        "title": {
-          "ar": "تعيين حالة Stage Manager",
-          "de": "Stage Manager-Status festlegen",
-          "en": "Set Stage Manager State",
-          "es": "Definir estado de Organizador Visual",
-          "fr": "Définir l’état de Stage Manager",
-          "ja": "ステージマネージャの状態を設定",
-          "ko": "스테이지 매니저 상태 설정",
-          "pt": "Definir estado de Organizador Visual",
-          "ru": "Задать состояние «Stage Manager»",
-          "tr": "Stage Manager Durumunu Ayarla",
-          "zh-Hans": "设置台前调度状态",
-          "zh-Hant": "設定幕前調度狀態"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/stage-manager?provider=stage-manager&action=set-enabled",
-      "pluginID": "stage-manager",
-      "providerID": "stage-manager",
-      "route": "/plugins/stage-manager/actions/stage-manager/set-enabled/"
-    },
-    {
-      "action": {
-        "automaticEligible": true,
-        "description": {
-          "ar": "بدّل حالة «Stage Manager» بين التشغيل والإيقاف.",
-          "de": "Schaltet „Stage Manager“ ein oder aus.",
-          "en": "Switch Stage Manager between on and off.",
-          "es": "Activa o desactiva Organizador Visual.",
-          "fr": "Active ou désactive Stage Manager.",
-          "ja": "ステージマネージャのオン／オフを切り替えます。",
-          "ko": "스테이지 매니저을(를) 켜거나 끕니다.",
-          "pt": "Ativa ou desativa Organizador Visual.",
-          "ru": "Включает или выключает функцию «Stage Manager».",
-          "tr": "Stage Manager özelliğini açar veya kapatır.",
-          "zh-Hans": "在开启和关闭之间切换台前调度。",
-          "zh-Hant": "在開啟和關閉之間切換幕前調度。"
-        },
-        "externalInvocation": "allowed",
-        "id": "toggle",
-        "keywords": [
-          "台前调度",
-          "开启台前调度，集中显示当前窗口并把其他窗口收纳到侧边",
-          "Stage Manager",
-          "stage",
-          "manager",
-          "toggle"
-        ],
-        "parameters": [],
-        "permissionIDs": [],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "run-link",
-          "workflow",
-          "automatic-rule",
-          "trackpad-gesture",
-          "app-intent",
-          "manual"
-        ],
-        "systemImage": "sidebar.squares.leading",
-        "title": {
-          "ar": "تبديل حالة Stage Manager",
-          "de": "Stage Manager umschalten",
-          "en": "Toggle Stage Manager",
-          "es": "Alternar Organizador Visual",
-          "fr": "Activer ou désactiver Stage Manager",
-          "ja": "ステージマネージャを切り替える",
-          "ko": "스테이지 매니저 전환",
-          "pt": "Alternar Organizador Visual",
-          "ru": "Переключить «Stage Manager»",
-          "tr": "Stage Manager Durumunu Değiştir",
-          "zh-Hans": "切换台前调度",
-          "zh-Hant": "切換幕前調度"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/stage-manager?provider=stage-manager&action=toggle",
-      "pluginID": "stage-manager",
-      "providerID": "stage-manager",
-      "route": "/plugins/stage-manager/actions/stage-manager/toggle/"
     },
     {
       "action": {
@@ -8383,66 +7585,6 @@
       "pluginID": "window-layouts",
       "providerID": "window-layouts",
       "route": "/plugins/window-layouts/actions/window-layouts/top-right-sixth/"
-    },
-    {
-      "action": {
-        "automaticEligible": false,
-        "description": {
-          "ar": "تنظيف DerivedData ودعم الأجهزة والأرشيفات وذاكرات Xcode المؤقتة حسب الفئة.",
-          "de": "Xcode-DerivedData, Geräteunterstützung, Archive und Caches nach Kategorie bereinigen.",
-          "en": "Clean Xcode DerivedData, device support files, archives, and caches by category.",
-          "es": "Limpia DerivedData, soporte de dispositivos, archivos y cachés de Xcode por categoría.",
-          "fr": "Nettoie DerivedData, la prise en charge d’appareils, les archives et les caches Xcode par catégorie.",
-          "ja": "Xcode の DerivedData、デバイスサポート、アーカイブ、キャッシュをカテゴリ別に整理します。",
-          "ko": "Xcode DerivedData, 기기 지원 파일, 아카이브 및 캐시를 분류별로 정리합니다.",
-          "pt": "Limpa DerivedData, suporte de dispositivos, arquivos e caches do Xcode por categoria.",
-          "ru": "Очищает DerivedData, файлы поддержки устройств, архивы и кэши Xcode по категориям.",
-          "tr": "Xcode'un DerivedData klasörünü, aygıt destek dosyalarını, arşivlerini ve önbelleklerini kategoriye göre temizleyin.",
-          "zh-Hans": "分类清理 Xcode DerivedData、设备支持、归档与缓存",
-          "zh-Hant": "分類清理 Xcode DerivedData、裝置支援、封存與快取"
-        },
-        "externalInvocation": "unavailable",
-        "id": "scan-and-review",
-        "keywords": [
-          "Xcode 清理",
-          "扫描",
-          "Xcode",
-          "xcode",
-          "clean",
-          "scan",
-          "and",
-          "review"
-        ],
-        "parameters": [],
-        "permissionIDs": [],
-        "risk": "safe",
-        "surfaces": [
-          "unified-search",
-          "global-shortcut",
-          "workflow",
-          "trackpad-gesture",
-          "manual"
-        ],
-        "systemImage": "magnifyingglass",
-        "title": {
-          "ar": "تنظيف Xcode · فحص",
-          "de": "Xcode-Bereinigung · Scannen",
-          "en": "Xcode Cleanup · Scan",
-          "es": "Limpieza de Xcode · Analizar",
-          "fr": "Nettoyage Xcode · Analyser",
-          "ja": "Xcode クリーンアップ · スキャン",
-          "ko": "Xcode 정리 · 스캔",
-          "pt": "Limpeza do Xcode · Verificar",
-          "ru": "Очистка Xcode · Сканировать",
-          "tr": "Xcode Temizliği · Tara",
-          "zh-Hans": "Xcode 清理 · 扫描",
-          "zh-Hant": "Xcode 清理 · 掃描"
-        }
-      },
-      "openInMacToolsURL": "mactools://app/settings/plugins/marketplace/xcode-clean?provider=xcode-clean&action=scan-and-review",
-      "pluginID": "xcode-clean",
-      "providerID": "xcode-clean",
-      "route": "/plugins/xcode-clean/actions/xcode-clean/scan-and-review/"
     }
   ],
   "generatorVersion": 1

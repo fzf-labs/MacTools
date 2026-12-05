@@ -16,7 +16,7 @@ final class AppVolumePluginTests: XCTestCase {
             application(id: "com.example.music", name: "Music", objectID: 51),
         ]))
         plugin.handleAction(.setDisclosureExpanded(true))
-        let sliderID = try XCTUnwrap(plugin.rowState.detail?.controls.first?.id)
+        let sliderID = try XCTUnwrap(firstSlider(in: plugin)?.id)
 
         plugin.handleAction(.setSlider(controlID: sliderID, value: 0.35, phase: .ended))
         await Task.yield()
@@ -38,11 +38,11 @@ final class AppVolumePluginTests: XCTestCase {
             application(id: "com.example.music", name: "Music", objectID: 61),
         ]))
         plugin.handleAction(.setDisclosureExpanded(true))
-        let sliderID = try XCTUnwrap(plugin.rowState.detail?.controls.first?.id)
+        let sliderID = try XCTUnwrap(firstSlider(in: plugin)?.id)
 
         plugin.handleAction(.setSlider(controlID: sliderID, value: 0.5, phase: .ended))
         for _ in 0 ..< 100 {
-            let control = plugin.rowState.detail?.controls.first
+            let control = firstSlider(in: plugin)
             if !router.updates.isEmpty,
                control?.sliderValue == 0.5,
                control?.isEnabled == true {
@@ -53,7 +53,7 @@ final class AppVolumePluginTests: XCTestCase {
         plugin.handleAction(.setSlider(controlID: sliderID, value: 1, phase: .ended))
         for _ in 0 ..< 100 {
             if !plugin.rowState.isOn,
-               plugin.rowState.detail?.controls.first?.isEnabled == true {
+               firstSlider(in: plugin)?.isEnabled == true {
                 break
             }
             await Task.yield()
@@ -73,7 +73,7 @@ final class AppVolumePluginTests: XCTestCase {
             application(id: "com.example.music", name: "Music", objectID: 71),
         ]))
         firstPlugin.handleAction(.setDisclosureExpanded(true))
-        let sliderID = try XCTUnwrap(firstPlugin.rowState.detail?.controls.first?.id)
+        let sliderID = try XCTUnwrap(firstSlider(in: firstPlugin)?.id)
         firstPlugin.handleAction(.setSlider(controlID: sliderID, value: 0.2, phase: .ended))
         for _ in 0 ..< 100 where router.updates.isEmpty {
             await Task.yield()
@@ -88,7 +88,84 @@ final class AppVolumePluginTests: XCTestCase {
         ]))
         secondPlugin.handleAction(.setDisclosureExpanded(true))
 
-        XCTAssertEqual(secondPlugin.rowState.detail?.controls.first?.sliderValue, 0.2)
+        XCTAssertEqual(firstSlider(in: secondPlugin)?.sliderValue, 0.2)
+    }
+
+    func testMixerPresetsAnAppBeforeItsFirstPlaybackAndRestoresItAfterRestart() async {
+        let storage = AppVolumeStorageMock()
+        let monitor = AppVolumeMonitorMock()
+        let router = AppVolumeRouterMock(accessResult: false)
+        let context = PluginRuntimeContext(pluginID: "app-volume")
+        let music = application(id: "com.example.music", name: "Music", objectID: 71)
+        let video = application(id: "com.example.video", name: "Video", objectID: 72)
+        let installed = AppVolumeMixerApplication(
+            id: music.id, name: "Music", url: URL(fileURLWithPath: "/Applications/Music.app")
+        )
+        let outsideApplications = AppVolumeMixerApplication(
+            id: "com.example.outside", name: "Outside", url: URL(fileURLWithPath: "/Users/Shared/Outside.app")
+        )
+        let plugin = makePlugin(storage: storage, monitor: monitor, router: router)
+        plugin.activate(context: context)
+        monitor.send(snapshot(applications: [video]))
+        guard case .failed = await plugin.setMixerVolume(0.25, for: outsideApplications) else {
+            return XCTFail("Expected an app outside the Applications folders to reject a mixer preset")
+        }
+        let result = await plugin.setMixerVolume(0.25, for: installed)
+        XCTAssertEqual(result, .succeeded())
+        XCTAssertEqual(plugin.volume(for: music.id), 0.25)
+        XCTAssertEqual(router.accessRequestCount, 0)
+        XCTAssertTrue(router.lastTargets.isEmpty)
+
+        monitor.send(snapshot(applications: [music, video]))
+        for _ in 0..<100 where !plugin.mixerNeedsPermission { await Task.yield() }
+        XCTAssertTrue(plugin.mixerNeedsPermission)
+        XCTAssertEqual(plugin.volume(for: music.id), 0.25)
+        plugin.deactivate(reason: .hostShutdown)
+
+        let restartedMonitor = AppVolumeMonitorMock()
+        let restartedRouter = AppVolumeRouterMock(accessResult: true)
+        let restarted = makePlugin(storage: storage, monitor: restartedMonitor, router: restartedRouter)
+        restarted.activate(context: context)
+        defer { restarted.deactivate(reason: .hostShutdown) }
+        XCTAssertTrue(restarted.canEditMixerVolume(for: music.id))
+        XCTAssertEqual(restarted.volume(for: music.id), 0.25)
+        restartedMonitor.send(snapshot(applications: [music, video]))
+        for _ in 0..<100 where restartedRouter.lastTargets.isEmpty { await Task.yield() }
+
+        XCTAssertEqual(restartedRouter.lastTargets.first { $0.id == music.id }?.gain, 0.25)
+        XCTAssertEqual(restartedRouter.lastTargets.first { $0.id == video.id }?.gain, 1)
+    }
+
+    func testMixerCatalogKeepsSilentRunningAppsAndMergesInstalledCopies() {
+        let music = AppVolumeMixerApplication(
+            id: "com.example.music", name: "Music", url: URL(fileURLWithPath: "/Applications/Music.app")
+        )
+        let video = AppVolumeMixerApplication(
+            id: "com.example.video", name: "Video", url: URL(fileURLWithPath: "/Applications/Video.app")
+        )
+        let backgroundApp = AppVolumeMixerApplication(
+            id: "com.example.background", name: "Background", url: URL(fileURLWithPath: "/Applications/Background.app")
+        )
+        let entries = AppVolumeMixerCatalog.merge(installed: [music, music, video], running: [video, backgroundApp])
+
+        XCTAssertEqual(entries.filter(\.isRunning).map(\.id), [backgroundApp.id, video.id])
+        XCTAssertEqual(entries.filter { !$0.isRunning }.map(\.id), [music.id])
+    }
+
+    func testMixerFiltersRunningAndClosedAppsInSeparateTabs() {
+        let running = AppVolumeMixerApplication(
+            id: "com.example.running", name: "Running", url: URL(fileURLWithPath: "/Applications/Running.app")
+        )
+        let closed = AppVolumeMixerApplication(
+            id: "com.example.closed", name: "Closed", url: URL(fileURLWithPath: "/Applications/Closed.app")
+        )
+        let entries = AppVolumeMixerCatalog.merge(installed: [closed], running: [running])
+
+        let runningOnly = AppVolumeMixerCatalog.matchingEntries(entries, query: "", isRunning: true)
+        let closedOnly = AppVolumeMixerCatalog.matchingEntries(entries, query: "", isRunning: false)
+        XCTAssertEqual(runningOnly.map(\.id), [running.id])
+        XCTAssertEqual(closedOnly.map(\.id), [closed.id])
+        XCTAssertTrue(AppVolumeMixerCatalog.matchingEntries(entries, query: "Closed", isRunning: true).isEmpty)
     }
 
     func testDeactivationStopsMonitorAndRouter() {
@@ -147,7 +224,8 @@ final class AppVolumePluginTests: XCTestCase {
         let plugin = makePlugin(monitor: monitor)
         plugin.activate(context: PluginRuntimeContext(pluginID: "app-volume"))
         defer { plugin.deactivate(reason: .hostShutdown) }
-        XCTAssertNotNil(plugin.settingsPage)
+        XCTAssertNil(plugin.settingsPage)
+        XCTAssertEqual(plugin.permissionRequirements.map(\.id), ["system-audio-recording"])
 
         monitor.send(snapshot(applications: [
             application(id: "com.example.music", name: "Music", objectID: 51),
@@ -155,11 +233,8 @@ final class AppVolumePluginTests: XCTestCase {
         XCTAssertEqual(plugin.actionCatalogEntries.map(\.title), [
             "Music · 0%", "Music · 50%", "Music · 100%",
         ])
-        XCTAssertNil(plugin.settingsPage)
-
         monitor.send(snapshot(applications: []))
         XCTAssertTrue(plugin.actionCatalogEntries.isEmpty)
-        XCTAssertNotNil(plugin.settingsPage)
     }
 
     func testCanonicalMuteRequestsAccessAndRoutesTheTarget() async throws {
@@ -207,7 +282,7 @@ final class AppVolumePluginTests: XCTestCase {
         XCTAssertEqual(router.updates[updateCountBeforeAction].first?.gain, 0)
         XCTAssertEqual(router.updates[updateCountBeforeAction + 1].first?.gain, 1)
         plugin.handleAction(.setDisclosureExpanded(true))
-        XCTAssertEqual(plugin.rowState.detail?.controls.first?.sliderValue, 1)
+        XCTAssertEqual(firstSlider(in: plugin)?.sliderValue, 1)
 
         let restoredMonitor = AppVolumeMonitorMock()
         let restored = makePlugin(storage: storage, monitor: restoredMonitor)
@@ -216,7 +291,7 @@ final class AppVolumePluginTests: XCTestCase {
             application(id: "com.example.music", name: "Music", objectID: 95),
         ]))
         restored.handleAction(.setDisclosureExpanded(true))
-        XCTAssertEqual(restored.rowState.detail?.controls.first?.sliderValue, 1)
+        XCTAssertEqual(firstSlider(in: restored)?.sliderValue, 1)
     }
 
     func testCanonicalPersistenceFailureRollsRouteBackAndKeepsPreviousVolume() async throws {
@@ -246,7 +321,7 @@ final class AppVolumePluginTests: XCTestCase {
         XCTAssertEqual(router.updates[updateCountBeforeAction].first?.gain, 0)
         XCTAssertEqual(router.updates[updateCountBeforeAction + 1].first?.gain, 1)
         plugin.handleAction(.setDisclosureExpanded(true))
-        XCTAssertEqual(plugin.rowState.detail?.controls.first?.sliderValue, 1)
+        XCTAssertEqual(firstSlider(in: plugin)?.sliderValue, 1)
 
         let restoredMonitor = AppVolumeMonitorMock()
         let restored = makePlugin(storage: storage, monitor: restoredMonitor)
@@ -255,7 +330,7 @@ final class AppVolumePluginTests: XCTestCase {
             application(id: "com.example.music", name: "Music", objectID: 101),
         ]))
         restored.handleAction(.setDisclosureExpanded(true))
-        XCTAssertEqual(restored.rowState.detail?.controls.first?.sliderValue, 1)
+        XCTAssertEqual(firstSlider(in: restored)?.sliderValue, 1)
     }
 
     func testDeactivationCancelsSuspendedCanonicalRouteWithoutPersisting() async throws {
@@ -303,7 +378,7 @@ final class AppVolumePluginTests: XCTestCase {
             application(id: "com.example.music", name: "Music", objectID: 104),
         ]))
         restored.handleAction(.setDisclosureExpanded(true))
-        XCTAssertEqual(restored.rowState.detail?.controls.first?.sliderValue, 1)
+        XCTAssertEqual(firstSlider(in: restored)?.sliderValue, 1)
     }
 
     func testCanonicalActionBecomesUnavailableWhenTheAppStopsPlaying() throws {
@@ -330,7 +405,7 @@ final class AppVolumePluginTests: XCTestCase {
         let apps = [application(id: "com.example.music", name: "Music", objectID: 51)]
         monitor.send(snapshot(applications: apps))
         plugin.handleAction(.setDisclosureExpanded(true))
-        let sliderID = try XCTUnwrap(plugin.rowState.detail?.controls.first?.id)
+        let sliderID = try XCTUnwrap(firstSlider(in: plugin)?.id)
         plugin.handleAction(.setSlider(controlID: sliderID, value: 0.4, phase: .ended))
         for _ in 0..<100 where router.lastTargets.first?.gain != 0.4 { await Task.yield() }
         XCTAssertEqual(router.lastTargets.first?.gain, 0.4)
@@ -468,6 +543,10 @@ final class AppVolumePluginTests: XCTestCase {
             router: router ?? AppVolumeRouterMock(),
             openSystemAudioPrivacySettings: openSystemAudioPrivacySettings
         )
+    }
+
+    private func firstSlider(in plugin: AppVolumePlugin) -> PluginPanelControl? {
+        plugin.rowState.detail?.controls.first(where: { $0.sliderValue != nil })
     }
 
     private func snapshot(applications: [AudioApplication]) -> AudioApplicationSnapshot {
