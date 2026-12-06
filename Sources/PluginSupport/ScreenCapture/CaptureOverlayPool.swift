@@ -7,8 +7,6 @@ protocol CaptureOverlaySurface: AnyObject {
     func close()
 }
 
-extension OverlayWindow: CaptureOverlaySurface {}
-
 /// Owns one hidden, reusable native surface per display. Idle surfaces retain no captured pixels.
 @MainActor
 final class CaptureOverlayPool<Surface: CaptureOverlaySurface> {
@@ -29,8 +27,8 @@ final class CaptureOverlayPool<Surface: CaptureOverlaySurface> {
         self.init {
             let displays = CaptureDisplay.current()
             let screens = NSScreen.screens.compactMap { screen -> Screen? in
-                guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return nil }
-                return Screen(id: id.uint32Value, makeWindow: { makeWindow(screen) })
+                guard let id = CaptureDisplay.id(for: screen) else { return nil }
+                return Screen(id: id, makeWindow: { makeWindow(screen) })
             }
             return (displays, screens)
         }

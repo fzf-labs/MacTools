@@ -308,6 +308,7 @@
               "workflow",
               "automatic-rule",
               "trackpad-gesture",
+              "app-intent",
               "manual"
             ],
             "automaticEligible": true,
@@ -332,6 +333,7 @@
               "workflow",
               "automatic-rule",
               "trackpad-gesture",
+              "app-intent",
               "manual"
             ],
             "automaticEligible": true,
@@ -356,6 +358,7 @@
               "workflow",
               "automatic-rule",
               "trackpad-gesture",
+              "app-intent",
               "manual"
             ],
             "automaticEligible": true,
@@ -387,6 +390,7 @@
               "workflow",
               "automatic-rule",
               "trackpad-gesture",
+              "app-intent",
               "manual"
             ],
             "automaticEligible": true,

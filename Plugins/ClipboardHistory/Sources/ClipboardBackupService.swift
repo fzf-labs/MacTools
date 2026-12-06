@@ -205,9 +205,7 @@ final class ClipboardBackupService: @unchecked Sendable {
             let live = try ClipboardBackupDatabase(url: databaseURL, key: key)
             try live.execute("BEGIN")
             defer { try? live.execute("ROLLBACK") }
-            let fingerprint = try live.fingerprint()
-            try live.copyRows(to: staged)
-            return fingerprint
+            return try live.copyRowsAndFingerprint(to: staged)
         }
         let notices = try ClipboardBackupDatabase(url: directory.appendingPathComponent("notices.sqlite3"), key: key, create: true)
         try notices.prepareMissingReferences()

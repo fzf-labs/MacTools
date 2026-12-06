@@ -255,6 +255,29 @@ final class ClipboardBackupServiceTests: XCTestCase {
         XCTAssertEqual(try destination.snippets.load().map(\.title), ["New"])
     }
 
+    func testCombinedStagingCopyPreservesFingerprintAndRollsBackBothTablesOnFailure() throws {
+        for count in [1, 3] {
+            let fixture = try Fixture()
+            try fixture.history.save((0..<count).map { clip(text: "History \($0)") })
+            for index in 0..<count {
+                try fixture.snippets.save(snippet(title: "Snippet \(index)", keyword: nil), payloadChanged: true)
+            }
+            let key = SymmetricKey(data: try XCTUnwrap(fixture.keyStore.currentKey))
+            let source = try ClipboardBackupDatabase(url: fixture.url, key: key)
+            let staging = try ClipboardBackupDatabase(url: fixture.directory.appendingPathComponent("copy.sqlite3"),
+                                                       key: key, create: true)
+            let empty = try staging.fingerprint()
+            try staging.execute("CREATE TRIGGER block_copy BEFORE INSERT ON saved_items BEGIN SELECT RAISE(ABORT, 'Copy fixture'); END")
+            XCTAssertThrowsError(try source.copyRowsAndFingerprint(to: staging))
+            XCTAssertEqual(try staging.fingerprint(), empty)
+
+            try staging.execute("DROP TRIGGER block_copy")
+            let fingerprint = try source.copyRowsAndFingerprint(to: staging)
+            XCTAssertEqual(fingerprint, try source.fingerprint())
+            XCTAssertEqual(fingerprint, try staging.fingerprint())
+        }
+    }
+
     func testWrongPasswordCorruptionTruncationReorderAndOversizedFramesDoNotChangeLiveData() throws {
         let source = try Fixture(), destination = try Fixture()
         try source.history.save([clip(), clip(text: "second")])

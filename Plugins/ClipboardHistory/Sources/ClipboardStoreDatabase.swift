@@ -9,9 +9,9 @@ final class ClipboardStoreDatabase {
     private let reportsDiskFull: Bool
     private var writeStatements: [String: OpaquePointer] = [:]
 
-    init(url: URL, reportsDiskFull: Bool = true) throws {
+    init(url: URL, create: Bool = true, reportsDiskFull: Bool = true) throws {
         var database: OpaquePointer?
-        let flags = SQLITE_OPEN_CREATE | SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX
+        let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX | (create ? SQLITE_OPEN_CREATE : 0)
         guard sqlite3_open_v2(url.path, &database, flags, nil) == SQLITE_OK, let database else {
             if let database { sqlite3_close_v2(database) }
             throw ClipboardHistoryStoreError.unavailableStorage
@@ -60,6 +60,16 @@ final class ClipboardStoreDatabase {
     static func readKey(from keyStore: any ClipboardHistoryKeyStoring) throws -> SymmetricKey {
         guard let data = try keyStore.loadKey() else { throw ClipboardHistoryStoreError.missingEncryptionKey }
         return try encryptionKey(data)
+    }
+
+    static func requireAvailableDiskCapacity(at url: URL, additionalBytes: Int) throws {
+        let keys: Set<URLResourceKey> = [.volumeAvailableCapacityForImportantUsageKey]
+        let values = try url.deletingLastPathComponent().resourceValues(forKeys: keys)
+        guard let available = values.volumeAvailableCapacityForImportantUsage else { return }
+        let reserve: Int64 = 512 * 1_024 * 1_024
+        guard available - Int64(additionalBytes) >= reserve else {
+            throw ClipboardHistoryStoreError.insufficientDiskSpace
+        }
     }
 
     private static func encryptionKey(_ data: Data) throws -> SymmetricKey {

@@ -10,6 +10,7 @@ import AppleShortcutsPlugin
 import AutoInputPlugin
 import ClipboardHistoryPlugin
 import CloudflareR2Plugin
+import ColorPickerPlugin
 import DiskCleanPlugin
 import DisplayBrightnessPlugin
 import DisplayResolutionPlugin
@@ -33,7 +34,10 @@ import ScreenRecordingPlugin
 import ScreenshotPlugin
 import SidecarPlugin
 import SystemSoftRestartPlugin
+import SystemStatusPlugin
 import TranslatorPlugin
+import VoiceControlPlugin
+import WallpaperPlugin
 import WindowLayoutsPlugin
 
 @MainActor
@@ -283,6 +287,7 @@ final class PluginRuntimeActionSnapshotTests: XCTestCase {
         .init(pluginID: "auto-input", makeProvider: AutoInputPluginFactory.makeProvider),
         .init(pluginID: "clipboard", makeProvider: ClipboardHistoryPluginFactory.makeProvider),
         .init(pluginID: "cloudflare-r2", makeProvider: CloudflareR2PluginFactory.makeProvider),
+        .init(pluginID: "color-picker", makeProvider: ColorPickerPluginFactory.makeProvider),
         .init(pluginID: "disk-clean", makeProvider: DiskCleanPluginFactory.makeProvider),
         .init(pluginID: "display-brightness", makeProvider: DisplayBrightnessPluginFactory.makeProvider),
         .init(pluginID: "display-resolution", makeProvider: DisplayResolutionPluginFactory.makeProvider),
@@ -306,7 +311,10 @@ final class PluginRuntimeActionSnapshotTests: XCTestCase {
         .init(pluginID: "screenshot", makeProvider: ScreenshotPluginFactory.makeProvider),
         .init(pluginID: "sidecar", makeProvider: SidecarPluginFactory.makeProvider),
         .init(pluginID: "system-soft-restart", makeProvider: SystemSoftRestartPluginFactory.makeProvider),
+        .init(pluginID: "system-status", makeProvider: SystemStatusPluginFactory.makeProvider),
         .init(pluginID: "translator", makeProvider: TranslatorPluginFactory.makeProvider),
+        .init(pluginID: "voice-control", makeProvider: VoiceControlPluginFactory.makeProvider),
+        .init(pluginID: "wallpaper", makeProvider: WallpaperPluginFactory.makeProvider),
         .init(pluginID: "window-layouts", makeProvider: WindowLayoutsPluginFactory.makeProvider),
     ]
 

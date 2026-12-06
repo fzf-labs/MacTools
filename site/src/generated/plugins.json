@@ -15273,7 +15273,7 @@
           "row",
           "widget"
         ],
-        "settings": "form"
+        "settings": "none"
       },
       "category": "display",
       "displayName": "清洁模式",
@@ -20538,6 +20538,7 @@
                     "workflow",
                     "automatic-rule",
                     "trackpad-gesture",
+                    "app-intent",
                     "manual"
                   ],
                   "systemImage": "photo.on.rectangle",
@@ -20588,6 +20589,7 @@
                     "workflow",
                     "automatic-rule",
                     "trackpad-gesture",
+                    "app-intent",
                     "manual"
                   ],
                   "systemImage": "photo.on.rectangle",
@@ -20638,6 +20640,7 @@
                     "workflow",
                     "automatic-rule",
                     "trackpad-gesture",
+                    "app-intent",
                     "manual"
                   ],
                   "systemImage": "photo.on.rectangle",
@@ -20695,6 +20698,7 @@
                     "workflow",
                     "automatic-rule",
                     "trackpad-gesture",
+                    "app-intent",
                     "manual"
                   ],
                   "systemImage": "photo.on.rectangle",

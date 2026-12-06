@@ -3,7 +3,6 @@ import CoreFoundation
 import CoreGraphics
 import Darwin
 import Foundation
-import IOKit
 import MacToolsPluginKit
 import MultitouchSupport
 import OSLog
@@ -161,21 +160,14 @@ final class MouseEnhancerMiddleClickSession: MouseEnhancerMiddleClickSessionMana
     private var eventTap: CFMachPort?
     private var runLoopSrc: CFRunLoopSource?
     private var eventTapCallbackPointer: UnsafeMutableRawPointer?
-    private var wakeObserver: NSObjectProtocol?
-    private var ioNotificationPort: IONotificationPortRef?
-    private var ioIterator: io_iterator_t = 0
-    private var ioCallbackPointer: UnsafeMutableRawPointer?
-    private var displayCallbackRegistered = false
-    private var displayCallbackPointer: UnsafeMutableRawPointer?
-    private var restartWorkItem: DispatchWorkItem?
     private let multitouchRuntime: MouseEnhancerMultitouchRuntime?
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "cc.ggbond.mactools", category: "MouseEnhancerMiddleClickSession")
 
-    /// After wake, the multitouch driver may not be ready; delay before rebuilding listeners.
-    /// Keep this aligned with artginzburg/MiddleClick at 10 seconds: long sleep can make driver
-    /// re-enumeration vary across hardware, and 2-3 second delays reproduced "MiddleClick stopped
-    /// working" in testing. Users rarely need middle-click in the first few seconds after unlock.
-    private static let wakeRestartDelay: TimeInterval = 10
+    private lazy var listenerRecovery = TrackpadListenerRecovery(
+        deviceChangeDelay: 2, observesDeviceRemoval: false, logger: logger
+    ) { [weak self] in
+        self?.restartListeners()
+    }
 
     // MARK: - Singleton Reference (for C callback access)
 
@@ -311,17 +303,12 @@ final class MouseEnhancerMiddleClickSession: MouseEnhancerMiddleClickSessionMana
     func start() {
         startTouchListeners()
         startEventTap()
-        observeSystemWake()
-        observeMultitouchDeviceArrival()
-        observeDisplayReconfiguration()
+        listenerRecovery.start()
         logger.info("multitouch listener started deviceCount=\(self.devices.count, privacy: .public)")
     }
 
     func stop() {
-        cancelPendingRestart()
-        removeDisplayReconfigurationObserver()
-        removeMultitouchDeviceObserver()
-        removeSystemWakeObserver()
+        listenerRecovery.stop()
         stopEventTap()
         stopTouchListeners()
         logger.info("multitouch listener stopped")
@@ -351,161 +338,6 @@ final class MouseEnhancerMiddleClickSession: MouseEnhancerMiddleClickSessionMana
         startTouchListeners()
         startEventTap()
         logger.info("listener rebuild completed deviceCount=\(self.devices.count, privacy: .public)")
-    }
-
-    private func scheduleRestart(after delay: TimeInterval, reason: String) {
-        logger.info("scheduled listener restart reason=\(reason, privacy: .public) delay=\(delay, privacy: .public)")
-        cancelPendingRestart()
-        let work = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            self.restartWorkItem = nil
-            self.restartListeners()
-        }
-        restartWorkItem = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
-    }
-
-    private func cancelPendingRestart() {
-        restartWorkItem?.cancel()
-        restartWorkItem = nil
-    }
-
-    // MARK: - NSWorkspace Wake Notification
-
-    private func observeSystemWake() {
-        guard wakeObserver == nil else { return }
-        let restartDelay = Self.wakeRestartDelay
-        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didWakeNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.scheduleRestart(after: restartDelay, reason: "systemWake")
-            }
-        }
-    }
-
-    private func removeSystemWakeObserver() {
-        if let observer = wakeObserver {
-            NSWorkspace.shared.notificationCenter.removeObserver(observer)
-            wakeObserver = nil
-        }
-    }
-
-    // MARK: - IOKit Trackpad Device Arrival Notification
-
-    /// Observes `AppleMultitouchDevice` first-match notifications. When the system re-enumerates
-    /// trackpads after wake, external attach/detach, or driver reset, schedule a short-delay rebuild
-    /// so the MTDevice list matches the actual hardware.
-    private func observeMultitouchDeviceArrival() {
-        guard ioNotificationPort == nil else { return }
-        guard let port = IONotificationPortCreate(kIOMainPortDefault) else {
-            logger.error("failed to create IONotificationPort; skipping device arrival observer")
-            return
-        }
-
-        if let source = IONotificationPortGetRunLoopSource(port)?.takeUnretainedValue() {
-            CFRunLoopAddSource(CFRunLoopGetMain(), source, .defaultMode)
-        }
-
-        let context = CallbackContext(owner: self)
-        let userInfo = Unmanaged.passRetained(context).toOpaque()
-        var iterator: io_iterator_t = 0
-        let result = IOServiceAddMatchingNotification(
-            port,
-            kIOFirstMatchNotification,
-            IOServiceMatching("AppleMultitouchDevice"),
-            { userData, iterator in
-                // The iterator must be drained or subsequent notifications will not fire.
-                MouseEnhancerMiddleClickSession.drainIterator(iterator)
-                guard let userData else { return }
-                let context = Unmanaged<CallbackContext>.fromOpaque(userData).takeUnretainedValue()
-                context.withOwner { session in
-                    DispatchQueue.main.async { [weak session] in
-                        session?.scheduleRestart(after: 2, reason: "multitouchDeviceArrived")
-                    }
-                }
-            },
-            userInfo,
-            &iterator
-        )
-
-        guard result == KERN_SUCCESS else {
-            context.invalidate()
-            Unmanaged<CallbackContext>.fromOpaque(userInfo).release()
-            logger.error("IOServiceAddMatchingNotification failed result=\(result, privacy: .public)")
-            IONotificationPortDestroy(port)
-            return
-        }
-
-        // Initial registration must drain once to arm notifications.
-        Self.drainIterator(iterator)
-
-        ioNotificationPort = port
-        ioIterator = iterator
-        ioCallbackPointer = userInfo
-    }
-
-    private func removeMultitouchDeviceObserver() {
-        callbackContext(from: ioCallbackPointer)?.invalidate()
-        if ioIterator != 0 {
-            IOObjectRelease(ioIterator)
-            ioIterator = 0
-        }
-        if let port = ioNotificationPort {
-            IONotificationPortDestroy(port)
-            ioNotificationPort = nil
-        }
-        releaseCallbackPointer(&ioCallbackPointer)
-    }
-
-    private static func drainIterator(_ iterator: io_iterator_t) {
-        while true {
-            let next = IOIteratorNext(iterator)
-            if next == 0 { break }
-            IOObjectRelease(next)
-        }
-    }
-
-    // MARK: - Display Reconfiguration Callback
-
-    private static let displayReconfigurationCallback: CGDisplayReconfigurationCallBack = { _, flags, userData in
-        let interesting: CGDisplayChangeSummaryFlags = [.setModeFlag, .addFlag, .removeFlag, .disabledFlag]
-        guard !flags.intersection(interesting).isEmpty else { return }
-        guard let userData else { return }
-        let context = Unmanaged<CallbackContext>.fromOpaque(userData).takeUnretainedValue()
-        context.withOwner { session in
-            DispatchQueue.main.async { [weak session] in
-                session?.scheduleRestart(after: 2, reason: "displayReconfigured")
-            }
-        }
-    }
-
-    /// Observes display reconfiguration. Clamshell changes, external-display attach, and topology
-    /// changes can invalidate the multitouch path. Match artginzburg/MiddleClick by restarting only
-    /// for substantive changes such as setMode, add, remove, or disabled.
-    private func observeDisplayReconfiguration() {
-        guard !displayCallbackRegistered else { return }
-        let context = CallbackContext(owner: self)
-        let userInfo = Unmanaged.passRetained(context).toOpaque()
-        let result = CGDisplayRegisterReconfigurationCallback(Self.displayReconfigurationCallback, userInfo)
-        if result == .success {
-            displayCallbackRegistered = true
-            displayCallbackPointer = userInfo
-        } else {
-            context.invalidate()
-            Unmanaged<CallbackContext>.fromOpaque(userInfo).release()
-            logger.error("CGDisplayRegisterReconfigurationCallback failed result=\(result.rawValue, privacy: .public)")
-        }
-    }
-
-    private func removeDisplayReconfigurationObserver() {
-        guard displayCallbackRegistered else { return }
-        callbackContext(from: displayCallbackPointer)?.invalidate()
-        CGDisplayRemoveReconfigurationCallback(Self.displayReconfigurationCallback, displayCallbackPointer)
-        displayCallbackRegistered = false
-        releaseCallbackPointer(&displayCallbackPointer)
     }
 
     private func callbackContext(

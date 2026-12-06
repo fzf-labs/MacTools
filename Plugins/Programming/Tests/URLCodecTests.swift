@@ -28,11 +28,13 @@ final class URLCodecTests: XCTestCase {
             "100%",
             " ",
             "％",
+            "\u{0}e\u{301}+%/𝄞",
         ]
         for mode in URLCodecMode.allCases {
             for sample in samples {
                 let encoded = URLCodec.encode(sample, mode: mode)
-                XCTAssertEqual(URLCodec.decode(encoded, mode: mode), sample, "\(mode.rawValue) \(sample)")
+                XCTAssertEqual(URLCodec.decode(encoded, mode: mode).map { Array($0.utf8) },
+                               Array(sample.utf8), "\(mode.rawValue) \(sample)")
             }
         }
     }
@@ -45,6 +47,23 @@ final class URLCodecTests: XCTestCase {
         XCTAssertEqual(URLCodec.decode("a+b%20c", mode: .component), "a+b c")
         XCTAssertEqual(URLCodec.decode("a+b%20c", mode: .uri), "a+b c")
         XCTAssertEqual(URLCodec.decode("%25", mode: .component), "%")
+    }
+
+    func testDecodePreservesLiteralGraphemesAndOnlyConsumesOneEscapeLayer() {
+        for mode in URLCodecMode.allCases {
+            let input = "%\u{301}41+\u{301}e\u{301}"
+            XCTAssertEqual(URLCodec.decode(input, mode: mode).map { Array($0.utf8) }, Array(input.utf8))
+            XCTAssertNil(URLCodec.decode("%4\u{301}", mode: mode))
+            XCTAssertEqual(URLCodec.decode("\u{0}%252B%2B", mode: mode), "\u{0}%2B+")
+        }
+    }
+
+    func testDecodeConsumesLeadingByteOrderMarkInLiteralAndEscapedInput() {
+        for mode in URLCodecMode.allCases {
+            XCTAssertEqual(URLCodec.decode("\u{FEFF}文字", mode: mode), "文字")
+            XCTAssertEqual(URLCodec.decode("%EF%BB%BFvalue", mode: mode), "value")
+            XCTAssertEqual(URLCodec.decode("before\u{FEFF}after", mode: mode), "before\u{FEFF}after")
+        }
     }
 
     func testRejectsIncompleteOrInvalidSequences() {
@@ -77,6 +96,16 @@ final class URLCodecTests: XCTestCase {
         XCTAssertEqual(URLCodec.limited("short"), "short")
     }
 
+    func testOversizedPasteStopsOnTheFirstUTF8BoundaryAboveTheLimit() {
+        let prefix = String(repeating: "é", count: URLCodec.maximumBytes / 2)
+        for scalar in ["b", "é", "界", "🦊", "\u{301}"] {
+            let firstOverLimit = prefix + scalar
+            let result = URLCodec.limited(firstOverLimit + "extra text")
+            XCTAssertTrue(result.utf8.elementsEqual(firstOverLimit.utf8))
+            XCTAssertEqual(URLCodec.convert(result, mode: .component, direction: .encode), .tooLarge)
+        }
+    }
+
     @MainActor
     func testPasteOfPercentEncodingSwitchesToDecode() {
         let draft = URLCodecDraft()
@@ -94,12 +123,12 @@ final class URLCodecTests: XCTestCase {
         draft.input = "a%20b"
         draft.inputChanged(from: "a", to: "a%20b")
         XCTAssertEqual(draft.direction, .encode)
-        XCTAssertTrue(draft.suggestsDecode)
+        XCTAssertEqual(draft.suggestion, .decode)
 
         draft.direction = .decode
         draft.inputChanged(from: "", to: "a%20b")
         XCTAssertEqual(draft.direction, .decode)
-        XCTAssertFalse(draft.suggestsDecode)
+        XCTAssertNotEqual(draft.suggestion, .decode)
     }
 
     @MainActor
@@ -196,8 +225,7 @@ final class URLCodecTests: XCTestCase {
         draft.inputChanged(from: "", to: address)
         XCTAssertEqual(draft.mode, .form)
         XCTAssertEqual(draft.direction, .encode)
-        XCTAssertTrue(draft.suggestsAddress)
-        XCTAssertFalse(draft.suggestsDecode)
+        XCTAssertEqual(draft.suggestion, .address)
 
         let encoded = "https://example.com/?q=%E4%BD%A0"
         draft.discard()
@@ -205,7 +233,7 @@ final class URLCodecTests: XCTestCase {
         draft.inputChanged(from: "", to: encoded)
         XCTAssertEqual(draft.direction, .decode)
         XCTAssertEqual(draft.mode, .component)
-        XCTAssertFalse(draft.suggestsAddress)
+        XCTAssertNotEqual(draft.suggestion, .address)
         XCTAssertEqual(draft.outcome, .value("https://example.com/?q=你"))
     }
 }

@@ -45,4 +45,21 @@ final class DisplayShortcutRepeaterTests: XCTestCase {
             XCTAssertFalse(repeater.isActive(action))
         }
     }
+
+    func testTargetSelectionKeepsAnUnreadyMouseDisplayFromRedirectingTheShortcut() {
+        let main = makeTestDisplay(id: 1, name: "Main", isMain: true)
+        let secondary = makeTestDisplay(id: 2, name: "Secondary")
+        for mainReady in [false, true] {
+            for secondaryReady in [false, true] {
+                let displays = [DisplayBrightnessDisplay(display: secondary, brightness: 0.5, isPendingWrite: false, isReady: secondaryReady),
+                                DisplayBrightnessDisplay(display: main, brightness: 0.5, isPendingWrite: false, isReady: mainReady)]
+                let mouseTargets = DisplayShortcutTargets.select(from: displays, mode: .followsMouse) { secondary.id }
+                XCTAssertEqual(mouseTargets.map(\.id), secondaryReady ? [secondary.id] : [])
+                let fallback = DisplayShortcutTargets.select(from: displays, mode: .followsMouse) { nil }
+                XCTAssertEqual(fallback.map(\.id), mainReady ? [main.id] : [])
+                let all = DisplayShortcutTargets.select(from: displays, mode: .allDisplays) { XCTFail("No mouse lookup is needed"); return nil }
+                XCTAssertEqual(all.map(\.id), mainReady && secondaryReady ? [secondary.id, main.id] : [])
+            }
+        }
+    }
 }

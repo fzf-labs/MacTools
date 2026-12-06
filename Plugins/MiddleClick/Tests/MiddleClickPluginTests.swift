@@ -93,21 +93,27 @@ final class MiddleClickPluginTests: XCTestCase {
     }
 
     func testNativeClickRewriteSuppressesSyntheticClickForSameEpisode() {
-        let pipeline = MiddleClickTapPipeline(fingerCount: 3)
-        XCTAssertFalse(pipeline.process(frame(
-            at: 1.00,
-            contacts: [contact(1), contact(2), contact(3)]
-        )))
-
-        XCTAssertEqual(
-            pipeline.handleNativeMouseEvent(.down(.left)),
-            .rewriteAsMiddle
-        )
-        XCTAssertEqual(
-            pipeline.handleNativeMouseEvent(.up(.left)),
-            .rewriteAsMiddle
-        )
-        XCTAssertFalse(pipeline.process(frame(at: 1.10, contacts: [])))
+        // Issue #295: one physical gesture must deliver one click pair.
+        for fingerCount in 3...5 {
+            for button in [MiddleClickNativeButton.left, .right] {
+                for nativeUpFirst in [false, true] {
+                    let pipeline = MiddleClickTapPipeline(fingerCount: fingerCount)
+                    let contacts = (1...fingerCount).map { contact($0) }
+                    XCTAssertFalse(pipeline.process(frame(at: 1, contacts: contacts)))
+                    XCTAssertEqual(pipeline.handleNativeMouseEvent(.down(button)), .rewriteAsMiddle)
+                    if nativeUpFirst {
+                        XCTAssertEqual(pipeline.handleNativeMouseEvent(.up(button)), .rewriteAsMiddle)
+                    }
+                    XCTAssertFalse(pipeline.process(frame(at: 1.1, contacts: [])))
+                    if !nativeUpFirst {
+                        XCTAssertEqual(pipeline.handleNativeMouseEvent(.up(button)), .rewriteAsMiddle)
+                    }
+                    XCTAssertEqual(pipeline.handleNativeMouseEvent(.up(button)), .passThrough)
+                    XCTAssertFalse(pipeline.process(frame(at: 2, contacts: contacts)))
+                    XCTAssertTrue(pipeline.process(frame(at: 2.1, contacts: [])))
+                }
+            }
+        }
     }
 
     func testNativeClickPassesThroughWithoutConfiguredTrackpadContacts() {
@@ -379,8 +385,8 @@ final class MiddleClickPluginTests: XCTestCase {
         _ identifier: Int,
         x: Double? = nil,
         y: Double = 0.50
-    ) -> MiddleClickContactSnapshot {
-        MiddleClickContactSnapshot(
+    ) -> TrackpadSensorContact {
+        TrackpadSensorContact(
             identifier: identifier,
             x: x ?? (0.30 + Double(identifier) * 0.10),
             y: y
@@ -390,9 +396,9 @@ final class MiddleClickPluginTests: XCTestCase {
     private func frame(
         deviceID: UInt64 = 1,
         at timestamp: TimeInterval,
-        contacts: [MiddleClickContactSnapshot]
-    ) -> MiddleClickContactFrame {
-        MiddleClickContactFrame(
+        contacts: [TrackpadSensorContact]
+    ) -> TrackpadSensorFrame {
+        TrackpadSensorFrame(
             deviceID: deviceID,
             timestamp: timestamp,
             contacts: contacts

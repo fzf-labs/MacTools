@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 struct ClipboardBackupRecord: Codable, Sendable {
-    enum Table: String, Codable, CaseIterable, Sendable { case items, saved_items }
+    typealias Table = ClipboardItemTable
     var table: Table
     var id: UUID
     var metadata: Data

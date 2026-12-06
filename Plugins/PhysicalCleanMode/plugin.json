@@ -72,7 +72,7 @@
       "row",
       "widget"
     ],
-    "settings": "form"
+    "settings": "none"
   },
   "permissions": [
     "accessibility"

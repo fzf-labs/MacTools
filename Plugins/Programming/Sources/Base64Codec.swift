@@ -12,13 +12,6 @@ enum Base64Direction: String, Equatable, Sendable {
     case decode
 }
 
-enum Base64Outcome: Equatable, Sendable {
-    case empty
-    case value(String)
-    case invalid
-    case tooLarge
-}
-
 enum Base64Codec {
     /// A megabyte of UTF-8 covers tokens, payloads, and short data URLs.
     static let maximumBytes = 1_048_576
@@ -27,7 +20,7 @@ enum Base64Codec {
         _ text: String,
         alphabet: Base64Alphabet,
         direction: Base64Direction
-    ) -> Base64Outcome {
+    ) -> TextCodecOutcome {
         guard !text.isEmpty else { return .empty }
         guard text.utf8.count <= maximumBytes else { return .tooLarge }
         switch direction {

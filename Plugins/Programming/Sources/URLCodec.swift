@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// Local percent-encoding for one value, one form field, or a whole address.
@@ -11,7 +12,7 @@ enum URLCodec {
         _ text: String,
         mode: URLCodecMode,
         direction: URLCodecDirection
-    ) -> URLCodecOutcome {
+    ) -> TextCodecOutcome {
         guard !text.isEmpty else { return .empty }
         guard text.utf8.count <= maximumBytes else { return .tooLarge }
         switch direction {
@@ -25,23 +26,60 @@ enum URLCodec {
 
     static func encode(_ text: String, mode: URLCodecMode) -> String {
         let allowed = allowedCharacters(mode)
-        var encoded = ""
+        let form = mode == .form
+        var encoded: [UInt8] = []
         encoded.reserveCapacity(text.utf8.count)
         for byte in text.utf8 {
-            if mode == .form, byte == 0x20 {
-                encoded.append("+")
+            if form, byte == 0x20 {
+                encoded.append(0x2B)
             } else if byte < 128, allowed[Int(byte)] {
-                encoded.append(Character(UnicodeScalar(byte)))
+                encoded.append(byte)
             } else {
-                encoded.append("%")
+                encoded.append(0x25)
                 encoded.append(hexDigits[Int(byte >> 4)])
                 encoded.append(hexDigits[Int(byte & 0x0F)])
             }
         }
-        return encoded
+        return String(decoding: encoded, as: UTF8.self)
     }
 
     static func decode(_ text: String, mode: URLCodecMode) -> String? {
+        let form = mode == .form
+        var text = text
+        if !containsMarker(in: &text, includingPlus: form) {
+            // The UTF-8 initializer consumes an initial byte order mark.
+            if text.unicodeScalars.first == "\u{FEFF}" {
+                return String(bytes: text.utf8, encoding: .utf8)
+            }
+            return text
+        }
+
+        // Keep the character-boundary rules for escapes next to non-ASCII text.
+        guard text.utf8.allSatisfy({ $0 < 128 }) else {
+            return decodeCharacters(text, mode: mode)
+        }
+        return text.withUTF8 { source in
+            var bytes: [UInt8] = []
+            bytes.reserveCapacity(source.count)
+            var index = 0
+            while index < source.count {
+                let byte = source[index]
+                if byte == 0x25 {
+                    guard source.count - index >= 3,
+                          let high = hexValue(source[index + 1]),
+                          let low = hexValue(source[index + 2]) else { return nil }
+                    bytes.append((high << 4) | low)
+                    index += 3
+                } else {
+                    bytes.append(form && byte == 0x2B ? 0x20 : byte)
+                    index += 1
+                }
+            }
+            return String(bytes: bytes, encoding: .utf8)
+        }
+    }
+
+    private static func decodeCharacters(_ text: String, mode: URLCodecMode) -> String? {
         var bytes: [UInt8] = []
         bytes.reserveCapacity(text.utf8.count)
         var index = text.startIndex
@@ -65,6 +103,8 @@ enum URLCodec {
     }
 
     static func containsPercentEscape(_ text: String) -> Bool {
+        var text = text
+        guard containsMarker(in: &text, includingPlus: false) else { return false }
         var index = text.startIndex
         while index < text.endIndex {
             if text[index] == "%", percentByte(in: text, at: index) != nil {
@@ -73,6 +113,14 @@ enum URLCodec {
             index = text.index(after: index)
         }
         return false
+    }
+
+    private static func containsMarker(in text: inout String, includingPlus: Bool) -> Bool {
+        text.withUTF8 { bytes in
+            guard let start = bytes.baseAddress else { return false }
+            return memchr(start, 0x25, bytes.count) != nil
+                || (includingPlus && memchr(start, 0x2B, bytes.count) != nil)
+        }
     }
 
     /// A full link or a query string should keep `?`, `&`, `=`, and `#`.
@@ -103,10 +151,15 @@ enum URLCodec {
         return String(scalars)
     }
 
-    /// Keeps an oversized paste from reaching the editor, while staying over the limit.
+    /// Keeps the shortest complete UTF-8 prefix that still shows the size-limit message.
     static func limited(_ text: String) -> String {
-        guard text.utf8.count > maximumBytes else { return text }
-        return String(text.prefix(maximumBytes + 1))
+        let bytes = text.utf8
+        guard bytes.count > maximumBytes else { return text }
+        var end = bytes.index(bytes.startIndex, offsetBy: maximumBytes + 1)
+        while end != bytes.endIndex, bytes[end] & 0xC0 == 0x80 {
+            bytes.formIndex(after: &end)
+        }
+        return String(decoding: bytes[..<end], as: UTF8.self)
     }
 
     private static func percentByte(in text: String, at index: String.Index) -> (UInt8, String.Index)? {
@@ -120,11 +173,15 @@ enum URLCodec {
     }
 
     private static func hexValue(_ character: Character) -> UInt8? {
-        guard character.unicodeScalars.count == 1, let scalar = character.unicodeScalars.first else { return nil }
-        switch scalar.value {
-        case 48...57: return UInt8(scalar.value - 48)
-        case 65...70: return UInt8(scalar.value - 55)
-        case 97...102: return UInt8(scalar.value - 87)
+        guard let byte = character.asciiValue else { return nil }
+        return hexValue(byte)
+    }
+
+    private static func hexValue(_ byte: UInt8) -> UInt8? {
+        switch byte {
+        case 48...57: return byte - 48
+        case 65...70: return byte - 55
+        case 97...102: return byte - 87
         default: return nil
         }
     }
@@ -137,7 +194,7 @@ enum URLCodec {
         }
     }
 
-    private static let hexDigits = Array("0123456789ABCDEF")
+    private static let hexDigits = Array("0123456789ABCDEF".utf8)
     private static let componentAllowed = allowance("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()")
     private static let formAllowed = allowance("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.*")
     private static let uriAllowed = allowance("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'();/?:@&=+$,#")
@@ -162,11 +219,4 @@ enum URLCodecMode: String, CaseIterable, Identifiable, Equatable, Sendable {
 enum URLCodecDirection: String, Equatable, Sendable {
     case encode
     case decode
-}
-
-enum URLCodecOutcome: Equatable, Sendable {
-    case empty
-    case value(String)
-    case invalid
-    case tooLarge
 }

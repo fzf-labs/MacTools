@@ -14,10 +14,15 @@ struct CaptureDisplay: Sendable, Equatable {
     @MainActor
     static func current() -> [CaptureDisplay] {
         NSScreen.screens.compactMap { screen in
-            guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return nil }
-            return CaptureDisplay(id: id.uint32Value, frame: screen.frame,
-                                  captureRect: CGDisplayBounds(id.uint32Value), scale: screen.backingScaleFactor)
+            guard let id = Self.id(for: screen) else { return nil }
+            return CaptureDisplay(id: id, frame: screen.frame,
+                                  captureRect: CGDisplayBounds(id), scale: screen.backingScaleFactor)
         }
+    }
+
+    @MainActor
+    static func id(for screen: NSScreen) -> CGDirectDisplayID? {
+        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
     }
 
     func validate(_ image: CGImage) throws {

@@ -73,6 +73,42 @@ final class IncrementalEncryptedClipboardHistoryStoreTests: XCTestCase {
         XCTAssertTrue(verified.allSatisfy { $0.payload == nil })
     }
 
+    func testWholeSaveRejectsDuplicateIdentitiesWithoutChangingCommittedHistory() throws {
+        let fixture = try makeFixture()
+        let original = sampleItem(index: 1)
+        let unrelated = sampleItem(index: 2)
+        try fixture.store.save([original, unrelated])
+        let committed = try Data(contentsOf: fixture.databaseURL)
+        var changed = original
+        changed.lastUsedAt = Date(timeIntervalSince1970: 999)
+
+        for attempted in [[original, changed], [changed, original], [changed, unrelated, changed]] {
+            XCTAssertThrowsError(try fixture.store.save(attempted)) { error in
+                XCTAssertEqual(error as? ClipboardHistoryStoreError, .invalidEnvelope)
+            }
+            XCTAssertEqual(try Data(contentsOf: fixture.databaseURL), committed)
+            XCTAssertEqual(Set(try fixture.store.load().map(\.id)), [original.id, unrelated.id])
+        }
+    }
+
+    func testEscapedPayloadReadersDoNotRecreateAMissingDatabase() throws {
+        let fixture = try makeFixture()
+        let saved = IncrementalEncryptedClipboardSavedLibraryStore(databaseURL: fixture.databaseURL, keyStore: fixture.keyStore)
+        let historyItem = sampleItem(index: 1)
+        let snippet = ClipboardSavedItem(title: "Synthetic snippet", savedKind: .snippet,
+                                         payload: .plainText("Synthetic body"), templateText: "Synthetic body")
+        try fixture.store.save([historyItem])
+        try saved.save(snippet, payloadChanged: true)
+        let savedItem = try XCTUnwrap(saved.load().first)
+        try FileManager.default.removeItem(at: fixture.databaseURL)
+
+        for load in [historyItem.loadPayload, savedItem.loadPayload] {
+            XCTAssertThrowsError(try load())
+            XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.databaseURL.path))
+        }
+        withExtendedLifetime(saved) {}
+    }
+
     func testTargetedSaveDoesNotRecreateDeletedItemFromStaleMetadata() throws {
         let fixture = try makeFixture()
         let original = sampleItem(index: 1)

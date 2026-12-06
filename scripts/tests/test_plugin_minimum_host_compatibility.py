@@ -19,7 +19,118 @@ PLUGIN_MODELS = REPO_ROOT / "Sources/MacToolsPluginKit/PluginModels.swift"
 PLUGIN_INTERFACES = REPO_ROOT / "Sources/MacToolsPluginKit/PluginInterfaces.swift"
 PLUGIN_SETTINGS_MODELS = REPO_ROOT / "Sources/MacToolsPluginKit/PluginSettingsModels.swift"
 PLUGIN_WORKSPACE_WINDOW_MODELS = REPO_ROOT / "Sources/MacToolsPluginKit/PluginWorkspaceWindow.swift"
+PLUGIN_KIT_ROOT = REPO_ROOT / "Sources/MacToolsPluginKit"
 APP_VERSION_CONFIG = REPO_ROOT / "Configs/AppVersion.xcconfig"
+BASELINE_1_3_1_TYPES = {
+    "AccessibilityPermissionRefreshing",
+    "ActionConcurrencyPolicy",
+    "ActionExecutionMode",
+    "ActionParameterKind",
+    "ActionParameterPortability",
+    "ActionParameterPrivacy",
+    "ActionParameterSetError",
+    "ActionPresentationState",
+    "CommonApplicationShortcutBindings",
+    "DisplayInfo",
+    "DisplayProviding",
+    "DisplayTopologyRefreshing",
+    "DropZoneAnchorProviding",
+    "MacToolsPlugin",
+    "MacToolsPluginBundleFactory",
+    "MenuBarControlItemDefaults",
+    "MenuBarHostStatusItemRecovering",
+    "PluginApplicationActivityState",
+    "PluginApplicationActivityStateHandling",
+    "PluginCommandDefinition",
+    "PluginCommandProviding",
+    "PluginControlStyle",
+    "PluginDeactivationReason",
+    "PluginFeatureExtractionReadinessProviding",
+    "PluginFocusedWindowTarget",
+    "PluginFocusedWindowTargetConsuming",
+    "PluginKitCompatibility",
+    "PluginKitLocalization",
+    "PluginLocalization",
+    "PluginMenuActionBehavior",
+    "PluginMetadata",
+    "PluginPanelAction",
+    "PluginPanelControl",
+    "PluginPanelControlKind",
+    "PluginPanelControlOption",
+    "PluginPanelDatePickerStyle",
+    "PluginPanelDescriptionTone",
+    "PluginPanelDetail",
+    "PluginPanelNavigationSecondaryPanel",
+    "PluginPanelSecondaryPanel",
+    "PluginPermissionCard",
+    "PluginPermissionKind",
+    "PluginPermissionRequirement",
+    "PluginPermissionState",
+    "PluginPersistentPreferencesChangeEmitter",
+    "PluginPersistentPreferencesChangeSignaling",
+    "PluginPortablePreferencesProviding",
+    "PluginProvider",
+    "PluginRuntimeContext",
+    "PluginRuntimeLocaleSource",
+    "PluginRuntimeLocalization",
+    "PluginRuntimeLocalizationRefreshing",
+    "PluginSettingsAction",
+    "PluginSettingsActionRole",
+    "PluginSettingsBody",
+    "PluginSettingsCardBackground",
+    "PluginSettingsCardBackgroundStyle",
+    "PluginSettingsConfirmation",
+    "PluginSettingsContext",
+    "PluginSettingsControl",
+    "PluginSettingsCustomContent",
+    "PluginSettingsLayout",
+    "PluginSettingsListDivider",
+    "PluginSettingsListDividerStyle",
+    "PluginSettingsOption",
+    "PluginSettingsPage",
+    "PluginSettingsPickerStyle",
+    "PluginSettingsPresenting",
+    "PluginSettingsReorderTableView",
+    "PluginSettingsRow",
+    "PluginSettingsSearchEntry",
+    "PluginSettingsSearchProviding",
+    "PluginSettingsSection",
+    "PluginSettingsSectionAccessory",
+    "PluginSettingsSectionContent",
+    "PluginSettingsSectionPresentation",
+    "PluginSettingsShortcutControlLayout",
+    "PluginSettingsSlider",
+    "PluginSettingsSliderValueFormat",
+    "PluginSettingsTheme",
+    "PluginSettingsValidationError",
+    "PluginSettingsValidator",
+    "PluginSettingsWorkspace",
+    "PluginSettingsWorkspaceScrolling",
+    "PluginShortcutBindingChangeHandling",
+    "PluginShortcutDefinition",
+    "PluginShortcutEventHandling",
+    "PluginShortcutEventPhase",
+    "PluginShortcutRecorder",
+    "PluginShortcutRecorderField",
+    "PluginShortcutRecordingResult",
+    "PluginStatusTone",
+    "PluginStorage",
+    "SettingsDestination",
+    "ShortcutBinding",
+    "ShortcutCustomization",
+    "ShortcutFormatter",
+    "ShortcutKeyCode",
+    "ShortcutModifiers",
+    "ShortcutScope",
+    "ShortcutSettingsItem",
+    "ShortcutValidationError",
+    "SystemDisplayService",
+    "TipTapRegion",
+    "TrackpadGesture",
+    "TrackpadGestureEventConsuming",
+    "TrackpadGestureEventProviding",
+    "UserDefaultsPluginStorage",
+}
 NEW_API_MINIMUM_HOSTS = {
     "PluginSettingsFolderLocation": "2.2.1",
     "PluginSettingsCollectionProviding": "2.2.1",
@@ -373,6 +484,19 @@ class PluginMinimumHostCompatibilityTests(unittest.TestCase):
                 incompatible.append(manifest["id"])
         self.assertEqual(incompatible, [])
 
+    def test_every_public_pluginkit_type_has_minimum_host_classification(self) -> None:
+        all_public_types: set[str] = set()
+        for path in sorted(PLUGIN_KIT_ROOT.glob("*.swift")):
+            all_public_types |= public_top_level_type_names(path.read_text(encoding="utf-8"))
+        unclassified = sorted(
+            all_public_types - NEW_API_MINIMUM_HOSTS.keys() - BASELINE_1_3_1_TYPES
+        )
+        self.assertEqual(
+            unclassified,
+            [],
+            "Every public MacToolsPluginKit type must declare its minimum host in NEW_API_MINIMUM_HOSTS",
+        )
+
     def test_every_new_plugin_kit_api_is_exported_by_the_declared_app_version(self) -> None:
         app_version = declared_app_version()
         newer_symbols = {
@@ -386,9 +510,11 @@ class PluginMinimumHostCompatibilityTests(unittest.TestCase):
         violations: list[str] = []
         for manifest_path in sorted(PLUGINS_ROOT.glob("*/plugin.json")):
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            swift_paths = sorted((manifest_path.parent / "Sources").rglob("*.swift"))
+            swift_paths += sorted((manifest_path.parent / "Bundle").rglob("*.swift"))
             source = "\n".join(
                 path.read_text(encoding="utf-8")
-                for path in sorted((manifest_path.parent / "Sources").rglob("*.swift"))
+                for path in swift_paths
             )
             declared = manifest.get("minHostVersion", "0")
             violations += minimum_host_violations(manifest["id"], declared, source)

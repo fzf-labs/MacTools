@@ -10,12 +10,14 @@ final class CaptureSelectionChrome {
     let outer = CAShapeLayer()
     let inner = CAShapeLayer()
     private let outside = CAShapeLayer()
+    private var handles: CALayer?
     private struct Geometry: Equatable {
         let bounds: CGRect
         let rect: CGRect
         let radius: CGFloat
         let shadowSize: CGFloat
         let scale: CGFloat
+        let showsHandles: Bool
     }
     private var geometry: Geometry?
 
@@ -30,14 +32,15 @@ final class CaptureSelectionChrome {
             line.fillColor = nil
             line.lineWidth = 1
         }
+        root.isHidden = true
         parent.addSublayer(root)
-        clear()
     }
 
     func update(bounds: CGRect, selection: CGRect?, radius: CGFloat, shadowSize: CGFloat,
-                shadowColor: NSColor, scale: CGFloat) {
+                shadowColor: NSColor, scale: CGFloat, showsHandles: Bool = false) {
         guard let rect = selection, !rect.isEmpty else { clear(); return }
-        let next = Geometry(bounds: bounds, rect: rect, radius: radius, shadowSize: shadowSize, scale: scale)
+        let next = Geometry(bounds: bounds, rect: rect, radius: radius, shadowSize: shadowSize, scale: scale,
+                            showsHandles: showsHandles)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
@@ -66,9 +69,44 @@ final class CaptureSelectionChrome {
         mask.addRect(bounds)
         mask.addPath(shape)
         outside.path = mask
+        layoutHandles(around: rect, visible: showsHandles)
+    }
+
+    private func layoutHandles(around rect: CGRect, visible: Bool) {
+        guard visible else { handles?.isHidden = true; return }
+        let layer = handles ?? makeHandles()
+        layer.isHidden = false
+        layer.frame = root.bounds
+        for (handle, point) in zip(layer.sublayers ?? [], CaptureSelectionHandles.points(for: rect)) {
+            handle.position = point
+        }
+    }
+
+    private func makeHandles() -> CALayer {
+        let layer = CALayer()
+        let bounds = CGRect(x: 0, y: 0, width: 10, height: 10)
+        let dotPath = CGPath(ellipseIn: bounds, transform: nil)
+        let strokeColor = NSColor.black.withAlphaComponent(0.25).cgColor
+        for _ in CaptureSelectionHandles.points(for: .zero) {
+            let dot = CAShapeLayer()
+            dot.bounds = bounds
+            dot.path = dotPath
+            dot.fillColor = NSColor.white.cgColor
+            dot.strokeColor = strokeColor
+            dot.lineWidth = 0.5
+            dot.shadowColor = NSColor.black.cgColor
+            dot.shadowOpacity = 0.4
+            dot.shadowRadius = 3
+            dot.shadowOffset = CGSize(width: 0, height: -1)
+            layer.addSublayer(dot)
+        }
+        root.addSublayer(layer)
+        handles = layer
+        return layer
     }
 
     func clear() {
+        guard geometry != nil else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         root.isHidden = true
@@ -77,6 +115,7 @@ final class CaptureSelectionChrome {
         inner.path = nil
         shadow.shadowPath = nil
         outside.path = nil
+        handles?.isHidden = true
         CATransaction.commit()
     }
 }
@@ -84,15 +123,19 @@ final class CaptureSelectionChrome {
 /// A small retained badge avoids redrawing the selected image area for a size change.
 @MainActor
 final class CaptureSizeBadge: NSView {
-    private let environment: ScreenshotEnvironment
     private var sizeFormat = ""
     private var radiusFormat = ""
     private var shadowFormat = ""
     private var label = NSAttributedString(string: "")
-    private var measurement: [Int] = []
+    private struct Measurement: Equatable {
+        let width: Int
+        let height: Int
+        let radius: Int
+        let shadow: Int
+    }
+    private var measurement: Measurement?
 
-    init(environment: ScreenshotEnvironment) {
-        self.environment = environment
+    init() {
         super.init(frame: .zero)
         wantsLayer = true
         isHidden = true
@@ -101,21 +144,22 @@ final class CaptureSizeBadge: NSView {
     required init?(coder: NSCoder) { fatalError("not used") }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    func prepare() {
-        sizeFormat = environment.string("overlay.selection.size", "%d × %d%@")
-        radiusFormat = environment.string("overlay.selection.radius", "  R%d")
-        shadowFormat = environment.string("overlay.selection.shadow", "  S%d")
-        measurement = []
+    func prepare(sizeFormat: String, radiusFormat: String = "", shadowFormat: String = "") {
+        self.sizeFormat = sizeFormat
+        self.radiusFormat = radiusFormat
+        self.shadowFormat = shadowFormat
+        measurement = nil
     }
 
-    func update(selection: NSRect?, radius: CGFloat, shadowSize: CGFloat, in bounds: NSRect) {
+    func update(selection: NSRect?, radius: CGFloat = 0, shadowSize: CGFloat = 0, in bounds: NSRect) {
         guard let rect = selection, !rect.isEmpty else { isHidden = true; return }
-        let next = [Int(rect.width), Int(rect.height), Int(radius), Int(shadowSize)]
+        let next = Measurement(width: Int(rect.width), height: Int(rect.height),
+                               radius: Int(radius), shadow: Int(shadowSize))
         if measurement != next {
             measurement = next
-            let suffix = (radius > 0 ? String(format: radiusFormat, Int(radius)) : "")
-                + (shadowSize > 0 ? String(format: shadowFormat, Int(shadowSize)) : "")
-            label = NSAttributedString(string: String(format: sizeFormat, Int(rect.width), Int(rect.height), suffix),
+            let suffix = (radius > 0 ? String(format: radiusFormat, next.radius) : "")
+                + (shadowSize > 0 ? String(format: shadowFormat, next.shadow) : "")
+            label = NSAttributedString(string: String(format: sizeFormat, next.width, next.height, suffix),
                                        attributes: [.font: PluginTypography.value.nsFont,
                                                     .foregroundColor: NSColor.white])
             let size = label.size()

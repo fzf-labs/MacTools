@@ -30,7 +30,7 @@ def render() -> str:
         "Generated from `Plugins/*/plugin.json`; do not edit this table by hand.",
         "Run `python3 scripts/plugins/generate-preferences-backup-inventory.py` after changing a declaration.", "",
         "Declarations describe supported field boundaries. Runtime availability and export/restore failures are reported separately.",
-        "See [the backup contract](preferences-backup.md) for exclusions and recovery limits.", "",
+        "Exclusion codes and schema rules are enforced by `scripts/plugins/plugin_source_manifest.py`.", "",
         "; ".join(f"{status}: {count}" for status, count in sorted(counts.items())) + ".", "",
         "| Plugin | ID | Coverage | Exclusion codes |", "| --- | --- | --- | --- |", *rows, "",
     ])

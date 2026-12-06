@@ -166,22 +166,29 @@ final class ScreenshotAnnotationEditingTests: XCTestCase {
     }
 
     func testCrossDisplaySelectionReplacesTheOldCropAndKeepsKeyboardOwnership() throws {
+        for origin in [CGPoint(x: -1000, y: 0), CGPoint(x: 0, y: -760), CGPoint(x: 0, y: 760)] {
+            try assertCrossDisplaySelection(from: origin)
+        }
+    }
+
+    private func assertCrossDisplaySelection(from origin: CGPoint) throws {
         let fixture = try Editor()
         defer { fixture.close() }
         let screen = try XCTUnwrap(NSScreen.screens.first)
         let environment = ScreenshotEnvironment(context: PluginRuntimeContext(pluginID: "screenshot", storage: ScreenshotTestStorage()))
-        func overlay(at x: CGFloat) -> OverlayWindow {
+        func overlay(at origin: CGPoint) -> OverlayWindow {
             let window = OverlayWindow(screen: screen, environment: environment)
-            window.setFrame(NSRect(x: x, y: 0, width: 1000, height: 760), display: false)
+            window.setFrame(NSRect(origin: origin, size: NSSize(width: 1000, height: 760)), display: false)
             (window.contentView as? OverlayView)?.prepare(frozen: fixture.image, windows: [], quick: false)
             return window
         }
-        let first = overlay(at: -1000)
-        let second = overlay(at: 0)
+        let first = overlay(at: origin)
+        let second = overlay(at: .zero)
         defer { first.close(); second.close() }
         let a = try XCTUnwrap(first.contentView as? OverlayView)
         let b = try XCTUnwrap(second.contentView as? OverlayView)
-        var pointer = NSPoint(x: -900, y: 100)
+        let firstPoint = NSPoint(x: origin.x + 100, y: origin.y + 100)
+        var pointer = firstPoint
         let tracker = CapturePointerTracker(overlays: [first, second], mouseLocation: { pointer })
         defer { tracker.stop() }
         tracker.update()
@@ -209,7 +216,7 @@ final class ScreenshotAnnotationEditingTests: XCTestCase {
         try XCTUnwrap(descendants(modes).compactMap { $0 as? NSButton }.first { $0.tag == 2 }).performClick(nil)
         XCTAssertEqual(a.captureMode, b.captureMode)
         tracker.stop()
-        pointer = NSPoint(x: -900, y: 100)
+        pointer = firstPoint
         let resumed = CapturePointerTracker(overlays: [first, second], mouseLocation: { pointer })
         defer { resumed.stop() }
         resumed.update()

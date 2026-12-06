@@ -2,39 +2,15 @@ import AppKit
 import MacToolsPluginKit
 
 @MainActor
-final class OverlayWindow: NSPanel {
+final class OverlayWindow: CaptureOverlayPanel {
     var onComplete: ((Data, SaveMode) -> Void)?
     var onPin: ((Data, NSRect, Bool) -> Void)?
     var onScroll: ((NSRect) -> Void)?
     var onCancel: (() -> Void)?
 
     init(screen: NSScreen, environment: ScreenshotEnvironment) {
-        super.init(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel],
-                   backing: .buffered, defer: false)
-        isFloatingPanel = true
-        becomesKeyOnlyIfNeeded = false
-        isOpaque = true
-        // The native backing must also be opaque so screen-edge clicks cannot pass through.
-        backgroundColor = .black
-        hasShadow = false
-        isMovable = false
-        isMovableByWindowBackground = false
-        // Full-display panels must not use AppKit's inferred ordering animation.
-        animationBehavior = .none
-        hidesOnDeactivate = false
-        sharingType = .none
-        isReleasedWhenClosed = false
-        acceptsMouseMovedEvents = true
-        // Reused panels must be able to join other applications' full-screen Spaces.
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .canJoinAllApplications, .stationary]
-        // Set the final level after panel flags; isFloatingPanel resets it to .floating.
-        level = .screenSaver
-
-        let view = OverlayView(frame: NSRect(origin: .zero, size: screen.frame.size),
-                               environment: environment)
-        contentView = view
-        setFrame(screen.frame, display: false)
-        view.layoutSubtreeIfNeeded()
+        let view = OverlayView(frame: NSRect(origin: .zero, size: screen.frame.size), environment: environment)
+        super.init(screen: screen, view: view)
     }
 
     convenience init(screen: NSScreen, frozen: CGImage, windows: [NSRect], quick: Bool, environment: ScreenshotEnvironment) {
@@ -45,8 +21,7 @@ final class OverlayWindow: NSPanel {
     func prepare(screen: NSScreen, frozen: CGImage, windows: [NSRect], quick: Bool,
                  initialMode: Mode = .shot) {
         guard let view = contentView as? OverlayView else { return }
-        setFrame(screen.frame, display: false)
-        colorSpace = frozen.colorSpace.flatMap(NSColorSpace.init(cgColorSpace:)) ?? screen.colorSpace
+        prepareFrame(screen: screen, frozen: frozen)
         view.prepare(frozen: frozen, windows: windows, quick: quick, initialMode: initialMode)
         view.onComplete = { [weak self] png, mode in self?.onComplete?(png, mode) }
         view.onPin = { [weak self] png, rect, shadowed in
@@ -57,17 +32,6 @@ final class OverlayWindow: NSPanel {
         view.onCancel = { [weak self] in self?.onCancel?() }
         makeFirstResponder(view)
     }
-
-    /// Finish layout and drawing while hidden, before the coordinator orders any display.
-    func prepareForPresentation() {
-        (contentView as? OverlayView)?.prepareForPresentation()
-        contentView?.layoutSubtreeIfNeeded()
-        contentView?.displayIfNeeded()
-        displayIfNeeded()
-    }
-
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { false }
 
     /// Text editors work without replacing the host application's Edit menu.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -94,19 +58,12 @@ final class OverlayWindow: NSPanel {
         return super.performKeyEquivalent(with: event)
     }
 
-    func dismiss() {
-        orderOut(nil)
-        makeFirstResponder(nil)
-        (contentView as? OverlayView)?.stop()
+    override func dismiss() {
+        super.dismiss()
         onComplete = nil
         onPin = nil
         onScroll = nil
         onCancel = nil
-    }
-
-    override func close() {
-        (contentView as? OverlayView)?.stop()
-        super.close()
     }
 }
 
@@ -205,21 +162,18 @@ private final class CaptureAnnotationView: NSView {
 }
 
 @MainActor
-final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
+final class OverlayView: CaptureOverlayView, NSTextFieldDelegate, NSTextViewDelegate {
     var onComplete: ((Data, SaveMode) -> Void)?
     var onPin: ((Data, NSRect, Bool) -> Void)?
     var onScroll: ((NSRect) -> Void)?
     var onCancel: (() -> Void)?
-    var onPointerActivity: (() -> Void)?
-    var onSelectionClaim: (() -> Void)?
     var onModeChange: ((Mode) -> Void)?
-    var hasSelection: Bool { anchor != nil || (editing && !selection.isEmpty) }
+    override var hasSelection: Bool { anchor != nil || (editing && !selection.isEmpty) }
     var captureMode: Mode { mode }
     private var ownsControls = true
     private var dockOrigin: NSPoint?
 
 
-    private var cgImage: CGImage?
     private var scale: CGFloat = 1
     private var renderer: AnnotationRenderer?
     private var exportTask: Task<Void, Never>?
@@ -330,7 +284,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
 
     init(frame: NSRect, environment: ScreenshotEnvironment) {
         self.environment = environment
-        sizeBadge = CaptureSizeBadge(environment: environment)
+        sizeBadge = CaptureSizeBadge()
         magnifier = CaptureMagnifierView(showsColorControls: true) {
             .init(position: environment.string("overlay.magnifier.position", "坐标：%d, %d"),
                   rgb: environment.string("overlay.magnifier.rgb", "RGB: %d, %d, %d"),
@@ -367,7 +321,9 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         scale = CGFloat(image.width) / bounds.width
         renderer = AnnotationRenderer(image: image, scale: scale, size: bounds.size)
         magnifier.prepare(image: image, size: bounds.size)
-        sizeBadge.prepare()
+        sizeBadge.prepare(sizeFormat: environment.string("overlay.selection.size", "%d × %d%@"),
+                          radiusFormat: environment.string("overlay.selection.radius", "  R%d"),
+                          shadowFormat: environment.string("overlay.selection.shadow", "  S%d"))
         windowRects = windows.map { $0.intersection(bounds) }
         self.quick = quick
         cornerRadius = min(80, max(0, CGFloat((environment.storage.object(forKey: "cornerRadius") as? NSNumber)?.doubleValue ?? 0)))
@@ -393,19 +349,19 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         synchronizeMode(initialMode)
     }
 
-    func prepareForPresentation() {
+    override func prepareForPresentation() {
         updateSelectionPresentation()
     }
 
     /// Remove session state while keeping the native controls available for reuse.
-    func stop() {
+    override func stop() {
+        super.stop()
         exportTask?.cancel()
         exportTask = nil
         cancelRecognition()
         hideTip()
         if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
         clickMonitor = nil
-        trackingAreas.forEach(removeTrackingArea)
         ocrSpinner.stopAnimation(nil)
         textField?.delegate = nil
         textField?.removeFromSuperview()
@@ -441,7 +397,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         stroke = Stroke(color: .systemRed, width: 2)
         windowRects.removeAll()
         renderer = nil
-        cgImage = nil
         backdrop?.clear()
         selectionChrome?.clear()
         sizeBadge.isHidden = true
@@ -452,9 +407,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         onPin = nil
         onScroll = nil
         onCancel = nil
-        onPointerActivity = nil
-        onSelectionClaim = nil
-        onModeChange = nil
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -493,41 +445,8 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         selection.isEmpty ? .zero : selection.insetBy(dx: -(shadowMargin + 60), dy: -(shadowMargin + 60))
     }
 
-    override var acceptsFirstResponder: Bool { true }
-    override var mouseDownCanMoveWindow: Bool { false }
-
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-    override func mouseEntered(with event: NSEvent) {
-        onPointerActivity?()
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        onPointerActivity?()
-    }
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        trackingAreas.forEach(removeTrackingArea)
-        guard cgImage != nil else { return }
-        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways,
-                                                            .inVisibleRect, .enabledDuringMouseDrag],
-                                       owner: self, userInfo: nil))
-    }
-
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        guard cgImage != nil else { return }
-        if window == nil { updatePointer(at: nil) }
-        else { onPointerActivity?() }
-    }
-
-    override func mouseMoved(with event: NSEvent) {
-        onPointerActivity?()
-    }
-
     /// Only the session's pointer tracker supplies a location; nil clears transient hover UI.
-    func updatePointer(at point: NSPoint?) {
+    override func updatePointer(at point: NSPoint?) {
         guard cgImage != nil else { return }
         guard let p = point, isMousePoint(p, in: bounds) else {
             setPointerInside(false)
@@ -1044,7 +963,14 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         placeActiveBar()
     }
 
-    func setControlsOwner(_ value: Bool) {
+    override func setPeerProvider(_ peers: (() -> [CaptureOverlayView])?) {
+        guard let peers else { onModeChange = nil; return }
+        onModeChange = { mode in
+            for peer in peers() { (peer as? OverlayView)?.synchronizeMode(mode) }
+        }
+    }
+
+    override func setControlsOwner(_ value: Bool) {
         guard ownsControls != value else { return }
         ownsControls = value
         guard value else {
@@ -1056,7 +982,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
     }
 
     /// Clears the old display's editable state without releasing its frozen desktop or callbacks.
-    func discardSelectionForTransfer() {
+    override func discardSelectionForTransfer() {
         exportTask?.cancel()
         exportTask = nil
         hideOcrPanel()

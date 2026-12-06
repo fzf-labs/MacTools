@@ -70,11 +70,7 @@ private final class SensorTestMiddleClick: @unchecked Sendable {
         switch event {
         case .interrupted: reset()
         case let .frame(frame):
-            let contacts = frame.contacts.map {
-                MiddleClickContactSnapshot(identifier: $0.identifier, x: $0.x, y: $0.y)
-            }
-            if pipeline.process(MiddleClickContactFrame(deviceID: frame.deviceID,
-                timestamp: frame.timestamp, contacts: contacts)) {
+            if pipeline.process(frame) {
                 lock.withLock { actions += 1 }
             }
         }

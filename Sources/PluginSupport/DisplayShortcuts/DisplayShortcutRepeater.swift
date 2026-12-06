@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 import MacToolsPluginKit
 
 struct DisplayShortcutAcceleration {
@@ -45,6 +46,20 @@ final class DisplayShortcutRepeater {
     private var sessions: [String: Session] = [:]
 
     func isActive(_ actionID: String) -> Bool { sessions[actionID] != nil }
+
+    func start(
+        _ actionID: String,
+        targets: [CGDirectDisplayID],
+        multiplier: Double,
+        level: @escaping (CGDirectDisplayID) -> Double?,
+        write: @escaping (Double, CGDirectDisplayID, PluginPanelAction.SliderPhase) -> Void
+    ) {
+        start(actionID) { step, phase in
+            let delta = Double(step) / 100 * multiplier
+            let levels = targets.compactMap { id in level(id).map { (id, $0) } }
+            for (id, value) in levels { write(phase == .ended ? value : value + delta, id, phase) }
+        }
+    }
 
     func start(_ actionID: String, apply: @escaping Apply) {
         guard !isActive(actionID) else { return }

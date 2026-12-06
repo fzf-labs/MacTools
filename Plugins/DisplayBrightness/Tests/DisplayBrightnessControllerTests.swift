@@ -412,6 +412,12 @@ final class DisplayBrightnessControllerTests: XCTestCase {
     }
 
     func testDisconnectedInFlightWriteReportsActualSuccess() async {
+        for cancelled in [false, true] {
+            await assertDisconnectedWriteOutcome(cancelled: cancelled)
+        }
+    }
+
+    private func assertDisconnectedWriteOutcome(cancelled: Bool) async {
         let display = makeTestDisplay(id: 15, name: "Studio Display")
         let provider = MutableDisplayProvider(displays: [display])
         let backend = ScriptedBrightnessBackend(
@@ -422,7 +428,7 @@ final class DisplayBrightnessControllerTests: XCTestCase {
         let controller = makeController(
             display: display,
             backend: backend,
-            writeTimeout: .milliseconds(20),
+            writeTimeout: .seconds(5),
             displayProvider: provider
         )
         controller.refresh()
@@ -434,6 +440,10 @@ final class DisplayBrightnessControllerTests: XCTestCase {
             return result
         }
         await waitUntil { backend.firstWriteStarted }
+        if cancelled {
+            resultTask.cancel()
+            await waitUntil { controller.pendingWriteTimeoutCount == 0 }
+        }
 
         provider.displays = []
         controller.refresh()
@@ -445,7 +455,10 @@ final class DisplayBrightnessControllerTests: XCTestCase {
         backend.releaseFirstWrite()
 
         let result = await resultTask.value
-        XCTAssertEqual(result, .succeeded)
+        let expected: DisplayBrightnessWriteResult = cancelled
+            ? .failed(message: PluginKitLocalization.actionUnavailable) : .succeeded
+        XCTAssertEqual(result, expected)
+        XCTAssertEqual(backend.cleanupCount, 1)
     }
 
     func testDisconnectedInFlightWriteReportsActualFailure() async {

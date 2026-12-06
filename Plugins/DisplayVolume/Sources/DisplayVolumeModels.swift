@@ -6,12 +6,13 @@ enum DisplayVolumeBackendKind: Equatable {
     case ddc
 }
 
-struct DisplayVolumeDisplay: Identifiable, Equatable {
+struct DisplayVolumeDisplay: Identifiable, Equatable, DisplayShortcutTarget {
     let display: DisplayInfo
     let volume: Double
     let isPendingWrite: Bool
 
     var id: CGDirectDisplayID { display.id }
+    var shortcutLevel: Double { volume }
 }
 
 struct DisplayVolumeSnapshot: Equatable {
@@ -19,10 +20,7 @@ struct DisplayVolumeSnapshot: Equatable {
     let errorMessage: String?
 }
 
-enum DisplayVolumeWriteResult: Equatable {
-    case succeeded
-    case failed(message: String)
-}
+typealias DisplayVolumeWriteResult = DisplayWriteResult
 
 enum DisplayVolumeControllerError: Error, LocalizedError {
     case displayUnavailable(displayID: CGDirectDisplayID)
@@ -68,6 +66,7 @@ protocol DisplayVolumeControlling: AnyObject {
 
     func refresh()
     func snapshot() -> DisplayVolumeSnapshot
+    func shortcutLevel(for displayID: CGDirectDisplayID) -> Double?
     func setVolume(
         _ value: Double,
         for displayID: CGDirectDisplayID,
@@ -81,6 +80,9 @@ protocol DisplayVolumeControlling: AnyObject {
 }
 
 extension DisplayVolumeControlling {
+    func shortcutLevel(for displayID: CGDirectDisplayID) -> Double? {
+        snapshot().displays.first { $0.id == displayID }?.shortcutLevel
+    }
     func cancelOutstandingWrites() {}
 }
 

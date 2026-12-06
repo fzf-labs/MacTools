@@ -53,19 +53,26 @@ final class JSONEditorRenderingTests: XCTestCase {
 
     @MainActor
     func testLongDocumentScrollsToTheLastLine() throws {
-        let source = "{\n" + (1...120).map { "\"item\($0)\": \($0)" }.joined(separator: ",\n") + "\n}"
+        for (lineCount, frameWidth) in [(65, 570), (120, 760), (220, 920)] {
+            try assertLastLineCanScrollIntoView(lineCount: lineCount, frameWidth: CGFloat(frameWidth))
+        }
+    }
+
+    @MainActor
+    private func assertLastLineCanScrollIntoView(lineCount: Int, frameWidth: CGFloat) throws {
+        let source = "{\n" + (1...lineCount).map { "\"item\($0)\": \($0)" }.joined(separator: ",\n") + "\n}"
         let session = JSONEditorSession()
         session.edit(source)
         defer { session.reset() }
 
-        let window = makeWorkspace(session: session)
+        let window = makeWorkspace(session: session, width: frameWidth)
         let content = try XCTUnwrap(window.contentView)
         let editor = try XCTUnwrap(firstTextView(in: content))
         let layout = try XCTUnwrap(editor.layoutManager)
         let container = try XCTUnwrap(editor.textContainer)
         layout.ensureLayout(for: container)
 
-        let token = "item120"
+        let token = "item\(lineCount)"
         let tokenRange = (source as NSString).range(of: token)
         editor.scrollRangeToVisible(tokenRange)
         let origin = editor.textContainerOrigin
@@ -110,8 +117,8 @@ final class JSONEditorRenderingTests: XCTestCase {
     }
 
     @MainActor
-    private func makeWorkspace(session: JSONEditorSession) -> NSWindow {
-        let frame = NSRect(x: 0, y: 0, width: 760, height: 520)
+    private func makeWorkspace(session: JSONEditorSession, width: CGFloat = 760) -> NSWindow {
+        let frame = NSRect(x: 0, y: 0, width: width, height: 520)
         let content = NSHostingView(rootView: JSONEditorWorkspace(
             session: session, localization: PluginLocalization(bundle: .main)
         ))

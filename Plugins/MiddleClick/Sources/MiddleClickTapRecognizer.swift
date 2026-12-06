@@ -1,22 +1,9 @@
 import Foundation
+import MacToolsPluginKit
 
-struct MiddleClickContactSnapshot: Equatable, Sendable {
-    let identifier: Int
-    let x: Double
-    let y: Double
-
-    func distance(to other: MiddleClickContactSnapshot) -> Double {
+private extension TrackpadSensorContact {
+    func distance(to other: TrackpadSensorContact) -> Double {
         hypot(x - other.x, y - other.y)
-    }
-}
-
-struct MiddleClickContactFrame: Equatable, Sendable {
-    let deviceID: UInt64
-    let timestamp: TimeInterval
-    let contacts: [MiddleClickContactSnapshot]
-
-    var contactsByID: [Int: MiddleClickContactSnapshot] {
-        Dictionary(contacts.map { ($0.identifier, $0) }, uniquingKeysWith: { _, latest in latest })
     }
 }
 
@@ -37,9 +24,9 @@ struct MiddleClickTapThresholds: Equatable, Sendable {
 struct MiddleClickTapRecognizer: Sendable {
     private enum State: Sendable {
         case ready
-        case acquiring(initial: [Int: MiddleClickContactSnapshot], startedAt: TimeInterval)
+        case acquiring(initial: [Int: TrackpadSensorContact], startedAt: TimeInterval)
         case tracking(
-            initial: [Int: MiddleClickContactSnapshot],
+            initial: [Int: TrackpadSensorContact],
             startedAt: TimeInterval,
             isReleasing: Bool
         )
@@ -59,8 +46,9 @@ struct MiddleClickTapRecognizer: Sendable {
         self.thresholds = thresholds
     }
 
-    mutating func process(_ frame: MiddleClickContactFrame) -> Bool {
-        let active = frame.contactsByID
+    mutating func process(_ frame: TrackpadSensorFrame) -> Bool {
+        var active = [Int: TrackpadSensorContact](minimumCapacity: frame.contacts.count)
+        for contact in frame.contacts { active[contact.identifier] = contact }
 
         switch state {
         case .cancelled:
@@ -115,7 +103,6 @@ struct MiddleClickTapRecognizer: Sendable {
         case let .tracking(initial, startedAt, wasReleasing):
             let duration = frame.timestamp - startedAt
             guard duration <= thresholds.maximumDuration,
-                  active.keys.allSatisfy({ initial[$0] != nil }),
                   active.allSatisfy({ identifier, current in
                       guard let first = initial[identifier] else { return false }
                       return current.distance(to: first) <= thresholds.maximumMovement
@@ -187,7 +174,7 @@ final class MiddleClickTapPipeline: @unchecked Sendable {
     }
 
     /// Returns true when the frame completes a tap that still needs a synthesized middle click.
-    func process(_ frame: MiddleClickContactFrame) -> Bool {
+    func process(_ frame: TrackpadSensorFrame) -> Bool {
         lock.withLock {
             guard !isPaused else { return false }
             if frame.contacts.count == fingerCount {

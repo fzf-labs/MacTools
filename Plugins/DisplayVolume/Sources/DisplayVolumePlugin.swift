@@ -29,47 +29,6 @@ private struct DisplayVolumePluginProvider: PluginProvider {
     }
 }
 
-enum DisplayVolumeShortcutDirection: Equatable {
-    case decrease
-    case increase
-
-    var actionID: String {
-        switch self {
-        case .decrease:
-            return "display-volume.decrease"
-        case .increase:
-            return "display-volume.increase"
-        }
-    }
-
-    func title(localization: PluginLocalization) -> String {
-        switch self {
-        case .decrease:
-            return localization.string("shortcut.direction.decrease", defaultValue: "降低")
-        case .increase:
-            return localization.string("shortcut.direction.increase", defaultValue: "增加")
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .decrease:
-            return "speaker.wave.1.fill"
-        case .increase:
-            return "speaker.wave.3.fill"
-        }
-    }
-
-    var multiplier: Double {
-        switch self {
-        case .decrease:
-            return -1
-        case .increase:
-            return 1
-        }
-    }
-}
-
 @MainActor
 final class DisplayVolumePlugin:
     MacToolsPlugin,
@@ -79,6 +38,7 @@ final class DisplayVolumePlugin:
     PluginActionProviding
 {
     private enum Constants {
+        static let shortcutControl = DisplayShortcutControl.volume
         static let panelItemID = "control"
         static let displayControlPrefix = "display."
         static let volumeControlSuffix = ".volume"
@@ -120,7 +80,7 @@ final class DisplayVolumePlugin:
         controller: DisplayVolumeControlling? = nil,
         localization: PluginLocalization = PluginLocalization(bundle: .main),
         shortcutPreferences: DisplayShortcutPreferences? = nil,
-        mouseDisplayIDProvider: @escaping @MainActor () -> CGDirectDisplayID? = DisplayVolumePlugin.currentMouseDisplayID
+        mouseDisplayIDProvider: @escaping @MainActor () -> CGDirectDisplayID? = DisplayShortcutTargets.currentMouseDisplayID
     ) {
         self.localization = localization
         self.controller = controller ?? DisplayVolumeController(localization: localization)
@@ -212,14 +172,14 @@ final class DisplayVolumePlugin:
     }
 
     var actionDefinitions: [ActionDefinition] {
-        [DisplayVolumeShortcutDirection.decrease, .increase].map { direction in
+        DisplayShortcutDirection.allCases.map { direction in
             let title = localization.format(
                 "shortcut.titleFormat",
                 defaultValue: "%@音量",
                 direction.title(localization: localization)
             )
             return ActionDefinition(
-                key: ActionKey(providerID: metadata.id, actionID: direction.actionID),
+                key: ActionKey(providerID: metadata.id, actionID: Constants.shortcutControl.actionID(for: direction)),
                 title: title,
                 description: localization.format(
                     "shortcut.descriptionFormat",
@@ -230,7 +190,7 @@ final class DisplayVolumePlugin:
                     localization.string("metadata.title", defaultValue: "显示器音量"),
                     direction.title(localization: localization),
                 ],
-                systemImage: direction.systemImage,
+                systemImage: Constants.shortcutControl.icon(for: direction),
                 externalInvocationPolicy: .allowed,
                 capabilities: [.automatic, .background, .foregroundInteractive, .cancellable]
             )
@@ -238,7 +198,7 @@ final class DisplayVolumePlugin:
     }
 
     func actionAvailability(for reference: ActionReference) -> ActionAvailability {
-        guard Self.shortcutDirection(for: reference.key.actionID) != nil else {
+        guard Constants.shortcutControl.direction(for: reference.key.actionID) != nil else {
             return .unavailable(PluginKitLocalization.actionUnavailable)
         }
         return controller.snapshot().displays.isEmpty
@@ -252,12 +212,12 @@ final class DisplayVolumePlugin:
     }
 
     func beginAction(_ invocation: ActionInvocation) throws -> ActionExecutionHandle {
-        guard let direction = Self.shortcutDirection(for: invocation.reference.key.actionID) else {
+        guard let direction = Constants.shortcutControl.direction(for: invocation.reference.key.actionID) else {
             return ActionExecutionHandle { .failed(message: PluginKitLocalization.actionUnavailable) }
         }
         let snapshot = controller.snapshot()
-        let targetDisplayIDs = shortcutTargetDisplayIDs(in: snapshot)
-        guard !targetDisplayIDs.isEmpty else {
+        let targets = shortcutTargets(in: snapshot)
+        guard !targets.isEmpty else {
             let failureMessage = localization.string(
                 "action.unavailable.noDisplays",
                 defaultValue: "未检测到可调节音量的显示器。"
@@ -266,23 +226,8 @@ final class DisplayVolumePlugin:
                 .failed(message: failureMessage)
             }
         }
-        let targets = displays(for: targetDisplayIDs).map { display in
-            (display.id, min(1, max(0, display.volume + direction.multiplier / 100)))
-        }
-        let controller = controller
-        return ActionExecutionHandle {
-            var failures: [String] = []
-            for (displayID, target) in targets {
-                switch await controller.setVolumeAndWait(target, for: displayID) {
-                case .succeeded:
-                    continue
-                case let .failed(message):
-                    failures.append(message)
-                }
-            }
-            return failures.isEmpty
-                ? .succeeded()
-                : .failed(message: failures.joined(separator: "；"))
+        return DisplayShortcutTargets.action(for: targets, delta: direction.multiplier / 100) { [controller] value, id in
+            await controller.setVolumeAndWait(value, for: id)
         }
     }
 
@@ -444,8 +389,8 @@ final class DisplayVolumePlugin:
         "\(Int((volume * 100).rounded()))%"
     }
 
-    private func shortcutDefinition(direction: DisplayVolumeShortcutDirection) -> PluginShortcutDefinition {
-        let actionID = direction.actionID
+    private func shortcutDefinition(direction: DisplayShortcutDirection) -> PluginShortcutDefinition {
+        let actionID = Constants.shortcutControl.actionID(for: direction)
         let directionTitle = direction.title(localization: localization)
 
         return PluginShortcutDefinition(
@@ -465,79 +410,31 @@ final class DisplayVolumePlugin:
                 "shortcut.settingsGroupDescription",
                 defaultValue: "按所选作用范围调整显示器音量。"
             ),
-            settingsControlSystemImage: direction.systemImage
+            settingsControlSystemImage: Constants.shortcutControl.icon(for: direction)
         )
     }
 
     private func startShortcutAction(id: String) {
-        guard !shortcutRepeater.isActive(id), let direction = Self.shortcutDirection(for: id) else { return }
+        guard !shortcutRepeater.isActive(id), let direction = Constants.shortcutControl.direction(for: id) else { return }
         var snapshot = controller.snapshot()
         if snapshot.displays.isEmpty {
             controller.refresh()
             snapshot = controller.snapshot()
         }
-        let targetDisplayIDs = shortcutTargetDisplayIDs(in: snapshot)
-        guard !targetDisplayIDs.isEmpty else { return }
+        let targets = shortcutTargets(in: snapshot).map(\.id)
+        guard !targets.isEmpty else { return }
 
-        shortcutRepeater.start(id) { [weak self] step, phase in
-            guard let self else { return }
-            let delta = Double(step) / 100 * direction.multiplier
-            for display in displays(for: targetDisplayIDs) {
-                let value = phase == .ended ? display.volume : display.volume + delta
-                controller.setVolume(value, for: display.id, phase: phase)
-            }
-        }
+        shortcutRepeater.start(
+            id, targets: targets, multiplier: direction.multiplier,
+            level: { [weak controller] in controller?.shortcutLevel(for: $0) },
+            write: { [weak controller] value, id, phase in controller?.setVolume(value, for: id, phase: phase) }
+        )
     }
 
-    private func displays(for displayIDs: [CGDirectDisplayID]) -> [DisplayVolumeDisplay] {
-        let displaysByID = Dictionary(uniqueKeysWithValues: controller.snapshot().displays.map { ($0.id, $0) })
-        return displayIDs.compactMap { displaysByID[$0] }
-    }
-
-    private func shortcutTargetDisplayIDs(in snapshot: DisplayVolumeSnapshot) -> [CGDirectDisplayID] {
-        switch shortcutPreferences.targetMode {
-        case .followsMouse:
-            if let mouseDisplayID = mouseDisplayIDProvider(),
-               snapshot.displays.contains(where: { $0.id == mouseDisplayID }) {
-                return [mouseDisplayID]
-            }
-
-            if let mainDisplay = snapshot.displays.first(where: { $0.display.isMain }) {
-                return [mainDisplay.id]
-            }
-
-            return snapshot.displays.first.map { [$0.id] } ?? []
-        case .allDisplays:
-            return snapshot.displays.map(\.id)
-        }
-    }
-
-    static func shortcutDirection(for actionID: String) -> DisplayVolumeShortcutDirection? {
-        switch actionID {
-        case DisplayVolumeShortcutDirection.decrease.actionID:
-            return .decrease
-        case DisplayVolumeShortcutDirection.increase.actionID:
-            return .increase
-        default:
-            return nil
-        }
-    }
-
-    private static func currentMouseDisplayID() -> CGDirectDisplayID? {
-        let mouseLocation = NSEvent.mouseLocation
-        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouseLocation) }) else {
-            return nil
-        }
-
-        return displayID(for: screen)
-    }
-
-    private static func displayID(for screen: NSScreen) -> CGDirectDisplayID? {
-        guard let screenNumber = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
-            return nil
-        }
-
-        return screenNumber.uint32Value
+    private func shortcutTargets(in snapshot: DisplayVolumeSnapshot) -> [DisplayVolumeDisplay] {
+        DisplayShortcutTargets.select(
+            from: snapshot.displays, mode: shortcutPreferences.targetMode, mouseDisplayID: mouseDisplayIDProvider
+        )
     }
 }
 

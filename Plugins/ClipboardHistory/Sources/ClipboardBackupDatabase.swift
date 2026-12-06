@@ -8,6 +8,11 @@ final class ClipboardBackupDatabase {
     let handle: OpaquePointer
     let key: SymmetricKey
     private static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+    private struct InsertKey: Hashable {
+        let schema: Schema
+        let table: ClipboardBackupRecord.Table
+    }
+    private var inserts: [InsertKey: OpaquePointer] = [:]
 
     init(url: URL, key: SymmetricKey, create: Bool = false, createTables: Bool = true) throws {
         var database: OpaquePointer?
@@ -27,14 +32,17 @@ final class ClipboardBackupDatabase {
                 try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
                 if createTables {
                     for table in ClipboardBackupRecord.Table.allCases {
-                        try execute("CREATE TABLE IF NOT EXISTS \(table.rawValue) (id TEXT PRIMARY KEY NOT NULL, metadata BLOB NOT NULL, payload BLOB NOT NULL)")
+                        try execute(table.createSQL)
                     }
                 }
             }
         } catch { sqlite3_close(database); throw error }
     }
 
-    deinit { sqlite3_close(handle) }
+    deinit {
+        for statement in inserts.values { sqlite3_finalize(statement) }
+        sqlite3_close(handle)
+    }
 
     func useDurableRollbackJournal() throws {
         let statement = try statement("PRAGMA journal_mode=DELETE")
@@ -94,10 +102,9 @@ final class ClipboardBackupDatabase {
     }
 
     func open(table: ClipboardBackupRecord.Table, id: UUID, metadata: Data, payload: Data) throws -> ClipboardBackupRecord {
-        let prefix = table == .items ? "MTH" : "MTS"
         return try ClipboardBackupRecord(table: table, id: id,
-            metadata: decrypt(metadata, magic: prefix + "M1", id: id),
-            payload: decrypt(payload, magic: prefix + "P1", id: id))
+            metadata: decrypt(metadata, envelope: table.metadataEnvelope, id: id),
+            payload: decrypt(payload, envelope: table.payloadEnvelope, id: id))
     }
 
     func lookup(table: ClipboardBackupRecord.Table, id: UUID) throws -> ClipboardBackupRecord? {
@@ -111,18 +118,29 @@ final class ClipboardBackupDatabase {
     }
 
     func put(_ record: ClipboardBackupRecord, into schema: Schema = .main) throws {
-        let prefix = record.table == .items ? "MTH" : "MTS"
         try putRaw(table: record.table, id: record.id,
-                   metadata: encrypt(record.metadata, magic: prefix + "M1", id: record.id),
-                   payload: encrypt(record.payload, magic: prefix + "P1", id: record.id),
+                   metadata: encrypt(record.metadata, envelope: record.table.metadataEnvelope, id: record.id),
+                   payload: encrypt(record.payload, envelope: record.table.payloadEnvelope, id: record.id),
                    into: schema)
     }
 
     func putRaw(table: ClipboardBackupRecord.Table, id: UUID, metadata: Data, payload: Data,
                 into schema: Schema = .main) throws {
-        let statement = try statement("INSERT INTO \(schema.rawValue).\(table.rawValue) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET metadata=excluded.metadata, payload=excluded.payload")
-        defer { sqlite3_finalize(statement) }
-        sqlite3_bind_text(statement, 1, id.uuidString, -1, Self.transient)
+        let key = InsertKey(schema: schema, table: table)
+        let statement: OpaquePointer
+        if let cached = inserts[key] {
+            statement = cached
+        } else {
+            statement = try self.statement("INSERT INTO \(schema.rawValue).\(table.rawValue) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET metadata=excluded.metadata, payload=excluded.payload")
+            inserts[key] = statement
+        }
+        defer {
+            sqlite3_reset(statement)
+            sqlite3_clear_bindings(statement)
+        }
+        guard sqlite3_bind_text(statement, 1, id.uuidString, -1, Self.transient) == SQLITE_OK else {
+            throw ClipboardBackupError.storage
+        }
         try bind(metadata, at: 2, to: statement)
         try bind(payload, at: 3, to: statement)
         guard sqlite3_step(statement) == SQLITE_DONE else { throw ClipboardBackupError.storage }
@@ -133,6 +151,14 @@ final class ClipboardBackupDatabase {
     }
 
     func fingerprint() throws -> Data {
+        try fingerprint(copyingTo: nil)
+    }
+
+    func copyRowsAndFingerprint(to destination: ClipboardBackupDatabase) throws -> Data {
+        try destination.transaction { try fingerprint(copyingTo: destination) }
+    }
+
+    private func fingerprint(copyingTo destination: ClipboardBackupDatabase?) throws -> Data {
         var digest = SHA256()
         try forEachRaw { table, id, metadata, payload in
             digest.update(data: Data((table.rawValue + id.uuidString).utf8))
@@ -140,6 +166,7 @@ final class ClipboardBackupDatabase {
             digest.update(data: metadata)
             digest.update(data: ClipboardBackupArchive.integer(UInt64(payload.count)))
             digest.update(data: payload)
+            try destination?.putRaw(table: table, id: id, metadata: metadata, payload: payload)
         }
         return Data(digest.finalize())
     }
@@ -171,7 +198,7 @@ final class ClipboardBackupDatabase {
             }
             try autoreleasepool {
                 let metadata = try JSONDecoder().decode(ClipboardBackupRecord.Snippet.self,
-                    from: decrypt(column(statement, 1), magic: "MTSM1", id: id))
+                    from: decrypt(column(statement, 1), envelope: .savedMetadata, id: id))
                 if let keyword = metadata.keyword {
                     try indexKeyword(keyword, id: id)
                     try orderKeyword(id: id, originalID: id, isLocal: true)
@@ -218,7 +245,7 @@ final class ClipboardBackupDatabase {
                     disabled.keyword = nil
                     let update = try self.statement("UPDATE saved_items SET metadata=?1 WHERE id=?2")
                     defer { sqlite3_finalize(update) }
-                    try bind(encrypt(JSONEncoder().encode(disabled), magic: "MTSM1", id: id), at: 1, to: update)
+                    try bind(encrypt(JSONEncoder().encode(disabled), envelope: .savedMetadata, id: id), at: 1, to: update)
                     sqlite3_bind_text(update, 2, id.uuidString, -1, Self.transient)
                     guard sqlite3_step(update) == SQLITE_DONE else { throw ClipboardBackupError.storage }
                     try onDisabled(id, originalID, metadata)
@@ -235,7 +262,7 @@ final class ClipboardBackupDatabase {
         sqlite3_bind_text(statement, 1, id.uuidString, -1, Self.transient)
         guard sqlite3_step(statement) == SQLITE_ROW else { throw ClipboardBackupError.storage }
         return try JSONDecoder().decode(ClipboardBackupRecord.Snippet.self,
-            from: decrypt(column(statement, 0), magic: "MTSM1", id: id))
+            from: decrypt(column(statement, 0), envelope: .savedMetadata, id: id))
     }
 
     func indexKeyword(_ keyword: String, id: UUID) throws {
@@ -266,7 +293,7 @@ final class ClipboardBackupDatabase {
             let statement = try statement("INSERT INTO missing_references(id,path) VALUES (?1,?2)")
             defer { sqlite3_finalize(statement) }
             sqlite3_bind_text(statement, 1, id.uuidString, -1, Self.transient)
-            try bind(encrypt(Data(path.utf8), magic: "MTBF1", id: id), at: 2, to: statement)
+            try bind(encrypt(Data(path.utf8), envelope: .missingReference, id: id), at: 2, to: statement)
             guard sqlite3_step(statement) == SQLITE_DONE else { throw ClipboardBackupError.storage }
         }
     }
@@ -282,7 +309,7 @@ final class ClipboardBackupDatabase {
         while result == SQLITE_ROW {
             try Task.checkCancellation()
             guard let text = sqlite3_column_text(statement, 0), let id = UUID(uuidString: String(cString: text)),
-                  let path = String(data: try decrypt(column(statement, 1), magic: "MTBF1", id: id), encoding: .utf8) else {
+                  let path = String(data: try decrypt(column(statement, 1), envelope: .missingReference, id: id), encoding: .utf8) else {
                 throw ClipboardBackupError.invalidArchive
             }
             paths.append(path)
@@ -305,17 +332,13 @@ final class ClipboardBackupDatabase {
         return Data(bytes: bytes, count: count)
     }
 
-    private func encrypt(_ data: Data, magic: String, id: UUID) throws -> Data {
-        let sealed = try AES.GCM.seal(data, using: key, authenticating: Data(id.uuidString.utf8))
-        guard let combined = sealed.combined else { throw ClipboardBackupError.invalidArchive }
-        return Data(magic.utf8) + combined
+    private func encrypt(_ data: Data, envelope: ClipboardRowEnvelope, id: UUID) throws -> Data {
+        do { return try envelope.seal(data, key: key, id: id.uuidString) }
+        catch ClipboardHistoryStoreError.invalidEnvelope { throw ClipboardBackupError.invalidArchive }
     }
 
-    private func decrypt(_ data: Data, magic: String, id: UUID) throws -> Data {
-        guard data.starts(with: Data(magic.utf8)) else { throw ClipboardBackupError.invalidArchive }
-        do {
-            return try AES.GCM.open(AES.GCM.SealedBox(combined: Data(data.dropFirst(5))), using: key,
-                                    authenticating: Data(id.uuidString.utf8))
-        } catch { throw ClipboardBackupError.invalidArchive }
+    private func decrypt(_ data: Data, envelope: ClipboardRowEnvelope, id: UUID) throws -> Data {
+        do { return try envelope.open(data, key: key, id: id.uuidString) }
+        catch { throw ClipboardBackupError.invalidArchive }
     }
 }

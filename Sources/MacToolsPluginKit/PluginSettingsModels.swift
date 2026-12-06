@@ -34,6 +34,7 @@ public struct PluginSettingsPage {
     /// Frozen legacy surface. New plugins must not use it: host task UI belongs
     /// in a plugin-owned window (`PluginWorkspaceWindowPresenter`) and the
     /// settings page must be a form. Published manifests reject `workspace`.
+    @available(*, deprecated, message: "Task UI belongs in PluginWorkspaceWindowPresenter; return PluginSettingsPage.form or nil instead.")
     public static func workspace<Content: View>(
         description: String? = nil,
         scrolling: PluginSettingsWorkspaceScrolling = .selfManaged,

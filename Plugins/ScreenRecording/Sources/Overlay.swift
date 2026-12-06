@@ -2,46 +2,21 @@ import AppKit
 import MacToolsPluginKit
 
 @MainActor
-final class OverlayWindow: NSPanel {
+final class OverlayWindow: CaptureOverlayPanel {
     var onRecord: ((NSRect, RecordingControlsView.TargetKind) -> Void)?
     var onWindowSelection: (() -> Void)?
     var onRecordingFolder: (() -> Void)?
     var onCancel: (() -> Void)?
 
     init(screen: NSScreen, environment: RecordingEnvironment) {
-        super.init(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel],
-                   backing: .buffered, defer: false)
-        isFloatingPanel = true
-        becomesKeyOnlyIfNeeded = false
-        isOpaque = true
-        // The native backing must also be opaque so screen-edge clicks cannot pass through.
-        backgroundColor = .black
-        hasShadow = false
-        isMovable = false
-        isMovableByWindowBackground = false
-        // Full-display panels must not use AppKit's inferred ordering animation.
-        animationBehavior = .none
-        hidesOnDeactivate = false
-        sharingType = .none
-        isReleasedWhenClosed = false
-        acceptsMouseMovedEvents = true
-        // Reused panels must be able to join other applications' full-screen Spaces.
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .canJoinAllApplications, .stationary]
-        // Set the final level after panel flags; isFloatingPanel resets it to .floating.
-        level = .screenSaver
-
-        let view = OverlayView(frame: NSRect(origin: .zero, size: screen.frame.size),
-                               environment: environment)
-        contentView = view
-        setFrame(screen.frame, display: false)
-        view.layoutSubtreeIfNeeded()
+        let view = OverlayView(frame: NSRect(origin: .zero, size: screen.frame.size), environment: environment)
+        super.init(screen: screen, view: view)
     }
 
-    func prepare(screen: NSScreen, frozen: CGImage, windows: [NSRect]) {
+    func prepare(screen: NSScreen, frozen: CGImage) {
         guard let view = contentView as? OverlayView else { return }
-        setFrame(screen.frame, display: false)
-        colorSpace = frozen.colorSpace.flatMap(NSColorSpace.init(cgColorSpace:)) ?? screen.colorSpace
-        view.prepare(frozen: frozen, windows: windows)
+        prepareFrame(screen: screen, frozen: frozen)
+        view.prepare(frozen: frozen)
         view.onRecord = { [weak self] rect, kind in self?.onRecord?(rect, kind) }
         view.onWindowSelection = { [weak self] in self?.onWindowSelection?() }
         view.onRecordingFolder = { [weak self] in self?.onRecordingFolder?() }
@@ -49,30 +24,12 @@ final class OverlayWindow: NSPanel {
         makeFirstResponder(view)
     }
 
-    /// Finish layout and drawing while hidden, before the coordinator orders any display.
-    func prepareForPresentation() {
-        (contentView as? OverlayView)?.prepareForPresentation()
-        contentView?.layoutSubtreeIfNeeded()
-        contentView?.displayIfNeeded()
-        displayIfNeeded()
-    }
-
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { false }
-
-    func dismiss() {
-        orderOut(nil)
-        makeFirstResponder(nil)
-        (contentView as? OverlayView)?.stop()
+    override func dismiss() {
+        super.dismiss()
         onRecord = nil
         onWindowSelection = nil
         onRecordingFolder = nil
         onCancel = nil
-    }
-
-    override func close() {
-        (contentView as? OverlayView)?.stop()
-        super.close()
     }
 }
 
@@ -83,19 +40,16 @@ private enum Drag {
 }
 
 @MainActor
-final class OverlayView: NSView {
+final class OverlayView: CaptureOverlayView {
     var onRecord: ((NSRect, RecordingControlsView.TargetKind) -> Void)?
     var onWindowSelection: (() -> Void)?
     var onRecordingFolder: (() -> Void)?
     var onCancel: (() -> Void)?
-    var onPointerActivity: (() -> Void)?
-    var onSelectionClaim: (() -> Void)?
-    var hasSelection: Bool { anchor != nil || (editing && !selection.isEmpty) || isApplicationRecording }
+    override var hasSelection: Bool { anchor != nil || (editing && !selection.isEmpty) || isApplicationRecording }
     private var ownsControls = true
     private var dockOrigin: NSPoint?
 
 
-    private var cgImage: CGImage?
     private var scale: CGFloat = 1
     private var backdrop: CaptureBackdrop?
     private var selectionChrome: CaptureSelectionChrome?
@@ -103,7 +57,6 @@ final class OverlayView: NSView {
     private let magnifier: CaptureMagnifierView
     private let environment: RecordingEnvironment
 
-    private var windowRects: [NSRect] = []
     private var hoverRect: NSRect?
     private var lastMouse: NSPoint?
     private var selection: NSRect = .zero
@@ -121,7 +74,7 @@ final class OverlayView: NSView {
 
     init(frame: NSRect, environment: RecordingEnvironment) {
         self.environment = environment
-        sizeBadge = CaptureSizeBadge(environment: environment)
+        sizeBadge = CaptureSizeBadge()
         magnifier = CaptureMagnifierView {
             .init(position: environment.string("overlay.magnifier.position", "坐标：%d, %d"),
                   rgb: environment.string("overlay.magnifier.rgb", "RGB: %d, %d, %d"))
@@ -137,13 +90,12 @@ final class OverlayView: NSView {
         buildRecordBar()
     }
 
-    func prepare(frozen image: CGImage, windows: [NSRect]) {
+    func prepare(frozen image: CGImage) {
         stop()
         cgImage = image
         scale = CGFloat(image.width) / bounds.width
         magnifier.prepare(image: image, size: bounds.size)
-        sizeBadge.prepare()
-        windowRects = windows.map { $0.intersection(bounds) }
+        sizeBadge.prepare(sizeFormat: environment.string("overlay.selection.size", "%d × %d%@"))
         recordingWindows = []
         selectedRecordingWindow = nil
         recordingControls.selectTarget(.region, canStart: false)
@@ -153,7 +105,7 @@ final class OverlayView: NSView {
         updateSelectionPresentation()
     }
 
-    func prepareForPresentation() {
+    override func prepareForPresentation() {
         updateSelectionPresentation()
         if ownsControls {
             recordingControls.activate()
@@ -162,8 +114,8 @@ final class OverlayView: NSView {
     }
 
     /// Remove session state while keeping the native controls available for reuse.
-    func stop() {
-        trackingAreas.forEach(removeTrackingArea)
+    override func stop() {
+        super.stop()
         CaptureDock.hide(recordBar)
         pointerInside = false
         hoverRect = nil
@@ -175,12 +127,10 @@ final class OverlayView: NSView {
         editing = false
         dockOrigin = nil
         ownsControls = true
-        windowRects.removeAll()
         recordingDisplay = nil
         recordingWindows.removeAll()
         selectedRecordingWindow = nil
         recordingControls?.deactivate()
-        cgImage = nil
         backdrop?.clear()
         selectionChrome?.clear()
         sizeBadge.isHidden = true
@@ -189,8 +139,6 @@ final class OverlayView: NSView {
         onWindowSelection = nil
         onRecordingFolder = nil
         onCancel = nil
-        onPointerActivity = nil
-        onSelectionClaim = nil
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -213,41 +161,8 @@ final class OverlayView: NSView {
         magnifier.update(at: pointerInside && !editing && !isApplicationRecording ? lastMouse : nil, in: bounds)
     }
 
-    override var acceptsFirstResponder: Bool { true }
-    override var mouseDownCanMoveWindow: Bool { false }
-
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-    override func mouseEntered(with event: NSEvent) {
-        onPointerActivity?()
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        onPointerActivity?()
-    }
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        trackingAreas.forEach(removeTrackingArea)
-        guard cgImage != nil else { return }
-        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways,
-                                                            .inVisibleRect, .enabledDuringMouseDrag],
-                                       owner: self, userInfo: nil))
-    }
-
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        guard cgImage != nil else { return }
-        if window == nil { updatePointer(at: nil) }
-        else { onPointerActivity?() }
-    }
-
-    override func mouseMoved(with event: NSEvent) {
-        onPointerActivity?()
-    }
-
     /// Only the session's pointer tracker supplies a location; nil clears transient hover UI.
-    func updatePointer(at point: NSPoint?) {
+    override func updatePointer(at point: NSPoint?) {
         guard cgImage != nil else { return }
         guard let p = point, isMousePoint(p, in: bounds) else {
             setPointerInside(false)
@@ -423,7 +338,7 @@ final class OverlayView: NSView {
         placeRecordingBar()
     }
 
-    func setControlsOwner(_ value: Bool) {
+    override func setControlsOwner(_ value: Bool) {
         guard ownsControls != value else { return }
         ownsControls = value
         if value { recordingControls.activate() }
@@ -435,7 +350,7 @@ final class OverlayView: NSView {
     }
 
     /// Clears the old display's editable state without releasing its frozen desktop or callbacks.
-    func discardSelectionForTransfer() {
+    override func discardSelectionForTransfer() {
         selection = .zero
         editing = false
         anchor = nil
@@ -466,13 +381,9 @@ final class OverlayView: NSView {
         recordBar.isHidden = true
     }
 
-    func beginPreparedTarget(_ kind: RecordingControlsView.TargetKind) {
+    func beginRegionSelection() {
         recordingControls.activate()
-        if kind == .window {
-            beginWindowSelection()
-            return
-        }
-        selectRecordingTarget(kind)
+        selectRecordingTarget(.region)
     }
 
     func beginWindowSelection() {

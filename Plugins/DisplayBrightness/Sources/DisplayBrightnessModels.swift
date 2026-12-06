@@ -19,13 +19,14 @@ struct DisplayBrightnessObservation: Sendable {
     }
 }
 
-struct DisplayBrightnessDisplay: Identifiable, Equatable {
+struct DisplayBrightnessDisplay: Identifiable, Equatable, DisplayShortcutTarget {
     let display: DisplayInfo
     let brightness: Double
     let isPendingWrite: Bool
     var isReady: Bool = true
 
     var id: CGDirectDisplayID { display.id }
+    var shortcutLevel: Double { brightness }
 }
 
 struct DisplayBrightnessSnapshot: Equatable {
@@ -33,10 +34,7 @@ struct DisplayBrightnessSnapshot: Equatable {
     let errorMessage: String?
 }
 
-enum DisplayBrightnessWriteResult: Equatable {
-    case succeeded
-    case failed(message: String)
-}
+typealias DisplayBrightnessWriteResult = DisplayWriteResult
 
 enum DisplayBrightnessControllerError: Error, LocalizedError {
     case displayUnavailable(displayID: CGDirectDisplayID)
@@ -94,6 +92,7 @@ protocol DisplayBrightnessControlling: AnyObject {
 
     func refresh()
     func snapshot() -> DisplayBrightnessSnapshot
+    func shortcutLevel(for displayID: CGDirectDisplayID) -> Double?
     func setBrightness(
         _ value: Double,
         for displayID: CGDirectDisplayID,
@@ -108,6 +107,9 @@ protocol DisplayBrightnessControlling: AnyObject {
 }
 
 extension DisplayBrightnessControlling {
+    func shortcutLevel(for displayID: CGDirectDisplayID) -> Double? {
+        snapshot().displays.first { $0.id == displayID }?.shortcutLevel
+    }
     func cancelOutstandingWrites() {}
     func observeBrightness(for displayID: CGDirectDisplayID) async -> DisplayBrightnessObservation? { nil }
 }

@@ -5,3 +5,4 @@ settings:
 core:
   sources:
     - ../../Sources/PluginSupport/PortablePreferencesStore.swift
+    - ../../Sources/Core/MultitouchSupport/TrackpadListenerRecovery.swift

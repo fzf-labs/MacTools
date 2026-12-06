@@ -28,47 +28,6 @@ private struct DisplayBrightnessPluginProvider: PluginProvider {
     }
 }
 
-enum DisplayBrightnessShortcutDirection: Equatable {
-    case decrease
-    case increase
-
-    var actionID: String {
-        switch self {
-        case .decrease:
-            return "display-brightness.decrease"
-        case .increase:
-            return "display-brightness.increase"
-        }
-    }
-
-    func title(localization: PluginLocalization) -> String {
-        switch self {
-        case .decrease:
-            return localization.string("shortcut.direction.decrease", defaultValue: "降低")
-        case .increase:
-            return localization.string("shortcut.direction.increase", defaultValue: "增加")
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .decrease:
-            return "sun.min.fill"
-        case .increase:
-            return "sun.max.fill"
-        }
-    }
-
-    var multiplier: Double {
-        switch self {
-        case .decrease:
-            return -1
-        case .increase:
-            return 1
-        }
-    }
-}
-
 @MainActor
 final class DisplayBrightnessPlugin:
     MacToolsPlugin, PluginShortcutEventHandling, DisplayTopologyRefreshing, PluginSettingsSearchProviding, PluginActionProviding {
@@ -81,6 +40,7 @@ final class DisplayBrightnessPlugin:
     }
 
     private enum Constants {
+        static let shortcutControl = DisplayShortcutControl.brightness
         static let setBrightnessActionID = "set-brightness"
         static let displayControlPrefix = "display."
         static let brightnessControlSuffix = ".brightness"
@@ -133,7 +93,7 @@ final class DisplayBrightnessPlugin:
         displayDisableCoordinator: (any DisplayDisableCoordinating)? = nil,
         showsDisplayDisableControls: Bool = true,
         shortcutPreferences: DisplayShortcutPreferences? = nil,
-        mouseDisplayIDProvider: @escaping @MainActor () -> CGDirectDisplayID? = DisplayBrightnessPlugin.currentMouseDisplayID
+        mouseDisplayIDProvider: @escaping @MainActor () -> CGDirectDisplayID? = DisplayShortcutTargets.currentMouseDisplayID
     ) {
         self.localization = localization
         self.controller = controller ?? DisplayBrightnessController(localization: localization)
@@ -232,14 +192,14 @@ final class DisplayBrightnessPlugin:
     }
 
     var actionDefinitions: [ActionDefinition] {
-        let brightnessActions = [DisplayBrightnessShortcutDirection.decrease, .increase].map { direction in
+        let brightnessActions = DisplayShortcutDirection.allCases.map { direction in
             let title = localization.format(
                 "shortcut.titleFormat",
                 defaultValue: "%@亮度",
                 direction.title(localization: localization)
             )
             return ActionDefinition(
-                key: ActionKey(providerID: metadata.id, actionID: direction.actionID),
+                key: ActionKey(providerID: metadata.id, actionID: Constants.shortcutControl.actionID(for: direction)),
                 title: title,
                 description: localization.format(
                     "shortcut.descriptionFormat",
@@ -250,7 +210,7 @@ final class DisplayBrightnessPlugin:
                     localization.string("metadata.title", defaultValue: "显示器亮度"),
                     direction.title(localization: localization),
                 ],
-                systemImage: direction.systemImage,
+                systemImage: Constants.shortcutControl.icon(for: direction),
                 externalInvocationPolicy: .allowed,
                 capabilities: [.automatic, .background, .foregroundInteractive, .cancellable]
             )
@@ -311,9 +271,9 @@ final class DisplayBrightnessPlugin:
         if reference.key.actionID == Constants.setBrightnessActionID {
             return voiceBrightnessTarget(reference) == nil ? .unavailable(PluginKitLocalization.actionUnavailable) : .available
         }
-        if Self.shortcutDirection(for: reference.key.actionID) != nil {
+        if Constants.shortcutControl.direction(for: reference.key.actionID) != nil {
             let snapshot = controller.snapshot()
-            return shortcutTargetDisplayIDs(in: snapshot).isEmpty
+            return shortcutTargets(in: snapshot).isEmpty
                 ? .unavailable(
                     snapshot.displays.isEmpty ? localization.string(
                         "action.unavailable.noDisplays",
@@ -389,12 +349,12 @@ final class DisplayBrightnessPlugin:
             }
         }
 
-        guard let direction = Self.shortcutDirection(for: invocation.reference.key.actionID) else {
+        guard let direction = Constants.shortcutControl.direction(for: invocation.reference.key.actionID) else {
             return ActionExecutionHandle { .failed(message: PluginKitLocalization.actionUnavailable) }
         }
         let snapshot = controller.snapshot()
-        let targetDisplayIDs = shortcutTargetDisplayIDs(in: snapshot)
-        guard !targetDisplayIDs.isEmpty else {
+        let targets = shortcutTargets(in: snapshot)
+        guard !targets.isEmpty else {
             let failureMessage = localization.string(
                 "action.unavailable.noDisplays",
                 defaultValue: "未检测到可调节亮度的显示器。"
@@ -403,23 +363,8 @@ final class DisplayBrightnessPlugin:
                 .failed(message: failureMessage)
             }
         }
-        let targets = displays(for: targetDisplayIDs).map { display in
-            (display.id, min(1, max(0, display.brightness + direction.multiplier / 100)))
-        }
-        let controller = controller
-        return ActionExecutionHandle {
-            var failures: [String] = []
-            for (displayID, target) in targets {
-                switch await controller.setBrightnessAndWait(target, for: displayID) {
-                case .succeeded:
-                    continue
-                case let .failed(message):
-                    failures.append(message)
-                }
-            }
-            return failures.isEmpty
-                ? .succeeded()
-                : .failed(message: failures.joined(separator: "；"))
+        return DisplayShortcutTargets.action(for: targets, delta: direction.multiplier / 100) { [controller] value, id in
+            await controller.setBrightnessAndWait(value, for: id)
         }
     }
 
@@ -728,8 +673,8 @@ final class DisplayBrightnessPlugin:
         SystemDisplayDisableService()
     }
 
-    private func shortcutDefinition(direction: DisplayBrightnessShortcutDirection) -> PluginShortcutDefinition {
-        let actionID = direction.actionID
+    private func shortcutDefinition(direction: DisplayShortcutDirection) -> PluginShortcutDefinition {
+        let actionID = Constants.shortcutControl.actionID(for: direction)
         let directionTitle = direction.title(localization: localization)
 
         return PluginShortcutDefinition(
@@ -749,85 +694,35 @@ final class DisplayBrightnessPlugin:
                 "shortcut.settingsGroupDescription",
                 defaultValue: "按所选作用范围调整显示器亮度。"
             ),
-            settingsControlSystemImage: direction.systemImage
+            settingsControlSystemImage: Constants.shortcutControl.icon(for: direction)
         )
     }
 
     private func startShortcutAction(id: String) {
-        guard !shortcutRepeater.isActive(id), let direction = Self.shortcutDirection(for: id) else { return }
+        guard !shortcutRepeater.isActive(id), let direction = Constants.shortcutControl.direction(for: id) else { return }
         var snapshot = controller.snapshot()
         if snapshot.displays.isEmpty {
             controller.refresh()
             snapshot = controller.snapshot()
         }
-        let targetDisplayIDs = shortcutTargetDisplayIDs(in: snapshot)
-        guard !targetDisplayIDs.isEmpty else { return }
+        let targets = shortcutTargets(in: snapshot).map(\.id)
+        guard !targets.isEmpty else { return }
 
-        shortcutRepeater.start(id) { [weak self] step, phase in
-            guard let self else { return }
-            let delta = Double(step) / 100 * direction.multiplier
-            for display in displays(for: targetDisplayIDs) {
-                let value = phase == .ended ? display.brightness : display.brightness + delta
-                controller.setBrightness(value, for: display.id, phase: phase)
-            }
-        }
+        shortcutRepeater.start(
+            id, targets: targets, multiplier: direction.multiplier,
+            level: { [weak controller] in controller?.shortcutLevel(for: $0) },
+            write: { [weak controller] value, id, phase in controller?.setBrightness(value, for: id, phase: phase) }
+        )
     }
 
-    private func displays(for displayIDs: [CGDirectDisplayID]) -> [DisplayBrightnessDisplay] {
-        let displaysByID = Dictionary(uniqueKeysWithValues: controller.snapshot().displays.map { ($0.id, $0) })
-        return displayIDs.compactMap { displaysByID[$0] }
-    }
-
-    private func shortcutTargetDisplayIDs(in snapshot: DisplayBrightnessSnapshot) -> [CGDirectDisplayID] {
-        let displays = snapshot.displays.filter(\.isReady)
-        switch shortcutPreferences.targetMode {
-        case .followsMouse:
-            if let mouseDisplayID = mouseDisplayIDProvider(),
-               let mouseDisplay = snapshot.displays.first(where: { $0.id == mouseDisplayID }) {
-                return mouseDisplay.isReady ? [mouseDisplayID] : []
-            }
-
-            if let mainDisplay = snapshot.displays.first(where: { $0.display.isMain }) {
-                return mainDisplay.isReady ? [mainDisplay.id] : []
-            }
-
-            return snapshot.displays.first.flatMap { $0.isReady ? [$0.id] : nil } ?? []
-        case .allDisplays:
-            guard displays.count == snapshot.displays.count else { return [] }
-            return displays.map(\.id)
-        }
+    private func shortcutTargets(in snapshot: DisplayBrightnessSnapshot) -> [DisplayBrightnessDisplay] {
+        DisplayShortcutTargets.select(
+            from: snapshot.displays, mode: shortcutPreferences.targetMode, mouseDisplayID: mouseDisplayIDProvider
+        )
     }
 
     private var readingBrightnessTitle: String {
         localization.string("panel.status.readingBrightness", defaultValue: "正在读取…")
-    }
-
-    static func shortcutDirection(for actionID: String) -> DisplayBrightnessShortcutDirection? {
-        switch actionID {
-        case DisplayBrightnessShortcutDirection.decrease.actionID:
-            return .decrease
-        case DisplayBrightnessShortcutDirection.increase.actionID:
-            return .increase
-        default:
-            return nil
-        }
-    }
-
-    private static func currentMouseDisplayID() -> CGDirectDisplayID? {
-        let mouseLocation = NSEvent.mouseLocation
-        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouseLocation) }) else {
-            return nil
-        }
-
-        return displayID(for: screen)
-    }
-
-    private static func displayID(for screen: NSScreen) -> CGDirectDisplayID? {
-        guard let screenNumber = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
-            return nil
-        }
-
-        return screenNumber.uint32Value
     }
 }
 
@@ -852,7 +747,7 @@ extension DisplayBrightnessPlugin: PluginPortablePreferencesProviding,
 extension DisplayBrightnessPlugin: PluginVoiceQueryProviding, PluginVoiceParameterizedActionProviding, PluginActionExposureProviding {
     func exposurePolicy(for reference: ActionReference, on surface: ActionExposureSurface) -> ActionExposurePolicy {
         // Shortcut increments use cursor/user-configured targets. Voice always resolves its explicit display first.
-        if surface.rawValue == "voice-control", Self.shortcutDirection(for: reference.key.actionID) != nil { return .excluded }
+        if surface.rawValue == "voice-control", Constants.shortcutControl.direction(for: reference.key.actionID) != nil { return .excluded }
         return .automatic
     }
     var voiceParameterizedActionIDs: Set<String> { [Constants.setBrightnessActionID] }

@@ -4,7 +4,6 @@ import SQLite3
 
 actor EncryptedClipboardSequentialPasteStore: ClipboardSequentialPasteSessionPersisting {
     private static let rowID = "active"
-    private static let envelopeMagic = Data([0x4D, 0x54, 0x51, 0x53, 0x31]) // MTQS1
 
     private let databaseURL: URL
     private let keyStore: any ClipboardHistoryKeyStoring
@@ -40,7 +39,9 @@ actor EncryptedClipboardSequentialPasteStore: ClipboardSequentialPasteSessionPer
                 return nil
             }
             let encrypted = try database.columnData(statement, index: 0)
-            let plaintext = try Self.open(encrypted, key: key)
+            let plaintext = try ClipboardRowEnvelope.sequentialSession.open(
+                encrypted, key: key, id: Self.rowID, malformedCiphertext: .authenticationFailed
+            )
             let session = try PropertyListDecoder().decode(
                 ClipboardSequentialPasteSession.self,
                 from: plaintext
@@ -68,7 +69,7 @@ actor EncryptedClipboardSequentialPasteStore: ClipboardSequentialPasteSessionPer
             let encoder = PropertyListEncoder()
             encoder.outputFormat = .binary
             let plaintext = try encoder.encode(session)
-            let encrypted = try Self.seal(plaintext, key: key)
+            let encrypted = try ClipboardRowEnvelope.sequentialSession.seal(plaintext, key: key, id: Self.rowID)
             let sql = "INSERT INTO sequential_paste_session (id, session) VALUES (?1, ?2) "
                 + "ON CONFLICT(id) DO UPDATE SET session = excluded.session"
             try database.write(sql) { statement in
@@ -85,34 +86,6 @@ actor EncryptedClipboardSequentialPasteStore: ClipboardSequentialPasteSessionPer
                 "CREATE TABLE IF NOT EXISTS sequential_paste_session "
                     + "(id TEXT PRIMARY KEY NOT NULL, session BLOB NOT NULL)"
             )
-        }
-    }
-
-    private static func seal(_ plaintext: Data, key: SymmetricKey) throws -> Data {
-        let sealed = try AES.GCM.seal(
-            plaintext,
-            using: key,
-            authenticating: Data(Self.rowID.utf8)
-        )
-        guard let combined = sealed.combined else {
-            throw ClipboardHistoryStoreError.invalidEnvelope
-        }
-        return envelopeMagic + combined
-    }
-
-    private static func open(_ storedData: Data, key: SymmetricKey) throws -> Data {
-        guard storedData.starts(with: envelopeMagic) else {
-            throw ClipboardHistoryStoreError.invalidEnvelope
-        }
-        do {
-            let sealed = try AES.GCM.SealedBox(combined: Data(storedData.dropFirst(envelopeMagic.count)))
-            return try AES.GCM.open(
-                sealed,
-                using: key,
-                authenticating: Data(Self.rowID.utf8)
-            )
-        } catch {
-            throw ClipboardHistoryStoreError.authenticationFailed
         }
     }
 

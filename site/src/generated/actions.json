@@ -4836,6 +4836,7 @@
           "workflow",
           "automatic-rule",
           "trackpad-gesture",
+          "app-intent",
           "manual"
         ],
         "systemImage": "photo.on.rectangle",
@@ -4892,6 +4893,7 @@
           "workflow",
           "automatic-rule",
           "trackpad-gesture",
+          "app-intent",
           "manual"
         ],
         "systemImage": "photo.on.rectangle",
@@ -4955,6 +4957,7 @@
           "workflow",
           "automatic-rule",
           "trackpad-gesture",
+          "app-intent",
           "manual"
         ],
         "systemImage": "photo.on.rectangle",
@@ -5011,6 +5014,7 @@
           "workflow",
           "automatic-rule",
           "trackpad-gesture",
+          "app-intent",
           "manual"
         ],
         "systemImage": "photo.on.rectangle",

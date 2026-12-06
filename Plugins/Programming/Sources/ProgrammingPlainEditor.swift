@@ -7,9 +7,11 @@ struct ProgrammingPlainEditor: NSViewRepresentable {
     var isEditable = true
     let accessibilityLabel: String
     var highlightedRanges: [NSRange]?
+    var limitText: ((String) -> String)?
+    var focusesOnceOnAppear = false
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(text: $text)
+        Coordinator(text: $text, limitText: limitText)
     }
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -46,6 +48,7 @@ struct ProgrammingPlainEditor: NSViewRepresentable {
 
         let scroll = ProgrammingEditorScrollView()
         scroll.focusesOnAppear = isEditable
+        scroll.focusesOnceOnAppear = focusesOnceOnAppear
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false
@@ -56,6 +59,7 @@ struct ProgrammingPlainEditor: NSViewRepresentable {
     func updateNSView(_ view: NSScrollView, context: Context) {
         guard let editor = view.documentView as? NSTextView else { return }
         context.coordinator.text = $text
+        context.coordinator.limitText = limitText
         editor.isEditable = isEditable
         editor.setAccessibilityLabel(accessibilityLabel)
         let font = PluginTypography.code.nsFont
@@ -77,17 +81,27 @@ struct ProgrammingPlainEditor: NSViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, NSTextViewDelegate {
         var text: Binding<String>
+        var limitText: ((String) -> String)?
         var isUpdating = false
         private var highlights: [NSRange] = []
 
-        init(text: Binding<String>) {
+        init(text: Binding<String>, limitText: ((String) -> String)?) {
             self.text = text
+            self.limitText = limitText
         }
 
         func textDidChange(_ notification: Notification) {
-            guard !isUpdating, let editor = notification.object as? NSTextView else { return }
+            guard !isUpdating, let editor = notification.object as? NSTextView, editor.isEditable else { return }
             setHighlights([], in: editor)
-            text.wrappedValue = editor.string
+            let current = editor.string
+            let limited = limitText?(current) ?? current
+            if limited != current {
+                isUpdating = true
+                editor.string = limited
+                editor.setSelectedRange(NSRange(location: limited.utf16.count, length: 0))
+                isUpdating = false
+            }
+            text.wrappedValue = limited
         }
 
         func setHighlights(_ ranges: [NSRange], in editor: NSTextView) {
@@ -110,10 +124,22 @@ struct ProgrammingPlainEditor: NSViewRepresentable {
 
 private final class ProgrammingEditorScrollView: NSScrollView {
     var focusesOnAppear = false
+    var focusesOnceOnAppear = false
+    private var didFocus = false
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        guard focusesOnAppear, let editor = documentView as? NSTextView, window != nil else { return }
-        window?.makeFirstResponder(editor)
+        guard focusesOnAppear, let editor = documentView as? NSTextView, let window else { return }
+        guard focusesOnceOnAppear else {
+            window.makeFirstResponder(editor)
+            return
+        }
+        guard !didFocus else { return }
+        didFocus = true
+        window.initialFirstResponder = editor
+        DispatchQueue.main.async { [weak window, weak editor] in
+            guard let window, let editor, editor.window === window else { return }
+            window.makeFirstResponder(editor)
+        }
     }
 }
