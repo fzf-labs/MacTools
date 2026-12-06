@@ -22,8 +22,6 @@ public struct StorageExplorerRow: Identifiable, Sendable, Equatable {
 
 struct StorageExplorerPresentation: Sendable {
     var rows: [StorageExplorerRow] = []
-    var chart: [StorageExplorerRow] = []
-    var mapRootItems: [StorageItem] = []
     var hierarchy: [StorageExplorerHierarchyNode] = []
     var matchingCount = 0
     var total: Int64 = 0
@@ -77,17 +75,6 @@ struct StorageExplorerPresentation: Sendable {
                 modified: item.modificationDate ?? .distantPast,
                 dateLabel: item.modificationDate.map { dates.string(from: $0) } ?? "—")
         }
-        let bySize = candidates.sorted {
-            metric.bytes($0) == metric.bytes($1) ? $0.path < $1.path : metric.bytes($0) > metric.bytes($1)
-        }
-        let visibleChart = bySize.prefix(160).filter { metric.bytes($0) > 0 }
-        var chart = visibleChart.map(row)
-        let remaining = total - visibleChart.reduce(Int64(0)) { $0 + metric.bytes($1) }
-        if remaining > 0 {
-            let other = StorageItem(name: otherName, path: "group:other", url: URL(fileURLWithPath: "/"),
-                isDirectory: false, size: remaining, allocatedSize: remaining)
-            chart.append(row(other))
-        }
         candidates.sort { lhs, rhs in
             let comparison: ComparisonResult
             switch sort {
@@ -112,50 +99,10 @@ struct StorageExplorerPresentation: Sendable {
         )
         return Self(
             rows: candidates.prefix(5_000).map(row),
-            chart: chart,
-            mapRootItems: bySize,
             hierarchy: hierarchy,
             matchingCount: candidates.count,
             total: total
         )
-    }
-}
-
-/// A balanced area partition bounds layout work and preserves exact proportions without tiny view trees.
-struct StorageExplorerTreemapLayout {
-    struct Tile: Identifiable, Equatable {
-        let row: StorageExplorerRow
-        let rect: CGRect
-        var id: String { row.id }
-    }
-
-    static func tiles(rows: [StorageExplorerRow], in rect: CGRect) -> [Tile] {
-        let rows = rows.filter { $0.bytes > 0 }
-        guard !rows.isEmpty, rect.width > 0, rect.height > 0 else { return [] }
-        var result: [Tile] = []
-        func split(_ range: Range<Int>, _ box: CGRect) {
-            if range.count == 1 { result.append(Tile(row: rows[range.lowerBound], rect: box)); return }
-            let total = range.reduce(0.0) { $0 + Double(rows[$1].bytes) }
-            var accumulated = 0.0
-            var pivot = range.lowerBound
-            repeat {
-                accumulated += Double(rows[pivot].bytes)
-                pivot += 1
-            } while pivot < range.upperBound - 1 && accumulated < total / 2
-            let fraction = accumulated / total
-            let horizontal = box.width >= box.height
-            let first = CGRect(x: box.minX, y: box.minY,
-                width: horizontal ? box.width * fraction : box.width,
-                height: horizontal ? box.height : box.height * fraction)
-            let second = CGRect(x: horizontal ? first.maxX : box.minX,
-                y: horizontal ? box.minY : first.maxY,
-                width: horizontal ? box.width - first.width : box.width,
-                height: horizontal ? box.height : box.height - first.height)
-            split(range.lowerBound..<pivot, first)
-            split(pivot..<range.upperBound, second)
-        }
-        split(rows.indices, rect)
-        return result
     }
 }
 

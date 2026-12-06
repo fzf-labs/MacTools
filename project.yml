@@ -53,6 +53,7 @@ targets:
     sources:
     - path: Sources/MacToolsPluginKit
     - path: Sources/Shared/Localization
+    - path: Sources/Shared/Palette
     settings:
       base:
         PRODUCT_NAME: MacToolsPluginKit
@@ -116,6 +117,12 @@ targets:
       - MacToolsCLI/**
       - MacToolsCLIBroker/**
       - Extensions/**
+      - PluginSupport/AppleSMC/**
+      - PluginSupport/DisplayDDC/**
+      - PluginSupport/DisplayShortcuts/**
+      - PluginSupport/IOReport/**
+      - PluginSupport/SelectedTextCapture/**
+      - PluginSupport/ScreenCapture/**
       - "../Plugins/**"
       - Plugins/**/CalendarPluginResources/**
       - Resources/ThirdPartyNotices/**
@@ -123,6 +130,7 @@ targets:
     - path: Sources/MacToolsCLI/CLIOutput.swift
     - path: Sources/MacToolsCLI/CLIStartupDeadline.swift
     - path: Sources/MacToolsCLI/CLISignalCoordinator.swift
+    - path: Sources/PluginSupport/ScreenCapture/CaptureSessionGate.swift
     dependencies:
     - target: MacToolsPluginKit
       embed: true

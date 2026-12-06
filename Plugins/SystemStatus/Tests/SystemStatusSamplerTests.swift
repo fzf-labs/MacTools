@@ -254,18 +254,20 @@ final class SystemStatusSamplerTests: XCTestCase {
     }
 
     func testCPUPowerCombinesDiesWithoutCountingPackageEnergyTwice() throws {
-        let previous = try XCTUnwrap(SystemStatusCPUPowerReader.cpuEnergySample(
-            channels: ["DIE_0_CPU Energy": 100, "DIE_1_CPU Energy": 200], uptime: 10
-        ))
-        let current = try XCTUnwrap(SystemStatusCPUPowerReader.cpuEnergySample(
-            channels: ["DIE_0_CPU Energy": 110, "DIE_1_CPU Energy": 230], uptime: 12
-        ))
-        XCTAssertEqual(SystemStatusPowerCalculator.watts(current: current, previous: previous), 20)
-        let package = try XCTUnwrap(SystemStatusCPUPowerReader.cpuEnergySample(
-            channels: ["CPU Energy": 340, "DIE_0_CPU Energy": 110, "DIE_1_CPU Energy": 230], uptime: 12
-        ))
-        XCTAssertEqual(package.joules, 340)
-        XCTAssertNil(SystemStatusPowerCalculator.watts(current: package, previous: previous))
+        for dieCount in [1, 2, 4] {
+            let dies = Dictionary(uniqueKeysWithValues: (0..<dieCount).map { ("DIE_\($0)_CPU Energy", Double(100 + $0)) })
+            let previous = try XCTUnwrap(SystemStatusCPUPowerReader.cpuEnergySample(channels: dies, uptime: 10))
+            let advancedDies = dies.mapValues { $0 + 20 }
+            let current = try XCTUnwrap(SystemStatusCPUPowerReader.cpuEnergySample(channels: advancedDies, uptime: 12))
+            XCTAssertEqual(SystemStatusPowerCalculator.watts(current: current, previous: previous), Double(dieCount * 10))
+
+            let package = try XCTUnwrap(SystemStatusCPUPowerReader.cpuEnergySample(
+                channels: advancedDies.merging(["CPU Energy": 340], uniquingKeysWith: { first, _ in first }), uptime: 12
+            ))
+            XCTAssertEqual(package.joules, 340)
+            XCTAssertEqual(package.channelNames, ["CPU Energy"])
+            XCTAssertNil(SystemStatusPowerCalculator.watts(current: package, previous: previous))
+        }
         XCTAssertEqual(SystemStatusPowerNormalizer.energyJoules(from: 2_000, unit: "mJ"), 2)
         XCTAssertNil(SystemStatusPowerNormalizer.energyJoules(from: -.infinity, unit: "mJ"))
     }

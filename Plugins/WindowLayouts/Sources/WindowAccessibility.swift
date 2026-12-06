@@ -568,14 +568,6 @@ actor WindowAccessibilityWorker: ExternalWindowResolving {
         return value as? String
     }
 
-    private func copyNumberAttribute(_ element: AXUIElement, _ attribute: String) -> NSNumber? {
-        var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else {
-            return nil
-        }
-        return value as? NSNumber
-    }
-
     private func isAttributeSettable(_ element: AXUIElement, _ attribute: String) -> Bool {
         var isSettable = DarwinBoolean(false)
         return AXUIElementIsAttributeSettable(

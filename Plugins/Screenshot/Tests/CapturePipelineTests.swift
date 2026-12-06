@@ -5,20 +5,24 @@ import XCTest
 @MainActor
 final class CapturePipelineTests: XCTestCase {
     func testCollectionBoundsConcurrencyAndKeepsDisplayIdentity() async throws {
-        let delayed = DelayedDisplays()
-        let displays = (1...5).map { display(id: UInt32($0)) }
-        let task = Task { try await CapturePipeline.collect(displays) { try await delayed.capture($0.id) } }
-        try await waitUntil { delayed.started.count == 3 }
-        XCTAssertEqual(Set(delayed.started), [1, 2, 3])
-        try delayed.complete(3)
-        try await waitUntil { delayed.started.count == 4 }
-        try delayed.complete(2)
-        try await waitUntil { delayed.started.count == 5 }
-        for id: UInt32 in [5, 1, 4] { try delayed.complete(id) }
-        let images = try await task.value
-        XCTAssertEqual(images.count, 5)
-        XCTAssertEqual(delayed.highWater, 3)
-        for (id, image) in images { XCTAssertEqual(image.width, Int(id)) }
+        for count in [1, 3, 6] {
+            for newestFirst in [true, false] {
+                let delayed = DelayedDisplays()
+                let displays = (1...count).map { display(id: UInt32($0)) }
+                let task = Task { try await CapturePipeline.collect(displays) { try await delayed.capture($0.id) } }
+                defer { task.cancel() }
+                let limit = min(count, 3)
+                for remaining in (1...count).reversed() {
+                    try await waitUntil { delayed.pendingIDs.count == min(remaining, limit) }
+                    let next = try XCTUnwrap(newestFirst ? delayed.pendingIDs.max() : delayed.pendingIDs.min())
+                    try delayed.complete(next)
+                }
+                let images = try await task.value
+                XCTAssertEqual(Set(images.keys), Set(displays.map(\.id)))
+                XCTAssertEqual(delayed.highWater, limit)
+                for (id, image) in images { XCTAssertEqual(image.width, Int(id)) }
+            }
+        }
     }
 
     func testCancellationStopsSubmittingPendingDisplays() async throws {
@@ -92,6 +96,7 @@ private final class DelayedDisplays {
     var started: [UInt32] = []
     var highWater = 0
     private var callbacks: [UInt32: @Sendable (Result<CGImage, Error>) -> Void] = [:]
+    var pendingIDs: [UInt32] { Array(callbacks.keys) }
 
     func capture(_ id: UInt32) async throws -> CGImage {
         try await CaptureCompletion<CGImage>.receive { completion in

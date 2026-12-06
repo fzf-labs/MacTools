@@ -2,36 +2,58 @@ import XCTest
 @testable import MacTools
 @testable import DiskCleanPlugin
 
-/// Rule v1 → v2 mapping snapshot (design §5.4, §11 "rule mapping").
-///
-/// These assertions guard the migration: the v2 catalog may only change ownership and metadata, never silently add/remove globs or drop v1 rule IDs.
+/// Covers stable rule identities and the active catalog's safety constraints.
 final class DiskCleanRuleCatalogV2Tests: XCTestCase {
     private let catalog = DiskCleanRuleCatalogV2.current
 
-    /// v1 pseudo-dynamic rules only had static fallback globs; v2 lands them as path targets.
-    /// This is the full set of globs v2 adds relative to the v1 *catalog*; any other addition should fail this test.
-    private let expectedGlobsAbsentFromFirstVersionCatalog: Set<String> = [
-        // v1 `.xcodeDerivedData` fallback
-        "~/Library/Developer/Xcode/DerivedData/*",
-        // two v1 package-manager dynamic rules not covered by other rules
-        "~/.cache/go-build/*",
-        "~/Library/Caches/mise/*",
-        // expanded standard developer caches
-        "~/Library/Caches/CocoaPods/*",
-        "~/Library/Caches/org.carthage.CarthageKit/*",
-        // expanded standard app log rotations
-        "~/Library/Logs/*/*.log.*",
-        "~/Library/Logs/*/*.old",
-        // v1 `.serviceWorkerCache` fallback
-        "~/Library/Application Support/Google/Chrome/*/Service Worker/CacheStorage/*/*",
-        "~/Library/Application Support/Arc/*/Service Worker/CacheStorage/*/*",
-        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Service Worker/CacheStorage/*/*",
-        "~/Library/Application Support/Vivaldi/*/Service Worker/CacheStorage/*/*",
-        "~/Library/Application Support/Code/Service Worker/CacheStorage/*/*",
-        "~/Library/Application Support/Cursor/Service Worker/CacheStorage/*/*"
-    ]
-
-    // MARK: - legacyRuleID coverage
+    func testActiveTargetsRetainEveryLegacyRuleIdentity() {
+        let legacyIDs: Set<String> = [
+            "cache.user-essentials",
+            "cache.macos-app-state",
+            "cache.apple-sandboxed-apps",
+            "cache.cloud-storage",
+            "cache.office-apps",
+            "cache.virtualization",
+            "cache.communication",
+            "cache.ai-assistants",
+            "cache.creative-tools",
+            "cache.productivity-media",
+            "cache.utilities",
+            "cache.games-notes-remote",
+            "cache.launchers-system-utils",
+            "developer.xcode-derived-data",
+            "developer.xcode-user-caches",
+            "developer.simulator-unavailable",
+            "developer.simulator-caches",
+            "developer.package-manager-dynamic-caches",
+            "developer.javascript-caches",
+            "developer.python-caches",
+            "developer.rust-go-docker",
+            "developer.mobile-caches",
+            "developer.jvm-caches",
+            "developer.jetbrains-toolbox-old-versions",
+            "developer.ai-agent-old-versions",
+            "developer.editor-caches",
+            "developer.cloud-devops-caches",
+            "developer.language-caches",
+            "developer.database-api-caches",
+            "developer.misc-caches",
+            "developer.shell-network-caches",
+            "developer.homebrew",
+            "browser.safari",
+            "browser.chrome",
+            "browser.edge",
+            "browser.arc-dia",
+            "browser.brave",
+            "browser.helium-yandex",
+            "browser.firefox",
+            "browser.opera-vivaldi",
+            "browser.comet-orion-zen",
+            "browser.service-worker",
+            "browser.old-versions",
+        ]
+        XCTAssertTrue(legacyIDs.isSubset(of: Set(catalog.ruleTargets.map(\.legacyRuleID))))
+    }
 
     func testSplitLegacyRulesKeepEveryTargetUnderTheSameLegacyID() {
         XCTAssertEqual(

@@ -7,18 +7,14 @@ public final class PluginWindowSnapCoordinator {
     private let overlayController: WindowSnapOverlayController
     private let pressedMouseButtonsProvider: () -> Int
     private let dragReleasePollInterval: Duration
-    private let referenceInsets: NSEdgeInsets
-    private let dragReleaseGracePeriod: Duration = .milliseconds(120)
-    private let requiredReleasedPollCount = 2
+    private var dragState: WindowSnapDragState
+    private var explicitDragFinished: ((WindowSnapResult, CGRect) -> Void)?
 
     private weak var window: NSWindow?
     private var moveStartObserver: (any NSObjectProtocol)?
     private var moveObserver: (any NSObjectProtocol)?
     private var resizeObserver: (any NSObjectProtocol)?
     private var dragReleaseTask: Task<Void, Never>?
-    private var isSnappingX = false
-    private var isSnappingY = false
-    private var lastResult: WindowSnapResult?
 
     public private(set) var isDragging = false
 
@@ -33,7 +29,7 @@ public final class PluginWindowSnapCoordinator {
         self.overlayController = overlayController
         self.pressedMouseButtonsProvider = pressedMouseButtonsProvider
         self.dragReleasePollInterval = dragReleasePollInterval
-        self.referenceInsets = referenceInsets
+        self.dragState = WindowSnapDragState(referenceInsets: referenceInsets)
     }
 
     isolated deinit {
@@ -50,9 +46,24 @@ public final class PluginWindowSnapCoordinator {
     }
 
     public func attach(to window: NSWindow) {
+        attach(to: window, observesNativeDragStart: true)
+    }
+
+    @_spi(MacToolsHost)
+    public func attachForExplicitDragging(
+        to window: NSWindow,
+        onFinish: @escaping (WindowSnapResult, CGRect) -> Void
+    ) {
+        attach(to: window, observesNativeDragStart: false)
+        explicitDragFinished = onFinish
+    }
+
+    private func attach(to window: NSWindow, observesNativeDragStart: Bool) {
         detach()
         self.window = window
-        moveStartObserver = observeMoveStart(for: window)
+        if observesNativeDragStart {
+            moveStartObserver = observeMoveStart(for: window)
+        }
         moveObserver = observe(NSWindow.didMoveNotification, for: window)
         resizeObserver = observe(NSWindow.didResizeNotification, for: window)
     }
@@ -60,37 +71,36 @@ public final class PluginWindowSnapCoordinator {
     public func startDragging() {
         guard let window else { return }
         isDragging = true
-        isSnappingX = false
-        isSnappingY = false
-        lastResult = nil
+        dragState.reset()
         updateGuides(for: window)
         monitorDragRelease()
     }
 
     public func finishDragging() {
-        guard isDragging, let window else { return }
+        guard isDragging else { return }
         isDragging = false
         dragReleaseTask?.cancel()
         dragReleaseTask = nil
         overlayController.hide()
 
-        guard let screen = activeScreen(for: window) else { return }
-        let finalFrame: CGRect
-        if let lastResult, lastResult.isSnappingX || lastResult.isSnappingY {
-            finalFrame = lastResult.snappedFrame
-        } else {
-            finalFrame = WindowSnapGeometry.clampedFrame(window.frame, in: screen.visibleFrame)
+        defer { dragState.reset() }
+        guard let window, let screen = activeScreen(for: window) else { return }
+
+        // A release can arrive after the pointer switches displays and before the next move notification.
+        let frame = window.frame
+        let visibleFrame = screen.visibleFrame
+        let result = dragState.resolve(windowFrame: frame, visibleFrame: visibleFrame)
+        if result.snappedFrame != frame {
+            window.setFrame(result.snappedFrame, display: true)
         }
-        if finalFrame != window.frame {
-            window.setFrame(finalFrame, display: true)
-        }
+        explicitDragFinished?(result, visibleFrame)
     }
 
     public func cancelDragging() {
         isDragging = false
         dragReleaseTask?.cancel()
         dragReleaseTask = nil
-        lastResult = nil
+        dragState.reset()
         overlayController.hide()
     }
 
@@ -109,6 +119,7 @@ public final class PluginWindowSnapCoordinator {
             self.resizeObserver = nil
         }
         window = nil
+        explicitDragFinished = nil
     }
 
     private func observeMoveStart(for window: NSWindow) -> any NSObjectProtocol {
@@ -116,9 +127,9 @@ public final class PluginWindowSnapCoordinator {
             forName: NSWindow.willMoveNotification,
             object: window,
             queue: .main
-        ) { [weak self] _ in
+        ) { [weak self, weak window] _ in
             MainActor.assumeIsolated {
-                guard let self,
+                guard let self, let window, self.window === window,
                       !self.isDragging,
                       self.pressedMouseButtonsProvider() & 1 != 0
                 else { return }
@@ -132,9 +143,9 @@ public final class PluginWindowSnapCoordinator {
             forName: name,
             object: window,
             queue: .main
-        ) { [weak self] _ in
+        ) { [weak self, weak window] _ in
             MainActor.assumeIsolated {
-                guard let self, self.isDragging, let window = self.window else { return }
+                guard let self, let window, self.window === window, self.isDragging else { return }
                 self.updateGuides(for: window)
             }
         }
@@ -142,48 +153,29 @@ public final class PluginWindowSnapCoordinator {
 
     private func updateGuides(for window: NSWindow) {
         guard let screen = activeScreen(for: window) else { return }
-        let result = WindowSnapGeometry.calculate(
-            proposedFrame: window.frame,
-            contentSize: window.frame.size,
-            visibleFrame: screen.visibleFrame,
-            referenceInsets: referenceInsets,
-            currentlySnappingX: isSnappingX,
-            currentlySnappingY: isSnappingY
-        )
-        isSnappingX = result.isSnappingX
-        isSnappingY = result.isSnappingY
-        lastResult = result
+        let result = dragState.resolve(windowFrame: window.frame, visibleFrame: screen.visibleFrame)
         overlayController.showGuides(result.guides, on: screen, relativeTo: window)
     }
 
     private func monitorDragRelease() {
         dragReleaseTask?.cancel()
+        let interval = dragReleasePollInterval
         dragReleaseTask = Task { @MainActor [weak self] in
-            guard let self else { return }
             let startedAt = ContinuousClock.now
-            var releasedPollCount = 0
+            var release = WindowSnapDragRelease()
             while !Task.isCancelled {
                 do {
-                    try await Task.sleep(for: dragReleasePollInterval)
+                    try await Task.sleep(for: interval)
                 } catch {
                     return
                 }
-                guard !Task.isCancelled, isDragging else { return }
-                if pressedMouseButtonsProvider() & 1 != 0 {
-                    releasedPollCount = 0
-                    continue
+                guard !Task.isCancelled, let self, self.isDragging else { return }
+                guard self.window != nil else {
+                    self.cancelDragging()
+                    return
                 }
-
-                // AppKit hands performDrag off to the Window Server immediately. During
-                // that handoff, pressedMouseButtons can briefly report no button even
-                // though the physical drag is still beginning. Keep the guides alive
-                // through that gap and require a stable release before finishing.
-                guard ContinuousClock.now - startedAt >= dragReleaseGracePeriod else {
-                    continue
-                }
-                releasedPollCount += 1
-                if releasedPollCount >= requiredReleasedPollCount {
-                    finishDragging()
+                if release.observe(buttons: self.pressedMouseButtonsProvider(), elapsed: ContinuousClock.now - startedAt) {
+                    self.finishDragging()
                     return
                 }
             }

@@ -64,9 +64,11 @@ settings.maximumItemCount = ClipboardHistorySettings.maximumSupportedItemCount
         publications = 0
         start = .now
         model.updateItems(updated, changedIDs: [updated[1].id])
-        let targeted = ms(ContinuousClock.now - start)
-        precondition(!model.isSearching)
-        print("n=\(count) targetedMetadata=\(targeted) publications=\(publications) [ms]")
+        let targetedSync = ms(ContinuousClock.now - start)
+        await model.waitForSearchForTesting()
+        let targetedFull = ms(ContinuousClock.now - start)
+        precondition(model.visibleItems.first?.id == updated[1].id)
+        print("n=\(count) targetedMetadataSync=\(targetedSync) targetedMetadataFull=\(targetedFull) publications=\(publications) [ms]")
     }
     withExtendedLifetime(subscription) {}
 }

@@ -3,46 +3,61 @@ import XCTest
 @testable import StorageExplorerPlugin
 
 final class StorageExplorerSnapshotTests: XCTestCase {
-    func testSiblingBatchRemovalPreservesChildrenAndTotalsAcrossParents() throws {
-        func item(_ path: String, parent: String?, size: Int64,
-                  directory: Bool = false, childCount: Int = 0, scannedCount: Int = 1) -> StorageItem {
-            var item = StorageItem(name: URL(fileURLWithPath: path).lastPathComponent, path: path,
-                                   url: URL(fileURLWithPath: path), isDirectory: directory,
-                                   size: size, allocatedSize: size * 2, childCount: childCount, parentPath: parent)
-            item.scannedCount = scannedCount
-            return item
+    func testTrashRetainsTheScanForEverySubsetOfSuccessfulMoves() {
+        let root = "/scan"
+        let entries: [(path: String, parent: String?, bytes: Int64?)] = [
+            (root, nil, nil),
+            (root + "/a", root, nil),
+            (root + "/b", root, nil),
+            (root + "/a/nested", root + "/a", nil),
+            (root + "/a/one", root + "/a", 100),
+            (root + "/a/nested/two", root + "/a/nested", 200),
+            (root + "/b/one", root + "/b", 50),
+            (root + "/file", root, 25)
+        ]
+        var original = StorageExplorerSnapshot(rootPath: root)
+        for entry in entries {
+            let descendants = entries.filter { $0.path.hasPrefix(entry.path + "/") }
+            let bytes = entry.bytes ?? descendants.compactMap(\.bytes).reduce(0, +)
+            var item = StorageItem(
+                name: entry.path, path: entry.path, url: URL(fileURLWithPath: entry.path),
+                isDirectory: entry.bytes == nil, size: bytes, allocatedSize: bytes * 2,
+                childCount: entries.filter { $0.parent == entry.path }.count, parentPath: entry.parent
+            )
+            item.scannedCount = 1 + descendants.count + descendants.filter { $0.bytes == nil }.count
+            original.apply([item])
         }
-        var snapshot = StorageExplorerSnapshot(rootPath: "/scan")
-        snapshot.apply([
-            item("/scan", parent: nil, size: 450, directory: true, childCount: 3, scannedCount: 10),
-            item("/scan/a", parent: "/scan", size: 300, directory: true, childCount: 2, scannedCount: 3),
-            item("/scan/b", parent: "/scan", size: 125, directory: true, childCount: 2, scannedCount: 3),
-            item("/scan/file", parent: "/scan", size: 25),
-            item("/scan/a/one", parent: "/scan/a", size: 100),
-            item("/scan/a/two", parent: "/scan/a", size: 200),
-            item("/scan/b/one", parent: "/scan/b", size: 50),
-            item("/scan/b/two", parent: "/scan/b", size: 75)
-        ])
-        snapshot.progress.filesScanned = 7
-        snapshot.progress.bytesScanned = 450
-        snapshot.progress.allocatedBytesScanned = 900
+        original.progress.filesScanned = entries.count - 1
+        original.progress.bytesScanned = entries.compactMap(\.bytes).reduce(0, +)
+        original.progress.allocatedBytesScanned = original.progress.bytesScanned * 2
 
-        snapshot.removeSubtrees(at: ["/scan/a/one", "/scan/a/two", "/scan/b/one", "/scan/file"])
+        let movable = entries.dropFirst().map(\.path)
+        for mask in 0..<(1 << movable.count) {
+            let moved = Set(movable.enumerated().compactMap { index, path in
+                mask & (1 << index) == 0 ? nil : path
+            })
+            let remaining = entries.filter { entry in
+                !moved.contains { entry.path == $0 || entry.path.hasPrefix($0 + "/") }
+            }
+            var result = original
+            result.removeSubtrees(at: moved)
 
-        XCTAssertEqual(Set(snapshot.items.keys), ["/scan", "/scan/a", "/scan/b", "/scan/b/two"])
-        XCTAssertEqual(snapshot.children["/scan"], ["/scan/a", "/scan/b"])
-        XCTAssertEqual(snapshot.children["/scan/a"], [])
-        XCTAssertEqual(snapshot.children["/scan/b"], ["/scan/b/two"])
-        XCTAssertEqual(snapshot.items["/scan"]?.size, 75)
-        XCTAssertEqual(snapshot.items["/scan"]?.allocatedSize, 150)
-        XCTAssertEqual(snapshot.items["/scan"]?.scannedCount, 6)
-        XCTAssertEqual(snapshot.items["/scan"]?.childCount, 2)
-        XCTAssertEqual(snapshot.items["/scan/a"]?.size, 0)
-        XCTAssertEqual(snapshot.items["/scan/a"]?.childCount, 0)
-        XCTAssertEqual(snapshot.items["/scan/b"]?.size, 75)
-        XCTAssertEqual(snapshot.items["/scan/b"]?.childCount, 1)
-        XCTAssertEqual(snapshot.progress.filesScanned, 3)
-        XCTAssertEqual(snapshot.progress.bytesScanned, 75)
-        XCTAssertEqual(snapshot.progress.allocatedBytesScanned, 150)
+            let totalBytes = remaining.compactMap(\.bytes).reduce(0, +)
+            XCTAssertEqual(Set(result.items.keys), Set(remaining.map(\.path)), "Selection mask \(mask)")
+            XCTAssertEqual(result.progress.filesScanned, remaining.count - 1, "Selection mask \(mask)")
+            XCTAssertEqual(result.progress.bytesScanned, totalBytes, "Selection mask \(mask)")
+            XCTAssertEqual(result.progress.allocatedBytesScanned, totalBytes * 2, "Selection mask \(mask)")
+            for directory in remaining where directory.bytes == nil {
+                let descendants = remaining.filter { $0.path.hasPrefix(directory.path + "/") }
+                let children = remaining.filter { $0.parent == directory.path }
+                let bytes = descendants.compactMap(\.bytes).reduce(0, +)
+                let item = result.items[directory.path]
+                XCTAssertEqual(result.children(of: directory.path).map(\.path), children.map(\.path))
+                XCTAssertEqual(item?.childCount, children.count)
+                XCTAssertEqual(item?.scannedCount, 1 + descendants.count + descendants.filter { $0.bytes == nil }.count)
+                XCTAssertEqual(item?.size, bytes)
+                XCTAssertEqual(item?.allocatedSize, bytes * 2)
+            }
+        }
     }
 }

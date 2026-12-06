@@ -140,18 +140,60 @@ final class PluginPanelCoordinatorTests: XCTestCase {
         XCTAssertEqual(events, [true, false])
     }
 
-    func testLifecycleCanClosePanelReentrantlyWithoutDuplicateDelivery() throws {
-        let coordinator = PluginPanelCoordinator()
-        var events: [Bool] = []
-        let item = row("control").onVisibilityChange { visible in
-            events.append(visible)
-            if visible { coordinator.setVisiblePanel(nil) }
+    func testVisibilityBatchesMatchOneAtATimeDeliveryWhenCallbacksRedirect() throws {
+        let ids = ["a", "b", "c"]
+        func keys(_ mask: Int) -> Set<String> {
+            Set(ids.enumerated().compactMap { index, id in mask & (1 << index) == 0 ? nil : id })
         }
-        try coordinator.update(pluginID: "example", metadata: metadata(), definitions: [item], allowedKinds: [.row])
-        var configuration = MenuBarPanelConfiguration()
-        configuration.placementsByPanelID["features"] = [.init(item: .init(pluginID: "example", itemID: "control"))]
-        coordinator.synchronize(configuration: configuration, pluginOrder: ["example"], visiblePanelID: "features")
-        XCTAssertEqual(events, [true, false])
+
+        for from in 0..<8 {
+            for to in 0..<8 {
+                for redirect in 0..<8 {
+                    for redirectAfter in [1, 2] {
+                        let coordinator = PluginPanelCoordinator()
+                        var events: [String] = []
+                        var mayRedirect = false
+                        let definitions = ids.map { id in
+                            row(id).onVisibilityChange { [weak coordinator] visible in
+                                events.append("\(id):\(visible)")
+                                if mayRedirect, events.count == redirectAfter {
+                                    coordinator?.setVisiblePanel(redirect == 0 ? nil : "redirect")
+                                }
+                            }
+                        }
+                        try coordinator.update(pluginID: "example", metadata: metadata(),
+                            definitions: definitions, allowedKinds: [.row])
+                        var configuration = MenuBarPanelConfiguration()
+                        configuration.panels.append(.init(id: "redirect", name: "", systemImage: "star"))
+                        for (panel, mask) in [("features", from), ("components", to), ("redirect", redirect)] {
+                            configuration.placementsByPanelID[panel] = keys(mask).map {
+                                .init(item: .init(pluginID: "example", itemID: $0))
+                            }
+                        }
+                        coordinator.synchronize(configuration: configuration, pluginOrder: ["example"],
+                                                visiblePanelID: "features")
+                        events.removeAll()
+                        mayRedirect = true
+                        coordinator.setVisiblePanel("components")
+
+                        var expected: [String] = []
+                        var visible = keys(from)
+                        var target = keys(to)
+                        while visible != target {
+                            if let opening = ids.first(where: { target.contains($0) && !visible.contains($0) }) {
+                                visible.insert(opening)
+                                expected.append("\(opening):true")
+                            } else if let closing = ids.first(where: { visible.contains($0) && !target.contains($0) }) {
+                                visible.remove(closing)
+                                expected.append("\(closing):false")
+                            }
+                            if expected.count == redirectAfter { target = keys(redirect) }
+                        }
+                        XCTAssertEqual(events, expected, "From \(from), to \(to), redirect \(redirect) at \(redirectAfter)")
+                    }
+                }
+            }
+        }
     }
 
     func testWidgetFactoriesAreLazyAndCachesFollowOnlyTheirPluginRevision() throws {

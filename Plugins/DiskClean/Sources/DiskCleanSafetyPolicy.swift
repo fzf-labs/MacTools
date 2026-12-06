@@ -38,7 +38,7 @@ struct DiskCleanSafetyPolicy: Sendable {
         guard normalizedPath.hasPrefix("/") else {
             return .invalid(reason: "path must be absolute")
         }
-        guard !Self.containsTraversalComponent(normalizedPath) else {
+        guard !DiskCleanPathHierarchy.containsTraversal(normalizedPath) else {
             return .invalid(reason: "path traversal is not allowed")
         }
         guard !Self.containsControlCharacter(normalizedPath) else {
@@ -317,10 +317,6 @@ struct DiskCleanSafetyPolicy: Sendable {
         return false
     }
 
-    private static func containsTraversalComponent(_ path: String) -> Bool {
-        path.split(separator: "/", omittingEmptySubsequences: false).contains("..")
-    }
-
     private static func containsControlCharacter(_ path: String) -> Bool {
         path.unicodeScalars.contains { scalar in
             scalar.value < 32 || scalar.value == 127
@@ -336,9 +332,7 @@ struct DiskCleanSafetyPolicy: Sendable {
         let exactRoots = [
             "/private",
             "/var",
-            "/var/db",
             "/private/var",
-            "/private/var/db"
         ]
         if exactRoots.contains(normalized) {
             return true
@@ -351,19 +345,20 @@ struct DiskCleanSafetyPolicy: Sendable {
             "/usr",
             "/etc",
             "/private/etc",
-            "/Library/Extensions"
+            "/Library/Extensions",
+            "/var/db",
+            "/private/var/db"
         ]
 
         return protectedPrefixes.contains { root in
-            normalized == root || normalized.hasPrefix(root + "/")
-        } || normalized.hasPrefix("/var/db/")
-            || normalized.hasPrefix("/private/var/db/")
+            DiskCleanPathHierarchy.isEqualOrDescendant(normalized, of: root)
+        }
     }
 
     private static func containsStagedComponent(_ lowerPath: String) -> Bool {
         lowerPath
-            .split(separator: "/", omittingEmptySubsequences: true)
-            .contains { $0.hasPrefix(DiskCleanRemovalPrimitive.stagedNamePrefix) }
+            .utf8.split(separator: DiskCleanPathHierarchy.separator)
+            .contains { $0.starts(with: DiskCleanRemovalPrimitive.stagedNamePrefix.utf8) }
     }
 
     private static func hasPathFragment(_ lowerPath: String, _ fragment: String) -> Bool {

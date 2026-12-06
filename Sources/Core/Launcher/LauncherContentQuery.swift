@@ -14,7 +14,7 @@ enum LauncherContentQuery {
     static func canConsultPlugins(_ query: String) -> Bool {
         let text = normalized(query)
         guard !text.isEmpty, text.utf8.count <= maximumUTF8Bytes else { return false }
-        if text.unicodeScalars.count < 8, !text.unicodeScalars.contains(where: isPayloadSignal) {
+        if text.unicodeScalars.prefix(8).count < 8, !text.unicodeScalars.contains(where: isPayloadSignal) {
             return false
         }
         return true

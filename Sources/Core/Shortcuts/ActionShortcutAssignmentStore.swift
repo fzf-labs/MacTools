@@ -46,6 +46,24 @@ final class ActionShortcutAssignmentStore {
         let assignments: [ActionShortcutAssignmentRecord]
     }
 
+    private struct Assignments {
+        let records: [ActionShortcutAssignmentRecord]
+        let firstByReference: [ActionReference: ActionShortcutAssignmentRecord]
+
+        init(_ records: [ActionShortcutAssignmentRecord]) {
+            self.records = records
+            self.firstByReference = Dictionary(
+                records.map { ($0.reference, $0) }, uniquingKeysWith: { first, _ in first }
+            )
+        }
+    }
+
+    private enum DecodedPayload {
+        case assignments(Assignments)
+        case invalidFormat
+        case unreadable
+    }
+
     private enum DefaultsKey {
         static let payload = "action-shortcuts.assignments"
         static let legacyAppMigration = "action-shortcuts.migrated-app-shortcuts"
@@ -61,6 +79,7 @@ final class ActionShortcutAssignmentStore {
     var preferencesBackupChangeReporter: PreferencesBackupChangeReporter?
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
+    private var cachedPayload: (data: Data, decoded: DecodedPayload)?
 
     private(set) var loadError: String?
     init(
@@ -80,28 +99,50 @@ final class ActionShortcutAssignmentStore {
     }
 
     func assignments() -> [ActionShortcutAssignmentRecord] {
+        loadAssignments()?.records ?? []
+    }
+
+    private func loadAssignments() -> Assignments? {
         guard let storedValue = defaults.object(forKey: DefaultsKey.payload) else {
+            cachedPayload = nil
             loadError = nil
-            return []
+            return nil
         }
         guard let data = storedValue as? Data else {
+            cachedPayload = nil
             loadError = FeatureL10n.string("快捷键数据无法读取。")
-            return []
+            return nil
         }
-        do {
-            let payload = try decoder.decode(Payload.self, from: data)
-            guard payload.version == Self.currentVersion,
-                  payload.assignments.count <= Self.maximumAssignmentCount,
-                  Set(payload.assignments.map(\.id)).count == payload.assignments.count else {
-                loadError = FeatureL10n.string("快捷键数据格式无效。")
-                return []
-            }
+
+        // A separate store or preferences restore can replace the durable value.
+        // Reuse validation and the lookup index only while the bytes still match.
+        let decoded: DecodedPayload
+        if let cachedPayload, cachedPayload.data == data {
+            decoded = cachedPayload.decoded
+        } else {
+            decoded = decode(data)
+            cachedPayload = (data, decoded)
+        }
+        switch decoded {
+        case let .assignments(assignments):
             loadError = nil
-            return payload.assignments
-        } catch {
+            return assignments
+        case .invalidFormat:
+            loadError = FeatureL10n.string("快捷键数据格式无效。")
+        case .unreadable:
             loadError = FeatureL10n.string("快捷键数据无法读取。")
-            return []
         }
+        return nil
+    }
+
+    private func decode(_ data: Data) -> DecodedPayload {
+        guard let payload = try? decoder.decode(Payload.self, from: data) else { return .unreadable }
+        guard payload.version == Self.currentVersion,
+              payload.assignments.count <= Self.maximumAssignmentCount,
+              Set(payload.assignments.map(\.id)).count == payload.assignments.count else {
+            return .invalidFormat
+        }
+        return .assignments(Assignments(payload.assignments))
     }
 
     @discardableResult
@@ -109,9 +150,7 @@ final class ActionShortcutAssignmentStore {
         _ assignments: [ActionShortcutAssignmentRecord],
         reportsCommittedChange: Bool = true
     ) -> ActionShortcutStoreWriteResult {
-        _ = self.assignments()
-        guard loadError == nil else { return .rejected(rollbackSucceeded: true) }
-        return replaceAll(
+        replaceAll(
             assignments,
             allowsRecovery: false,
             reportsCommittedChange: reportsCommittedChange
@@ -154,6 +193,7 @@ final class ActionShortcutAssignmentStore {
                 rollbackSucceeded: restore(previousValue, forKey: DefaultsKey.payload)
             )
         }
+        cachedPayload = (data, .assignments(Assignments(assignments)))
         loadError = nil
         if reportsCommittedChange {
             reportCommittedAssignmentsChange()
@@ -162,7 +202,7 @@ final class ActionShortcutAssignmentStore {
     }
 
     func assignment(for reference: ActionReference) -> ActionShortcutAssignmentRecord? {
-        assignments().first { $0.reference == reference }
+        loadAssignments()?.firstByReference[reference]
     }
 
     @discardableResult
@@ -176,9 +216,8 @@ final class ActionShortcutAssignmentStore {
 
         var records = assignments()
         guard loadError == nil else { return .rejected(rollbackSucceeded: true) }
-        for candidate in candidates where !records.contains(where: {
-            $0.reference == candidate.reference
-        }) {
+        var references = Set(records.map(\.reference))
+        for candidate in candidates where references.insert(candidate.reference).inserted {
             records.append(
                 ActionShortcutAssignmentRecord(
                     reference: candidate.reference,
@@ -206,9 +245,8 @@ final class ActionShortcutAssignmentStore {
 
         var records = self.assignments()
         guard loadError == nil else { return .rejected(rollbackSucceeded: true) }
-        for assignment in assignments where !records.contains(where: {
-            $0.reference == assignment.reference
-        }) {
+        var references = Set(records.map(\.reference))
+        for assignment in assignments where references.insert(assignment.reference).inserted {
             records.append(
                 ActionShortcutAssignmentRecord(
                     reference: assignment.reference,
@@ -306,6 +344,7 @@ final class ActionShortcutAssignmentStore {
             return .rejected(rollbackSucceeded: payloadRestored && markerRestored)
         }
 
+        cachedPayload = (candidateData, .assignments(Assignments(records)))
         loadError = nil
         didPersist()
         if previousAssignments != records {

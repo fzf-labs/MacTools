@@ -2,6 +2,10 @@ settings:
   base:
     OTHER_LDFLAGS: -framework IOKit
 
+core:
+  sources:
+    - ../../Sources/PluginSupport/AppleSMC
+
 targets:
   mactools-fan-smc-helper:
     type: tool

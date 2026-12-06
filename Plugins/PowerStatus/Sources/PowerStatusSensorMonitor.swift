@@ -239,12 +239,12 @@ enum PowerStatusSensorMath {
 /// main actor. The first temperature sample discovers the populated key set;
 /// later samples only read the matching sensors.
 actor PowerStatusSensorMonitor {
-    private lazy var smcReader: PowerStatusSMCReader? = PowerStatusSMCReader()
-    private lazy var powerReader = PowerStatusComponentPowerReader()
+    private lazy var smcReader: AppleSMCReader? = AppleSMCReader()
+    private lazy var powerReader = PowerStatusComponentPowerReader(smcReader: smcReader)
     private let supportsNeuralEngine = PowerStatusSensorMath.supportsNeuralEngineComponent(
         chipName: PowerStatusSensorMath.currentChipName()
     )
-    private var temperatureKeys: [String]?
+    private var temperatureKeys: [(key: String, component: PowerStatusSensorComponent)]?
 
     func sample(
         batteryTemperatureC: Double?,
@@ -281,16 +281,17 @@ actor PowerStatusSensorMonitor {
         if temperatureKeys == nil {
             let discovered = smcReader?.temperatureKeys() ?? []
             if !discovered.isEmpty {
-                temperatureKeys = discovered
+                temperatureKeys = discovered.compactMap { key in
+                    PowerStatusSensorMath.component(forTemperatureKey: key).map { (key, $0) }
+                }
             }
         }
 
         guard let keys = temperatureKeys, let smcReader else { return [:] }
 
         var result: [PowerStatusSensorComponent: Double] = [:]
-        for key in keys {
-            guard let component = PowerStatusSensorMath.component(forTemperatureKey: key),
-                  let value = smcReader.value(for: key),
+        for (key, component) in keys {
+            guard let value = smcReader.value(for: key),
                   PowerStatusSensorMath.isValidTemperature(value, for: component) else {
                 continue
             }
@@ -503,19 +504,19 @@ private final class PowerStatusComponentPowerReader {
     /// next sample starts a fresh baseline.
     private static let maximumSampleInterval: TimeInterval = 30
 
-    private let functions: PowerStatusIOReportFunctions?
+    private let functions: IOReportFunctions?
     private let channels: CFMutableDictionary?
     private let subscription: OpaquePointer?
     private let hasCLPCChannels: Bool
-    private let smcReader: PowerStatusSMCReader?
+    private let smcReader: AppleSMCReader?
     private var baseline: Baseline?
     private var smoothedWatts: [PowerStatusSensorComponent: Double] = [:]
     private var dramKeyCount: Int?
 
-    init() {
-        smcReader = PowerStatusSMCReader()
+    init(smcReader: AppleSMCReader?) {
+        self.smcReader = smcReader ?? AppleSMCReader()
 
-        guard let functions = PowerStatusIOReportFunctions() else {
+        guard let functions = IOReportFunctions() else {
             self.functions = nil
             channels = nil
             subscription = nil
@@ -525,12 +526,9 @@ private final class PowerStatusComponentPowerReader {
 
         var channels = PowerStatusCF.dictionary()
         var hasChannels = false
-        if let baseChannels = functions.copyChannelsInGroup(
-            "Energy Model" as CFString, nil, 0, 0, 0
-        )?.takeRetainedValue(),
-           let mutableChannels = CFDictionaryCreateMutableCopy(
-               kCFAllocatorDefault, 0, baseChannels
-           ) {
+        if let mutableChannels = functions.energyChannels(matching: {
+            PowerStatusSensorMath.component(forPowerChannel: $0) != nil
+        }) {
             channels = mutableChannels
             hasChannels = true
         }
@@ -629,27 +627,14 @@ private final class PowerStatusComponentPowerReader {
             let functions,
             let channels,
             let subscription,
-            let sample = functions.createSamples(subscription, channels, nil)?.takeRetainedValue(),
-            let sampleDictionary = sample as? [String: Any],
-            let rawItems = sampleDictionary["IOReportChannels"]
+            let sample = functions.createSamples(subscription, channels, nil)?.takeRetainedValue()
         else {
             return nil
         }
 
-        let rawItemsReference = rawItems as CFTypeRef
-        guard CFGetTypeID(rawItemsReference) == CFArrayGetTypeID() else {
-            return nil
-        }
-        let items = unsafeDowncast(rawItemsReference, to: CFArray.self)
         var totals = CumulativeJoules()
 
-        for index in 0..<CFArrayGetCount(items) {
-            let rawItem = CFArrayGetValueAtIndex(items, index)
-            let itemReference = unsafeBitCast(rawItem, to: CFTypeRef.self)
-            guard CFGetTypeID(itemReference) == CFDictionaryGetTypeID() else {
-                continue
-            }
-            let item = unsafeDowncast(itemReference, to: CFDictionary.self)
+        let hasChannels = IOReportFunctions.visitChannels(in: sample) { item in
             guard
                 let group = functions.channelGetGroup(item)?.takeUnretainedValue() as String?,
                 let channelName = functions.channelGetChannelName(item)?.takeUnretainedValue() as String?,
@@ -660,7 +645,7 @@ private final class PowerStatusComponentPowerReader {
                     unit: unit
                 )
             else {
-                continue
+                return
             }
 
             switch group {
@@ -669,11 +654,11 @@ private final class PowerStatusComponentPowerReader {
             case "CLPC":
                 totals.clpc[component, default: 0] += joules
             default:
-                continue
+                return
             }
         }
 
-        return totals
+        return hasChannels ? totals : nil
     }
 
     private func readSMCDRAMPower() -> Double? {
@@ -731,96 +716,5 @@ private final class PowerStatusComponentPowerReader {
             CFArrayAppendValue(combined, CFArrayGetValueAtIndex(additions, index))
         }
         PowerStatusCF.set(channels, "IOReportChannels", combined)
-    }
-}
-
-private final class PowerStatusIOReportFunctions {
-    typealias CopyChannelsInGroup = @convention(c) (CFString?, CFString?, UInt64, UInt64, UInt64) -> Unmanaged<CFDictionary>?
-    typealias CreateSubscription = @convention(c) (
-        UnsafeMutableRawPointer?,
-        CFMutableDictionary?,
-        UnsafeMutablePointer<Unmanaged<CFMutableDictionary>?>?,
-        UInt64,
-        CFTypeRef?
-    ) -> OpaquePointer?
-    typealias CreateSamples = @convention(c) (OpaquePointer?, CFMutableDictionary?, CFTypeRef?) -> Unmanaged<CFDictionary>?
-    typealias ChannelString = @convention(c) (CFDictionary) -> Unmanaged<CFString>?
-    typealias SimpleGetIntegerValue = @convention(c) (CFDictionary, Int32) -> Int64
-
-    let handle: UnsafeMutableRawPointer
-    let copyChannelsInGroup: CopyChannelsInGroup
-    let createSubscription: CreateSubscription
-    let createSamples: CreateSamples
-    let channelGetGroup: ChannelString
-    let channelGetChannelName: ChannelString
-    let channelGetUnitLabel: ChannelString
-    let simpleGetIntegerValue: SimpleGetIntegerValue
-
-    init?() {
-        guard let handle = dlopen("/usr/lib/libIOReport.dylib", RTLD_LAZY) else { return nil }
-        guard
-            let copyChannelsInGroup = Self.loadFunction(
-                named: "IOReportCopyChannelsInGroup",
-                from: handle,
-                as: CopyChannelsInGroup.self
-            ),
-            let createSubscription = Self.loadFunction(
-                named: "IOReportCreateSubscription",
-                from: handle,
-                as: CreateSubscription.self
-            ),
-            let createSamples = Self.loadFunction(
-                named: "IOReportCreateSamples",
-                from: handle,
-                as: CreateSamples.self
-            ),
-            let channelGetGroup = Self.loadFunction(
-                named: "IOReportChannelGetGroup",
-                from: handle,
-                as: ChannelString.self
-            ),
-            let channelGetChannelName = Self.loadFunction(
-                named: "IOReportChannelGetChannelName",
-                from: handle,
-                as: ChannelString.self
-            ),
-            let channelGetUnitLabel = Self.loadFunction(
-                named: "IOReportChannelGetUnitLabel",
-                from: handle,
-                as: ChannelString.self
-            ),
-            let simpleGetIntegerValue = Self.loadFunction(
-                named: "IOReportSimpleGetIntegerValue",
-                from: handle,
-                as: SimpleGetIntegerValue.self
-            )
-        else {
-            dlclose(handle)
-            return nil
-        }
-
-        self.handle = handle
-        self.copyChannelsInGroup = copyChannelsInGroup
-        self.createSubscription = createSubscription
-        self.createSamples = createSamples
-        self.channelGetGroup = channelGetGroup
-        self.channelGetChannelName = channelGetChannelName
-        self.channelGetUnitLabel = channelGetUnitLabel
-        self.simpleGetIntegerValue = simpleGetIntegerValue
-    }
-
-    deinit {
-        dlclose(handle)
-    }
-
-    private static func loadFunction<T>(
-        named name: String,
-        from handle: UnsafeMutableRawPointer,
-        as type: T.Type
-    ) -> T? {
-        guard let symbol = dlsym(handle, name) else {
-            return nil
-        }
-        return unsafeBitCast(symbol, to: type)
     }
 }

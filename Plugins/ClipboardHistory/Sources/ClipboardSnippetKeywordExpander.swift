@@ -728,26 +728,6 @@ final class ClipboardSnippetKeywordExpander {
         )
     }
 
-    private static func revalidatesOriginalContext(
-        expectedElement: AXUIElement,
-        replacementContext: ClipboardSnippetReplacementContext
-    ) -> Bool {
-        let keywordRange = CFRange(
-            location: replacementContext.keywordLocation,
-            length: replacementContext.keywordLength
-        )
-        guard let focusedElement = focusedElement(),
-              isSameElement(focusedElement, expectedElement),
-              secureTextClassification(focusedElement) == .nonSecure,
-              let selectedRange = selectedTextRange(focusedElement) else {
-            return false
-        }
-        return replacementContext.isValid(
-            selection: selectedRange,
-            keywordText: string(in: keywordRange, of: focusedElement)
-        )
-    }
-
     private static func unicodeString(from event: CGEvent) -> String {
         var count = 0
         event.keyboardGetUnicodeString(

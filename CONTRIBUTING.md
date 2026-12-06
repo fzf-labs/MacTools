@@ -72,7 +72,7 @@ Stable plugin publication reuses one aggregate `Release` build for package signi
 | `Sources/App/` | Menu-bar panels, settings, windows, and app routing. |
 | `Sources/Core/` | Plugin hosting, actions, permissions, shortcuts, storage, and updates. |
 | `Sources/MacToolsPluginKit/` | Shared plugin protocols, declarative UI, and runtime context. |
-| `Sources/PluginSupport/` | Source shared by individual plugin targets, including the capture save-folder control. |
+| `Sources/PluginSupport/` | Source shared by individual plugin targets, including screen capture support and browser text capture. |
 | `Plugins/<PluginName>/` | `plugin.json`, `Sources/`, `Bundle/`, resources, and adjacent `Tests/`. |
 | `Tests/` | Shared App/Core tests. |
 | `docs/plugins/` | Feature contracts and plugin development guides. |

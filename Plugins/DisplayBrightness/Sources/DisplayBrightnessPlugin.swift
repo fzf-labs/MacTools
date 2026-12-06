@@ -22,7 +22,7 @@ private struct DisplayBrightnessPluginProvider: PluginProvider {
         [
             DisplayBrightnessPlugin(
                 localization: PluginLocalization(bundle: context.resourceBundle),
-                shortcutPreferences: DisplayBrightnessShortcutPreferences(storage: context.storage)
+                shortcutPreferences: DisplayShortcutPreferences(storage: context.storage)
             )
         ]
     }
@@ -67,59 +67,6 @@ enum DisplayBrightnessShortcutDirection: Equatable {
             return 1
         }
     }
-}
-
-struct DisplayBrightnessShortcutAction: Equatable {
-    let id: String
-    let direction: DisplayBrightnessShortcutDirection
-    let targetDisplayIDs: [CGDirectDisplayID]
-}
-
-struct DisplayBrightnessShortcutAcceleration {
-    private var lastPressDateByActionID: [String: Date] = [:]
-    private var quickPressCountByActionID: [String: Int] = [:]
-
-    mutating func stepForPress(actionID: String, now: Date, fastTapWindow: TimeInterval = 0.48) -> Int {
-        let quickPressCount: Int
-        if let lastPressDate = lastPressDateByActionID[actionID],
-           now.timeIntervalSince(lastPressDate) <= fastTapWindow {
-            quickPressCount = min((quickPressCountByActionID[actionID] ?? 0) + 1, 9)
-        } else {
-            quickPressCount = 0
-        }
-
-        quickPressCountByActionID[actionID] = quickPressCount
-        lastPressDateByActionID[actionID] = now
-        return min(10, 1 + quickPressCount)
-    }
-
-    static func stepForHold(elapsed: TimeInterval, baseline: Int) -> Int {
-        let elapsedStep: Int
-        switch elapsed {
-        case ..<0.45:
-            elapsedStep = 1
-        case ..<0.9:
-            elapsedStep = 2
-        case ..<1.35:
-            elapsedStep = 3
-        case ..<1.8:
-            elapsedStep = 4
-        case ..<2.4:
-            elapsedStep = 6
-        case ..<3.2:
-            elapsedStep = 8
-        default:
-            elapsedStep = 10
-        }
-
-        return min(10, max(baseline, elapsedStep))
-    }
-}
-
-private struct DisplayBrightnessShortcutSession {
-    let id: UUID
-    let action: DisplayBrightnessShortcutAction
-    let task: Task<Void, Never>
 }
 
 @MainActor
@@ -170,7 +117,7 @@ final class DisplayBrightnessPlugin:
     private let controller: DisplayBrightnessControlling
     private let displayDisableCoordinator: any DisplayDisableCoordinating
     private let showsDisplayDisableControls: Bool
-    private let shortcutPreferences: DisplayBrightnessShortcutPreferences
+    private let shortcutPreferences: DisplayShortcutPreferences
     private let mouseDisplayIDProvider: @MainActor () -> CGDirectDisplayID?
     private let localization: PluginLocalization
     private var isExpanded = false
@@ -178,15 +125,14 @@ final class DisplayBrightnessPlugin:
     /// Where a display's slider sat, and its brightness, when it was switched off, so its greyed
     /// row keeps that place and value.
     private var offDisplayPlacements: [CGDirectDisplayID: OffDisplayPlacement] = [:]
-    private var shortcutAcceleration = DisplayBrightnessShortcutAcceleration()
-    private var shortcutSessions: [String: DisplayBrightnessShortcutSession] = [:]
+    private let shortcutRepeater = DisplayShortcutRepeater()
 
     init(
         controller: DisplayBrightnessControlling? = nil,
         localization: PluginLocalization = PluginLocalization(bundle: .main),
         displayDisableCoordinator: (any DisplayDisableCoordinating)? = nil,
         showsDisplayDisableControls: Bool = true,
-        shortcutPreferences: DisplayBrightnessShortcutPreferences? = nil,
+        shortcutPreferences: DisplayShortcutPreferences? = nil,
         mouseDisplayIDProvider: @escaping @MainActor () -> CGDirectDisplayID? = DisplayBrightnessPlugin.currentMouseDisplayID
     ) {
         self.localization = localization
@@ -198,7 +144,7 @@ final class DisplayBrightnessPlugin:
             localization: localization
         )
         self.showsDisplayDisableControls = showsDisplayDisableControls
-        self.shortcutPreferences = shortcutPreferences ?? DisplayBrightnessShortcutPreferences(
+        self.shortcutPreferences = shortcutPreferences ?? DisplayShortcutPreferences(
             storage: UserDefaultsPluginStorage(pluginID: "display-brightness")
         )
         self.mouseDisplayIDProvider = mouseDisplayIDProvider
@@ -263,7 +209,7 @@ final class DisplayBrightnessPlugin:
                             systemImage: "cursorarrow.motionlines",
                             control: .picker(
                                 selectionID: shortcutPreferences.targetMode.rawValue,
-                                options: DisplayBrightnessShortcutPreferences.TargetMode.allCases.map {
+                                options: DisplayShortcutPreferences.TargetMode.allCases.map {
                                     PluginSettingsOption(
                                         id: $0.rawValue,
                                         title: $0.title(localization: localization)
@@ -457,16 +403,8 @@ final class DisplayBrightnessPlugin:
                 .failed(message: failureMessage)
             }
         }
-        let action = DisplayBrightnessShortcutAction(
-            id: invocation.reference.key.actionID,
-            direction: direction,
-            targetDisplayIDs: targetDisplayIDs
-        )
-        let targets = displays(for: action.targetDisplayIDs).map { display in
-            (
-                display.id,
-                min(1, max(0, display.brightness + action.direction.multiplier / 100))
-            )
+        let targets = displays(for: targetDisplayIDs).map { display in
+            (display.id, min(1, max(0, display.brightness + direction.multiplier / 100)))
         }
         let controller = controller
         return ActionExecutionHandle {
@@ -563,7 +501,7 @@ final class DisplayBrightnessPlugin:
     func handleSettingsAction(_ action: PluginSettingsAction) {
         guard case let .setSelection(controlID, optionID) = action,
               controlID == DisplayBrightnessSettingsSearchEntryID.shortcutTarget,
-              let mode = DisplayBrightnessShortcutPreferences.TargetMode(rawValue: optionID)
+              let mode = DisplayShortcutPreferences.TargetMode(rawValue: optionID)
         else { return }
         shortcutPreferences.targetMode = mode
         onStateChange?()
@@ -577,7 +515,7 @@ final class DisplayBrightnessPlugin:
         case .pressed:
             startShortcutAction(id: id)
         case .released:
-            stopShortcutAction(id: id)
+            shortcutRepeater.finish(id)
         }
     }
 
@@ -590,7 +528,7 @@ final class DisplayBrightnessPlugin:
     func deactivate(reason: PluginDeactivationReason) {
         displayDisableActionTask?.cancel()
         displayDisableActionTask = nil
-        stopAllShortcutActions()
+        shortcutRepeater.cancelAll()
         controller.cancelOutstandingWrites()
         displayDisableCoordinator.deactivate(restoringDisplays: reason.requiresStateCleanup)
     }
@@ -816,104 +754,22 @@ final class DisplayBrightnessPlugin:
     }
 
     private func startShortcutAction(id: String) {
-        guard shortcutSessions[id] == nil,
-              let direction = Self.shortcutDirection(for: id)
-        else {
-            return
-        }
-
+        guard !shortcutRepeater.isActive(id), let direction = Self.shortcutDirection(for: id) else { return }
         var snapshot = controller.snapshot()
         if snapshot.displays.isEmpty {
             controller.refresh()
             snapshot = controller.snapshot()
         }
-
         let targetDisplayIDs = shortcutTargetDisplayIDs(in: snapshot)
-        guard !targetDisplayIDs.isEmpty else {
-            return
-        }
+        guard !targetDisplayIDs.isEmpty else { return }
 
-        let action = DisplayBrightnessShortcutAction(
-            id: id,
-            direction: direction,
-            targetDisplayIDs: targetDisplayIDs
-        )
-        let now = Date()
-        let initialStep = shortcutAcceleration.stepForPress(actionID: id, now: now)
-        applyShortcutAction(action, step: initialStep, phase: .changed)
-        scheduleShortcutRepeats(for: action, initialStep: initialStep, startDate: now)
-    }
-
-    private func stopShortcutAction(id: String) {
-        guard let session = shortcutSessions.removeValue(forKey: id) else {
-            return
-        }
-
-        session.task.cancel()
-        commitShortcutAction(session.action)
-    }
-
-    private func stopAllShortcutActions() {
-        for session in shortcutSessions.values {
-            session.task.cancel()
-        }
-        shortcutSessions.removeAll()
-    }
-
-    private func scheduleShortcutRepeats(
-        for action: DisplayBrightnessShortcutAction,
-        initialStep: Int,
-        startDate: Date
-    ) {
-        let sessionID = UUID()
-        let task = Task { @MainActor [weak self] in
-            await Self.sleep(seconds: Self.initialHoldDelay)
-            var repeatCount = 0
-
-            while !Task.isCancelled {
-                guard let self,
-                      self.shortcutSessions[action.id]?.id == sessionID
-                else {
-                    return
-                }
-
-                guard repeatCount < Self.maximumHoldRepeatCount else {
-                    self.stopShortcutAction(id: action.id)
-                    return
-                }
-
-                let elapsed = Date().timeIntervalSince(startDate)
-                let step = DisplayBrightnessShortcutAcceleration.stepForHold(
-                    elapsed: elapsed,
-                    baseline: initialStep
-                )
-                self.applyShortcutAction(action, step: step, phase: .changed)
-                repeatCount += 1
-                await Self.sleep(seconds: Self.repeatDelay)
+        shortcutRepeater.start(id) { [weak self] step, phase in
+            guard let self else { return }
+            let delta = Double(step) / 100 * direction.multiplier
+            for display in displays(for: targetDisplayIDs) {
+                let value = phase == .ended ? display.brightness : display.brightness + delta
+                controller.setBrightness(value, for: display.id, phase: phase)
             }
-        }
-
-        shortcutSessions[action.id] = DisplayBrightnessShortcutSession(
-            id: sessionID,
-            action: action,
-            task: task
-        )
-    }
-
-    private func applyShortcutAction(
-        _ action: DisplayBrightnessShortcutAction,
-        step: Int,
-        phase: PluginPanelAction.SliderPhase
-    ) {
-        let delta = Double(step) / 100 * action.direction.multiplier
-        for display in displays(for: action.targetDisplayIDs) {
-            controller.setBrightness(display.brightness + delta, for: display.id, phase: phase)
-        }
-    }
-
-    private func commitShortcutAction(_ action: DisplayBrightnessShortcutAction) {
-        for display in displays(for: action.targetDisplayIDs) {
-            controller.setBrightness(display.brightness, for: display.id, phase: .ended)
         }
     }
 
@@ -944,41 +800,6 @@ final class DisplayBrightnessPlugin:
 
     private var readingBrightnessTitle: String {
         localization.string("panel.status.readingBrightness", defaultValue: "正在读取…")
-    }
-
-    private static var initialHoldDelay: TimeInterval {
-        systemKeyboardTiming(
-            key: "InitialKeyRepeat",
-            fallback: 25,
-            minimum: 0.22,
-            maximum: 0.55
-        )
-    }
-
-    private static var repeatDelay: TimeInterval {
-        systemKeyboardTiming(
-            key: "KeyRepeat",
-            fallback: 6,
-            minimum: 0.075,
-            maximum: 0.16
-        )
-    }
-
-    private static var maximumHoldRepeatCount: Int { 100 }
-
-    private static func systemKeyboardTiming(
-        key: String,
-        fallback: Double,
-        minimum: TimeInterval,
-        maximum: TimeInterval
-    ) -> TimeInterval {
-        let rawValue = UserDefaults.standard.object(forKey: key) as? Double ?? fallback
-        return min(max(rawValue * 0.014, minimum), maximum)
-    }
-
-    private static func sleep(seconds: TimeInterval) async {
-        let nanoseconds = UInt64(max(0, seconds) * 1_000_000_000)
-        try? await Task.sleep(nanoseconds: nanoseconds)
     }
 
     static func shortcutDirection(for actionID: String) -> DisplayBrightnessShortcutDirection? {

@@ -22,8 +22,7 @@ final class SystemStatusCPUPowerReader {
     init() {
         guard
             let functions = IOReportFunctions(),
-            let baseChannels = functions.copyChannelsInGroup("Energy Model" as CFString, nil, 0, 0, 0)?.takeRetainedValue(),
-            let channels = CFDictionaryCreateMutableCopy(kCFAllocatorDefault, 0, baseChannels)
+            let channels = functions.energyChannels(matching: { $0.hasSuffix("CPU Energy") })
         else {
             self.functions = nil
             self.channels = nil
@@ -51,27 +50,14 @@ final class SystemStatusCPUPowerReader {
             let functions,
             let channels,
             let subscription,
-            let sample = functions.createSamples(subscription, channels, nil)?.takeRetainedValue(),
-            let sampleDictionary = sample as? [String: Any],
-            let rawItems = sampleDictionary["IOReportChannels"]
+            let sample = functions.createSamples(subscription, channels, nil)?.takeRetainedValue()
         else {
             return nil
         }
 
-        let rawItemsReference = rawItems as CFTypeRef
-        guard CFGetTypeID(rawItemsReference) == CFArrayGetTypeID() else {
-            return nil
-        }
-        let items = unsafeDowncast(rawItemsReference, to: CFArray.self)
         var energyByChannel: [String: Double] = [:]
         var sourceUptimes: [String: TimeInterval] = [:]
-        for index in 0..<CFArrayGetCount(items) {
-            let rawItem = CFArrayGetValueAtIndex(items, index)
-            let itemReference = unsafeBitCast(rawItem, to: CFTypeRef.self)
-            guard CFGetTypeID(itemReference) == CFDictionaryGetTypeID() else {
-                continue
-            }
-            let item = unsafeDowncast(itemReference, to: CFDictionary.self)
+        IOReportFunctions.visitChannels(in: sample) { item in
             guard
                 let group = functions.channelGetGroup(item)?.takeUnretainedValue() as String?,
                 group == "Energy Model",
@@ -83,7 +69,7 @@ final class SystemStatusCPUPowerReader {
                     unit: unit
                 )
             else {
-                continue
+                return
             }
 
             energyByChannel[channelName] = joules
@@ -131,92 +117,4 @@ final class SystemStatusCPUPowerReader {
         guard mach_timebase_info(&info) == KERN_SUCCESS, info.denom > 0 else { return nil }
         return Double(info.numer) / Double(info.denom) / 1_000_000_000
     }()
-}
-
-private final class IOReportFunctions {
-    typealias CopyChannelsInGroup = @convention(c) (CFString?, CFString?, UInt64, UInt64, UInt64) -> Unmanaged<CFDictionary>?
-    typealias CreateSubscription = @convention(c) (
-        UnsafeMutableRawPointer?,
-        CFMutableDictionary?,
-        UnsafeMutablePointer<Unmanaged<CFMutableDictionary>?>?,
-        UInt64,
-        CFTypeRef?
-    ) -> OpaquePointer?
-    typealias CreateSamples = @convention(c) (OpaquePointer?, CFMutableDictionary?, CFTypeRef?) -> Unmanaged<CFDictionary>?
-    typealias ChannelString = @convention(c) (CFDictionary) -> Unmanaged<CFString>?
-    typealias SimpleGetIntegerValue = @convention(c) (CFDictionary, Int32) -> Int64
-
-    let handle: UnsafeMutableRawPointer
-    let copyChannelsInGroup: CopyChannelsInGroup
-    let createSubscription: CreateSubscription
-    let createSamples: CreateSamples
-    let channelGetGroup: ChannelString
-    let channelGetChannelName: ChannelString
-    let channelGetUnitLabel: ChannelString
-    let simpleGetIntegerValue: SimpleGetIntegerValue
-
-    init?() {
-        guard let handle = dlopen("/usr/lib/libIOReport.dylib", RTLD_LAZY) else { return nil }
-        guard
-            let copyChannelsInGroup = Self.loadFunction(
-                named: "IOReportCopyChannelsInGroup",
-                from: handle,
-                as: CopyChannelsInGroup.self
-            ),
-            let createSubscription = Self.loadFunction(
-                named: "IOReportCreateSubscription",
-                from: handle,
-                as: CreateSubscription.self
-            ),
-            let createSamples = Self.loadFunction(
-                named: "IOReportCreateSamples",
-                from: handle,
-                as: CreateSamples.self
-            ),
-            let channelGetGroup = Self.loadFunction(
-                named: "IOReportChannelGetGroup",
-                from: handle,
-                as: ChannelString.self
-            ),
-            let channelGetChannelName = Self.loadFunction(
-                named: "IOReportChannelGetChannelName",
-                from: handle,
-                as: ChannelString.self
-            ),
-            let channelGetUnitLabel = Self.loadFunction(
-                named: "IOReportChannelGetUnitLabel",
-                from: handle,
-                as: ChannelString.self
-            ),
-            let simpleGetIntegerValue = Self.loadFunction(
-                named: "IOReportSimpleGetIntegerValue",
-                from: handle,
-                as: SimpleGetIntegerValue.self
-            )
-        else {
-            dlclose(handle)
-            return nil
-        }
-
-        self.handle = handle
-        self.copyChannelsInGroup = copyChannelsInGroup
-        self.createSubscription = createSubscription
-        self.createSamples = createSamples
-        self.channelGetGroup = channelGetGroup
-        self.channelGetChannelName = channelGetChannelName
-        self.channelGetUnitLabel = channelGetUnitLabel
-        self.simpleGetIntegerValue = simpleGetIntegerValue
-    }
-
-    deinit {
-        dlclose(handle)
-    }
-
-    private static func loadFunction<T>(named name: String, from handle: UnsafeMutableRawPointer, as type: T.Type) -> T? {
-        guard let symbol = dlsym(handle, name) else {
-            return nil
-        }
-
-        return unsafeBitCast(symbol, to: type)
-    }
 }

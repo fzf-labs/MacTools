@@ -3020,13 +3020,8 @@ private struct SettingsSidebarSearchField: NSViewRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, NSSearchFieldDelegate {
-        private static let maximumFocusAttemptCount = 25
-        private static let focusRetryDelay = Duration.milliseconds(20)
-
         var parent: SettingsSidebarSearchField
-        private var completedFocusRequestID: UInt?
-        private var pendingFocusRequestID: UInt?
-        private var focusTask: Task<Void, Never>?
+        private let focusState = PaletteSearchFocus(claim: Coordinator.claimFocus)
 
         init(parent: SettingsSidebarSearchField) {
             self.parent = parent
@@ -3056,46 +3051,16 @@ private struct SettingsSidebarSearchField: NSViewRepresentable {
             return handled
         }
 
-        func focus(_ field: NSSearchField, for requestID: UInt) {
-            guard requestID > 0,
-                  completedFocusRequestID != requestID,
-                  pendingFocusRequestID != requestID else {
-                return
-            }
-
-            focusTask?.cancel()
-            pendingFocusRequestID = requestID
-            focusTask = Task { @MainActor [weak self, weak field] in
-                guard let self, let field else { return }
-                for attempt in 0 ..< Self.maximumFocusAttemptCount {
-                    guard !Task.isCancelled, pendingFocusRequestID == requestID else { return }
-                    if claimFocus(field) {
-                        completedFocusRequestID = requestID
-                        pendingFocusRequestID = nil
-                        focusTask = nil
-                        return
-                    }
-                    guard attempt + 1 < Self.maximumFocusAttemptCount else { break }
-                    if attempt == 0 {
-                        await Task.yield()
-                    } else {
-                        try? await Task.sleep(for: Self.focusRetryDelay)
-                    }
-                }
-                if pendingFocusRequestID == requestID {
-                    pendingFocusRequestID = nil
-                    focusTask = nil
-                }
-            }
+        func focus(_ field: NSTextField, for requestID: UInt) {
+            guard requestID > 0 else { return }
+            focusState.request(field, id: requestID)
         }
 
         func cancelPendingFocus() {
-            focusTask?.cancel()
-            focusTask = nil
-            pendingFocusRequestID = nil
+            focusState.cancel()
         }
 
-        private func claimFocus(_ field: NSSearchField) -> Bool {
+        private static func claimFocus(_ field: NSTextField) -> Bool {
             guard let window = field.window, window.isVisible, window.isKeyWindow else {
                 return false
             }

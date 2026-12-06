@@ -31,6 +31,10 @@ struct LauncherResult: Identifiable {
     let category: LauncherCategory
     let pluginID: String?
     let target: Target
+    var alternateSearchTitles: [String] {
+        if case let .application(app) = target { return app.alternateNames }
+        return []
+    }
     var actions: [LauncherItemAction] {
         if case .application = target {
             return [.init(id: "open", title: LauncherText.open), .init(id: "reveal", title: LauncherText.reveal), .init(id: "copyPath", title: LauncherText.copyPath)]
@@ -43,6 +47,13 @@ struct LauncherResult: Identifiable {
 
 @MainActor
 final class LauncherModel: ObservableObject {
+    private struct RankedResult {
+        let result: LauncherResult
+        let tier: Int
+        let favoritePosition: Int?
+        let usage: LauncherPreferences.Usage?
+    }
+
     @Published private(set) var focusRequestID: UInt = 0
     @Published var query = "" {
         didSet {
@@ -77,7 +88,7 @@ final class LauncherModel: ObservableObject {
     private var contentMatchCache: (query: String, reference: ActionReference?)?
     private var pastedQuery: (display: String, text: String)?
     private var pendingResetSelection = false
-    private var profiles: [String: (String, LauncherSearchProfile)] = [:]
+    private var profiles: [String: LauncherSearchProfile] = [:]
     private var subscriptions: Set<AnyCancellable> = []
     private let settings: () -> [LauncherSystemSetting]
     var dismiss: () -> Void = {}
@@ -92,11 +103,7 @@ final class LauncherModel: ObservableObject {
         self.settings = systemSettings ?? { [weak host] in host?.systemSettingsCatalog.items ?? [] }
         preferences = LauncherPreferences(defaults: defaults)
         preferences.onPersistentChange = { [weak host] in host?.preferencesBackupChangeReporter.didPersist(.application) }
-        Publishers.Merge3(
-            host.$actionCatalogEntries.dropFirst().map { _ in () },
-            host.$pluginSettingsItems.dropFirst().map { _ in () },
-            host.actionInputRegistry.$items.dropFirst().map { _ in () }
-        ).sink { [weak self] in
+        LauncherCatalogSnapshot.pluginChanges(in: host).sink { [weak self] in
             Task { @MainActor [weak self] in self?.noteCatalogDirty() }
         }.store(in: &subscriptions)
         host.applicationCatalog.$items.dropFirst().sink { [weak self] _ in
@@ -254,6 +261,15 @@ final class LauncherModel: ObservableObject {
     func catalogResults() -> [LauncherResult] {
         if !catalogDirty, let catalogCache { return catalogCache }
         let built = LauncherCatalogSnapshot.make(host: host, settings: settings)
+        if !profiles.isEmpty, let catalogCache {
+            let previous = Dictionary(uniqueKeysWithValues: catalogCache.map { ($0.id, $0) })
+            profiles = Dictionary(uniqueKeysWithValues: built.compactMap { result in
+                guard let profile = profiles[result.id], let old = previous[result.id],
+                      old.title == result.title, old.keywords == result.keywords,
+                      old.alternateSearchTitles == result.alternateSearchTitles else { return nil }
+                return (result.id, profile)
+            })
+        }
         catalogCache = built
         catalogDirty = false
         return built
@@ -288,38 +304,47 @@ final class LauncherModel: ObservableObject {
     private func rank(resetSelection: Bool = false) {
         guard isPresented else { return }
         let personalization = preferences.personalization
-        let candidates = catalogResults().filter {
-            !personalization.disabledSources.contains($0.category.rawValue)
-                && !personalization.hidden.contains($0.id)
-                && ($0.pluginID.map { !personalization.disabledSources.contains($0) } ?? true)
-        }
-        let activeIDs = Set(candidates.map(\.id))
-        profiles = profiles.filter { activeIDs.contains($0.key) }
-        let ranked = candidates.compactMap { result -> (LauncherResult, Int)? in
-            let signature = result.title + result.keywords.joined(separator: "|")
-            if profiles[result.id]?.0 != signature {
-                let alternates: [String]
-                if case let .application(app) = result.target { alternates = app.alternateNames } else { alternates = [] }
-                profiles[result.id] = (signature, .init(title: result.title, keywords: result.keywords, alternateTitles: alternates))
+        let prepared = LauncherSearch.Query(query)
+        let isHome = query.isEmpty
+        let usage = preferences.usage
+        let favoritePositions = Dictionary(
+            personalization.favorites.enumerated().map { ($0.element, $0.offset) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let ranked = catalogResults().compactMap { result -> RankedResult? in
+            guard !personalization.disabledSources.contains(result.category.rawValue),
+                  !personalization.hidden.contains(result.id),
+                  result.pluginID.map({ !personalization.disabledSources.contains($0) }) ?? true else { return nil }
+            let favorite = favoritePositions[result.id]
+            let activity = usage[result.id]
+            guard !isHome || favorite != nil || activity != nil else { return nil }
+
+            let tier: Int
+            if prepared.text.isEmpty {
+                tier = 0
+            } else {
+                let profile = profiles[result.id] ?? LauncherSearchProfile(
+                    title: result.title, keywords: result.keywords, alternateTitles: result.alternateSearchTitles
+                )
+                profiles[result.id] = profile
+                guard let match = LauncherSearch.tier(query: prepared, profile: profile,
+                                                      alias: personalization.aliases[result.id]) else { return nil }
+                tier = match
             }
-            guard let profile = profiles[result.id]?.1,
-                  let tier = LauncherSearch.tier(query: query, profile: profile, alias: personalization.aliases[result.id]) else { return nil }
-            return (result, tier)
+            return RankedResult(result: result, tier: tier, favoritePosition: favorite, usage: activity)
         }.sorted { a, b in
-            if a.1 != b.1 { return a.1 > b.1 }
-            let af = personalization.favorites.firstIndex(of: a.0.id), bf = personalization.favorites.firstIndex(of: b.0.id)
-            if af != bf { return (af ?? Int.max) < (bf ?? Int.max) }
-            let au = preferences.usage[a.0.id], bu = preferences.usage[b.0.id]
-            if au?.count != bu?.count { return (au?.count ?? 0) > (bu?.count ?? 0) }
-            if au?.lastUsed != bu?.lastUsed { return (au?.lastUsed ?? .distantPast) > (bu?.lastUsed ?? .distantPast) }
-            return a.0.title.localizedStandardCompare(b.0.title) == .orderedAscending
-        }.map(\.0)
-        if query.isEmpty {
-            let favorites = ranked.filter { personalization.favorites.contains($0.id) }
-            let recent = ranked.filter { !personalization.favorites.contains($0.id) && preferences.usage[$0.id] != nil }
-                .sorted { (preferences.usage[$0.id]?.lastUsed ?? .distantPast) > (preferences.usage[$1.id]?.lastUsed ?? .distantPast) }
-            results = favorites + recent.prefix(8)
-        } else { results = Array(ranked.prefix(100)) }
+            if a.tier != b.tier { return a.tier > b.tier }
+            if a.favoritePosition != b.favoritePosition { return (a.favoritePosition ?? .max) < (b.favoritePosition ?? .max) }
+            if a.usage?.count != b.usage?.count { return (a.usage?.count ?? 0) > (b.usage?.count ?? 0) }
+            if a.usage?.lastUsed != b.usage?.lastUsed { return (a.usage?.lastUsed ?? .distantPast) > (b.usage?.lastUsed ?? .distantPast) }
+            return a.result.title.localizedStandardCompare(b.result.title) == .orderedAscending
+        }
+        if isHome {
+            let favorites = ranked.prefix { $0.favoritePosition != nil }.map(\.result)
+            let recent = ranked.dropFirst(favorites.count)
+                .sorted { ($0.usage?.lastUsed ?? .distantPast) > ($1.usage?.lastUsed ?? .distantPast) }
+            results = favorites + recent.prefix(8).map(\.result)
+        } else { results = ranked.prefix(100).map(\.result) }
         if let suggestion = contentSuggestion(personalization: personalization) {
             results.insert(suggestion, at: 0)
         }
@@ -354,15 +379,16 @@ final class LauncherModel: ObservableObject {
     func preparePastedQuery(_ paste: String) -> String? {
         let text = LauncherContentQuery.normalized(paste)
         guard !text.isEmpty, text.utf8.count <= LauncherContentQuery.maximumUTF8Bytes else { return nil }
-        let display = CommandPaletteSearchField.normalizedSingleLineText(text)
+        let display = PaletteSearchText.normalizedSingleLineText(text)
         pastedQuery = (display, text)
         if display == query { rank(resetSelection: true) }
         return display
     }
 
     private func contentSuggestion(personalization: LauncherPersonalization) -> LauncherResult? {
-        let text = LauncherContentQuery.normalized(query)
         let paste = pastedQuery.flatMap { $0.display == query ? $0.text : nil }
+        guard contentMatchCache != nil || paste != nil else { return nil }
+        let text = LauncherContentQuery.normalized(query)
         let hasMatched = contentMatchCache?.query == text
         guard hasMatched || !LauncherContentQuery.canConsultPlugins(text) else { return nil }
         let matchedReference = hasMatched ? contentMatchCache?.reference : nil
@@ -388,7 +414,7 @@ final class LauncherModel: ObservableObject {
     }
 
     private static func pastedTranslationPreview(_ text: String) -> String {
-        let line = CommandPaletteSearchField.normalizedSingleLineText(text)
+        let line = PaletteSearchText.normalizedSingleLineText(text)
         let maxCount = 80
         guard line.count > maxCount else { return line }
         return String(line.prefix(maxCount)).trimmingCharacters(in: .whitespaces) + "…"

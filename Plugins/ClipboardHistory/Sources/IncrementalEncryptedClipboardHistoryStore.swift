@@ -65,7 +65,6 @@ final class IncrementalEncryptedClipboardHistoryStore:
     private static let payloadMagic = Data([0x4D, 0x54, 0x48, 0x50, 0x31]) // MTHP1
     private static let schemaVersion = 1
     private static let minimumFreeDiskReserve = 512 * 1_024 * 1_024
-    private static let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     let databaseURL: URL
 
@@ -97,20 +96,19 @@ final class IncrementalEncryptedClipboardHistoryStore:
     }
 
     func prepare() throws {
-        try databaseAccess.withActiveAccess { try lock.withLock { try prepareLocked() } }
+        try databaseAccess.withActiveAccess { try lock.withLock {
+            guard !isInvalidated else { return }
+            _ = try prepareLocked()
+        } }
     }
 
     func load() throws -> [ClipboardHistoryItem] {
         try databaseAccess.withActiveAccess { try lock.withLock {
             guard !isInvalidated else { return [] }
-            try prepareLocked()
-            let key = try encryptionKeyLocked()
-            let database = try openDatabaseLocked()
-            defer { sqlite3_close(database) }
+            let (database, key) = try prepareLocked()
 
-            let statement = try prepareStatement(
-                "SELECT id, metadata FROM items",
-                database: database
+            let statement = try database.prepareStatement(
+                "SELECT id, metadata FROM items"
             )
             defer { sqlite3_finalize(statement) }
 
@@ -121,7 +119,7 @@ final class IncrementalEncryptedClipboardHistoryStore:
                       let id = UUID(uuidString: String(cString: identifierText)) else {
                     throw ClipboardHistoryStoreError.invalidEnvelope
                 }
-                let encryptedMetadata = try columnData(statement, index: 1)
+                let encryptedMetadata = try database.columnData(statement, index: 1)
                 let metadataData = try Self.open(
                     encryptedMetadata,
                     magic: Self.metadataMagic,
@@ -142,7 +140,7 @@ final class IncrementalEncryptedClipboardHistoryStore:
                 stepResult = sqlite3_step(statement)
             }
             guard stepResult == SQLITE_DONE else {
-                throw sqliteError(database)
+                throw database.error
             }
             loaded.sort { $0.capturedAt > $1.capturedAt }
             cachedItems = Dictionary(uniqueKeysWithValues: loaded.map { ($0.id, $0) })
@@ -182,100 +180,35 @@ final class IncrementalEncryptedClipboardHistoryStore:
 
     private func saveLocked(_ items: [ClipboardHistoryItem]) throws {
         guard !isInvalidated else { return }
-        try prepareLocked()
-        let key = try encryptionKeyLocked()
-        let database = try openDatabaseLocked()
-        defer { sqlite3_close(database) }
+        let (database, key) = try prepareLocked()
 
-        try execute("BEGIN IMMEDIATE TRANSACTION", database: database)
-        do {
+        var removedIDs: Set<UUID> = []
+        try database.transaction {
             let requestedIDs = Set(items.map(\.id))
             let existingIDs = try itemIDs(database: database)
-            let removedIDs = existingIDs.subtracting(requestedIDs)
+            removedIDs = existingIDs.subtracting(requestedIDs)
             let additionalPayloadBytes = items.reduce(into: 0) { total, item in
-                if !existingIDs.contains(item.id)
-                    || cachedItems[item.id]?.payloadDigest != item.payloadDigest {
+                if !existingIDs.contains(item.id) || cachedItems[item.id]?.payloadDigest != item.payloadDigest {
                     total += item.payloadByteCount + 64
                 }
             }
             if additionalPayloadBytes > 0 {
                 try requireAvailableDiskCapacity(forAdditionalBytes: additionalPayloadBytes)
             }
-            for removedID in removedIDs {
-                try deleteItem(id: removedID, database: database)
-            }
-
-            for item in items {
-                let previous = cachedItems[item.id]
-                if previous == item {
-                    continue
-                }
-                let metadata = try JSONEncoder().encode(StoredMetadata(item: item))
-                let encryptedMetadata = try Self.seal(
-                    metadata,
-                    magic: Self.metadataMagic,
-                    key: key,
-                    authenticatedID: item.id
-                )
-                if existingIDs.contains(item.id) {
-                    if previous?.payloadDigest != item.payloadDigest {
-                        let payload = try item.loadPayload()
-                        let encryptedPayload = try encryptedPayloadData(
-                            payload,
-                            id: item.id,
-                            key: key
-                        )
-                        try updateItem(
-                            id: item.id,
-                            metadata: encryptedMetadata,
-                            payload: encryptedPayload,
-                            database: database
-                        )
-                    } else {
-                        try updateMetadata(
-                            id: item.id,
-                            metadata: encryptedMetadata,
-                            database: database
-                        )
-                    }
-                } else {
-                    let payload = try item.loadPayload()
-                    let encryptedPayload = try encryptedPayloadData(
-                        payload,
-                        id: item.id,
-                        key: key
-                    )
-                    try insertItem(
-                        id: item.id,
-                        metadata: encryptedMetadata,
-                        payload: encryptedPayload,
-                        database: database
-                    )
+            for id in removedIDs {
+                try database.write("DELETE FROM items WHERE id = ?1") {
+                    try database.bind(id.uuidString, index: 1, statement: $0)
                 }
             }
-            try execute("COMMIT", database: database)
-            if !removedIDs.isEmpty {
-                // The durable transaction has already committed. Housekeeping failures must not
-                // make callers restore an older snapshot or report that the save failed.
-                try? execute("PRAGMA incremental_vacuum", database: database)
-                try? postCommitMaintenance?()
-            }
-            // Recapture can replace the in-memory reference even when the durable
-            // payload is unchanged. Every committed reference must remain evictable.
             for item in items {
-                let id = item.id
-                item.configurePayloadLoader({ [weak self] in
-                    guard let self else {
-                        throw ClipboardHistoryPayloadAccessError.unavailable
-                    }
-                    return try self.loadPayload(id: id)
-                }, discardCachedPayload: true)
+                try persist(item, previous: cachedItems[item.id], exists: existingIDs.contains(item.id),
+                            key: key, database: database)
             }
-            cachedItems = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
-        } catch {
-            try? execute("ROLLBACK", database: database)
-            throw error
         }
+        maintainStorage(afterRemoving: removedIDs, database: database)
+        // Recaptured references must remain evictable even when the durable payload is unchanged.
+        for item in items { configureLoader(for: item) }
+        cachedItems = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
     }
 
     private func saveChangesLocked(
@@ -284,10 +217,7 @@ final class IncrementalEncryptedClipboardHistoryStore:
     ) throws {
         guard !isInvalidated,
               !mutation.changes.isEmpty || !deletingSavedItemIDs.isEmpty else { return }
-        try prepareLocked()
-        let key = try encryptionKeyLocked()
-        let database = try openDatabaseLocked()
-        defer { sqlite3_close(database) }
+        let (database, key) = try prepareLocked()
 
         var affectedItemsByID: [UUID: ClipboardHistoryItem] = [:]
         var removedIDs = Set<UUID>()
@@ -316,80 +246,35 @@ final class IncrementalEncryptedClipboardHistoryStore:
             try requireAvailableDiskCapacity(forAdditionalBytes: additionalPayloadBytes)
         }
 
-        try execute("BEGIN IMMEDIATE TRANSACTION", database: database)
-        do {
-            for removedID in removedIDs {
-                try deleteItem(id: removedID, database: database)
+        try database.transaction {
+            for id in removedIDs {
+                try database.write("DELETE FROM items WHERE id = ?1") {
+                    try database.bind(id.uuidString, index: 1, statement: $0)
+                }
             }
-            for savedItemID in deletingSavedItemIDs {
-                try deleteSavedItem(id: savedItemID, database: database)
+            for id in deletingSavedItemIDs {
+                try database.write("DELETE FROM saved_items WHERE id = ?1") {
+                    try database.bind(id.uuidString, index: 1, statement: $0)
+                }
             }
             for item in affectedItems {
                 let previous = cachedItems[item.id]
-                if previous == item { continue }
-                let metadata = try JSONEncoder().encode(StoredMetadata(item: item))
-                let encryptedMetadata = try Self.seal(
-                    metadata,
-                    magic: Self.metadataMagic,
-                    key: key,
-                    authenticatedID: item.id
-                )
-                if let previous {
-                    if previous.payloadDigest != item.payloadDigest {
-                        let encryptedPayload = try encryptedPayloadData(
-                            item.loadPayload(),
-                            id: item.id,
-                            key: key
-                        )
-                        try updateItem(
-                            id: item.id,
-                            metadata: encryptedMetadata,
-                            payload: encryptedPayload,
-                            database: database
-                        )
-                    } else {
-                        try updateMetadata(
-                            id: item.id,
-                            metadata: encryptedMetadata,
-                            database: database
-                        )
-                    }
-                } else {
-                    let encryptedPayload = try encryptedPayloadData(
-                        item.loadPayload(),
-                        id: item.id,
-                        key: key
-                    )
-                    try insertItem(
-                        id: item.id,
-                        metadata: encryptedMetadata,
-                        payload: encryptedPayload,
-                        database: database
-                    )
-                }
+                try persist(item, previous: previous, exists: previous != nil, key: key, database: database)
             }
-            try execute("COMMIT", database: database)
-            if !removedIDs.isEmpty {
-                try? execute("PRAGMA incremental_vacuum", database: database)
-                try? postCommitMaintenance?()
-            }
-            for removedID in removedIDs {
-                cachedItems.removeValue(forKey: removedID)
-            }
-            for item in affectedItems {
-                let id = item.id
-                item.configurePayloadLoader({ [weak self] in
-                    guard let self else {
-                        throw ClipboardHistoryPayloadAccessError.unavailable
-                    }
-                    return try self.loadPayload(id: id)
-                }, discardCachedPayload: true)
-                cachedItems[id] = item
-            }
-        } catch {
-            try? execute("ROLLBACK", database: database)
-            throw error
         }
+        maintainStorage(afterRemoving: removedIDs, database: database)
+        for id in removedIDs { cachedItems.removeValue(forKey: id) }
+        for item in affectedItems {
+            configureLoader(for: item)
+            cachedItems[item.id] = item
+        }
+    }
+
+    private func maintainStorage(afterRemoving removedIDs: Set<UUID>, database: ClipboardStoreDatabase) {
+        guard !removedIDs.isEmpty else { return }
+        // The durable transaction has already committed. Housekeeping must not roll it back.
+        try? database.execute("PRAGMA incremental_vacuum")
+        try? postCommitMaintenance?()
     }
 
     func reset() throws {
@@ -491,19 +376,17 @@ final class IncrementalEncryptedClipboardHistoryStore:
             guard !isInvalidated else {
                 throw ClipboardHistoryPayloadAccessError.unavailable
             }
-            let key = try encryptionKeyLocked()
-            let database = try openDatabaseLocked()
-            defer { sqlite3_close(database) }
-            let statement = try prepareStatement(
-                "SELECT payload FROM items WHERE id = ?1",
-                database: database
+            let key = try ClipboardStoreDatabase.readKey(from: keyStore)
+            let database = try ClipboardStoreDatabase(url: databaseURL)
+            let statement = try database.prepareStatement(
+                "SELECT payload FROM items WHERE id = ?1"
             )
             defer { sqlite3_finalize(statement) }
-            try bind(id.uuidString, index: 1, statement: statement, database: database)
+            try database.bind(id.uuidString, index: 1, statement: statement)
             guard sqlite3_step(statement) == SQLITE_ROW else {
                 throw ClipboardHistoryPayloadAccessError.unavailable
             }
-            let encryptedPayload = try columnData(statement, index: 0)
+            let encryptedPayload = try database.columnData(statement, index: 0)
             let payloadData = try Self.open(
                 encryptedPayload,
                 magic: Self.payloadMagic,
@@ -518,74 +401,21 @@ final class IncrementalEncryptedClipboardHistoryStore:
         } }
     }
 
-    private func prepareLocked() throws {
-        guard !isInvalidated else { return }
-        do {
-            try fileManager.createDirectory(
-                at: databaseURL.deletingLastPathComponent(),
-                withIntermediateDirectories: true
+    private func prepareLocked() throws -> (ClipboardStoreDatabase, SymmetricKey) {
+        try ClipboardStoreDatabase.prepare(url: databaseURL, keyStore: keyStore, fileManager: fileManager) { database in
+            let version = try integerPragma("user_version", database: database)
+            guard version <= Self.schemaVersion else { throw ClipboardHistoryStoreError.invalidEnvelope }
+            if version == 0 {
+                try database.execute("PRAGMA auto_vacuum = INCREMENTAL")
+                try database.execute("VACUUM")
+            }
+            try database.execute(
+                "CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY NOT NULL, metadata BLOB NOT NULL, payload BLOB NOT NULL)"
             )
-        } catch {
-            throw ClipboardHistoryStoreError.unavailableStorage
-        }
-
-        try ClipboardHistoryKeyInitializationLock.shared.withLock {
-            let hasDatabase = fileManager.fileExists(atPath: databaseURL.path)
-            if let keyData = try keyStore.loadKey() {
-                guard keyData.count == EncryptedClipboardHistoryStore.keyByteCount else {
-                    throw ClipboardHistoryStoreError.invalidEncryptionKey
-                }
-            } else if hasDatabase {
-                throw ClipboardHistoryStoreError.missingEncryptionKey
-            } else {
-                try keyStore.saveKey(EncryptedClipboardHistoryStore.makeRandomKey())
-                guard try keyStore.loadKey()?.count == EncryptedClipboardHistoryStore.keyByteCount else {
-                    throw ClipboardHistoryStoreError.missingEncryptionKey
-                }
+            if version < Self.schemaVersion {
+                try database.execute("PRAGMA user_version = \(Self.schemaVersion)")
             }
         }
-
-        let database = try openDatabaseLocked()
-        defer { sqlite3_close(database) }
-        let existingSchemaVersion = try integerPragma("user_version", database: database)
-        guard existingSchemaVersion <= Self.schemaVersion else {
-            throw ClipboardHistoryStoreError.invalidEnvelope
-        }
-        if existingSchemaVersion == 0 {
-            try execute("PRAGMA auto_vacuum = INCREMENTAL", database: database)
-            try execute("VACUUM", database: database)
-        }
-        try execute(
-            "CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY NOT NULL, metadata BLOB NOT NULL, payload BLOB NOT NULL)",
-            database: database
-        )
-        try execute("PRAGMA user_version = \(Self.schemaVersion)", database: database)
-        try? fileManager.setAttributes(
-            [.posixPermissions: NSNumber(value: Int16(0o600))],
-            ofItemAtPath: databaseURL.path
-        )
-    }
-
-    private func encryptionKeyLocked() throws -> SymmetricKey {
-        guard let keyData = try keyStore.loadKey() else {
-            throw ClipboardHistoryStoreError.missingEncryptionKey
-        }
-        guard keyData.count == EncryptedClipboardHistoryStore.keyByteCount else {
-            throw ClipboardHistoryStoreError.invalidEncryptionKey
-        }
-        return SymmetricKey(data: keyData)
-    }
-
-    private func openDatabaseLocked() throws -> OpaquePointer {
-        var database: OpaquePointer?
-        let flags = SQLITE_OPEN_CREATE | SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX
-        guard sqlite3_open_v2(databaseURL.path, &database, flags, nil) == SQLITE_OK,
-              let database else {
-            if let database { sqlite3_close(database) }
-            throw ClipboardHistoryStoreError.unavailableStorage
-        }
-        sqlite3_busy_timeout(database, 5_000)
-        return database
     }
 
     private func encryptedPayloadData(
@@ -659,8 +489,8 @@ final class IncrementalEncryptedClipboardHistoryStore:
         }
     }
 
-    private func itemIDs(database: OpaquePointer) throws -> Set<UUID> {
-        let statement = try prepareStatement("SELECT id FROM items", database: database)
+    private func itemIDs(database: ClipboardStoreDatabase) throws -> Set<UUID> {
+        let statement = try database.prepareStatement("SELECT id FROM items")
         defer { sqlite3_finalize(statement) }
         var result = Set<UUID>()
         var stepResult = sqlite3_step(statement)
@@ -671,136 +501,50 @@ final class IncrementalEncryptedClipboardHistoryStore:
             }
             stepResult = sqlite3_step(statement)
         }
-        guard stepResult == SQLITE_DONE else { throw sqliteError(database) }
+        guard stepResult == SQLITE_DONE else { throw database.error }
         return result
     }
 
-    private func integerPragma(_ name: String, database: OpaquePointer) throws -> Int {
-        let statement = try prepareStatement("PRAGMA \(name)", database: database)
+    private func integerPragma(_ name: String, database: ClipboardStoreDatabase) throws -> Int {
+        let statement = try database.prepareStatement("PRAGMA \(name)")
         defer { sqlite3_finalize(statement) }
-        guard sqlite3_step(statement) == SQLITE_ROW else { throw sqliteError(database) }
+        guard sqlite3_step(statement) == SQLITE_ROW else { throw database.error }
         return Int(sqlite3_column_int64(statement, 0))
     }
 
-    private func insertItem(
-        id: UUID,
-        metadata: Data,
-        payload: Data,
-        database: OpaquePointer
+    private func persist(
+        _ item: ClipboardHistoryItem,
+        previous: ClipboardHistoryItem?,
+        exists: Bool,
+        key: SymmetricKey,
+        database: ClipboardStoreDatabase
     ) throws {
-        let statement = try prepareStatement(
-            "INSERT INTO items (id, metadata, payload) VALUES (?1, ?2, ?3)",
-            database: database
-        )
-        defer { sqlite3_finalize(statement) }
-        try bind(id.uuidString, index: 1, statement: statement, database: database)
-        try bind(metadata, index: 2, statement: statement, database: database)
-        try bind(payload, index: 3, statement: statement, database: database)
-        guard sqlite3_step(statement) == SQLITE_DONE else { throw sqliteError(database) }
-    }
-
-    private func updateItem(
-        id: UUID,
-        metadata: Data,
-        payload: Data,
-        database: OpaquePointer
-    ) throws {
-        let statement = try prepareStatement(
-            "UPDATE items SET metadata = ?1, payload = ?2 WHERE id = ?3",
-            database: database
-        )
-        defer { sqlite3_finalize(statement) }
-        try bind(metadata, index: 1, statement: statement, database: database)
-        try bind(payload, index: 2, statement: statement, database: database)
-        try bind(id.uuidString, index: 3, statement: statement, database: database)
-        guard sqlite3_step(statement) == SQLITE_DONE else { throw sqliteError(database) }
-    }
-
-    private func updateMetadata(
-        id: UUID,
-        metadata: Data,
-        database: OpaquePointer
-    ) throws {
-        let statement = try prepareStatement(
-            "UPDATE items SET metadata = ?1 WHERE id = ?2",
-            database: database
-        )
-        defer { sqlite3_finalize(statement) }
-        try bind(metadata, index: 1, statement: statement, database: database)
-        try bind(id.uuidString, index: 2, statement: statement, database: database)
-        guard sqlite3_step(statement) == SQLITE_DONE else { throw sqliteError(database) }
-    }
-
-    private func deleteItem(id: UUID, database: OpaquePointer) throws {
-        let statement = try prepareStatement("DELETE FROM items WHERE id = ?1", database: database)
-        defer { sqlite3_finalize(statement) }
-        try bind(id.uuidString, index: 1, statement: statement, database: database)
-        guard sqlite3_step(statement) == SQLITE_DONE else { throw sqliteError(database) }
-    }
-
-    private func deleteSavedItem(id: UUID, database: OpaquePointer) throws {
-        let statement = try prepareStatement(
-            "DELETE FROM saved_items WHERE id = ?1",
-            database: database
-        )
-        defer { sqlite3_finalize(statement) }
-        try bind(id.uuidString, index: 1, statement: statement, database: database)
-        guard sqlite3_step(statement) == SQLITE_DONE else { throw sqliteError(database) }
-    }
-
-    private func prepareStatement(_ sql: String, database: OpaquePointer) throws -> OpaquePointer {
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK,
-              let statement else {
-            throw sqliteError(database)
-        }
-        return statement
-    }
-
-    private func execute(_ sql: String, database: OpaquePointer) throws {
-        guard sqlite3_exec(database, sql, nil, nil, nil) == SQLITE_OK else {
-            throw sqliteError(database)
+        guard previous != item else { return }
+        let metadata = try JSONEncoder().encode(StoredMetadata(item: item))
+        let encryptedMetadata = try Self.seal(metadata, magic: Self.metadataMagic, key: key, authenticatedID: item.id)
+        if exists, previous?.payloadDigest == item.payloadDigest {
+            try database.write("UPDATE items SET metadata = ?2 WHERE id = ?1") { statement in
+                try database.bind(item.id.uuidString, index: 1, statement: statement)
+                try database.bind(encryptedMetadata, index: 2, statement: statement)
+            }
+        } else {
+            let payload = try encryptedPayloadData(item.loadPayload(), id: item.id, key: key)
+            let sql = exists ? "UPDATE items SET metadata = ?2, payload = ?3 WHERE id = ?1"
+                : "INSERT INTO items (id, metadata, payload) VALUES (?1, ?2, ?3)"
+            try database.write(sql) { statement in
+                try database.bind(item.id.uuidString, index: 1, statement: statement)
+                try database.bind(encryptedMetadata, index: 2, statement: statement)
+                try database.bind(payload, index: 3, statement: statement)
+            }
         }
     }
 
-    private func bind(
-        _ value: String,
-        index: Int32,
-        statement: OpaquePointer,
-        database: OpaquePointer
-    ) throws {
-        guard sqlite3_bind_text(statement, index, value, -1, Self.sqliteTransient) == SQLITE_OK else {
-            throw sqliteError(database)
-        }
-    }
-
-    private func bind(
-        _ value: Data,
-        index: Int32,
-        statement: OpaquePointer,
-        database: OpaquePointer
-    ) throws {
-        let result = value.withUnsafeBytes { bytes in
-            sqlite3_bind_blob(statement, index, bytes.baseAddress, Int32(bytes.count), Self.sqliteTransient)
-        }
-        guard result == SQLITE_OK else { throw sqliteError(database) }
-    }
-
-    private func columnData(_ statement: OpaquePointer, index: Int32) throws -> Data {
-        let count = Int(sqlite3_column_bytes(statement, index))
-        guard count >= 0 else { throw ClipboardHistoryStoreError.invalidEnvelope }
-        if count == 0 { return Data() }
-        guard let bytes = sqlite3_column_blob(statement, index) else {
-            throw ClipboardHistoryStoreError.invalidEnvelope
-        }
-        return Data(bytes: bytes, count: count)
-    }
-
-    private func sqliteError(_ database: OpaquePointer) -> ClipboardHistoryStoreError {
-        if sqlite3_errcode(database) == SQLITE_FULL {
-            return .insufficientDiskSpace
-        }
-        return .unavailableStorage
+    private func configureLoader(for item: ClipboardHistoryItem) {
+        let id = item.id
+        item.configurePayloadLoader({ [weak self] in
+            guard let self else { throw ClipboardHistoryPayloadAccessError.unavailable }
+            return try self.loadPayload(id: id)
+        }, discardCachedPayload: true)
     }
 
     private func removeDatabaseFilesLocked() throws {

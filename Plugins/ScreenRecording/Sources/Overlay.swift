@@ -76,50 +76,10 @@ final class OverlayWindow: NSPanel {
     }
 }
 
-private enum Edge { case min, mid, max }
-
-private let handleSpots: [(x: Edge, y: Edge)] = [
-    (.min, .min), (.mid, .min), (.max, .min),
-    (.min, .mid),               (.max, .mid),
-    (.min, .max), (.mid, .max), (.max, .max),
-]
-
 private enum Drag {
     case select
     case move
     case resize(Int)
-}
-
-struct MagnifierColorValue: Equatable {
-    let red: Int
-    let green: Int
-    let blue: Int
-}
-
-@MainActor
-final class DragHandle: NSView {
-    var color: NSColor = .tertiaryLabelColor
-    var onDrag: ((NSSize) -> Void)?
-    private var last: NSPoint?
-
-    override var intrinsicContentSize: NSSize { NSSize(width: 18, height: 28) }
-
-    override func draw(_ dirtyRect: NSRect) {
-        NSAttributedString(string: "⋮⋮", attributes: [
-            .font: NSFont.systemFont(ofSize: 14, weight: .bold), .foregroundColor: color,
-        ]).draw(at: NSPoint(x: 2, y: 5))
-    }
-
-    override func mouseDown(with event: NSEvent) { last = event.locationInWindow }
-
-    override func mouseDragged(with event: NSEvent) {
-        guard let last else { return }
-        let p = event.locationInWindow
-        self.last = p
-        onDrag?(NSSize(width: p.x - last.x, height: p.y - last.y))
-    }
-
-    override func mouseUp(with event: NSEvent) { last = nil }
 }
 
 @MainActor
@@ -162,7 +122,10 @@ final class OverlayView: NSView {
     init(frame: NSRect, environment: RecordingEnvironment) {
         self.environment = environment
         sizeBadge = CaptureSizeBadge(environment: environment)
-        magnifier = CaptureMagnifierView(environment: environment)
+        magnifier = CaptureMagnifierView {
+            .init(position: environment.string("overlay.magnifier.position", "坐标：%d, %d"),
+                  rgb: environment.string("overlay.magnifier.rgb", "RGB: %d, %d, %d"))
+        }
         super.init(frame: frame)
         wantsLayer = true
         if let layer {
@@ -201,7 +164,7 @@ final class OverlayView: NSView {
     /// Remove session state while keeping the native controls available for reuse.
     func stop() {
         trackingAreas.forEach(removeTrackingArea)
-        recordBar?.isHidden = true
+        CaptureDock.hide(recordBar)
         pointerInside = false
         hoverRect = nil
         lastMouse = nil
@@ -327,69 +290,8 @@ final class OverlayView: NSView {
         if !recordBar.isHidden, recordBar.frame.contains(p) { return .arrow }
         if isApplicationRecording { return .arrow }
         guard editing else { return .crosshair }
-        if let i = handleIndex(at: p, in: selection) { return resizeCursor(for: handleSpots[i]) }
+        if let i = CaptureSelectionHandles.index(at: p, in: selection) { return CaptureSelectionHandles.cursor(for: i) }
         return selection.contains(p) ? .openHand : .crosshair
-    }
-
-    private func resizeCursor(for handle: (x: Edge, y: Edge)) -> NSCursor {
-        if #available(macOS 15, *) {
-            let position: NSCursor.FrameResizePosition
-            switch (handle.x, handle.y) {
-            case (.min, .max): position = .topLeft
-            case (.mid, .max): position = .top
-            case (.max, .max): position = .topRight
-            case (.min, .mid): position = .left
-            case (.max, .mid): position = .right
-            case (.min, .min): position = .bottomLeft
-            case (.mid, .min): position = .bottom
-            default:           position = .bottomRight
-            }
-            return .frameResize(position: position, directions: .all)
-        }
-        if handle.x == .mid { return .resizeUpDown }
-        if handle.y == .mid { return .resizeLeftRight }
-        return .crosshair
-    }
-
-    private func handlePoints(for rect: NSRect) -> [NSPoint] {
-        handleSpots.map { NSPoint(x: coord($0.x, rect.minX, rect.maxX),
-                                  y: coord($0.y, rect.minY, rect.maxY)) }
-    }
-
-    private func coord(_ edge: Edge, _ lo: CGFloat, _ hi: CGFloat) -> CGFloat {
-        switch edge {
-        case .min: return lo
-        case .mid: return (lo + hi) / 2
-        case .max: return hi
-        }
-    }
-
-    private func handleIndex(at p: NSPoint, in rect: NSRect) -> Int? {
-        handlePoints(for: rect).firstIndex { hypot($0.x - p.x, $0.y - p.y) <= 8 }
-    }
-
-    private func resized(_ r: NSRect, handle: (x: Edge, y: Edge), dx: CGFloat, dy: CGFloat) -> NSRect {
-        var left = r.minX, right = r.maxX, bottom = r.minY, top = r.maxY
-        switch handle.x {
-        case .min: left += dx
-        case .max: right += dx
-        case .mid: break
-        }
-        switch handle.y {
-        case .min: bottom += dy
-        case .max: top += dy
-        case .mid: break
-        }
-        return NSRect(x: min(left, right), y: min(bottom, top), width: abs(right - left), height: abs(top - bottom))
-    }
-
-    private func clamped(_ r: NSRect, to limits: NSRect) -> NSRect {
-        var r = r
-        r.size.width = min(r.width, limits.width)
-        r.size.height = min(r.height, limits.height)
-        r.origin.x = min(max(limits.minX, r.minX), limits.maxX - r.width)
-        r.origin.y = min(max(limits.minY, r.minY), limits.maxY - r.height)
-        return r
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -411,7 +313,7 @@ final class OverlayView: NSView {
             return
         }
         guard editing else { dragMode = .select; return }
-        if let i = handleIndex(at: p, in: selection) {
+        if let i = CaptureSelectionHandles.index(at: p, in: selection) {
             dragMode = .resize(i)
         } else if selection.contains(p) {
             dragMode = .move
@@ -433,17 +335,15 @@ final class OverlayView: NSView {
         let dx = p.x - a.x, dy = p.y - a.y
         switch mode {
         case .move:
-            selection = clamped(origSelection.offsetBy(dx: dx, dy: dy), to: bounds)
-            placeRecordingBar()
+            selection = CaptureSelectionHandles.clamped(origSelection.offsetBy(dx: dx, dy: dy), to: bounds)
         case .resize(let i):
-            let r = resized(origSelection, handle: handleSpots[i], dx: dx, dy: dy)
+            let r = CaptureSelectionHandles.resized(origSelection, handle: i, dx: dx, dy: dy)
             if r.width >= 8, r.height >= 8 { selection = r }
-            placeRecordingBar()
         case .select:
             guard hypot(dx, dy) > 4 else { return }
             if editing {
                 editing = false
-                recordBar.isHidden = true
+                CaptureDock.hide(recordBar)
             }
             hoverRect = nil
             selection = NSRect(x: min(a.x, p.x), y: min(a.y, p.y), width: abs(dx), height: abs(dy))
@@ -507,8 +407,7 @@ final class OverlayView: NSView {
             let step: CGFloat = flags.contains(.shift) ? 10 : 1
             let delta: [UInt16: (CGFloat, CGFloat)] = [123: (-step, 0), 124: (step, 0), 125: (0, -step), 126: (0, step)]
             let (dx, dy) = delta[event.keyCode]!
-            selection = clamped(selection.offsetBy(dx: dx, dy: dy), to: bounds)
-            placeRecordingBar()
+            selection = CaptureSelectionHandles.clamped(selection.offsetBy(dx: dx, dy: dy), to: bounds)
             updateSelectionPresentation()
             return
         default: break
@@ -529,7 +428,7 @@ final class OverlayView: NSView {
         ownsControls = value
         if value { recordingControls.activate() }
         guard value else {
-            recordBar.isHidden = true
+            CaptureDock.hide(recordBar)
             return
         }
         placeRecordingBar()
@@ -544,7 +443,7 @@ final class OverlayView: NSView {
         selectedRecordingWindow = nil
         recordingControls.deactivate()
         recordingControls.selectTarget(.region, canStart: false)
-        recordBar.isHidden = true
+        CaptureDock.hide(recordBar)
         updateSelectionPresentation()
     }
 
@@ -555,7 +454,7 @@ final class OverlayView: NSView {
         recordingControls.onChooseFolder = { [weak self] in self?.onRecordingFolder?() }
         recordingControls.onTargetChange = { [weak self] kind in self?.selectRecordingTarget(kind) }
         recordingControls.onLayoutChange = { [weak self] in self?.placeRecordingBar() }
-        let handle = DragHandle()
+        let handle = CaptureDockDragHandle()
         handle.setAccessibilityLabel(environment.string("overlay.toolbar.move", "移动工具栏"))
         handle.onDrag = { [weak self] delta in self?.moveDock(by: delta) }
         let row = NSStackView(views: [handle, recordingControls])
@@ -565,7 +464,6 @@ final class OverlayView: NSView {
         row.edgeInsets = NSEdgeInsets(top: 4, left: 6, bottom: 4, right: 8)
         recordBar = Glass.wrap(row, radius: 24, blending: .withinWindow)
         recordBar.isHidden = true
-        addSubview(recordBar)
     }
 
     func beginPreparedTarget(_ kind: RecordingControlsView.TargetKind) {
@@ -620,13 +518,13 @@ final class OverlayView: NSView {
     }
 
     private func placeRecordingBar() {
-        guard ownsControls else { recordBar.isHidden = true; return }
+        guard ownsControls else { CaptureDock.hide(recordBar); return }
         let valid = isApplicationRecording ? selectedRecordingApplication != nil
             : editing && !selection.isEmpty && (recordingControls.targetKind != .window || selectedRecordingWindow != nil)
         recordingControls.selectTarget(recordingControls.targetKind, canStart: valid)
         recordingControls.constrain(to: NSSize(width: bounds.width - 48, height: bounds.height - 60))
         if pointerInside || hasSelection { place(recordBar) }
-        else { recordBar.isHidden = true }
+        else { CaptureDock.hide(recordBar) }
     }
 
     @objc private func startRecord() {
@@ -640,13 +538,12 @@ final class OverlayView: NSView {
 
 
     private func place(_ bar: NSView) {
-        guard ownsControls else { bar.isHidden = true; return }
-        bar.layoutSubtreeIfNeeded()
+        guard ownsControls else { CaptureDock.hide(bar); return }
         let size = bar.fittingSize
         var origin = NSPoint(x: dockAnchor.x - size.width / 2, y: dockAnchor.y)
         origin.x = max(8, min(origin.x, bounds.width - size.width - 8))
         origin.y = max(8, min(origin.y, bounds.height - size.height - 8))
-        bar.frame = NSRect(origin: origin, size: size)
+        CaptureDock.place(bar, at: NSRect(origin: origin, size: size), in: self)
         reveal(bar)
     }
 

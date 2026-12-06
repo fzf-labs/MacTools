@@ -142,28 +142,19 @@ struct MenuBarPanelConfiguration: Codable, Equatable, Sendable {
         if result.panels.allSatisfy(\.isHidden) { result.panels[0].isHidden = false }
         var placementIDs: Set<UUID> = []
         result.placementsByPanelID = [:]
-        // Deterministic traversal also repairs accidentally duplicated placement IDs.
-        for panel in result.panels {
-            let placements = placementsByPanelID[panel.id, default: []].filter {
-                !$0.item.pluginID.isEmpty && !$0.item.itemID.isEmpty && placementIDs.insert($0.id).inserted
-            }
-            if !placements.isEmpty { result.placementsByPanelID[panel.id] = placements }
-        }
-        // Preserve entries whose container is missing, including imported layouts.
-        let validPanels = Set(result.panels.map(\.id))
-        for panelID in placementsByPanelID.keys.sorted() where !validPanels.contains(panelID) {
-            for placement in placementsByPanelID[panelID, default: []]
+        // Existing panels win duplicate IDs. Preserve orphaned placements in the
+        // components panel, in deterministic order.
+        let panelOrder = result.panels.map(\.id)
+        let validPanels = Set(panelOrder)
+        let orphanedPanels = placementsByPanelID.keys.filter { !validPanels.contains($0) }.sorted()
+        for panelID in panelOrder + orphanedPanels {
+            let destination = validPanels.contains(panelID) ? panelID : MenuBarPanelDefinition.componentsID
+            for var placement in placementsByPanelID[panelID, default: []]
                 where !placement.item.pluginID.isEmpty && !placement.item.itemID.isEmpty
                     && placementIDs.insert(placement.id).inserted {
-                result.placementsByPanelID[MenuBarPanelDefinition.componentsID, default: []].append(placement)
-            }
-        }
-        result.initializedItems.formUnion(result.placementsByPanelID.values.flatMap { $0 }.map(\.item))
-        for panelID in result.placementsByPanelID.keys {
-            result.placementsByPanelID[panelID] = result.placementsByPanelID[panelID]?.map { placement in
-                var placement = placement
                 placement.width = placement.width?.normalized
-                return placement
+                result.initializedItems.insert(placement.item)
+                result.placementsByPanelID[destination, default: []].append(placement)
             }
         }
         return result

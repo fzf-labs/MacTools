@@ -5,7 +5,6 @@ import SQLite3
 actor EncryptedClipboardSequentialPasteStore: ClipboardSequentialPasteSessionPersisting {
     private static let rowID = "active"
     private static let envelopeMagic = Data([0x4D, 0x54, 0x51, 0x53, 0x31]) // MTQS1
-    private static let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     private let databaseURL: URL
     private let keyStore: any ClipboardHistoryKeyStoring
@@ -29,22 +28,19 @@ actor EncryptedClipboardSequentialPasteStore: ClipboardSequentialPasteSessionPer
         guard fileManager.fileExists(atPath: databaseURL.path) else { return nil }
         return try databaseAccess.withActiveAccess { () -> ClipboardSequentialPasteSession? in
             try Task.checkCancellation()
-            try prepare()
-            let database = try openDatabase()
-            defer { sqlite3_close(database) }
-            let statement = try prepareStatement(
-                "SELECT session FROM sequential_paste_session WHERE id = ?1",
-                database: database
+            let (database, key) = try prepare()
+            let statement = try database.prepareStatement(
+                "SELECT session FROM sequential_paste_session WHERE id = ?1"
             )
             defer { sqlite3_finalize(statement) }
-            try bind(Self.rowID, index: 1, statement: statement, database: database)
+            try database.bind(Self.rowID, index: 1, statement: statement)
             let result = sqlite3_step(statement)
             guard result == SQLITE_ROW else {
-                guard result == SQLITE_DONE else { throw sqliteError(database) }
+                guard result == SQLITE_DONE else { throw database.error }
                 return nil
             }
-            let encrypted = try columnData(statement, index: 0)
-            let plaintext = try Self.open(encrypted, key: try encryptionKey())
+            let encrypted = try database.columnData(statement, index: 0)
+            let plaintext = try Self.open(encrypted, key: key)
             let session = try PropertyListDecoder().decode(
                 ClipboardSequentialPasteSession.self,
                 from: plaintext
@@ -64,9 +60,7 @@ actor EncryptedClipboardSequentialPasteStore: ClipboardSequentialPasteSessionPer
         }
         try databaseAccess.withActiveAccess {
             try Task.checkCancellation()
-            try prepare()
-            let database = try openDatabase()
-            defer { sqlite3_close(database) }
+            let (database, key) = try prepare()
             guard let session, session.source == .explicitQueue, !session.isComplete else {
                 try deleteSession(database: database)
                 return
@@ -74,61 +68,24 @@ actor EncryptedClipboardSequentialPasteStore: ClipboardSequentialPasteSessionPer
             let encoder = PropertyListEncoder()
             encoder.outputFormat = .binary
             let plaintext = try encoder.encode(session)
-            let encrypted = try Self.seal(plaintext, key: try encryptionKey())
-            let statement = try prepareStatement(
-                "INSERT INTO sequential_paste_session (id, session) VALUES (?1, ?2) "
-                    + "ON CONFLICT(id) DO UPDATE SET session = excluded.session",
-                database: database
-            )
-            defer { sqlite3_finalize(statement) }
-            try bind(Self.rowID, index: 1, statement: statement, database: database)
-            try bind(encrypted, index: 2, statement: statement, database: database)
-            guard sqlite3_step(statement) == SQLITE_DONE else { throw sqliteError(database) }
-        }
-    }
-
-    private func prepare() throws {
-        do {
-            try fileManager.createDirectory(
-                at: databaseURL.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-        } catch {
-            throw ClipboardHistoryStoreError.unavailableStorage
-        }
-        try ClipboardHistoryKeyInitializationLock.shared.withLock {
-            let hasDatabase = fileManager.fileExists(atPath: databaseURL.path)
-            if let key = try keyStore.loadKey() {
-                guard key.count == EncryptedClipboardHistoryStore.keyByteCount else {
-                    throw ClipboardHistoryStoreError.invalidEncryptionKey
-                }
-            } else if hasDatabase {
-                throw ClipboardHistoryStoreError.missingEncryptionKey
-            } else {
-                try keyStore.saveKey(EncryptedClipboardHistoryStore.makeRandomKey())
+            let encrypted = try Self.seal(plaintext, key: key)
+            let sql = "INSERT INTO sequential_paste_session (id, session) VALUES (?1, ?2) "
+                + "ON CONFLICT(id) DO UPDATE SET session = excluded.session"
+            try database.write(sql) { statement in
+                try database.bind(Self.rowID, index: 1, statement: statement)
+                try database.bind(encrypted, index: 2, statement: statement)
             }
         }
-        let database = try openDatabase()
-        defer { sqlite3_close(database) }
-        try execute(
-            "CREATE TABLE IF NOT EXISTS sequential_paste_session "
-                + "(id TEXT PRIMARY KEY NOT NULL, session BLOB NOT NULL)",
-            database: database
-        )
-        try? fileManager.setAttributes(
-            [.posixPermissions: NSNumber(value: Int16(0o600))],
-            ofItemAtPath: databaseURL.path
-        )
     }
 
-    private func encryptionKey() throws -> SymmetricKey {
-        guard let data = try keyStore.loadKey() else {
-            throw ClipboardHistoryStoreError.missingEncryptionKey
+    private func prepare() throws -> (ClipboardStoreDatabase, SymmetricKey) {
+        try ClipboardStoreDatabase.prepare(url: databaseURL, keyStore: keyStore, fileManager: fileManager,
+                                           reportsDiskFull: false) { database in
+            try database.execute(
+                "CREATE TABLE IF NOT EXISTS sequential_paste_session "
+                    + "(id TEXT PRIMARY KEY NOT NULL, session BLOB NOT NULL)"
+            )
         }
-        guard data.count == EncryptedClipboardHistoryStore.keyByteCount else {
-            throw ClipboardHistoryStoreError.invalidEncryptionKey
-        }
-        return SymmetricKey(data: data)
     }
 
     private static func seal(_ plaintext: Data, key: SymmetricKey) throws -> Data {
@@ -159,84 +116,9 @@ actor EncryptedClipboardSequentialPasteStore: ClipboardSequentialPasteSessionPer
         }
     }
 
-
-
-    private func openDatabase() throws -> OpaquePointer {
-        var database: OpaquePointer?
-        let flags = SQLITE_OPEN_CREATE | SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX
-        guard sqlite3_open_v2(databaseURL.path, &database, flags, nil) == SQLITE_OK,
-              let database else {
-            if let database { sqlite3_close(database) }
-            throw ClipboardHistoryStoreError.unavailableStorage
+    private func deleteSession(database: ClipboardStoreDatabase) throws {
+        try database.write("DELETE FROM sequential_paste_session WHERE id = ?1") {
+            try database.bind(Self.rowID, index: 1, statement: $0)
         }
-        sqlite3_busy_timeout(database, 5_000)
-        return database
-    }
-
-    private func deleteSession(database: OpaquePointer) throws {
-        let statement = try prepareStatement(
-            "DELETE FROM sequential_paste_session WHERE id = ?1",
-            database: database
-        )
-        defer { sqlite3_finalize(statement) }
-        try bind(Self.rowID, index: 1, statement: statement, database: database)
-        guard sqlite3_step(statement) == SQLITE_DONE else { throw sqliteError(database) }
-    }
-
-    private func prepareStatement(_ sql: String, database: OpaquePointer) throws -> OpaquePointer {
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK,
-              let statement else { throw sqliteError(database) }
-        return statement
-    }
-
-    private func execute(_ sql: String, database: OpaquePointer) throws {
-        guard sqlite3_exec(database, sql, nil, nil, nil) == SQLITE_OK else {
-            throw sqliteError(database)
-        }
-    }
-
-    private func bind(
-        _ value: String,
-        index: Int32,
-        statement: OpaquePointer,
-        database: OpaquePointer
-    ) throws {
-        guard sqlite3_bind_text(statement, index, value, -1, Self.sqliteTransient) == SQLITE_OK else {
-            throw sqliteError(database)
-        }
-    }
-
-    private func bind(
-        _ value: Data,
-        index: Int32,
-        statement: OpaquePointer,
-        database: OpaquePointer
-    ) throws {
-        let result = value.withUnsafeBytes { bytes in
-            sqlite3_bind_blob(
-                statement,
-                index,
-                bytes.baseAddress,
-                Int32(bytes.count),
-                Self.sqliteTransient
-            )
-        }
-        guard result == SQLITE_OK else { throw sqliteError(database) }
-    }
-
-    private func columnData(_ statement: OpaquePointer, index: Int32) throws -> Data {
-        let count = Int(sqlite3_column_bytes(statement, index))
-        guard count >= 0 else { throw ClipboardHistoryStoreError.invalidEnvelope }
-        if count == 0 { return Data() }
-        guard let bytes = sqlite3_column_blob(statement, index) else {
-            throw ClipboardHistoryStoreError.invalidEnvelope
-        }
-        return Data(bytes: bytes, count: count)
-    }
-
-    private func sqliteError(_ database: OpaquePointer) -> ClipboardHistoryStoreError {
-        _ = database
-        return .unavailableStorage
     }
 }

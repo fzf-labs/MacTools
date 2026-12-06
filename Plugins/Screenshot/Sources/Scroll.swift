@@ -27,9 +27,9 @@ final class ScrollSession {
         self.region = region
         self.environment = environment
         panel = CaptureStatusPanel(primaryTitle: environment.string("scroll.finish", "完成"),
-                                   cancelTitle: environment.string("scroll.cancel", "取消"))
-        outline = CaptureRegionOutlineWindow(region: region)
-        controls = CaptureControls([outline, panel])
+                                   cancelTitle: environment.string("scroll.cancel", "取消"), windowLevel: .floating)
+        outline = CaptureRegionOutlineWindow(region: region, windowLevel: .floating)
+        controls = CaptureControls([outline, panel], logSubsystem: "cc.ggbond.mactools.screenshot")
         panel.onPrimary = { [weak self] in self?.finish() }
         panel.onCancel = { [weak self] in self?.cancel() }
     }

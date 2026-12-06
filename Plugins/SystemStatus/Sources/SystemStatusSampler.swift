@@ -25,7 +25,7 @@ actor SystemStatusSampler: SystemStatusSampling {
     private var lastCPUTemperatureDate: Date?
     private var lastGPUTemperatureDate: Date?
     private var demand: SystemStatusSamplingDemand = []
-    private var smcReader: SystemStatusSMCReader?
+    private var smcReader: AppleSMCReader?
     private var didAttemptSMC = false
     private var cpuPowerReader: SystemStatusCPUPowerReader?
     private var previousNetworkCounters: [String: SystemStatusNetworkCounter]?
@@ -121,8 +121,8 @@ actor SystemStatusSampler: SystemStatusSampling {
         return cpuPowerReader?.readCPUEnergySample()
     }
 
-    private func temperatureReader() -> SystemStatusSMCReader? {
-        if !didAttemptSMC { smcReader = SystemStatusSMCReader(); didAttemptSMC = true }
+    private func temperatureReader() -> AppleSMCReader? {
+        if !didAttemptSMC { smcReader = AppleSMCReader(); didAttemptSMC = true }
         return smcReader
     }
 
@@ -280,7 +280,7 @@ actor SystemStatusSampler: SystemStatusSampling {
         return load
     }
 
-    private static func collectCPUTemperature(smcReader: SystemStatusSMCReader?) -> Double? {
+    private static func collectCPUTemperature(smcReader: AppleSMCReader?) -> Double? {
         if let smcTemperature = collectSMCCPUTemperature(smcReader: smcReader) {
             return smcTemperature
         }
@@ -296,7 +296,7 @@ actor SystemStatusSampler: SystemStatusSampling {
         return values.reduce(0, +) / Double(values.count)
     }
 
-    private static func collectSMCCPUTemperature(smcReader: SystemStatusSMCReader?) -> Double? {
+    private static func collectSMCCPUTemperature(smcReader: AppleSMCReader?) -> Double? {
         guard let smcReader else {
             return nil
         }
@@ -327,7 +327,7 @@ actor SystemStatusSampler: SystemStatusSampling {
         return values.reduce(0, +) / Double(values.count)
     }
 
-    private static func collectGPUTemperature(smcReader: SystemStatusSMCReader?) -> Double? {
+    private static func collectGPUTemperature(smcReader: AppleSMCReader?) -> Double? {
         if let smcTemperature = collectSMCGPUTemperature(smcReader: smcReader) {
             return smcTemperature
         }
@@ -343,7 +343,7 @@ actor SystemStatusSampler: SystemStatusSampling {
         return values.reduce(0, +) / Double(values.count)
     }
 
-    private static func collectSMCGPUTemperature(smcReader: SystemStatusSMCReader?) -> Double? {
+    private static func collectSMCGPUTemperature(smcReader: AppleSMCReader?) -> Double? {
         guard let smcReader else {
             return nil
         }
@@ -1165,10 +1165,6 @@ actor SystemStatusSampler: SystemStatusSampling {
             return value as? [String: Any]
         }
         return nil
-    }
-
-    private static func dictionaryNumberValue(_ dictionary: NSDictionary, key: String) -> Double? {
-        numberValue(dictionary[key])
     }
 
     private static func numberValue(_ rawValue: Any?) -> Double? {

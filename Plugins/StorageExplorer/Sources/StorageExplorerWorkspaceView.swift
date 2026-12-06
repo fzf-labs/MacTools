@@ -762,19 +762,7 @@ public struct StorageExplorerWorkspaceView: View {
         .dropDestination(for: String.self) { paths, _ in
             isReviewDropTargeted = false
             guard !controller.isUpdatingPresentation else { return false }
-            let eligibleItems = paths.compactMap { path -> StorageItem? in
-                guard let item = controller.snapshot.items[path],
-                      controller.reviewEligibility(for: item).canAdd else { return nil }
-                return item
-            }
-            var accepted = false
-            for item in eligibleItems {
-                if !controller.basket.contains(item.path) {
-                    controller.toggleSelection(path: item.path)
-                    accepted = accepted || controller.basket.contains(item.path)
-                }
-            }
-            return accepted
+            return controller.addPathsToReview(paths)
         } isTargeted: { isTargeted in
             isReviewDropTargeted = isTargeted && !controller.isUpdatingPresentation
         }

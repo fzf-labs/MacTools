@@ -937,19 +937,6 @@ final class SidecarPlugin: MacToolsPlugin, PluginPortablePreferencesProviding, P
         operation(for: device) == nil ? defaultIcon : deviceStatusIcon(for: device)
     }
 
-    private func deviceSubtitle(for device: SidecarDevice) -> String {
-        if let operation = operation(for: device) {
-            return operationSubtitle(operation)
-        }
-
-        switch device.connectionState {
-        case .connected:
-            return localization.string("panel.device.subtitle.connected", defaultValue: "已通过 Sidecar 连接")
-        case .disconnected, .unknown:
-            return localization.string("panel.device.subtitle", defaultValue: "可请求 Sidecar 连接")
-        }
-    }
-
     private func deviceStatusIcon(for device: SidecarDevice) -> String {
         if let operation = operation(for: device) {
             switch operation {

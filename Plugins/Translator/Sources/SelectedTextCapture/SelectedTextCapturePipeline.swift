@@ -19,7 +19,7 @@ struct SelectedTextCapturePipeline {
     ) -> SelectedTextCapturePipeline {
         SelectedTextCapturePipeline(strategies: [
             AccessibilitySelectedTextCapture(localization: localization),
-            BrowserAppleScriptSelectedTextCapture(localization: localization),
+            BrowserAppleScriptSelectedTextCapture(executor: BrowserAppleScriptExecutor(), localization: localization),
             SimulatedCopySelectedTextCapture(localization: localization),
         ], localization: localization)
     }
@@ -87,5 +87,27 @@ struct SelectedTextCapturePipeline {
             sourceApplicationBundleID: result.sourceApplicationBundleID,
             failureReason: nil
         )
+    }
+}
+
+private struct BrowserAppleScriptExecutor: BrowserAppleScriptExecuting {
+    func execute(_ script: String) async throws -> String? {
+        try await withCheckedThrowingContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                guard let appleScript = NSAppleScript(source: script) else {
+                    continuation.resume(throwing: BrowserAppleScriptExecutionError.invalidScript)
+                    return
+                }
+
+                var errorInfo: NSDictionary?
+                let descriptor = appleScript.executeAndReturnError(&errorInfo)
+                guard errorInfo == nil else {
+                    continuation.resume(throwing: BrowserAppleScriptExecutionError.executionFailed)
+                    return
+                }
+
+                continuation.resume(returning: descriptor.stringValue)
+            }
+        }
     }
 }

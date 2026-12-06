@@ -2,16 +2,9 @@ import Foundation
 
 /// Rule catalog v2 (design §5.4 authoritative mapping).
 ///
-/// Relation to v1 `DiskCleanRuleCatalog`:
-/// - **Globs are kept verbatim**—whitelist storage and user mental models depend on these strings;
-///   migration only changes ownership and metadata.
-/// - All 43 v1 rules have an owner; `legacyRuleID` covers the full v1 rule-id set
-///   (`DiskCleanRuleCatalogV2Tests` snapshot asserts this).
-/// - Six places where the same glob appeared in two v1 rules (Codex five + `com.figma.Desktop`)
-///   collapse to a single target in v2, so "each glob has exactly one owning target" holds.
-/// - v1 pseudo-dynamic rules (`.xcodeDerivedData`, seven package-manager items, `.serviceWorkerCache`)
-///   only ever used static fallback globs; v2 records them as path targets. The four rules that
-///   truly need runtime decisions use `DiskCleanDynamicRules` providers.
+/// The `legacyRuleID` on each target preserves the first catalog's identifiers
+/// for audit and recovery records. Split targets keep the same legacy ID.
+///
 ///
 /// `reservedRootPaths` are always hard-coded literals: value = each glob's **fixed directory prefix**
 /// (last complete path component before the first glob metacharacter), deduped, in glob order.

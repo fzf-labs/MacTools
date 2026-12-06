@@ -87,7 +87,7 @@ public struct StorageExplorerSafetyPolicy: Sendable {
         guard !path.isEmpty else {
             return .blocked(reason: "Empty path")
         }
-        guard path.hasPrefix("/") else {
+        guard path.utf8.first == UInt8(ascii: "/") else {
             return .blocked(reason: "Path must be absolute")
         }
         guard !Self.containsTraversalComponent(path) else {
@@ -403,7 +403,9 @@ public struct StorageExplorerSafetyPolicy: Sendable {
     }
 
     private static func containsTraversalComponent(_ path: String) -> Bool {
-        path.split(separator: "/").contains { $0 == "." || $0 == ".." }
+        path.utf8.split(separator: UInt8(ascii: "/")).contains {
+            $0.elementsEqual(".".utf8) || $0.elementsEqual("..".utf8)
+        }
     }
 
     private static func containsControlCharacter(_ path: String) -> Bool {
@@ -444,12 +446,17 @@ public struct StorageExplorerSafetyPolicy: Sendable {
 
         return protectedPrefixes.contains { root in
             pathsOverlap(normalized, root.lowercased())
-        } || normalized.hasPrefix("/var/db/")
-            || normalized.hasPrefix("/private/var/db/")
+        } || isEqualOrDescendant(normalized, of: "/var/db")
+            || isEqualOrDescendant(normalized, of: "/private/var/db")
     }
 
     private static func isEqualOrDescendant(_ path: String, of root: String) -> Bool {
-        path == root || (root == "/" ? path.hasPrefix("/") : path.hasPrefix(root + "/"))
+        if path == root { return true }
+        if root == "/" { return path.utf8.first == UInt8(ascii: "/") }
+        let prefix = root + "/"
+        // Preserve canonical string matching while recognizing the literal separator
+        // when the next filename starts with a combining mark.
+        return path.hasPrefix(prefix) || path.utf8.starts(with: prefix.utf8)
     }
 
     private static func pathsOverlap(_ path: String, _ protectedPath: String) -> Bool {

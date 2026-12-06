@@ -4,3 +4,5 @@ settings:
 core:
   sources:
     - ../../Sources/PluginSupport/PortablePreferencesStore.swift
+    - ../../Sources/PluginSupport/DisplayDDC
+    - ../../Sources/PluginSupport/DisplayShortcuts

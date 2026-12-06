@@ -59,9 +59,10 @@ final class Recorder: NSObject, SCRecordingOutputDelegate {
         }
         movieURL = candidate
         url = autoZoom ? original(candidate) : candidate
-        panel = CaptureStatusPanel(primaryTitle: environment.string("record.stop", "停止"), indicatorColor: .systemRed)
-        outline = CaptureRegionOutlineWindow(region: region)
-        controls = CaptureControls([outline, panel])
+        panel = CaptureStatusPanel(primaryTitle: environment.string("record.stop", "停止"),
+                                   indicatorColor: .systemRed, windowLevel: .statusBar)
+        outline = CaptureRegionOutlineWindow(region: region, windowLevel: .statusBar)
+        controls = CaptureControls([outline, panel], logSubsystem: "cc.ggbond.mactools.screen-recording")
         super.init()
         panel.onPrimary = { [weak self] in self?.stop() }
     }

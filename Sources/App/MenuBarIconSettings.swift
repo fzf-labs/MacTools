@@ -351,19 +351,6 @@ enum MenuBarIconProcessing {
         return frames
     }
 
-    private static func imageSourceFrameDelay(source: CGImageSource, index: Int) -> TimeInterval {
-        guard
-            let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any],
-            let gifProperties = properties[kCGImagePropertyGIFDictionary] as? [CFString: Any]
-        else {
-            return 1.0 / animationFramesPerSecond
-        }
-
-        let unclampedDelay = gifProperties[kCGImagePropertyGIFUnclampedDelayTime] as? TimeInterval
-        let delay = unclampedDelay ?? gifProperties[kCGImagePropertyGIFDelayTime] as? TimeInterval
-        return max(delay ?? (1.0 / animationFramesPerSecond), 0.02)
-    }
-
     @MainActor
     private static func videoFrameImages(from url: URL) async throws -> [NSImage] {
         let asset = AVURLAsset(url: url)

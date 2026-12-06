@@ -127,7 +127,40 @@ final class DiskCleanPlanTests: XCTestCase {
         }
     }
 
-    /// Shared name prefix is not ancestry: `/cache/app-extra` is not under `/cache/app`.
+    func testPlanAncestryRecognizesUnicodePathComponentsWithoutMatchingPrefixSiblings() {
+        for roots in [["/cache/Café", "/cache/Cafe\u{0301}"], ["/cache/K", "/cache/\u{212A}"]] {
+            let parent = candidate(path: roots[0])
+            for root in roots {
+                for name in ["notes", "\u{0301}notes", "\u{0308}auxiliary", "👩🏽‍💻"] {
+                    let child = root + "/" + name
+                    let protected = candidate(path: child, safety: .inUse(processName: "App"))
+                    let sibling = candidate(path: root + "-backup/" + name, safety: .inUse(processName: "App"))
+                    assertThrows(.ancestorViolation(plannedPath: parent.path, protectedPath: child)) {
+                        try makePlan(candidates: [parent, sibling, protected], selectedIDs: [parent.id])
+                    }
+                    assertThrows(.ancestorViolation(plannedPath: parent.path, protectedPath: child)) {
+                        try makePlan(candidates: [parent, sibling], selectedIDs: [parent.id], reservedRootPaths: [child])
+                    }
+                    XCTAssertNoThrow(try makePlan(candidates: [parent, sibling], selectedIDs: [parent.id]))
+                }
+            }
+        }
+    }
+
+    func testAncestorConflictReportsTheFirstPlannedItemAndFirstEvidenceForThatItem() {
+        let paths = ["/cache/A", "/cache/B"]
+        for planned in [paths, Array(paths.reversed())] {
+            let first = planned[0]
+            let other = planned[1]
+            let excluded = [other + "/early", first + "/\u{0301}excluded", first + "/other"]
+            XCTAssertThrowsError(try DiskCleanPlanner.assertNoAncestorViolation(
+                plannedPaths: planned, exclusionPaths: excluded, reservedPrefixes: [first, other]
+            )) { error in
+                XCTAssertEqual(error as? DiskCleanPlanError,
+                               .ancestorViolation(plannedPath: first, protectedPath: excluded[1]))
+            }
+        }
+    }
 
     func testExpiredResultIsRejected() {
         let candidate = candidate(path: "/cache/a", observedAt: now)

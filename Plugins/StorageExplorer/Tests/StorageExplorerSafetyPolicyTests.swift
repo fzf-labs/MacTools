@@ -145,6 +145,16 @@ final class StorageExplorerSafetyPolicyTests: XCTestCase {
         }
     }
 
+    func testPathBoundariesAreIndependentOfFilenameGraphemes() {
+        for name in ["report", "é", "\u{0301}report", "\u{200D}report"] {
+            XCTAssertFalse(policy.validatePathShape("/tmp/folder/../" + name).isAllowed)
+            XCTAssertFalse(policy.validatePathShape("/tmp/folder/./" + name).isAllowed)
+            XCTAssertFalse(policy.validatePathForRemoval("/Library/Extensions/" + name, withinRoot: "/Library").isAllowed)
+            XCTAssertFalse(policy.validatePathForRemoval("/var/db/" + name, withinRoot: "/var").isAllowed)
+            XCTAssertTrue(policy.validatePathForRemoval("/tmp/folder/" + name, withinRoot: "/tmp/folder").isAllowed)
+        }
+    }
+
     func testBatchWithSensitiveAncestorDoesNotCallRecycler() async {
         do {
             _ = try await policy.recycleItems(

@@ -182,6 +182,25 @@ public enum StorageExplorerReviewEligibility: Equatable, Sendable {
     }
 }
 
+enum StorageExplorerReviewSelection {
+    static func selectedAncestor(of path: String, in selection: Set<String>) -> String? {
+        guard !selection.isEmpty else { return nil }
+        // A combining mark at the start of a filename can form a Character with
+        // the preceding slash. Each slash byte still falls on a UTF-8 boundary.
+        var prefix = path.utf8[...]
+        while let separator = prefix.lastIndex(of: UInt8(ascii: "/")), separator != prefix.startIndex {
+            prefix = prefix[..<separator]
+            let ancestor = String(decoding: prefix, as: UTF8.self)
+            if selection.contains(ancestor) { return ancestor }
+        }
+        return nil
+    }
+
+    static func topLevelPaths(in selection: Set<String>) -> Set<String> {
+        selection.filter { selectedAncestor(of: $0, in: selection) == nil }
+    }
+}
+
 // MARK: - Scan Progress and State
 
 public enum StorageExplorerScanPhase: String, Sendable, Equatable, Codable {

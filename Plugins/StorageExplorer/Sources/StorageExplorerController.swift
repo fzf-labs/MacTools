@@ -34,10 +34,8 @@ public final class StorageExplorerController: ObservableObject {
     @Published public private(set) var lastSuccessMessage: String?
     @Published public private(set) var isExecutingTrash = false
     @Published public private(set) var rows: [StorageExplorerRow] = []
-    @Published public private(set) var chartRows: [StorageExplorerRow] = []
     @Published public private(set) var matchingCount = 0
     @Published public private(set) var displayedBytes: Int64 = 0
-    @Published public private(set) var mapRootItems: [StorageItem] = []
     @Published private(set) var hierarchyNodes: [StorageExplorerHierarchyNode] = []
     @Published private(set) var hierarchyRevision = 0
     @Published public private(set) var isUpdatingPresentation = false
@@ -127,7 +125,9 @@ public final class StorageExplorerController: ObservableObject {
         let previousNavigationRevision = navigationRevision
         let sameRoot = url.path == scanRootURL?.path
         scanRootURL = url
-        basket = sameRoot ? restoringBasket : []
+        basket = sameRoot
+            ? StorageExplorerReviewSelection.topLevelPaths(in: restoringBasket.subtracting([snapshot.rootPath]))
+            : []
         reviewItems = []
         isConfirmingTrash = false
         lastErrorMessage = nil
@@ -146,8 +146,7 @@ public final class StorageExplorerController: ObservableObject {
             currentPath = nil
             selectedPath = nil
             navigationStack = []
-            rows = []; chartRows = []
-            mapRootItems = []
+            rows = []
             hierarchyNodes = []
             hierarchyRevision += 1
             matchingCount = 0
@@ -185,7 +184,9 @@ public final class StorageExplorerController: ObservableObject {
                 self.scanCompletedAt = completedAt
                 self.isShowingCachedPreview = false
                 self.cachedPreviewDate = nil
-                self.basket = Set(restoringBasket.filter { result.items[$0] != nil })
+                self.basket = StorageExplorerReviewSelection.topLevelPaths(in: restoringBasket.filter {
+                    $0 != result.rootPath && result.items[$0] != nil
+                })
                 self.reviewItems = self.basket.sorted().compactMap { result.items[$0] }
                 self.isShowingTrashFailure = self.trashFailure != nil
                 self.lastErrorMessage = self.trashFailureMessage ?? completionError
@@ -350,8 +351,6 @@ public final class StorageExplorerController: ObservableObject {
                 && query == self.searchQuery && sort == self.sort && ascending == self.ascending
                 && basket == self.basket {
                 self.rows = result.rows
-                self.chartRows = result.chart
-                self.mapRootItems = result.mapRootItems
                 self.hierarchyNodes = result.hierarchy
                 self.hierarchyRevision += 1
                 if self.isUpdatingPresentation {
@@ -366,8 +365,6 @@ public final class StorageExplorerController: ObservableObject {
 
     private func clearPresentationForNavigation() {
         rows = []
-        chartRows = []
-        mapRootItems = []
         hierarchyNodes = []
         hierarchyRevision += 1
         matchingCount = 0
@@ -384,7 +381,8 @@ public final class StorageExplorerController: ObservableObject {
         if isShowingCachedPreview { return .cachedPreview }
         if isScanning || isExecutingTrash || isUpdatingPresentation { return .busy }
         if basket.contains(item.path) { return .selected }
-        if let parentPath = basket.first(where: { item.path.hasPrefix($0 + "/") }) {
+        let directParent = item.parentPath.flatMap { basket.contains($0) ? $0 : nil }
+        if let parentPath = directParent ?? StorageExplorerReviewSelection.selectedAncestor(of: item.path, in: basket) {
             return .includedBySelectedParent(name: snapshot.items[parentPath]?.name ?? URL(fileURLWithPath: parentPath).lastPathComponent)
         }
         if item.isSymlink { return .symlink }
@@ -412,15 +410,32 @@ public final class StorageExplorerController: ObservableObject {
             refreshPresentation()
             return
         }
-        guard let item = snapshot.items[path], canStage(item) else { return }
-        // A selected ancestor already includes this item; selecting an ancestor replaces descendants.
-        guard !basket.contains(where: { path.hasPrefix($0 + "/") }) else { return }
-        beginPresentationUpdate()
-        basket = basket.filter { !$0.hasPrefix(path + "/") }
-        basket.insert(path)
-        refreshPresentation()
+        addPathsToReview([path])
     }
-    public func selectAllVisible(items: [StorageItem]) { for item in items { if !basket.contains(item.path) { toggleSelection(path: item.path) } } }
+
+    @discardableResult
+    func addPathsToReview(_ paths: [String]) -> Bool {
+        var additions: Set<String> = []
+        var includesDirectory = false
+        for path in Set(paths) where !basket.contains(path) {
+            guard let item = snapshot.items[path],
+                  StorageExplorerReviewSelection.selectedAncestor(of: path, in: basket) == nil,
+                  canStage(item) else { continue }
+            additions.insert(path)
+            includesDirectory = includesDirectory || item.isDirectory
+        }
+        guard !additions.isEmpty else { return false }
+        beginPresentationUpdate()
+        if includesDirectory {
+            // A newly selected directory replaces descendants already in the basket
+            // and covers descendants arriving in the same drop.
+            basket = StorageExplorerReviewSelection.topLevelPaths(in: basket.union(additions))
+        } else {
+            basket.formUnion(additions)
+        }
+        refreshPresentation()
+        return true
+    }
     public func clearSelection() {
         guard !basket.isEmpty else { return }
         beginPresentationUpdate()

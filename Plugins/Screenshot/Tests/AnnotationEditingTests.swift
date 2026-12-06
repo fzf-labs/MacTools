@@ -76,6 +76,38 @@ final class ScreenshotAnnotationEditingTests: XCTestCase {
         try await assertExport(editor, items: [])
     }
 
+    func testCropMoveResizeAndArrowKeyKeepDockFixedAndExportFinalBounds() async throws {
+        let editor = try Editor()
+        defer { editor.close() }
+        let modeBar = try XCTUnwrap(editor.descendants().first { $0.identifier?.rawValue == "screenshot.modeBar" })
+        let drawButton = try XCTUnwrap(editor.descendants().compactMap { $0 as? NSButton }
+            .first { $0.accessibilityIdentifier() == "screenshot.tool.rect" })
+        editor.view.layoutSubtreeIfNeeded()
+        let stableStrip = modeBar.frame
+        let stableTool = drawButton.convert(drawButton.bounds, to: editor.view)
+        XCTAssertFalse(stableStrip.isEmpty)
+        XCTAssertFalse(stableTool.isEmpty)
+        XCTAssertFalse(drawButton.isHiddenOrHasHiddenAncestor)
+
+        var expected = editor.crop
+        for delta in [CGPoint(x: 28, y: 16), CGPoint(x: -43, y: -31)] {
+            let center = CGPoint(x: expected.midX, y: expected.midY)
+            try editor.drag(from: center, to: CGPoint(x: center.x + delta.x, y: center.y + delta.y))
+            expected = expected.offsetBy(dx: delta.x, dy: delta.y)
+            let corner = CGPoint(x: expected.maxX, y: expected.maxY)
+            try editor.drag(from: corner, to: CGPoint(x: corner.x - 30, y: corner.y - 22))
+            expected.size.width -= 30
+            expected.size.height -= 22
+            try editor.key(124)
+            expected.origin.x += 1
+            editor.view.layoutSubtreeIfNeeded()
+            XCTAssertEqual(modeBar.frame, stableStrip)
+            XCTAssertEqual(drawButton.convert(drawButton.bounds, to: editor.view), stableTool)
+            XCTAssertFalse(drawButton.isHiddenOrHasHiddenAncestor)
+            try await assertExport(editor, items: [], crop: expected)
+        }
+    }
+
     func testFillCanBeSetBeforeDrawingAndToggledOnTheSelectedShapeWithUndo() async throws {
         let editor = try Editor()
         defer { editor.close() }
@@ -100,12 +132,13 @@ final class ScreenshotAnnotationEditingTests: XCTestCase {
         defer { editor.close() }
         var cancelled = false
         editor.view.onCancel = { cancelled = true }
+        let annotationTool = try XCTUnwrap(editor.descendants().compactMap { $0 as? NSButton }
+            .first { $0.accessibilityIdentifier() == "screenshot.tool.rect" })
         let modeBar = try XCTUnwrap(editor.descendants().first { $0.identifier?.rawValue == "screenshot.modeBar" })
         // Mode-bar order: screenshot, scrolling, text recognition.
         try XCTUnwrap(editor.descendants(of: modeBar).compactMap { $0 as? NSButton }.first { $0.tag == 2 }).performClick(nil)
-        let annotationTool = try XCTUnwrap(editor.descendants().compactMap { $0 as? NSButton }
-            .first { $0.accessibilityIdentifier() == "screenshot.tool.rect" })
         XCTAssertTrue(annotationTool.isHiddenOrHasHiddenAncestor)
+        XCTAssertFalse(editor.descendants().contains { $0 === annotationTool })
 
         let close = try XCTUnwrap(editor.descendants().compactMap { $0 as? NSButton }
             .first { $0.action == NSSelectorFromString("closeOcr") })

@@ -24,6 +24,11 @@ final class DiskCleanWhitelistStoreTests: XCTestCase {
         XCTAssertFalse(uninstall.safetyStatus(for: home + "/.ssh/id_ed25519").isCleanable)
         XCTAssertFalse(uninstall.safetyStatus(for: home + "/Library/Keychains/login.keychain-db").isCleanable)
         XCTAssertFalse(uninstall.safetyStatus(for: "/System/Library/CoreServices").isCleanable)
+
+        let sharedRule = DiskCleanWhitelistStore(homeDirectory: home, customRules: ["$HOME/Library/Caches/JetBrains*"])
+        let sharedPath = home + "/Library/Caches/JetBrains.Fixture"
+        XCTAssertEqual(sharedRule.matchingRule(for: sharedPath)?.source, .defaultRule)
+        XCTAssertEqual(sharedRule.excludingDefaultCleanupRules().matchingRule(for: sharedPath)?.source, .custom)
     }
 
     func testDefaultRulesIncludeMoleProtectedCleanEntries() {
@@ -69,9 +74,11 @@ final class DiskCleanWhitelistStoreTests: XCTestCase {
 
         XCTAssertThrowsError(try store.validateCustomRule("Library/Caches/Foo"))
         XCTAssertThrowsError(try store.validateCustomRule("\(home)/Library/../Secrets"))
+        XCTAssertThrowsError(try store.validateCustomRule("\(home)/Library/../\u{0301}Secrets"))
         XCTAssertThrowsError(try store.validateCustomRule("\(home)/Library/Caches/Foo\nBar"))
         XCTAssertThrowsError(try store.validateCustomRule("/"))
         XCTAssertThrowsError(try store.validateCustomRule("/System/Library/Caches"))
+        XCTAssertThrowsError(try store.validateCustomRule("/System/\u{0301}directory"))
         XCTAssertThrowsError(try store.validateCustomRule("/Library/Extensions"))
     }
 
@@ -92,5 +99,40 @@ final class DiskCleanWhitelistStoreTests: XCTestCase {
         XCTAssertNotNil(store.matchingRule(for: "\(home)/Library/Caches/Customer/cbbim-w-prod.mat"))
         XCTAssertNotNil(store.matchingRule(for: "\(home)/Documents/.DS_Store"))
         XCTAssertNil(store.matchingRule(for: "\(home)/Library/Caches/Other/extra.dat"))
+    }
+
+    func testWhitelistUsesComponentBoundariesInBothDirections() {
+        let root = "\(home)/Library/Caches/Café"
+        let equivalent = "\(home)/Library/Caches/Cafe\u{0301}"
+        for name in ["notes", "\u{0301}notes", "\u{0308}metadata"] {
+            let descendant = equivalent + "/" + name
+            let protectRoot = DiskCleanWhitelistStore(homeDirectory: home, includeDefaults: false, customRules: [root])
+            let protectChild = DiskCleanWhitelistStore(homeDirectory: home, includeDefaults: false, customRules: [descendant])
+            XCTAssertNotNil(protectRoot.matchingRule(for: descendant))
+            XCTAssertNotNil(protectChild.matchingRule(for: root))
+            XCTAssertNil(protectRoot.matchingRule(for: equivalent + "-backup/" + name))
+        }
+    }
+
+    func testLiteralRulesFollowFilesystemIdentityAcrossCaseVariants() throws {
+        // System temporary directories can be under /private, where custom rules are rejected.
+        let temporary = try DiskCleanTempDirectory(name: ".MacTools-WhitelistCase", parent: FileManager.default.homeDirectoryForCurrentUser)
+        defer { temporary.remove() }
+
+        for (directory, alias) in [("Cache", "cache"), ("CAFÉ", "café")] {
+            let folder = try temporary.makeDirectory("\(directory)/Saved Models")
+            let path = folder.path
+            let alternate = temporary.resolve("\(alias)/saved models").path
+            let sameObject = FileManager.default.fileExists(atPath: alternate)
+            if !sameObject { try temporary.makeDirectory("\(alias)/saved models") }
+            let store = DiskCleanWhitelistStore(homeDirectory: temporary.path, includeDefaults: false, customRules: [alternate])
+            XCTAssertEqual(try store.validateCustomRule(alternate).expandedPattern, alternate)
+
+            for candidate in [path, folder.deletingLastPathComponent().path, path + "/weights"] {
+                XCTAssertEqual(store.matchingRule(for: candidate)?.expandedPattern, sameObject ? alternate : nil, candidate)
+            }
+            XCTAssertNil(store.matchingRule(for: path + "-backup"))
+            XCTAssertEqual(store.matchingRule(for: alternate)?.expandedPattern, alternate)
+        }
     }
 }

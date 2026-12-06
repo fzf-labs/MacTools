@@ -5851,16 +5851,6 @@ final class PluginHost: ObservableObject {
         pluginOrderingStore.orderedPluginIDs(defaultPluginIDs: defaultPluginIDs)
     }
 
-    private func orderedPlugins() -> [any MacToolsPlugin] {
-        let pluginsByID = pluginsByID()
-
-        return orderedPluginIDs().compactMap { pluginsByID[$0] }
-    }
-
-    private func orderedCorePlugins() -> [any MacToolsPlugin] {
-        orderedPluginDescriptors().map(\.plugin)
-    }
-
     private func orderedPluginDescriptors() -> [PluginDescriptor] {
         pluginDescriptorSnapshot().ordered
     }
@@ -5875,16 +5865,6 @@ final class PluginHost: ObservableObject {
         )
     }
 
-
-    private func pluginsByID() -> [String: any MacToolsPlugin] {
-        activePlugins.reduce(into: [String: any MacToolsPlugin]()) { result, plugin in
-            let id = plugin.metadata.id
-
-            if result[id] == nil {
-                result[id] = plugin
-            }
-        }
-    }
 
     private func defaultPluginDescriptors() -> [PluginDescriptor] {
         let descriptors = builtInPlugins
@@ -6458,40 +6438,6 @@ final class PluginHost: ObservableObject {
         }
     }
 
-    private func validateAppShortcut(
-        _ binding: ShortcutBinding,
-        for action: AppShortcutAction
-    ) throws {
-        guard binding.hasRequiredModifiers else {
-            throw ShortcutValidationError.missingModifier
-        }
-
-        guard !ShortcutKeyCode.isModifier(binding.keyCode) else {
-            throw ShortcutValidationError.modifierOnly
-        }
-
-        if let error = MacToolsReservedShortcutBindings.validationError(
-            for: binding
-        ) {
-            throw error
-        }
-
-        if let conflict = pluginShortcutConflict(
-            for: binding,
-            descriptors: shortcutDescriptors()
-        ) {
-            throw ShortcutValidationError.duplicate(
-                ownerDescription: "\(conflict.pluginTitle) · \(conflict.definition.title)"
-            )
-        }
-
-        if let conflict = AppShortcutAction.allCases.first(where: {
-            $0 != action && resolvedAppShortcutBinding(for: $0) == binding
-        }) {
-            throw ShortcutValidationError.duplicate(ownerDescription: conflict.title)
-        }
-    }
-
     private func canShareShortcutBinding(_ lhs: ShortcutDescriptor, with rhs: ShortcutDescriptor) -> Bool {
         guard let groupID = lhs.definition.sharedBindingGroupID else {
             return false
@@ -6599,12 +6545,16 @@ final class PluginHost: ObservableObject {
         let candidates = descriptors.enumerated().compactMap { index, descriptor
             -> (index: Int, descriptor: ShortcutDescriptor, binding: ShortcutBinding, isCustom: Bool)? in
             guard descriptor.definition.scope == .global,
-                  actionReference(for: descriptor) == nil,
-                  let binding = resolvedBinding(for: descriptor),
-                  MacToolsReservedShortcutBindings.validationError(for: binding) == nil else {
+                  actionReference(for: descriptor) == nil else {
                 return nil
             }
-            let isCustom: Bool = if case .custom = shortcutStore.customization(for: descriptor.itemID) {
+            let customization = shortcutStore.customization(for: descriptor.itemID)
+            guard let binding = ShortcutStore.resolve(
+                customization: customization, defaultBinding: descriptor.definition.defaultBinding
+            ), MacToolsReservedShortcutBindings.validationError(for: binding) == nil else {
+                return nil
+            }
+            let isCustom: Bool = if case .custom = customization {
                 true
             } else {
                 false

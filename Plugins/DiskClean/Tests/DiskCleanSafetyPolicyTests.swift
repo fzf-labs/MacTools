@@ -11,6 +11,7 @@ final class DiskCleanSafetyPolicyTests: XCTestCase {
         assertInvalid(policy.validatePathShape(""))
         assertInvalid(policy.validatePathShape("relative/path"))
         assertInvalid(policy.validatePathShape("/tmp/../etc"))
+        assertInvalid(policy.validatePathShape("/tmp/../\u{0301}directory"))
         assertInvalid(policy.validatePathShape("\(home)/Library/Caches/Foo\nBar"))
 
         XCTAssertEqual(
@@ -33,6 +34,17 @@ final class DiskCleanSafetyPolicyTests: XCTestCase {
                 resolvedSymlinkTarget: "/System"
             )
         )
+    }
+
+    func testSystemAndStagingProtectionRecognizeSeparatorsBeforeCombiningMarks() {
+        let policy = DiskCleanSafetyPolicy(homeDirectory: home)
+        for name in ["\u{0301}notes", "\u{0308}data"] {
+            for root in ["/System", "/usr", "/private/var/db", "/Library/Extensions"] {
+                assertInvalid(policy.safetyStatus(for: root + "/" + name))
+            }
+            let staged = home + "/Library/Caches/" + DiskCleanRemovalPrimitive.stagedNamePrefix + name
+            assertProtected(policy.safetyStatus(for: staged))
+        }
     }
 
     func testAllowsSafeUserCachePathAndReportsWhitelist() {
@@ -60,17 +72,18 @@ final class DiskCleanSafetyPolicyTests: XCTestCase {
             customRules: ["\(home)/.cache/huggingface/*"]
         )
         let policy = DiskCleanSafetyPolicy(homeDirectory: home, whitelistStore: whitelist)
-        let physical = "/Volumes/Data/cache/huggingface/models"
-        let logical = "\(home)/.cache/huggingface/models"
-
-        XCTAssertEqual(policy.safetyStatus(for: physical), .allowed, "physical alone must not match")
-        guard case let .whitelisted(rule) = policy.safetyStatus(
-            for: physical,
-            alsoChecking: [logical]
-        ) else {
-            return XCTFail("expected whitelist hit via logical alias")
+        let rule = "\(home)/.cache/huggingface/*"
+        for name in ["models", "model cache", "模型"] {
+            let logical = "\(home)/.cache/huggingface/\(name)"
+            let unrelated = "\(home)/.cache/huggingface-backup/\(name)"
+            for volume in ["Data", "External Drive"] {
+                let physical = "/Volumes/\(volume)/cache/huggingface/\(name)"
+                XCTAssertEqual(policy.safetyStatus(for: physical, alsoChecking: [unrelated]), .allowed)
+                for aliases in [[logical], [logical, unrelated], [unrelated, logical]] {
+                    XCTAssertEqual(policy.safetyStatus(for: physical, alsoChecking: aliases), .whitelisted(rule: rule))
+                }
+            }
         }
-        XCTAssertEqual(rule, "\(home)/.cache/huggingface/*")
     }
 
     func testProtectsSensitiveDataPathsPortedFromMole() {

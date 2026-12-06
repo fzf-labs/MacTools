@@ -52,22 +52,33 @@ final class StorageExplorerPresentationTests: XCTestCase {
         XCTAssertEqual(Set(rectangles.filter { $0.depth == 0 }.map(\.rootID)), Set(roots.map(\.id)))
     }
 
-    func testTreemapPartitionsWithoutOverlapAndPreservesArea() {
-        let rows = (1...4).map { number -> StorageExplorerRow in
-            let item = StorageItem(name: "\(number)", path: "/\(number)", url: URL(fileURLWithPath: "/\(number)"), isDirectory: false, size: Int64(number))
-            return StorageExplorerRow(item: item, name: item.name, bytes: item.size, sizeLabel: "", percentage: "", kind: "", modified: .distantPast, dateLabel: "")
-        }
+    func testHierarchyRectanglesPartitionTheAreaInProportionToWeight() {
         let bounds = CGRect(x: 0, y: 0, width: 900, height: 300)
-        let tiles = StorageExplorerTreemapLayout.tiles(rows: rows, in: bounds)
-        XCTAssertEqual(tiles.count, rows.count)
-        for (i, tile) in tiles.enumerated() {
-            XCTAssertEqual(tile.rect.width * tile.rect.height / (bounds.width * bounds.height), Double(tile.row.bytes) / 10, accuracy: 0.000001)
-            for other in tiles.dropFirst(i + 1) {
-                let intersection = tile.rect.intersection(other.rect)
-                XCTAssertTrue(intersection.isNull || intersection.width * intersection.height < 0.00001)
+        for count in 1...8 {
+            let nodes = (1...count).map { number in
+                let path = "/\(number)"
+                let bytes = Int64((7 * number + count) % 11 + 1)
+                let item = StorageItem(name: path, path: path, url: URL(fileURLWithPath: path),
+                                       isDirectory: false, size: bytes)
+                return StorageExplorerHierarchyNode(item: item, bytes: bytes, children: [], colorKey: path)
             }
+            let tiles = StorageExplorerHierarchyRectLayout.make(nodes: nodes, in: bounds)
+            let totalBytes = nodes.reduce(Int64(0)) { $0 + $1.bytes }
+
+            XCTAssertEqual(tiles.count, nodes.count)
+            for (index, tile) in tiles.enumerated() {
+                XCTAssertEqual(
+                    tile.rect.width * tile.rect.height / (bounds.width * bounds.height),
+                    Double(tile.node.bytes) / Double(totalBytes),
+                    accuracy: 0.000001
+                )
+                for other in tiles.dropFirst(index + 1) {
+                    let intersection = tile.rect.intersection(other.rect)
+                    XCTAssertTrue(intersection.isNull || intersection.width * intersection.height < 0.00001)
+                }
+            }
+            XCTAssertTrue(StorageExplorerHierarchyRectLayout.make(nodes: nodes, in: .zero).isEmpty)
         }
-        XCTAssertTrue(StorageExplorerTreemapLayout.tiles(rows: rows, in: .zero).isEmpty)
     }
 
     func testLargestFilesSearchesAllDescendantsAndUsesAllocatedMetric() {
@@ -90,22 +101,32 @@ final class StorageExplorerPresentationTests: XCTestCase {
         XCTAssertEqual(types.rows.first?.item.childCount, 3)
     }
 
-    func testChartGroupsOverflowWithoutLosingBytes() {
-        var snapshot = StorageExplorerSnapshot(rootPath: "/fixture")
-        for i in 0..<162 {
-            let path = "/fixture/\(i)"
-            snapshot.apply([StorageItem(name: "\(i)", path: path, url: URL(fileURLWithPath: path),
-                isDirectory: false, size: 10, parentPath: "/fixture")])
+    func testHierarchyGroupsOverflowWithoutLosingBytes() {
+        let root = "/fixture"
+        for count in [47, 50, 61] {
+            let files = (0..<count).map { index in
+                let name = "file-\(index)"
+                let path = root + "/" + name
+                return StorageItem(name: name, path: path, url: URL(fileURLWithPath: path),
+                                   isDirectory: false, size: Int64(index * 37 % 13 + 1), parentPath: root)
+            }
+            let totalBytes = files.reduce(Int64(0)) { $0 + $1.size }
+            var snapshot = StorageExplorerSnapshot(rootPath: root)
+            snapshot.apply(files.reversed() + [
+                StorageItem(name: "fixture", path: root, url: URL(fileURLWithPath: root),
+                            isDirectory: true, size: totalBytes)
+            ])
+            let result = StorageExplorerPresentation.make(snapshot: snapshot, directory: root, mode: .folders,
+                metric: .logical, query: "", sort: .size, ascending: false)
+            let ranked = files.sorted { $0.size == $1.size ? $0.path < $1.path : $0.size > $1.size }
+            let visible = ranked.prefix(48)
+            let excessBytes = ranked.dropFirst(visible.count).reduce(Int64(0)) { $0 + $1.size }
+
+            XCTAssertEqual(result.hierarchy.filter { !$0.isAggregate }.map(\.id), visible.map(\.path))
+            XCTAssertEqual(result.hierarchy.filter(\.isAggregate).map(\.bytes), excessBytes == 0 ? [] : [excessBytes])
+            XCTAssertEqual(result.hierarchy.reduce(0) { $0 + $1.bytes }, totalBytes)
+            XCTAssertEqual(result.rows.count, files.count)
         }
-        let groupName = UUID().uuidString
-        let result = StorageExplorerPresentation.make(snapshot: snapshot, directory: "/fixture", mode: .folders,
-            metric: .logical, query: "", sort: .size, ascending: false, otherName: groupName)
-        XCTAssertEqual(result.chart.last?.name, groupName)
-        XCTAssertEqual(result.chart.count, 161)
-        XCTAssertEqual(result.chart.reduce(0) { $0 + $1.bytes }, 1_620)
-        XCTAssertEqual(result.chart.last?.id, "group:other")
-        XCTAssertEqual(result.chart.last?.bytes, 20)
-        XCTAssertEqual(result.rows.count, 162)
     }
 
     func testHierarchyExcludesSelectedFoldersAndPrecomputesNestedDeductions() throws {
@@ -149,5 +170,64 @@ final class StorageExplorerPresentationTests: XCTestCase {
         XCTAssertEqual(folder.children.map(\.bytes), [100, 10, 40])
         XCTAssertEqual(nodes.last?.bytes, 20)
         XCTAssertEqual(nodes.reduce(0) { $0 + $1.bytes }, 200)
+    }
+
+    func testHierarchyAccountsForEverySubsetOfNestedSelections() {
+        let root = "/fixture"
+        let directories = [root, root + "/a", root + "/ab"]
+        let leaves: [(path: String, logical: Int64, allocated: Int64, retained: Bool)] = [
+            (root + "/a/first", 30, 0, true),
+            (root + "/a/second", 10, 40, true),
+            (root + "/a/omitted", 20, 60, false),
+            (root + "/ab/first", 20, 50, true),
+            (root + "/omitted", 20, 80, false)
+        ]
+        func covers(_ ancestor: String, _ path: String) -> Bool {
+            path == ancestor || path.hasPrefix(ancestor + "/")
+        }
+
+        var snapshot = StorageExplorerSnapshot(rootPath: root)
+        for directory in directories {
+            let descendants = leaves.filter { covers(directory, $0.path) }
+            snapshot.apply([StorageItem(
+                name: directory, path: directory, url: URL(fileURLWithPath: directory), isDirectory: true,
+                size: descendants.reduce(0) { $0 + $1.logical },
+                allocatedSize: descendants.reduce(0) { $0 + $1.allocated },
+                parentPath: directory == root ? nil : root
+            )])
+        }
+        for leaf in leaves where leaf.retained {
+            snapshot.apply([StorageItem(
+                name: leaf.path, path: leaf.path, url: URL(fileURLWithPath: leaf.path), isDirectory: false,
+                size: leaf.logical, allocatedSize: leaf.allocated,
+                parentPath: (leaf.path as NSString).deletingLastPathComponent
+            )])
+        }
+
+        let selectablePaths = Array(directories.dropFirst()) + leaves.filter(\.retained).map(\.path)
+        for mask in 0..<(1 << selectablePaths.count) {
+            let excluded = Set(selectablePaths.enumerated().compactMap { index, path in
+                mask & (1 << index) == 0 ? nil : path
+            })
+            for metric in StorageExplorerMetric.allCases {
+                for directory in directories {
+                    let remaining = leaves.filter { leaf in
+                        covers(directory, leaf.path) && !excluded.contains { covers($0, leaf.path) }
+                    }
+                    let expected = remaining.reduce(Int64(0)) {
+                        $0 + (metric == .logical ? $1.logical : $1.allocated)
+                    }
+                    let nodes = StorageExplorerHierarchyLayout.make(
+                        snapshot: snapshot, directory: directory, metric: metric, excluding: excluded,
+                        otherName: "Other"
+                    )
+                    XCTAssertEqual(nodes.reduce(0) { $0 + $1.bytes }, expected,
+                                   "\(metric), directory \(directory), selection mask \(mask)")
+                    XCTAssertTrue(nodes.allSatisfy { node in
+                        node.bytes > 0 && (node.isAggregate || !excluded.contains { covers($0, node.id) })
+                    })
+                }
+            }
+        }
     }
 }

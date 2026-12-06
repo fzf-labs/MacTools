@@ -4,24 +4,23 @@ import MacToolsPluginKit
 @MainActor
 struct PanelCatalogItem: Identifiable {
     let key: PluginPanelItemKey
-    let pluginTitle: String
     let metadata: PluginMetadata
     let definition: PluginPanelItem
     let supportsCompactSwitch: Bool
     private let sourceDefaultDescription: String
 
-    init(key: PluginPanelItemKey, pluginTitle: String, metadata: PluginMetadata,
+    init(key: PluginPanelItemKey, metadata: PluginMetadata,
          definition: PluginPanelItem, sourceDefaultDescription: String? = nil,
          supportsCompactSwitch: Bool = false) {
         self.supportsCompactSwitch = supportsCompactSwitch
         self.key = key
-        self.pluginTitle = pluginTitle
         self.metadata = metadata
         self.definition = definition
         self.sourceDefaultDescription = sourceDefaultDescription ?? metadata.defaultDescription
     }
 
     nonisolated var id: String { key.id }
+    var pluginTitle: String { metadata.title }
     var kind: PluginPanelItemKind { definition.kind }
     var title: String { definition.title ?? metadata.title }
     var description: String { definition.description ?? metadata.defaultDescription }
@@ -82,6 +81,7 @@ final class PluginPanelCoordinator {
     private var navigationSelections: [String: [String: String]] = [:]
     private var deliveredVisibility: [PluginPanelItemKey: (Bool) -> Void] = [:]
     private var desiredVisibleItems: Set<PluginPanelItemKey> = []
+    private var visibilityRevision: UInt64 = 0
     private var isSynchronizingVisibility = false
     private var layoutChangeTask: Task<Void, Never>?
     var onLayoutChange: () -> Void = {}
@@ -108,7 +108,7 @@ final class PluginPanelCoordinator {
         }
         let items = definitions.map {
             PanelCatalogItem(key: PluginPanelItemKey(pluginID: pluginID, itemID: $0.id),
-                             pluginTitle: metadata.title, metadata: metadata, definition: $0,
+                             metadata: metadata, definition: $0,
                              sourceDefaultDescription: sourceDefaultDescription,
                              supportsCompactSwitch: compactSwitchItemIDs.contains($0.id))
         }
@@ -193,32 +193,39 @@ final class PluginPanelCoordinator {
     }
 
     func setVisiblePanel(_ panelID: String?) {
-        desiredVisibleItems = Set(panelID.map { snapshot(in: $0).map(\.entry.key) } ?? [])
-        synchronizeVisibility()
+        setDesiredVisibleItems(Set(panelID.map { snapshot(in: $0).map(\.entry.key) } ?? []))
     }
 
-    private func synchronizeVisibility() {
+    private func setDesiredVisibleItems(_ items: Set<PluginPanelItemKey>) {
+        guard items != desiredVisibleItems else { return }
+        desiredVisibleItems = items
+        visibilityRevision &+= 1
         guard !isSynchronizingVisibility else { return }
         isSynchronizingVisibility = true
         defer { isSynchronizingVisibility = false }
-        // Update delivered state before invoking callbacks, then re-evaluate after
-        // every callback: plugins can synchronously close panels or remove items.
-        while true {
-            let delivered = Set(deliveredVisibility.keys)
-            if let key = desiredVisibleItems.subtracting(delivered).sorted(by: { $0.id < $1.id }).first {
+        // A callback can close a panel or remove an item synchronously. Rebuild the
+        // pending transitions on that change and commit each delivery before invoking it.
+        delivery: while true {
+            let revision = visibilityRevision
+            let appearing = desiredVisibleItems.filter { deliveredVisibility[$0] == nil }.sorted { $0.id < $1.id }
+            let disappearing = deliveredVisibility.keys.filter { !desiredVisibleItems.contains($0) }.sorted { $0.id < $1.id }
+            for key in appearing {
                 let handler = itemsByKey[key]?.definition.visibilityHandler ?? { _ in }
                 deliveredVisibility[key] = handler
                 invoke(key.pluginID) { handler(true) }
-            } else if let key = delivered.subtracting(desiredVisibleItems).sorted(by: { $0.id < $1.id }).first,
-                      let handler = deliveredVisibility.removeValue(forKey: key) {
+                if revision != visibilityRevision { continue delivery }
+            }
+            for key in disappearing {
+                guard let handler = deliveredVisibility.removeValue(forKey: key) else { continue }
                 invoke(key.pluginID) { handler(false) }
-            } else { break }
+                if revision != visibilityRevision { continue delivery }
+            }
+            return
         }
     }
 
     func removePlugin(_ pluginID: String) {
-        desiredVisibleItems = desiredVisibleItems.filter { $0.pluginID != pluginID }
-        synchronizeVisibility()
+        setDesiredVisibleItems(desiredVisibleItems.filter { $0.pluginID != pluginID })
         for key in keysByPluginID.removeValue(forKey: pluginID) ?? [] { itemsByKey.removeValue(forKey: key) }
         revisions.removeValue(forKey: pluginID)
         knownKinds = knownKinds.filter { $0.key.pluginID != pluginID }

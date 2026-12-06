@@ -43,9 +43,12 @@ private final class BenchmarkPlugin: MacToolsPlugin, PluginPanelStateChangeProvi
 @main
 struct PluginHostBenchmark {
     @MainActor
-    static func main() async {
+    static func main() async throws {
         for count in [0, 10, 30, 66] {
             await measure(pluginCount: count)
+        }
+        for count in [66, 256, 512] {
+            try measurePanelVisibility(itemCount: count)
         }
     }
 
@@ -83,14 +86,63 @@ struct PluginHostBenchmark {
                 if change { panelOnly.append(elapsed) } else { incremental.append(elapsed) }
             }
         }
-        let measurements = [("full", full), ("incremental", incremental), ("panel-only", panelOnly)]
-        for (name, values) in measurements where !values.isEmpty {
-            let sorted = values.sorted()
-            let median = (sorted[(sorted.count - 1) / 2] + sorted[sorted.count / 2]) / 2
-            let p95 = sorted[Int((Double(sorted.count) * 0.95).rounded(.up)) - 1]
-            print(String(format: "%d plugins, %@, median %.3f ms, P95 %.3f ms, n=%d",
-                         pluginCount, name, median, p95, sorted.count))
+        for (name, values) in [("full", full), ("incremental", incremental), ("panel-only", panelOnly)] {
+            report("\(pluginCount) plugins, \(name)", samples: values)
         }
+    }
+
+    @MainActor
+    private static func measurePanelVisibility(itemCount: Int) throws {
+        let panelID = MenuBarPanelDefinition.featuresID
+        let coordinator = PluginPanelCoordinator()
+        var configuration = MenuBarPanelConfiguration()
+        var order: [String] = []
+        var visibleCount = 0
+        for offset in stride(from: 0, to: itemCount, by: 16) {
+            let plugin = BenchmarkPlugin(index: offset)
+            let id = plugin.metadata.id
+            order.append(id)
+            let definitions = (offset..<min(offset + 16, itemCount)).map { index in
+                PluginPanelItem.row(id: "row-\(index)",
+                    descriptor: .init(controlStyle: .switch, menuActionBehavior: .keepPresented),
+                    state: .init(subtitle: "", isOn: false, isEnabled: true, isAvailable: true,
+                                 detail: nil, errorMessage: nil),
+                    action: { _ in }).onVisibilityChange { visibleCount += $0 ? 1 : -1 }
+            }
+            try coordinator.update(pluginID: id, metadata: plugin.metadata, definitions: definitions,
+                                   allowedKinds: [.row])
+            configuration.placementsByPanelID[panelID, default: []].append(contentsOf: definitions.map {
+                MenuBarPanelPlacement(item: .init(pluginID: id, itemID: $0.id))
+            })
+        }
+        coordinator.synchronize(configuration: configuration, pluginOrder: order, visiblePanelID: nil)
+
+        var opened: [Double] = []
+        var closed: [Double] = []
+        for iteration in 0..<10 {
+            var start = ContinuousClock.now
+            coordinator.setVisiblePanel(panelID)
+            let open = milliseconds(since: start)
+            precondition(visibleCount == itemCount)
+            start = .now
+            coordinator.setVisiblePanel(nil)
+            let close = milliseconds(since: start)
+            precondition(visibleCount == 0)
+            if iteration >= 3 {
+                opened.append(open)
+                closed.append(close)
+            }
+        }
+        report("\(itemCount) items, open callbacks", samples: opened)
+        report("\(itemCount) items, close callbacks", samples: closed)
+    }
+
+    private static func report(_ label: String, samples: [Double]) {
+        guard !samples.isEmpty else { return }
+        let sorted = samples.sorted()
+        let median = (sorted[(sorted.count - 1) / 2] + sorted[sorted.count / 2]) / 2
+        let p95 = sorted[Int((Double(sorted.count) * 0.95).rounded(.up)) - 1]
+        print(String(format: "%@, median %.3f ms, P95 %.3f ms, n=%d", label, median, p95, sorted.count))
     }
 
     private static func milliseconds(since start: ContinuousClock.Instant) -> Double {

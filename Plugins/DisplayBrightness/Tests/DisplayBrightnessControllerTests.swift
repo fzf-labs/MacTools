@@ -212,41 +212,40 @@ final class DisplayBrightnessControllerTests: XCTestCase {
         XCTAssertEqual(controller.snapshot().displays.first?.brightness, 0.7)
     }
 
-    func testVoiceObservationStartingDuringWriteRemainsUnverifiedAfterWriteCompletes() async {
-        let display = makeTestDisplay(id: 35, name: "External Display")
-        let backend = ScriptedBrightnessBackend(display: display, results: [.success(())], suspendsFirstWrite: true)
-        let controller = makeController(display: display, backend: backend)
-        controller.refresh()
-        await waitUntil { controller.snapshot().displays.first?.isReady == true }
-        let write = Task { await controller.setBrightnessAndWait(0.8, for: display.id) }
-        await waitUntil { backend.firstWriteStarted }
-        backend.suspendNextRead()
-        defer { backend.releaseRead(); backend.releaseFirstWrite(); controller.cancelOutstandingWrites() }
-        let read = Task { await controller.observeBrightness(for: display.id) }
-        await waitUntil { backend.readStarted }
-        backend.releaseFirstWrite()
-        let writeResult = await write.value
-        XCTAssertEqual(writeResult, .succeeded)
-        backend.releaseRead()
-        let observation = await read.value
-        XCTAssertFalse(observation?.isHardwareReadback == true, "A read overlapping a write must remain unverified even after the write completes")
-    }
+    func testHardwareReadbackCannotVerifyAnOverlappingWriteInEitherOrder() async {
+        for kind in [DisplayBrightnessBackendKind.appleNative, .ddc] {
+            for startsDuringWrite in [false, true] {
+                let display = makeTestDisplay(id: 35, name: "External Display")
+                let backend = ScriptedBrightnessBackend(
+                    display: display, results: [.success(())], suspendsFirstWrite: startsDuringWrite, kind: kind
+                )
+                let controller = makeController(display: display, backend: backend)
+                defer { backend.releaseRead(); backend.releaseFirstWrite(); controller.cancelOutstandingWrites() }
+                controller.refresh()
+                await waitUntil { controller.snapshot().displays.first?.isReady == true }
 
-    func testVoiceObservationCrossingWriteIsNotVerified() async {
-        let display = makeTestDisplay(id: 34, name: "External Display")
-        let backend = BlockingReadBrightnessBackend(display: display)
-        let controller = makeController(display: display, backend: backend)
-        controller.refresh()
-        await waitUntil { controller.snapshot().displays.first?.isReady == true }
-        backend.suspendNextRead()
-        defer { backend.releaseRead(); controller.cancelOutstandingWrites() }
-        let read = Task { await controller.observeBrightness(for: display.id) }
-        await waitUntil { backend.readStarted }
-        let write = await controller.setBrightnessAndWait(0.8, for: display.id)
-        XCTAssertEqual(write, .succeeded)
-        backend.releaseRead()
-        let observation = await read.value
-        XCTAssertNil(observation)
+                let existingWrite = startsDuringWrite ? Task { await controller.setBrightnessAndWait(0.8, for: display.id) } : nil
+                if startsDuringWrite { await waitUntil { backend.firstWriteStarted } }
+                backend.suspendNextRead()
+                let read = Task { await controller.observeBrightness(for: display.id) }
+                await waitUntil { backend.readStarted }
+                backend.releaseFirstWrite()
+                let write = existingWrite ?? Task { await controller.setBrightnessAndWait(0.8, for: display.id) }
+                let writeResult = await write.value
+                XCTAssertEqual(writeResult, .succeeded)
+                backend.releaseRead()
+
+                let observation = await read.value
+                if startsDuringWrite {
+                    XCTAssertEqual(observation?.isPendingWrite, true)
+                } else {
+                    XCTAssertNil(observation)
+                }
+                let fresh = await controller.observeBrightness(for: display.id)
+                XCTAssertEqual(fresh?.isHardwareReadback, true)
+                XCTAssertEqual(fresh?.value, 0.8)
+            }
+        }
     }
 
     func testInitialHardwareReadKeepsMainThreadResponsiveAndControlsPending() async {

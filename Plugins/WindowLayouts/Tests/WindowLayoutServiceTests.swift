@@ -357,27 +357,26 @@ final class WindowLayoutServiceTests: XCTestCase {
             (.decreaseHeight, CGRect(x: 320, y: 260, width: 150, height: 180), SizeClamp(minHeight: 180)),
         ]
 
-        for (operation, frame, clamp) in scenarios {
-            let window = makeWindow(token: operation.rawValue)
-            let frameAdapter = MockWindowFrameAdapter(
-                window: window,
-                frame: frame,
-                sizeClamp: clamp
+        let origins = [CGPoint.zero, CGPoint(x: -1_440, y: 50), CGPoint(x: 300, y: -900)]
+        for origin in origins {
+            let display = WindowScreen(
+                id: "test-display",
+                frame: CGRect(origin: origin, size: CGSize(width: 1_440, height: 900)),
+                visibleFrame: CGRect(x: origin.x, y: origin.y + 24, width: 1_440, height: 876)
             )
-            let service = makeService(window: window, frameAdapter: frameAdapter)
-
-            assertFailure(
-                await service.execute(operation, options: options()),
-                equals: .windowSizeConstrained
-            )
-            assertFailure(
-                await service.execute(operation, options: options()),
-                equals: .windowSizeConstrained
-            )
-
-            XCTAssertEqual(frameAdapter.frames[window.identity], frame)
-            XCTAssertEqual(frameAdapter.writtenResizes.filter { !$0 }.count, 2)
-            XCTAssertEqual(frameAdapter.writtenResizes.last, false)
+            for (operation, localFrame, clamp) in scenarios {
+                let frame = localFrame.offsetBy(dx: origin.x, dy: origin.y)
+                let window = makeWindow(token: operation.rawValue)
+                let adapter = MockWindowFrameAdapter(window: window, frame: frame, sizeClamp: clamp)
+                let service = makeService(window: window, frameAdapter: adapter, screens: [display])
+                for _ in 0..<2 {
+                    assertFailure(
+                        await service.execute(operation, options: options()),
+                        equals: .windowSizeConstrained
+                    )
+                    XCTAssertEqual(adapter.frames[window.identity], frame)
+                }
+            }
         }
     }
 

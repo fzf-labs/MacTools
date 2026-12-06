@@ -181,6 +181,31 @@ final class ClipboardSequentialPasteSessionTests: XCTestCase {
         XCTAssertNil(completed)
     }
 
+    func testQueueRetriesWhenInitialKeyPublicationDoesNotPersist() async throws {
+        for failures in [1, 3] {
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let databaseURL = directory.appendingPathComponent("clipboard.sqlite3")
+            let keyStore = RetryingQueueKeyStore(droppedSaves: failures)
+            let store = EncryptedClipboardSequentialPasteStore(
+                databaseURL: databaseURL, keyStore: keyStore, databaseAccess: ClipboardDatabaseAccessCoordinator()
+            )
+            let session = try ClipboardSequentialPasteSession(explicitSnapshots: [snapshot(UUID())])
+            for _ in 0..<failures {
+                do {
+                    try await store.saveExplicitSession(session)
+                    XCTFail("Saving with an unpublished encryption key must fail.")
+                } catch {
+                    XCTAssertEqual(error as? ClipboardHistoryStoreError, .missingEncryptionKey)
+                }
+                XCTAssertFalse(FileManager.default.fileExists(atPath: databaseURL.path))
+            }
+            try await store.saveExplicitSession(session)
+            let restored = try await store.loadExplicitSession()
+            XCTAssertEqual(restored, session)
+        }
+    }
+
     func testDecodingRejectsMalformedPersistedQueueState() throws {
         let session = try ClipboardSequentialPasteSession(explicitSnapshots: [
             snapshot(UUID()), snapshot(UUID()),
@@ -203,6 +228,28 @@ final class ClipboardSequentialPasteSessionTests: XCTestCase {
             expandsSnippetVariables: false
         )
     }
+}
+
+private final class RetryingQueueKeyStore: ClipboardHistoryKeyStoring, @unchecked Sendable {
+    private let lock = NSLock()
+    private var droppedSaves: Int
+    private var key: Data?
+
+    init(droppedSaves: Int) { self.droppedSaves = droppedSaves }
+
+    func loadKey() throws -> Data? { lock.withLock { key } }
+
+    func saveKey(_ data: Data) throws {
+        lock.withLock {
+            if droppedSaves > 0 {
+                droppedSaves -= 1
+            } else {
+                key = data
+            }
+        }
+    }
+
+    func deleteKey() throws { lock.withLock { key = nil } }
 }
 
 private actor ControllableSequentialPasteStore: ClipboardSequentialPasteSessionPersisting {

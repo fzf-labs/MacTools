@@ -161,42 +161,6 @@ public struct PluginPaletteSearchField: NSViewRepresentable {
             .subtracting([.capsLock, .numericPad, .function])
     }
 
-    static func normalizedSingleLineText(_ text: String) -> String {
-        guard text.unicodeScalars.contains(where: {
-            CharacterSet.newlines.contains($0) || $0 == "\t"
-        }) else {
-            return text
-        }
-        return text.split(whereSeparator: \Character.isWhitespace).joined(separator: " ")
-    }
-
-    static func normalizedSelection(
-        _ selection: NSRange,
-        in originalText: String
-    ) -> NSRange {
-        let string = originalText as NSString
-        let location = min(max(0, selection.location), string.length)
-        let length = min(max(0, selection.length), string.length - location)
-        let upperBound = location + length
-        let normalizedLocation = normalizedOffset(location, in: string)
-        let normalizedUpperBound = normalizedOffset(upperBound, in: string)
-        return NSRange(
-            location: normalizedLocation,
-            length: max(0, normalizedUpperBound - normalizedLocation)
-        )
-    }
-
-    private static func normalizedOffset(_ offset: Int, in text: NSString) -> Int {
-        let prefix = text.substring(to: offset)
-        let normalizedPrefix = normalizedSingleLineText(prefix)
-        guard prefix.last?.isWhitespace == true,
-              text.substring(from: offset).contains(where: { !$0.isWhitespace }),
-              !normalizedPrefix.isEmpty else {
-            return normalizedPrefix.utf16.count
-        }
-        return normalizedPrefix.utf16.count + 1
-    }
-
     @MainActor
     public final class SearchTextField: NSTextField {
         fileprivate var alternateSubmitModifier: NSEvent.ModifierFlags?
@@ -243,22 +207,16 @@ public struct PluginPaletteSearchField: NSViewRepresentable {
 
     @MainActor
     public final class Coordinator: NSObject, NSTextFieldDelegate {
-        private static let maximumFocusAttemptCount = 25
-        private static let focusRetryDelay = Duration.milliseconds(20)
-
         var parent: PluginPaletteSearchField
-        private var completedFocusRequestID: UInt?
-        private var pendingFocusRequestID: UInt?
-        private var focusTask: Task<Void, Never>?
         private var isNormalizingText = false
-        private let focusClaim: @MainActor (NSTextField) -> Bool
+        private let focusState: PaletteSearchFocus
 
         init(
             parent: PluginPaletteSearchField,
             focusClaim: (@MainActor (NSTextField) -> Bool)? = nil
         ) {
             self.parent = parent
-            self.focusClaim = focusClaim ?? Self.claimFocus
+            focusState = PaletteSearchFocus(claim: focusClaim ?? Self.claimFocus)
         }
 
         public func controlTextDidChange(_ notification: Notification) {
@@ -270,13 +228,13 @@ public struct PluginPaletteSearchField: NSViewRepresentable {
                 parent.text = originalText
                 return
             }
-            let normalizedText = PluginPaletteSearchField.normalizedSingleLineText(originalText)
+            let normalizedText = PaletteSearchText.normalizedSingleLineText(originalText)
             guard normalizedText != originalText else {
                 parent.text = originalText
                 return
             }
 
-            let normalizedSelection = PluginPaletteSearchField.normalizedSelection(
+            let normalizedSelection = PaletteSearchText.normalizedSelection(
                 editor.selectedRange(),
                 in: originalText
             )
@@ -306,50 +264,11 @@ public struct PluginPaletteSearchField: NSViewRepresentable {
         }
 
         func focus(_ field: NSTextField, for requestID: UInt) {
-            guard completedFocusRequestID != requestID,
-                  pendingFocusRequestID != requestID else {
-                return
-            }
-
-            focusTask?.cancel()
-            pendingFocusRequestID = requestID
-            focusTask = Task { @MainActor [weak self, weak field] in
-                guard let self, let field else { return }
-
-                for attempt in 0 ..< Self.maximumFocusAttemptCount {
-                    guard !Task.isCancelled,
-                          pendingFocusRequestID == requestID else {
-                        return
-                    }
-
-                    if focusClaim(field) {
-                        completedFocusRequestID = requestID
-                        pendingFocusRequestID = nil
-                        focusTask = nil
-                        return
-                    }
-
-                    guard attempt + 1 < Self.maximumFocusAttemptCount else {
-                        break
-                    }
-                    if attempt == 0 {
-                        await Task.yield()
-                    } else {
-                        try? await Task.sleep(for: Self.focusRetryDelay)
-                    }
-                }
-
-                if pendingFocusRequestID == requestID {
-                    pendingFocusRequestID = nil
-                    focusTask = nil
-                }
-            }
+            focusState.request(field, id: requestID)
         }
 
         func cancelPendingFocus() {
-            focusTask?.cancel()
-            focusTask = nil
-            pendingFocusRequestID = nil
+            focusState.cancel()
         }
 
         private static func claimFocus(_ field: NSTextField) -> Bool {

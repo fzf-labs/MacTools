@@ -18,9 +18,17 @@ final class ShortcutAssignmentServiceTests: XCTestCase {
     }
 
     func testCommandNumberAssignmentPersistsRegistersAndClears() throws {
+        let numbers = [kVK_ANSI_0, kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4,
+                       kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7, kVK_ANSI_8, kVK_ANSI_9]
+        for keyCode in numbers {
+            try assertCommandNumberRoundTrip(keyCode: UInt16(keyCode))
+        }
+    }
+
+    private func assertCommandNumberRoundTrip(keyCode: UInt16) throws {
         let harness = try makeHarness()
         let reference = harness.references[0]
-        let binding = ShortcutBinding(keyCode: UInt16(kVK_ANSI_1), modifiers: .command)
+        let binding = ShortcutBinding(keyCode: keyCode, modifiers: .command)
 
         XCTAssertEqual(
             harness.service.assign(binding, to: reference),
@@ -52,6 +60,40 @@ final class ShortcutAssignmentServiceTests: XCTestCase {
         XCTAssertTrue(reloadedStore.assignments().isEmpty)
         XCTAssertTrue(restored.manager.registrationStatuses.isEmpty)
         XCTAssertEqual(restored.registrar.unregisteredCount, 1)
+    }
+
+    func testAssignmentLookupTracksExternalBytesAndKeepsFirstMatchOrder() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        let reader = ActionShortcutAssignmentStore(userDefaults: defaults)
+        let writer = ActionShortcutAssignmentStore(userDefaults: defaults)
+        let key = ActionKey(providerID: "fixture", actionID: "action")
+        let reference = ActionReference(key: key, schemaVersion: 1)
+        let newerReference = ActionReference(key: key, schemaVersion: 2)
+        let records = [reference, reference, newerReference].enumerated().map { index, reference in
+            ActionShortcutAssignmentRecord(reference: reference,
+                                           binding: ShortcutBinding(keyCode: UInt16(index), modifiers: .command))
+        }
+        for order in [records, Array(records.reversed())] {
+            XCTAssertEqual(writer.replaceAll(order), .committed)
+            XCTAssertEqual(reader.assignment(for: reference), order.first { $0.reference == reference })
+            XCTAssertEqual(reader.assignment(for: newerReference), records[2])
+            XCTAssertEqual(reader.assignments(), order)
+        }
+
+        let storageKey = "action-shortcuts.assignments"
+        let durable = try XCTUnwrap(defaults.data(forKey: storageKey))
+        for corrupt in ["not a payload" as Any, Data("broken-json".utf8)] {
+            defaults.set(corrupt, forKey: storageKey)
+            XCTAssertNil(reader.assignment(for: reference))
+            XCTAssertNotNil(reader.loadError)
+            XCTAssertEqual(reader.replaceAll(records), .rejected(rollbackSucceeded: true))
+        }
+        defaults.set(durable, forKey: storageKey)
+        XCTAssertEqual(reader.assignment(for: reference), records[1])
+        XCTAssertNil(reader.loadError)
+        defaults.removeObject(forKey: storageKey)
+        XCTAssertNil(reader.assignment(for: reference))
+        XCTAssertNil(reader.loadError)
     }
 
     func testCorruptAssignmentPayloadRejectsOrdinaryMutationWithoutOverwritingBytes() throws {

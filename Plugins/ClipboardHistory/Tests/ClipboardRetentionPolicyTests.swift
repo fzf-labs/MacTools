@@ -230,15 +230,15 @@ final class ClipboardRetentionPolicyTests: XCTestCase {
     }
 
     func testSearchMatchesFullMultilineClipAfterSearchFieldWhitespaceNormalization() {
-        let text = (0..<64).map { "word\($0)" }.joined(separator: "\n")
-        let normalizedQuery = text.split(whereSeparator: \Character.isWhitespace).joined(separator: " ")
-        let matching = item(text: text, date: Date(), pinned: false)
-
-        XCTAssertGreaterThan(
-            normalizedQuery.split(separator: " ").count,
-            ClipboardHistorySearch.maximumPrimaryTextTokenCount
-        )
-        XCTAssertEqual(ClipboardHistorySearch.filter([matching], query: normalizedQuery), [matching])
+        let tokenLimit = ClipboardHistorySearch.maximumPrimaryTextTokenCount
+        for count in [tokenLimit + 1, tokenLimit + 16] {
+            let lines = (0..<count).map { "word\($0)" }
+            let query = lines.joined(separator: " ")
+            for separator in ["\n", "\r\n", "\n\t", "\u{2028}"] {
+                let matching = item(text: lines.joined(separator: separator), date: Date(), pinned: false)
+                XCTAssertEqual(ClipboardHistorySearch.filter([matching], query: query), [matching])
+            }
+        }
     }
 
     func testSearchMatchesOnDeviceImageTextIndex() {

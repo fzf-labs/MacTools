@@ -264,16 +264,17 @@ enum DiskCleanPlanner {
         exclusionPaths: [String],
         reservedPrefixes: [String]
     ) throws {
+        guard !plannedPaths.isEmpty, !exclusionPaths.isEmpty || !reservedPrefixes.isEmpty else { return }
         let protectedPaths = exclusionPaths + reservedPrefixes
+        let index = plannedPaths.count == 1 ? nil : DiskCleanPathIndex(paths: protectedPaths)
         for planned in plannedPaths {
-            let prefix = planned.hasSuffix("/") ? planned : planned + "/"
-            for protectedPath in protectedPaths {
-                if protectedPath == planned || protectedPath.hasPrefix(prefix) {
-                    throw DiskCleanPlanError.ancestorViolation(
-                        plannedPath: planned,
-                        protectedPath: protectedPath
-                    )
-                }
+            let conflict = if let index {
+                index.firstCoveredPath(by: planned)
+            } else {
+                DiskCleanPathHierarchy.firstCoveredPath(by: planned, in: protectedPaths)
+            }
+            if let protectedPath = conflict {
+                throw DiskCleanPlanError.ancestorViolation(plannedPath: planned, protectedPath: protectedPath)
             }
         }
     }

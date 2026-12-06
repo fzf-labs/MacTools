@@ -660,19 +660,6 @@ struct ZshConfigEditorView: View {
         }
     }
 
-    private func runSourceInTerminal(for type: ZshConfigFileType) {
-        let script = """
-        tell application "Terminal"
-            activate
-            do script "source ~/\(type.filename)"
-        end tell
-        """
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        process.arguments = ["-e", script]
-        try? process.run()
-    }
-
     private func fileStatusColor(_ status: ZshFileStatus?) -> Color {
         guard let status else { return .gray.opacity(0.4) }
         if !status.exists { return .orange.opacity(0.6) }

@@ -2586,14 +2586,6 @@ private struct SliderControl: View {
         }
     }
 
-    private func brightnessGlyph(systemName: String, size: CGFloat) -> some View {
-        Image(systemName: systemName)
-            .font(.system(size: size, weight: .medium))
-            .foregroundStyle(control.isEnabled ? theme.text.secondary : theme.text.disabled)
-            .frame(width: size + 6, alignment: .center)
-            .accessibilityHidden(true)
-    }
-
     private func snappedSliderValue(for value: Double) -> Double {
         let bounds = control.sliderBounds ?? 0...1
         let clampedValue = min(max(value, bounds.lowerBound), bounds.upperBound)

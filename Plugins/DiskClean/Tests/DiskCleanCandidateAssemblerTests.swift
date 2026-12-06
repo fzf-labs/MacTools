@@ -25,7 +25,7 @@ final class DiskCleanCandidateAssemblerTests: XCTestCase {
         let cacheTarget = DiskCleanRuleTarget.test(id: "cache.pip", risk: .low)
         let homeCacheTarget = DiskCleanRuleTarget.test(id: "home.cache.pip", risk: .low)
         let physical = DiskCleanFileItem.testDirectory("/Volumes/Data/cache/pip")
-        let owners = DiskCleanCandidateAssembler.resolveOwnership(hits: [
+        let hits = [
             DiskCleanTargetHit(
                 target: homeCacheTarget,
                 item: physical,
@@ -38,14 +38,16 @@ final class DiskCleanCandidateAssemblerTests: XCTestCase {
                 logicalPath: "/Users/t/Library/Caches/pip",
                 specificity: 12
             )
-        ])
-
-        let hit = owners[physical.path]
-        XCTAssertEqual(hit?.target.id, "cache.pip")
-        XCTAssertEqual(
-            Set(hit?.logicalPaths ?? []),
-            Set(["/Users/t/.cache/pip", "/Users/t/Library/Caches/pip"])
-        )
+        ]
+        for order in [hits, Array(hits.reversed()), hits + hits] {
+            let hit = DiskCleanCandidateAssembler.resolveOwnership(hits: order)[physical.path]
+            XCTAssertEqual(hit?.target.id, "cache.pip")
+            XCTAssertEqual(
+                Set(hit?.logicalPaths ?? []),
+                Set(["/Users/t/.cache/pip", "/Users/t/Library/Caches/pip"])
+            )
+            XCTAssertEqual(hit?.logicalPaths.count, 2)
+        }
     }
 
     func testEqualSpecificityPrefersHigherRisk() {
@@ -145,6 +147,32 @@ final class DiskCleanCandidateAssemblerTests: XCTestCase {
             ["/root/cache", "/root/cache-backup"],
             "prefix siblings are not descendants and must not trigger decomposition"
         )
+    }
+
+    func testPrefixSiblingCannotHideAnIndependentlyOwnedDescendant() {
+        let parent = "/root/app"
+        let descendant = parent + "/\u{0301}owned"
+        let file = parent + "/\u{0308}other"
+        let ancestor = DiskCleanRuleTarget.test(id: "cache.ancestor", risk: .low)
+        let child = DiskCleanRuleTarget.test(id: "cache.child", risk: .medium)
+        let fileSystem = FakeDiskCleanFileSystem()
+        fileSystem.setChildren([.testDirectory(descendant), .testFile(file)], of: parent)
+        let assembler = DiskCleanCandidateAssembler(fileSystem: fileSystem)
+
+        for suffix in ["-backup", ".old", "0"] {
+            let sibling = parent + suffix
+            let hits = [
+                DiskCleanTargetHit(target: ancestor, item: .testDirectory(parent),
+                                   logicalPaths: ["/aliases/first", "/aliases/second"], specificity: 5),
+                DiskCleanTargetHit(target: ancestor, item: .testDirectory(sibling), specificity: 5),
+                DiskCleanTargetHit(target: child, item: .testDirectory(descendant), specificity: 10)
+            ]
+            let owned = assembler.assemble(hits: hits)
+            XCTAssertEqual(Set(owned.map(\.item.path)), [sibling, descendant, file])
+            XCTAssertEqual(owned.first { $0.item.path == descendant }?.target.id, child.id)
+            XCTAssertEqual(owned.first { $0.item.path == file }?.logicalPaths,
+                           ["/aliases/first/\u{0308}other", "/aliases/second/\u{0308}other"])
+        }
     }
 
     func testUnlistableAncestorIsDroppedRatherThanSwallowingDescendant() {

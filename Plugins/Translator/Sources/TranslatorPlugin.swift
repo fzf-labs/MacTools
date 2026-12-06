@@ -101,10 +101,8 @@ final class TranslatorPlugin:
     private var providerConfiguration: OpenAICompatibleConfiguration
     private var providerProfiles: [TranslatorProviderProfile]
     private var languagePair: TranslatorLanguagePair
-    private var cachedAPIKey: String?
     private var cachedAPIKeys: [String: String]
     private var didLoadProfileAPIKeys: Set<String>
-    private var didLoadAPIKey = false
     private var apiKeyState: APIKeyState
     private var coordinator: TranslatorCoordinator?
     private var pendingLauncherText: String?
@@ -157,7 +155,6 @@ final class TranslatorPlugin:
         self.providerConfiguration = providerProfiles.first?.configuration
             ?? OpenAICompatibleConfiguration(storage: context.storage, localization: localization)
         self.languagePair = languagePreferenceStore.loadPair()
-        self.cachedAPIKey = nil
         self.cachedAPIKeys = [:]
         self.didLoadProfileAPIKeys = []
         self.apiKeyState = .unknown
@@ -810,8 +807,6 @@ final class TranslatorPlugin:
             let previousBackup = makePortablePreferencesBackup()
             cachedAPIKeys.removeAll()
             didLoadProfileAPIKeys.removeAll()
-            cachedAPIKey = nil
-            didLoadAPIKey = false
             try credentialAuthorization.replaceCredentials(replacements, authorizing: endpoints, values: [
                 TranslatorConstants.StorageKey.providerProfiles: .data(profilesData),
                 TranslatorConstants.StorageKey.firstPreferredLanguage: .string(languagePair.first.rawValue),
@@ -823,8 +818,6 @@ final class TranslatorPlugin:
                     promptTemplate: OpenAICompatibleConfiguration.defaultPromptTemplate(localization: localization)
                 )
             self.languagePair = languagePair
-            cachedAPIKey = cachedAPIKeys[TranslatorProviderProfile.defaultID]
-            didLoadAPIKey = didLoadProfileAPIKeys.contains(TranslatorProviderProfile.defaultID)
             apiKeyState = profiles.contains(where: \.isEnabled) ? .present : .missing
             if previousBackup != makePortablePreferencesBackup() { onPersistentPreferencesChange?() }
             onStateChange?()
@@ -925,7 +918,7 @@ final class TranslatorPlugin:
 
     private func resolvedTranslationProviders() -> [ResolvedTranslationProvider] {
         // Capture state before resolution: `loadAPIKey` may update `apiKeyState` early through
-        // `updateLegacyAPIKeyCacheIfNeeded`. Compare against the pre-resolution value so state
+        // `updateDefaultProfileAPIKeyState`. Compare against the pre-resolution value so state
         // change notifications are not missed.
         let previousState = apiKeyState
         let resolved = providerProfiles.filter(\.isEnabled).map { profile -> ResolvedTranslationProvider in
@@ -1057,30 +1050,6 @@ final class TranslatorPlugin:
         return trimmedKey.isEmpty ? nil : trimmedKey
     }
 
-    private func loadCachedAPIKeyIfNeeded() {
-        guard !didLoadAPIKey else {
-            return
-        }
-        let previousState = apiKeyState
-
-        do {
-            cachedAPIKey = try secretStore.loadAPIKey()
-        } catch {
-            cachedAPIKey = nil
-            apiKeyState = .error(error.localizedDescription)
-            didLoadAPIKey = true
-            if apiKeyState != previousState {
-                onStateChange?()
-            }
-            return
-        }
-        didLoadAPIKey = true
-        apiKeyState = Self.hasNonEmptyAPIKey(cachedAPIKey) ? .present : .missing
-        if apiKeyState != previousState {
-            onStateChange?()
-        }
-    }
-
     private func isCredentialAuthorized(for profile: TranslatorProviderProfile) -> Bool {
         credentialAuthorization.allows(profileID: profile.id, baseURL: profile.credentialDestination)
     }
@@ -1095,13 +1064,13 @@ final class TranslatorPlugin:
         if let key = try loadRawAPIKey(forProfileID: profileID), Self.hasNonEmptyAPIKey(key) {
             cachedAPIKeys[profileID] = key
             didLoadProfileAPIKeys.insert(profileID)
-            updateLegacyAPIKeyCacheIfNeeded(profileID: profileID, apiKey: key)
+            updateDefaultProfileAPIKeyState(profileID: profileID, apiKey: key)
             return key
         }
 
         cachedAPIKeys.removeValue(forKey: profileID)
         didLoadProfileAPIKeys.insert(profileID)
-        updateLegacyAPIKeyCacheIfNeeded(profileID: profileID, apiKey: nil)
+        updateDefaultProfileAPIKeyState(profileID: profileID, apiKey: nil)
         return nil
     }
 
@@ -1112,13 +1081,8 @@ final class TranslatorPlugin:
         return profileID == TranslatorProviderProfile.defaultID ? try secretStore.loadAPIKey() : nil
     }
 
-    private func updateLegacyAPIKeyCacheIfNeeded(profileID: String, apiKey: String?) {
-        guard profileID == TranslatorProviderProfile.defaultID else {
-            return
-        }
-
-        cachedAPIKey = apiKey
-        didLoadAPIKey = true
+    private func updateDefaultProfileAPIKeyState(profileID: String, apiKey: String?) {
+        guard profileID == TranslatorProviderProfile.defaultID else { return }
         apiKeyState = Self.hasNonEmptyAPIKey(apiKey) ? .present : .missing
     }
 }

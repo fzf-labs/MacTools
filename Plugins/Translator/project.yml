@@ -10,3 +10,4 @@ core:
     - ../../Sources/PluginSupport/ModelAPIFormat.swift
     - ../../Sources/PluginSupport/ModelAPIExchange.swift
     - ../../Sources/PluginSupport/ModelAPIRedirectDelegate.swift
+    - ../../Sources/PluginSupport/SelectedTextCapture

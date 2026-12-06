@@ -11,7 +11,7 @@ public final class RecordingCoordinator {
 
     var onOpenSettings: (() -> Void)?
     private let environment: RecordingEnvironment
-    private let overlayPool: CaptureOverlayPool
+    private let overlayPool: CaptureOverlayPool<OverlayWindow>
     private var controller: CaptureController?
     private var recorder: AnyObject?
     /// A recorder whose capture has ended while its movie is processed. It does not block other modes.
@@ -24,7 +24,7 @@ public final class RecordingCoordinator {
 
     public init(environment: RecordingEnvironment) {
         self.environment = environment
-        overlayPool = CaptureOverlayPool(environment: environment)
+        overlayPool = CaptureOverlayPool { OverlayWindow(screen: $0, environment: environment) }
     }
 
     public func prepareCaptureSurfaces() { overlayPool.prepare() }

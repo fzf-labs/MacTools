@@ -53,14 +53,15 @@ enum DiskCleanPurgeRootPolicy {
         }
 
         // Another user’s home (`/Users/name`) — and its top-level personal folders — is equally too broad.
-        let components = path.split(separator: "/", omittingEmptySubsequences: true)
-        guard components.count >= 2, components[0] == "Users" || components[0] == "home" else {
+        let components = path.utf8.split(separator: DiskCleanPathHierarchy.separator)
+        guard components.count >= 2,
+              components[0].elementsEqual("Users".utf8) || components[0].elementsEqual("home".utf8) else {
             return false
         }
         if components.count == 2 {
             return true
         }
-        if components.count == 3, restrictedHomeFolderNames.contains(String(components[2])) {
+        if components.count == 3, restrictedHomeFolderNames.contains(String(decoding: components[2], as: UTF8.self)) {
             return true
         }
 

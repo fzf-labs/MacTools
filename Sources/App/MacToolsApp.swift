@@ -97,6 +97,11 @@ final class MacToolsAppDelegate: NSObject, NSApplicationDelegate, UNUserNotifica
         let launch = AppLog.performance.beginInterval(
             "Runtime to menu bar", id: AppLog.performance.makeSignpostID()
         )
+        do {
+            try CaptureSessionGate.discardStaleState()
+        } catch {
+            AppLog.appLifecycle.error("Could not clear capture state at launch: \(error.localizedDescription, privacy: .public)")
+        }
         let runtime = MacToolsAppRuntime()
         self.runtime = runtime
         runtime.start(notificationDelegate: self) {

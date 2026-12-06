@@ -52,6 +52,23 @@ class LocalizationAuditTests(unittest.TestCase):
         plugin = list(audit_module.references("Plugins/Sample/Sources/View.swift", 'localization.string("key", defaultValue: "value")'))
         self.assertEqual(plugin[0]["catalog"], "Plugins/Sample/Resources/Localizable.xcstrings")
 
+    def test_shared_capture_checks_both_plugin_catalogs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sources = root / "Sources/PluginSupport/SelectedTextCapture"
+            sources.mkdir(parents=True)
+            (sources / "Capture.swift").write_text('localization.string("key", defaultValue: "value")')
+            resources = root / "Plugins/Translator/Resources"
+            resources.mkdir(parents=True)
+            (resources / "Localizable.xcstrings").write_text(json.dumps({"strings": {
+                "key": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "value"}}}}
+            }}))
+            result = audit_module.audit(root)
+            self.assertEqual(result["reference_count"], 2)
+            self.assertEqual([error["catalog"] for error in result["errors"]], [
+                "Plugins/AIAssistant/Resources/Localizable.xcstrings"
+            ])
+
     def test_positional_format_reordering_preserves_argument_types(self):
         signature = audit_module.format_signature
         self.assertEqual(signature("%@ %lld %%"), signature("%2$lld %1$@ %%"))

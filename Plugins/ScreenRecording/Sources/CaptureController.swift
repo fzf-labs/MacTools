@@ -14,7 +14,7 @@ final class CaptureController {
     var onRecord: ((RecordingRequest) -> Void)?
 
     private let environment: RecordingEnvironment
-    private let pool: CaptureOverlayPool
+    private let pool: CaptureOverlayPool<OverlayWindow>
     private var overlays: [OverlayWindow] = []
     private var pointerTracker: CapturePointerTracker?
     var onOpenSettings: (() -> Void)?
@@ -23,7 +23,7 @@ final class CaptureController {
     private var modePanel: RecordingModePanel?
     private var targetPicker: RecordingTargetPickerPanel?
     private var pendingTarget: (RecordingControlsView.TargetKind, CGDirectDisplayID)?
-    private var cursorPushed = false
+    private var overlayCursor = CaptureOverlayCursor()
     private var finished = false
     private var suspended = false
     private let recordingGate = RecordingStartGate()
@@ -37,7 +37,7 @@ final class CaptureController {
     private nonisolated static let menuPanelLevels = Int(CGWindowLevelForKey(.mainMenuWindow))
         ... Int(CGWindowLevelForKey(.popUpMenuWindow))
 
-    init(environment: RecordingEnvironment, pool: CaptureOverlayPool) {
+    init(environment: RecordingEnvironment, pool: CaptureOverlayPool<OverlayWindow>) {
         self.environment = environment
         self.pool = pool
     }
@@ -161,8 +161,7 @@ final class CaptureController {
                 }
 
                 // The overlay owns this cursor until every capture exit path dismisses it.
-                NSCursor.crosshair.push()
-                cursorPushed = true
+                overlayCursor.acquire()
                 let pointerTracker = CapturePointerTracker(overlays: overlays)
                 self.pointerTracker = pointerTracker
                 pointerTracker.update()
@@ -248,16 +247,12 @@ final class CaptureController {
         suspended = true
         pointerTracker?.stop()
         for overlay in overlays { overlay.orderOut(nil) }
-        if cursorPushed {
-            NSCursor.pop()
-            cursorPushed = false
-        }
+        overlayCursor.release()
     }
 
     private func resume() {
         suspended = false
-        NSCursor.crosshair.push()
-        cursorPushed = true
+        overlayCursor.acquire()
         PluginPresentationSafety.prepareForWindowOrdering()
         for overlay in overlays { overlay.orderFrontRegardless() }
         let tracker = CapturePointerTracker(overlays: overlays)
@@ -299,10 +294,7 @@ final class CaptureController {
         pointerTracker = nil
         for overlay in overlays { overlay.dismiss() }
         overlays.removeAll()
-        if cursorPushed {
-            NSCursor.pop()
-            cursorPushed = false
-        }
+        overlayCursor.release()
         onFinish?()
     }
 

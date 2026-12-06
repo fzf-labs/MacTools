@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MacToolsPluginKit
 import XCTest
@@ -6,6 +7,46 @@ import XCTest
 
 @MainActor
 final class ScreenRecordingPluginTests: XCTestCase {
+    func testRecordingChooserFitsEveryTargetAndRoutesKeyboardSelection() throws {
+        _ = NSApplication.shared
+        let screen = try XCTUnwrap(NSScreen.screens.first)
+        let environment = RecordingEnvironment(context: context(RecordingTestStorage()))
+        let targets: [(RecordingControlsView.TargetKind, String)] = [
+            (.display, "display"), (.region, "region"), (.application, "application"), (.window, "window"),
+        ]
+        func descendants(of view: NSView) -> [NSView] {
+            view.subviews.flatMap { [$0] + descendants(of: $0) }
+        }
+        for (index, (target, identifier)) in targets.enumerated() {
+            let panel = RecordingModePanel(environment: environment, screen: screen)
+            defer { panel.close() }
+            let content = try XCTUnwrap(panel.contentView)
+            content.layoutSubtreeIfNeeded()
+            let control = try XCTUnwrap(descendants(of: content).first {
+                $0.accessibilityIdentifier() == "screen-recording.launcher.\(identifier)"
+            })
+            let rect = control.convert(control.bounds, to: content)
+            XCTAssertFalse(rect.isEmpty)
+            XCTAssertTrue(content.bounds.contains(rect))
+            XCTAssertFalse(control.isHiddenOrHasHiddenAncestor)
+
+            func key(_ code: UInt16, characters: String) throws -> NSEvent {
+                try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                    windowNumber: panel.windowNumber, context: nil, characters: characters,
+                    charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code))
+            }
+            var selections: [RecordingControlsView.TargetKind] = []
+            panel.onChoose = { selections.append($0) }
+            for _ in 0..<index {
+                panel.keyDown(with: try key(124, characters: "\u{F703}"))
+            }
+            let confirm = try key(36, characters: "\r")
+            panel.keyDown(with: confirm)
+            panel.keyDown(with: confirm)
+            XCTAssertEqual(selections, [target])
+        }
+    }
+
     func testDeclaredSettingsEditRecordingPreferences() throws {
         let storage = RecordingTestStorage()
         let folder = URL(fileURLWithPath: "/tmp/recording-settings-test", isDirectory: true)

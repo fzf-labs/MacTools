@@ -1,4 +1,5 @@
 import AppKit
+import MacToolsPluginKit
 import SwiftUI
 
 final class WindowDragHandleNSView: NSView {
@@ -39,7 +40,7 @@ struct WindowDragHandleView: NSViewRepresentable {
 }
 
 struct WindowDragHandleBar: View {
-    let coordinator: WindowSnapCoordinator?
+    let coordinator: PluginWindowSnapCoordinator?
 
     var body: some View {
         if let coordinator {

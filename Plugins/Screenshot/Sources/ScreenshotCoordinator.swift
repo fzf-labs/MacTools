@@ -10,7 +10,7 @@ public final class ScreenshotCoordinator {
     public var isPreparingCapture: Bool { controller != nil }
 
     private let environment: ScreenshotEnvironment
-    private let overlayPool: CaptureOverlayPool
+    private let overlayPool: CaptureOverlayPool<OverlayWindow>
     private var controller: CaptureController?
     private var scrollSession: ScrollSession?
     private var exportTask: Task<Void, Never>?
@@ -20,7 +20,7 @@ public final class ScreenshotCoordinator {
 
     public init(environment: ScreenshotEnvironment) {
         self.environment = environment
-        overlayPool = CaptureOverlayPool(environment: environment)
+        overlayPool = CaptureOverlayPool { OverlayWindow(screen: $0, environment: environment) }
     }
 
     public func prepareCaptureSurfaces() { overlayPool.prepare() }

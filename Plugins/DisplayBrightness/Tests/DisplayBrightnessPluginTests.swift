@@ -61,11 +61,11 @@ final class DisplayBrightnessPluginTests: XCTestCase {
     }
 
     func testPortableTargetModeIsDurableAndDoesNotWriteHardware() throws {
-        let source = DisplayBrightnessShortcutPreferences(storage: DisplayBrightnessMemoryStorage())
+        let source = DisplayShortcutPreferences(storage: DisplayBrightnessMemoryStorage())
         source.targetMode = .allDisplays
         let storage = DisplayBrightnessMemoryStorage()
         storage.set("local-device", forKey: "recovery")
-        let preferences = DisplayBrightnessShortcutPreferences(storage: storage)
+        let preferences = DisplayShortcutPreferences(storage: storage)
         let controller = MockDisplayBrightnessController()
         let plugin = DisplayBrightnessPlugin(controller: controller, shortcutPreferences: preferences)
         var changes = 0
@@ -78,13 +78,13 @@ final class DisplayBrightnessPluginTests: XCTestCase {
         XCTAssertEqual(changes, 1)
         XCTAssertTrue(controller.brightnessWrites.isEmpty)
         XCTAssertEqual(storage.string(forKey: "recovery"), "local-device")
-        XCTAssertEqual(DisplayBrightnessShortcutPreferences(storage: storage).targetMode, .allDisplays)
+        XCTAssertEqual(DisplayShortcutPreferences(storage: storage).targetMode, .allDisplays)
     }
 
     func testPortableTransactionRejectsFuturePayloadAndRollsBackFailedWrite() throws {
         let storage = DisplayBrightnessMemoryStorage()
-        let preferences = DisplayBrightnessShortcutPreferences(storage: storage)
-        let source = DisplayBrightnessShortcutPreferences(storage: DisplayBrightnessMemoryStorage())
+        let preferences = DisplayShortcutPreferences(storage: storage)
+        let source = DisplayShortcutPreferences(storage: DisplayBrightnessMemoryStorage())
         source.targetMode = .allDisplays
         let data = try XCTUnwrap(source.portableBackup())
         storage.rejectedWriteKey = "shortcutTargetMode"
@@ -99,6 +99,29 @@ final class DisplayBrightnessPluginTests: XCTestCase {
         XCTAssertEqual(preferences.targetMode, .followsMouse)
     }
 
+    func testLegacyTargetModeBackupsAndInterruptedRestoresRoundTrip() throws {
+        for mode in DisplayShortcutPreferences.TargetMode.allCases {
+            let storage = DisplayBrightnessMemoryStorage()
+            let other = mode == .allDisplays ? "followsMouse" : "allDisplays"
+            storage.set(mode.rawValue, forKey: "shortcutTargetMode")
+            let journal: [String: Any] = [
+                "formatVersion": 2, "keys": ["shortcutTargetMode"], "previous": ["shortcutTargetMode": other]
+            ]
+            let journalBytes = try PropertyListSerialization.data(fromPropertyList: journal, format: .binary, options: 0)
+            storage.set(journalBytes, forKey: "preferences-backup.restore.v2")
+            let preferences = DisplayShortcutPreferences(storage: storage)
+            XCTAssertEqual(preferences.targetMode.rawValue, other)
+            XCTAssertNil(storage.object(forKey: "preferences-backup.restore.v2"))
+
+            let legacyBackup = Data("""
+                {"formatVersion":1,"values":{"shortcutTargetMode":{"string":{"_0":"\(mode.rawValue)"}}}}
+                """.utf8)
+            XCTAssertTrue(preferences.restorePortableBackup(legacyBackup))
+            XCTAssertEqual(preferences.targetMode, mode)
+            XCTAssertEqual(DisplayShortcutPreferences(storage: storage).targetMode, mode)
+        }
+    }
+
     func testPendingMouseDisplayDoesNotRedirectShortcutToAnotherDisplay() {
         let controller = MockDisplayBrightnessController()
         var pending = makeBrightnessDisplay(id: 9, name: "Pending Display", brightness: 1)
@@ -106,7 +129,7 @@ final class DisplayBrightnessPluginTests: XCTestCase {
         controller.snapshotValue = DisplayBrightnessSnapshot(
             displays: [makeBrightnessDisplay(id: 7, name: "Ready Display", brightness: 0.5), pending], errorMessage: nil
         )
-        let preferences = DisplayBrightnessShortcutPreferences(storage: DisplayBrightnessMemoryStorage())
+        let preferences = DisplayShortcutPreferences(storage: DisplayBrightnessMemoryStorage())
         preferences.targetMode = .followsMouse
         let plugin = DisplayBrightnessPlugin(
             controller: controller, shortcutPreferences: preferences, mouseDisplayIDProvider: { 9 }
@@ -197,7 +220,7 @@ final class DisplayBrightnessPluginTests: XCTestCase {
         )
         controller.writeResults[7] = .failed(message: "first failed")
         controller.writeResults[9] = .failed(message: "second failed")
-        let preferences = DisplayBrightnessShortcutPreferences(
+        let preferences = DisplayShortcutPreferences(
             storage: DisplayBrightnessMemoryStorage()
         )
         preferences.targetMode = .allDisplays
@@ -270,7 +293,7 @@ final class DisplayBrightnessPluginTests: XCTestCase {
             ],
             errorMessage: nil
         )
-        let preferences = DisplayBrightnessShortcutPreferences(storage: DisplayBrightnessMemoryStorage())
+        let preferences = DisplayShortcutPreferences(storage: DisplayBrightnessMemoryStorage())
         preferences.targetMode = .followsMouse
         let plugin = DisplayBrightnessPlugin(
             controller: controller,
@@ -296,7 +319,7 @@ final class DisplayBrightnessPluginTests: XCTestCase {
             ],
             errorMessage: nil
         )
-        let preferences = DisplayBrightnessShortcutPreferences(storage: DisplayBrightnessMemoryStorage())
+        let preferences = DisplayShortcutPreferences(storage: DisplayBrightnessMemoryStorage())
         preferences.targetMode = .allDisplays
         let plugin = DisplayBrightnessPlugin(
             controller: controller,

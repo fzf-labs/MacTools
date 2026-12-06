@@ -1360,14 +1360,6 @@ private struct AutomationRuleEditor: View {
         Binding(get: { value }, set: { saveTrigger(make(min(max($0, range.lowerBound), range.upperBound))) })
     }
 
-    private func triggerStringBinding(_ value: String, make: @escaping (String) -> AutomationTrigger) -> Binding<String> {
-        Binding(get: { value }, set: { saveTrigger(make($0)) })
-    }
-
-    private func optionalTriggerStringBinding(_ value: String?, make: @escaping (String?) -> AutomationTrigger) -> Binding<String> {
-        Binding(get: { value ?? "" }, set: { saveTrigger(make($0.isEmpty ? nil : $0)) })
-    }
-
     private func weekdayEditor(_ weekdays: [Int], make: @escaping ([Int]) -> AutomationTrigger) -> some View {
         HStack(spacing: 4) {
             ForEach(1 ... 7, id: \.self) { weekday in

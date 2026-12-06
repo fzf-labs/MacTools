@@ -19,9 +19,7 @@ enum StorageExplorerHierarchyLayout {
         otherName: String,
         maximumDepth: Int = 3
     ) -> [StorageExplorerHierarchyNode] {
-        let excluded = excludedPaths
         var removedBytesByAncestor: [String: Int64] = [:]
-        var adjustedBytesByPath: [String: Int64] = [:]
 
         func parentPath(of path: String) -> String? {
             if let parent = snapshot.items[path]?.parentPath {
@@ -32,55 +30,84 @@ enum StorageExplorerHierarchyLayout {
             return parent
         }
 
-        for path in excluded.sorted() {
+        for path in excludedPaths {
             guard let selected = snapshot.items[path] else { continue }
-            let selectedBytes = metric.bytes(selected)
+            var ancestors: [String] = []
+            var visited: Set<String> = [path]
             var ancestor = parentPath(of: path)
-            var visited: Set<String> = []
             while let path = ancestor, visited.insert(path).inserted {
-                removedBytesByAncestor[path, default: 0] += selectedBytes
+                ancestors.append(path)
                 ancestor = parentPath(of: path)
             }
+            // A selected folder already accounts for everything below it.
+            guard !ancestors.contains(where: { excludedPaths.contains($0) && snapshot.items[$0] != nil }) else {
+                continue
+            }
+            let bytes = metric.bytes(selected)
+            for path in ancestors { removedBytesByAncestor[path, default: 0] += bytes }
         }
 
         func isExcluded(_ path: String) -> Bool {
+            guard !excludedPaths.isEmpty else { return false }
             var candidate: String? = path
             var visited: Set<String> = []
             while let path = candidate, visited.insert(path).inserted {
-                if excluded.contains(path) { return true }
+                if excludedPaths.contains(path) { return true }
                 candidate = parentPath(of: path)
             }
             return false
         }
 
         func adjustedBytes(_ item: StorageItem) -> Int64 {
-            if let cached = adjustedBytesByPath[item.path] { return cached }
-            let bytes = isExcluded(item.path)
-                ? 0
-                : max(0, metric.bytes(item) - removedBytesByAncestor[item.path, default: 0])
-            adjustedBytesByPath[item.path] = bytes
-            return bytes
+            let removed = removedBytesByAncestor.isEmpty ? 0 : removedBytesByAncestor[item.path, default: 0]
+            return max(0, metric.bytes(item) - removed)
         }
 
-        func nodes(parentPath: String, depth: Int, colorKey: String?) -> [StorageExplorerHierarchyNode] {
-            let parentBytes = snapshot.items[parentPath].map(adjustedBytes) ?? 0
-            var children: [(item: StorageItem, bytes: Int64)] = []
-            for item in snapshot.children(of: parentPath) {
-                let bytes = adjustedBytes(item)
-                if bytes > 0 { children.append((item, bytes)) }
+        struct Candidate {
+            let path: String
+            let bytes: Int64
+
+            func precedes(_ other: Self) -> Bool {
+                bytes == other.bytes ? path < other.path : bytes > other.bytes
             }
-            children.sort {
-                $0.bytes == $1.bytes ? $0.item.path < $1.item.path : $0.bytes > $1.bytes
-            }
+        }
+
+        func nodes(parentPath: String, parentBytes: Int64, parentExcluded: Bool,
+                   depth: Int, colorKey: String?) -> [StorageExplorerHierarchyNode] {
             let limit = depth == 0 ? 48 : depth == 1 ? 18 : 10
-            let visible = Array(children.prefix(limit))
-            var result = visible.enumerated().map { index, value -> StorageExplorerHierarchyNode in
-                let item = value.item
-                // The completed snapshot is sorted deterministically by size and path. Top-level
-                // rank drives a warm-to-cool palette, while descendants inherit their group color.
+            var visible: [Candidate] = []
+            for path in snapshot.children[parentPath] ?? [] {
+                guard let item = snapshot.items[path] else { continue }
+                if !excludedPaths.isEmpty {
+                    let excluded = item.parentPath == parentPath
+                        ? parentExcluded || excludedPaths.contains(item.path)
+                        : isExcluded(item.path)
+                    if excluded { continue }
+                }
+                let bytes = adjustedBytes(item)
+                guard bytes > 0 else { continue }
+                let candidate = Candidate(path: path, bytes: bytes)
+                if visible.count == limit {
+                    // Once full, only a candidate ahead of the last tile can enter the map.
+                    guard candidate.precedes(visible[limit - 1]) else { continue }
+                    visible.removeLast()
+                }
+                var lower = 0
+                var upper = visible.count
+                while lower < upper {
+                    let middle = (lower + upper) / 2
+                    if candidate.precedes(visible[middle]) { upper = middle }
+                    else { lower = middle + 1 }
+                }
+                visible.insert(candidate, at: lower)
+            }
+            var result = visible.enumerated().compactMap { index, value -> StorageExplorerHierarchyNode? in
+                guard let item = snapshot.items[value.path] else { return nil }
+                // Rank drives the top-level palette. Descendants inherit their group color.
                 let key = colorKey ?? "size-rank:\(index):\(item.path)"
                 let nested = depth + 1 < maximumDepth && item.isDirectory && !item.isPackage
-                    ? nodes(parentPath: item.path, depth: depth + 1, colorKey: key)
+                    ? nodes(parentPath: item.path, parentBytes: value.bytes, parentExcluded: false,
+                            depth: depth + 1, colorKey: key)
                     : []
                 return StorageExplorerHierarchyNode(
                     item: item,
@@ -111,7 +138,9 @@ enum StorageExplorerHierarchyLayout {
             return result
         }
 
-        return nodes(parentPath: directory, depth: 0, colorKey: nil)
+        let excluded = isExcluded(directory)
+        let bytes = excluded ? 0 : snapshot.items[directory].map(adjustedBytes) ?? 0
+        return nodes(parentPath: directory, parentBytes: bytes, parentExcluded: excluded, depth: 0, colorKey: nil)
     }
 }
 

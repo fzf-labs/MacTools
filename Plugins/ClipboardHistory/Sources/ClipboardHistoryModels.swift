@@ -1368,7 +1368,6 @@ enum ClipboardHistorySearch {
     static let maximumTokenCount = 128
     static let maximumTokenCharacterCount = 128
     static let maximumPrimaryTextTokenCount = 48
-    static let maximumWordFragmentStateCount = 512
 
     struct Result: Equatable, Sendable {
         let items: [ClipboardHistoryItem]
@@ -1397,13 +1396,6 @@ enum ClipboardHistorySearch {
                 normalizedText, compactQuery: compact
             )
         }
-    }
-
-    private struct WordFragmentSearchState: Hashable {
-        let queryOffset: Int
-        let wordIndex: Int
-        let minimumFragmentLength: Int
-        let usedWordCount: Int
     }
 
     static func filter(_ items: [ClipboardHistoryItem], query: String) -> [ClipboardHistoryItem] {
@@ -1526,133 +1518,95 @@ enum ClipboardHistorySearch {
         guard query.distinctCharacters.allSatisfy({ character in
             words.contains { $0.contains(character) }
         }) else { return false }
-        let wordCharacters = words.map(Array.init)
-        var memoizedResults: [WordFragmentSearchState: Bool] = [:]
-
-        func commonPrefixLength(queryOffset: Int, word: [Character], wordOffset: Int = 0) -> Int {
-            let limit = min(queryCharacters.count - queryOffset, word.count - wordOffset)
-            var length = 0
-            while length < limit,
-                  queryCharacters[queryOffset + length] == word[wordOffset + length] {
-                length += 1
-            }
-            return length
-        }
-
-        // An interior first fragment is always a prefix of the compact query.
-        // Calculate its longest occurrence once per needed word, not once per
-        // length, and do no interior work when ordinary prefixes already match.
-        var interiorPrefixLengths = Array(repeating: -1, count: wordCharacters.count)
-        func interiorPrefixLength(at wordIndex: Int) -> Int {
-            if interiorPrefixLengths[wordIndex] >= 0 { return interiorPrefixLengths[wordIndex] }
-            let word = wordCharacters[wordIndex]
-            let length = word.indices.reduce(0) { longest, offset in
-                max(longest, commonPrefixLength(queryOffset: 0, word: word, wordOffset: offset))
-            }
-            interiorPrefixLengths[wordIndex] = length
-            return length
-        }
-
-        func matches(
-            queryOffset: Int,
-            wordIndex: Int,
-            minimumFragmentLength: Int,
-            usedWordCount: Int
-        ) -> Bool {
+        let length = queryCharacters.count
+        let offsets = 1..<length
+        // Every reachable offset has a minimum fragment length of one after the immediately
+        // preceding word, or three after skipping a word. Zero means it has never been reached.
+        var minimumLengths = Array(repeating: 0, count: length)
+        var intervalEnds = Array(repeating: 0, count: length)
+        var stableToken: String?
+        for token in words {
             guard !Task.isCancelled else { return false }
-            if queryOffset == queryCharacters.count {
-                return usedWordCount >= 2
-            }
-            guard wordIndex < wordCharacters.count else { return false }
-            let state = WordFragmentSearchState(
-                queryOffset: queryOffset,
-                wordIndex: wordIndex,
-                minimumFragmentLength: minimumFragmentLength,
-                usedWordCount: min(usedWordCount, 2)
-            )
-            if let memoizedResult = memoizedResults[state] {
-                return memoizedResult
-            }
-            guard memoizedResults.count < maximumWordFragmentStateCount else {
-                return false
-            }
-            let word = wordCharacters[wordIndex]
-            let remainingCount = queryCharacters.count - queryOffset
-            let maximumPrefixLength = min(word.count, remainingCount)
-            guard maximumPrefixLength >= minimumFragmentLength else {
-                memoizedResults[state] = false
-                return false
+            // Once this word stops changing the reachable offsets, another
+            // identical word has the same transition and cannot finish the query.
+            if token == stableToken { continue }
+            let word = Array(token)
+
+            let prefix = commonPrefixLength(queryCharacters, from: 0, word, from: 0)
+            intervalEnds[1] = min(prefix, length - 1)
+            if length > 2 {
+                // Only the first fragment may start inside a word, and then it needs two letters.
+                var interior = 0
+                for start in word.indices.dropFirst() where word.count - start > max(interior, 1) {
+                    interior = max(interior, commonPrefixLength(queryCharacters, from: 0, word, from: start))
+                }
+                intervalEnds[2] = min(interior, length - 1)
             }
 
-            let matchingPrefixLength = commonPrefixLength(queryOffset: queryOffset, word: word)
-            if matchingPrefixLength >= minimumFragmentLength {
-                for prefixLength in minimumFragmentLength...matchingPrefixLength {
-                    if matchesWordFragment(
-                        length: prefixLength,
-                        queryOffset: queryOffset,
-                        wordIndex: wordIndex,
-                        usedWordCount: usedWordCount
-                    ) {
-                        memoizedResults[state] = true
-                        return true
-                    }
+            var cachedPrefixes: [Int]?
+            for offset in offsets where minimumLengths[offset] > 0 {
+                let minimum = minimumLengths[offset]
+                guard min(length - offset, word.count) >= minimum else { continue }
+                if length * word.count > 1_024, cachedPrefixes == nil {
+                    cachedPrefixes = prefixLengths(of: word, in: queryCharacters)
+                }
+                let match = cachedPrefixes?[offset]
+                    ?? commonPrefixLength(word, from: 0, queryCharacters, from: offset)
+                guard match >= minimum else { continue }
+                let end = offset + match
+                if end == length { return true }
+                let start = offset + minimum
+                intervalEnds[start] = max(intervalEnds[start], end)
+            }
+
+            // A matching prefix can be cut at any end inside its interval. Merge all
+            // such intervals in a single pass before advancing to the next word.
+            var furthest = 0
+            var changed = false
+            for offset in offsets {
+                furthest = max(furthest, intervalEnds[offset])
+                intervalEnds[offset] = 0
+                let previous = minimumLengths[offset]
+                let next = offset <= furthest ? 1 : (previous > 0 ? 3 : 0)
+                if previous != next {
+                    changed = true
+                    minimumLengths[offset] = next
                 }
             }
-
-            if usedWordCount == 0 {
-                let maximumInteriorLength = interiorPrefixLength(at: wordIndex)
-                if maximumInteriorLength >= 2 {
-                    for fragmentLength in 2...maximumInteriorLength {
-                        if matchesWordFragment(
-                            length: fragmentLength,
-                            queryOffset: queryOffset,
-                            wordIndex: wordIndex,
-                            usedWordCount: usedWordCount
-                        ) {
-                            memoizedResults[state] = true
-                            return true
-                        }
-                    }
-                }
-            }
-            memoizedResults[state] = false
-            return false
-        }
-
-        func matchesWordFragment(
-            length: Int,
-            queryOffset: Int,
-            wordIndex: Int,
-            usedWordCount: Int
-        ) -> Bool {
-            let nextQueryOffset = queryOffset + length
-            if nextQueryOffset == queryCharacters.count {
-                return usedWordCount + 1 >= 2
-            }
-            for nextWordIndex in (wordIndex + 1)..<wordCharacters.count {
-                if matches(
-                    queryOffset: nextQueryOffset,
-                    wordIndex: nextWordIndex,
-                    minimumFragmentLength: nextWordIndex == wordIndex + 1 ? 1 : 3,
-                    usedWordCount: usedWordCount + 1
-                ) {
-                    return true
-                }
-            }
-            return false
-        }
-
-        for startIndex in wordCharacters.indices {
-            if matches(
-                queryOffset: 0,
-                wordIndex: startIndex,
-                minimumFragmentLength: 1,
-                usedWordCount: 0
-            ) {
-                return true
-            }
+            stableToken = changed ? nil : token
         }
         return false
+    }
+
+    private static func commonPrefixLength(
+        _ left: [Character], from leftStart: Int, _ right: [Character], from rightStart: Int
+    ) -> Int {
+        let limit = min(left.count - leftStart, right.count - rightStart)
+        var length = 0
+        while length < limit, left[leftStart + length] == right[rightStart + length] {
+            length += 1
+        }
+        return length
+    }
+
+    /// The Z algorithm reuses overlapping prefix matches for long inputs.
+    private static func prefixLengths(of prefix: [Character], in text: [Character]) -> [Int] {
+        let input = prefix.map(Optional.some) + [nil] + text.map(Optional.some)
+        var lengths = Array(repeating: 0, count: input.count)
+        var start = 0
+        var end = 0
+        for index in 1..<input.count {
+            var length = index < end ? min(lengths[index - start], end - index) : 0
+            while index + length < input.count, input[length] == input[index + length] {
+                length += 1
+            }
+            lengths[index] = length
+            if index + length > end {
+                start = index
+                end = index + length
+            }
+        }
+        return Array(lengths.dropFirst(prefix.count + 1))
     }
 
     private static func normalized(_ value: String) -> String {

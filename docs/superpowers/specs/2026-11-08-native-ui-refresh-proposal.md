@@ -159,7 +159,7 @@ The remaining work windows using `PluginWorkspaceWindowPresenter` can adopt the 
 | --- | --- |
 | Shared floating panels | [PluginPaletteComponents.swift](../../../Sources/MacToolsPluginKit/PluginPaletteComponents.swift): regular glass on macOS 26, `.regularMaterial` before that, solid `windowBackgroundColor` when Reduce Transparency or Solid is on. No tint. Content stays outside the backdrop so dragging and typing still hit the content view. |
 | Window Switcher | [WindowSwitcherPaletteSurface.swift](../../../Plugins/WindowSwitcher/Sources/WindowSwitcherPaletteSurface.swift): its own glass view. Older systems use popover material. Reduce Transparency is AppKit's responsibility on the glass path. Do not unify this until a screenshot shows a real mismatch. |
-| Screenshot controls | [Glass.swift](../../../Plugins/Screenshot/Sources/Glass.swift): task chrome, including tint. Do not copy tint into the menu-bar shell. |
+| Screenshot controls | [Glass.swift](../../../Sources/PluginSupport/ScreenCapture/Glass.swift) provides task chrome, including tint. Keep the menu-bar shell on its own theme. |
 
 The panel shell is host-local. It should not call `PluginFloatingPanelSurface`. That view clips to a rounded rectangle or capsule, reads the palette appearance preference, and cannot draw a popover arrow.
 

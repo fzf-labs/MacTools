@@ -104,16 +104,81 @@ final class MenuBarPanelStoreTests: XCTestCase {
         XCTAssertTrue(store.configuration.panels.contains { $0.id == "components" })
     }
 
-    func testFutureAndCorruptPayloadsArePreservedUntilExplicitReset() throws {
-        for data in [Data(#"{"version":99,"panels":[]}"#.utf8), Data("not JSON".utf8)] {
-            defaults.set(data, forKey: MenuBarPanelStore.storageKey)
-            let unreadable = MenuBarPanelStore(userDefaults: defaults)
-            XCTAssertNotNil(unreadable.loadError)
-            XCTAssertFalse(unreadable.reconcile([(key(), .featurePanel)]))
-            XCTAssertNil(unreadable.addPanel())
-            XCTAssertEqual(defaults.data(forKey: MenuBarPanelStore.storageKey), data)
-            XCTAssertTrue(unreadable.replace(MenuBarPanelConfiguration(), replacingUnreadable: true))
-            XCTAssertNil(unreadable.loadError)
+    func testLayoutNormalizationPreservesFirstValidCopyAndIsIdempotent() throws {
+        let original = MenuBarPanelPlacement(item: key("uninstalled"), presentation: "future-mode")
+        let duplicate = MenuBarPanelPlacement(id: original.id, item: key("other", "widget"), width: .custom(.infinity))
+        let orphan = MenuBarPanelPlacement(item: key("orphan"), width: .custom(701.4))
+        let otherOrphan = MenuBarPanelPlacement(id: orphan.id, item: key("other-orphan"), width: .fill)
+        let invalid = MenuBarPanelPlacement(id: orphan.id, item: key(""))
+        for firstPanel in ["features", "custom"] {
+            for orphanFirst in [true, false] {
+                for earlierDuplicateIsValid in [true, false] {
+                    let secondPanel = firstPanel == "features" ? "custom" : "features"
+                    var configuration = MenuBarPanelConfiguration()
+                    configuration.panels = [.init(id: firstPanel, name: "", systemImage: "star"),
+                                            .init(id: secondPanel, name: "", systemImage: "star")]
+                    let early = earlierDuplicateIsValid
+                        ? duplicate : MenuBarPanelPlacement(id: original.id, item: key(""))
+                    configuration.placementsByPanelID = [
+                        firstPanel: [early], secondPanel: [original, invalid],
+                        "missing-a": [orphanFirst ? orphan : otherOrphan],
+                        "missing-z": [orphanFirst ? otherOrphan : orphan, original],
+                    ]
+                    configuration.initializedItems = [key("previously-removed")]
+
+                    let normalized = configuration.normalized()
+                    let winner = earlierDuplicateIsValid ? duplicate : original
+                    let winnerPanel = earlierDuplicateIsValid ? firstPanel : secondPanel
+                    let retained = try XCTUnwrap(normalized.placementsByPanelID[winnerPanel]?.first)
+                    XCTAssertEqual(retained.id, original.id)
+                    XCTAssertEqual(retained.item, winner.item)
+                    XCTAssertEqual(retained.presentation, winner.presentation)
+                    XCTAssertNil(retained.width)
+                    XCTAssertEqual(normalized.placementsByPanelID["components"]?.map(\.id), [orphan.id])
+                    XCTAssertEqual(normalized.placementsByPanelID["components"]?.first?.width,
+                                   orphanFirst ? .custom(701) : .fill)
+                    let retainedOrphan = orphanFirst ? orphan : otherOrphan
+                    XCTAssertEqual(normalized.initializedItems, [winner.item, retainedOrphan.item, key("previously-removed")])
+                    XCTAssertEqual(normalized.normalized(), normalized)
+                }
+            }
+        }
+    }
+
+    func testUnreadableLayoutsSurviveAutomaticUpdatesAndExplicitRecoveryPreservesManagementOrder() throws {
+        let sources = [MenuBarPanelStore.storageKey, MenuBarPanelStore.legacyDisplayStorageKey]
+        let orders: [[String]?] = [nil, [], ["current", "missing"]]
+        for source in sources {
+            for data in [Data(#"{"version":99}"#.utf8), Data("not JSON".utf8)] {
+                for managementOrder in orders {
+                    defaults.removePersistentDomain(forName: suite)
+                    defaults.set(data, forKey: source)
+                    let hasReadableLegacyOrder = source == MenuBarPanelStore.storageKey
+                    if hasReadableLegacyOrder {
+                        defaults.set(Data(#"{"version":1,"orderedPluginIDs":["legacy"]}"#.utf8),
+                                     forKey: MenuBarPanelStore.legacyDisplayStorageKey)
+                    }
+                    if let managementOrder {
+                        defaults.set(managementOrder, forKey: PluginOrderingStore.storageKey)
+                    }
+                    let unreadable = MenuBarPanelStore(userDefaults: defaults)
+                    XCTAssertNotNil(unreadable.loadError)
+                    XCTAssertFalse(unreadable.reconcile([(key(), .featurePanel)], discoveredPluginIDs: ["example"]))
+                    XCTAssertNil(unreadable.addPanel())
+                    XCTAssertEqual(defaults.data(forKey: source), data)
+
+                    var replacement = MenuBarPanelConfiguration()
+                    let placement = MenuBarPanelPlacement(item: key())
+                    replacement.placementsByPanelID["features"] = [placement]
+                    XCTAssertTrue(unreadable.replace(replacement, replacingUnreadable: true))
+                    let reloaded = MenuBarPanelStore(userDefaults: defaults)
+                    XCTAssertNil(reloaded.loadError)
+                    XCTAssertEqual(reloaded.configuration.placementsByPanelID["features"], [placement])
+                    XCTAssertNil(defaults.object(forKey: MenuBarPanelStore.legacyDisplayStorageKey))
+                    XCTAssertEqual(defaults.stringArray(forKey: PluginOrderingStore.storageKey),
+                                   managementOrder ?? (hasReadableLegacyOrder ? ["legacy"] : []))
+                }
+            }
         }
     }
 

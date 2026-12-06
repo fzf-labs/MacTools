@@ -23,7 +23,7 @@ private struct DisplayVolumePluginProvider: PluginProvider {
         [
             DisplayVolumePlugin(
                 localization: PluginLocalization(bundle: context.resourceBundle),
-                shortcutPreferences: DisplayVolumeShortcutPreferences(storage: context.storage)
+                shortcutPreferences: DisplayShortcutPreferences(storage: context.storage)
             )
         ]
     }
@@ -70,59 +70,6 @@ enum DisplayVolumeShortcutDirection: Equatable {
     }
 }
 
-struct DisplayVolumeShortcutAction: Equatable {
-    let id: String
-    let direction: DisplayVolumeShortcutDirection
-    let targetDisplayIDs: [CGDirectDisplayID]
-}
-
-struct DisplayVolumeShortcutAcceleration {
-    private var lastPressDateByActionID: [String: Date] = [:]
-    private var quickPressCountByActionID: [String: Int] = [:]
-
-    mutating func stepForPress(actionID: String, now: Date, fastTapWindow: TimeInterval = 0.48) -> Int {
-        let quickPressCount: Int
-        if let lastPressDate = lastPressDateByActionID[actionID],
-           now.timeIntervalSince(lastPressDate) <= fastTapWindow {
-            quickPressCount = min((quickPressCountByActionID[actionID] ?? 0) + 1, 9)
-        } else {
-            quickPressCount = 0
-        }
-
-        quickPressCountByActionID[actionID] = quickPressCount
-        lastPressDateByActionID[actionID] = now
-        return min(10, 1 + quickPressCount)
-    }
-
-    static func stepForHold(elapsed: TimeInterval, baseline: Int) -> Int {
-        let elapsedStep: Int
-        switch elapsed {
-        case ..<0.45:
-            elapsedStep = 1
-        case ..<0.9:
-            elapsedStep = 2
-        case ..<1.35:
-            elapsedStep = 3
-        case ..<1.8:
-            elapsedStep = 4
-        case ..<2.4:
-            elapsedStep = 6
-        case ..<3.2:
-            elapsedStep = 8
-        default:
-            elapsedStep = 10
-        }
-
-        return min(10, max(baseline, elapsedStep))
-    }
-}
-
-private struct DisplayVolumeShortcutSession {
-    let id: UUID
-    let action: DisplayVolumeShortcutAction
-    let task: Task<Void, Never>
-}
-
 @MainActor
 final class DisplayVolumePlugin:
     MacToolsPlugin,
@@ -162,23 +109,22 @@ final class DisplayVolumePlugin:
     var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
 
     private let controller: DisplayVolumeControlling
-    private let shortcutPreferences: DisplayVolumeShortcutPreferences
+    private let shortcutPreferences: DisplayShortcutPreferences
     private let mouseDisplayIDProvider: @MainActor () -> CGDirectDisplayID?
     private let localization: PluginLocalization
     private var isDetailRequested = false
     private var displayTopologyTask: Task<Void, Never>?
-    private var shortcutAcceleration = DisplayVolumeShortcutAcceleration()
-    private var shortcutSessions: [String: DisplayVolumeShortcutSession] = [:]
+    private let shortcutRepeater = DisplayShortcutRepeater()
 
     init(
         controller: DisplayVolumeControlling? = nil,
         localization: PluginLocalization = PluginLocalization(bundle: .main),
-        shortcutPreferences: DisplayVolumeShortcutPreferences? = nil,
+        shortcutPreferences: DisplayShortcutPreferences? = nil,
         mouseDisplayIDProvider: @escaping @MainActor () -> CGDirectDisplayID? = DisplayVolumePlugin.currentMouseDisplayID
     ) {
         self.localization = localization
         self.controller = controller ?? DisplayVolumeController(localization: localization)
-        self.shortcutPreferences = shortcutPreferences ?? DisplayVolumeShortcutPreferences(
+        self.shortcutPreferences = shortcutPreferences ?? DisplayShortcutPreferences(
             storage: UserDefaultsPluginStorage(pluginID: "display-volume")
         )
         self.mouseDisplayIDProvider = mouseDisplayIDProvider
@@ -243,7 +189,7 @@ final class DisplayVolumePlugin:
                             systemImage: "cursorarrow.motionlines",
                             control: .picker(
                                 selectionID: shortcutPreferences.targetMode.rawValue,
-                                options: DisplayVolumeShortcutPreferences.TargetMode.allCases.map {
+                                options: DisplayShortcutPreferences.TargetMode.allCases.map {
                                     PluginSettingsOption(
                                         id: $0.rawValue,
                                         title: $0.title(localization: localization)
@@ -320,16 +266,8 @@ final class DisplayVolumePlugin:
                 .failed(message: failureMessage)
             }
         }
-        let action = DisplayVolumeShortcutAction(
-            id: invocation.reference.key.actionID,
-            direction: direction,
-            targetDisplayIDs: targetDisplayIDs
-        )
-        let targets = displays(for: action.targetDisplayIDs).map { display in
-            (
-                display.id,
-                min(1, max(0, display.volume + action.direction.multiplier / 100))
-            )
+        let targets = displays(for: targetDisplayIDs).map { display in
+            (display.id, min(1, max(0, display.volume + direction.multiplier / 100)))
         }
         let controller = controller
         return ActionExecutionHandle {
@@ -425,7 +363,7 @@ final class DisplayVolumePlugin:
     func handleSettingsAction(_ action: PluginSettingsAction) {
         guard case let .setSelection(controlID, optionID) = action,
               controlID == DisplayVolumeSettingsSearchEntryID.shortcutTarget,
-              let mode = DisplayVolumeShortcutPreferences.TargetMode(rawValue: optionID)
+              let mode = DisplayShortcutPreferences.TargetMode(rawValue: optionID)
         else { return }
         shortcutPreferences.targetMode = mode
         onStateChange?()
@@ -439,13 +377,13 @@ final class DisplayVolumePlugin:
         case .pressed:
             startShortcutAction(id: id)
         case .released:
-            stopShortcutAction(id: id)
+            shortcutRepeater.finish(id)
         }
     }
 
     func deactivate(reason: PluginDeactivationReason) {
         displayTopologyTask?.cancel()
-        stopAllShortcutActions()
+        shortcutRepeater.cancelAll()
         controller.cancelOutstandingWrites()
     }
 
@@ -532,104 +470,22 @@ final class DisplayVolumePlugin:
     }
 
     private func startShortcutAction(id: String) {
-        guard shortcutSessions[id] == nil,
-              let direction = Self.shortcutDirection(for: id)
-        else {
-            return
-        }
-
+        guard !shortcutRepeater.isActive(id), let direction = Self.shortcutDirection(for: id) else { return }
         var snapshot = controller.snapshot()
         if snapshot.displays.isEmpty {
             controller.refresh()
             snapshot = controller.snapshot()
         }
-
         let targetDisplayIDs = shortcutTargetDisplayIDs(in: snapshot)
-        guard !targetDisplayIDs.isEmpty else {
-            return
-        }
+        guard !targetDisplayIDs.isEmpty else { return }
 
-        let action = DisplayVolumeShortcutAction(
-            id: id,
-            direction: direction,
-            targetDisplayIDs: targetDisplayIDs
-        )
-        let now = Date()
-        let initialStep = shortcutAcceleration.stepForPress(actionID: id, now: now)
-        applyShortcutAction(action, step: initialStep, phase: .changed)
-        scheduleShortcutRepeats(for: action, initialStep: initialStep, startDate: now)
-    }
-
-    private func stopShortcutAction(id: String) {
-        guard let session = shortcutSessions.removeValue(forKey: id) else {
-            return
-        }
-
-        session.task.cancel()
-        commitShortcutAction(session.action)
-    }
-
-    private func stopAllShortcutActions() {
-        for session in shortcutSessions.values {
-            session.task.cancel()
-        }
-        shortcutSessions.removeAll()
-    }
-
-    private func scheduleShortcutRepeats(
-        for action: DisplayVolumeShortcutAction,
-        initialStep: Int,
-        startDate: Date
-    ) {
-        let sessionID = UUID()
-        let task = Task { @MainActor [weak self] in
-            await Self.sleep(seconds: Self.initialHoldDelay)
-            var repeatCount = 0
-
-            while !Task.isCancelled {
-                guard let self,
-                      self.shortcutSessions[action.id]?.id == sessionID
-                else {
-                    return
-                }
-
-                guard repeatCount < Self.maximumHoldRepeatCount else {
-                    self.stopShortcutAction(id: action.id)
-                    return
-                }
-
-                let elapsed = Date().timeIntervalSince(startDate)
-                let step = DisplayVolumeShortcutAcceleration.stepForHold(
-                    elapsed: elapsed,
-                    baseline: initialStep
-                )
-                self.applyShortcutAction(action, step: step, phase: .changed)
-                repeatCount += 1
-                await Self.sleep(seconds: Self.repeatDelay)
+        shortcutRepeater.start(id) { [weak self] step, phase in
+            guard let self else { return }
+            let delta = Double(step) / 100 * direction.multiplier
+            for display in displays(for: targetDisplayIDs) {
+                let value = phase == .ended ? display.volume : display.volume + delta
+                controller.setVolume(value, for: display.id, phase: phase)
             }
-        }
-
-        shortcutSessions[action.id] = DisplayVolumeShortcutSession(
-            id: sessionID,
-            action: action,
-            task: task
-        )
-    }
-
-    private func applyShortcutAction(
-        _ action: DisplayVolumeShortcutAction,
-        step: Int,
-        phase: PluginPanelAction.SliderPhase
-    ) {
-        let delta = Double(step) / 100 * action.direction.multiplier
-        for display in displays(for: action.targetDisplayIDs) {
-            controller.setVolume(display.volume + delta, for: display.id, phase: phase)
-        }
-    }
-
-    private func commitShortcutAction(_ action: DisplayVolumeShortcutAction) {
-        for display in displays(for: action.targetDisplayIDs) {
-            controller.setVolume(display.volume, for: display.id, phase: .ended)
         }
     }
 
@@ -654,41 +510,6 @@ final class DisplayVolumePlugin:
         case .allDisplays:
             return snapshot.displays.map(\.id)
         }
-    }
-
-    private static var initialHoldDelay: TimeInterval {
-        systemKeyboardTiming(
-            key: "InitialKeyRepeat",
-            fallback: 25,
-            minimum: 0.22,
-            maximum: 0.55
-        )
-    }
-
-    private static var repeatDelay: TimeInterval {
-        systemKeyboardTiming(
-            key: "KeyRepeat",
-            fallback: 6,
-            minimum: 0.075,
-            maximum: 0.16
-        )
-    }
-
-    private static var maximumHoldRepeatCount: Int { 100 }
-
-    private static func systemKeyboardTiming(
-        key: String,
-        fallback: Double,
-        minimum: TimeInterval,
-        maximum: TimeInterval
-    ) -> TimeInterval {
-        let rawValue = UserDefaults.standard.object(forKey: key) as? Double ?? fallback
-        return min(max(rawValue * 0.014, minimum), maximum)
-    }
-
-    private static func sleep(seconds: TimeInterval) async {
-        let nanoseconds = UInt64(max(0, seconds) * 1_000_000_000)
-        try? await Task.sleep(nanoseconds: nanoseconds)
     }
 
     static func shortcutDirection(for actionID: String) -> DisplayVolumeShortcutDirection? {

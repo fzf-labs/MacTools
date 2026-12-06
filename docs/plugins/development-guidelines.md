@@ -18,6 +18,16 @@ The current API is **PluginKit 7**, with a minimum host of **MacTools 1.3.1** fo
 
 The workspace migration is complete. All 16 former `workspace` plugins now use `PluginWorkspaceWindowPresenter` with a `form` declaration, and Launcher entries call `PluginWorkspaceWindowPresenting` directly. The host hides the legacy Open Window row. When a plugin has preferences, its form also declares the preference sections for the settings page. New source manifests may declare only `none` or `form`: the schema and `plugin_source_manifest.py` reject `workspace`. Runtime decoding still accepts `workspace` as a frozen legacy value so installed old packages keep working. `settings: none` means no plugin-authored form, not no page. See the [plugin settings refactor plan](../superpowers/plans/2026-11-04-plugin-settings-refactor.md).
 
+AI Assistant and Translator compile browser selection support from `Sources/PluginSupport/SelectedTextCapture` through their `core.sources` lists. Each plugin supplies its script executor through its own capture pipeline.
+
+Screenshot and Screen Recording compile native capture, stream lifecycle, and capture controls from `Sources/PluginSupport/ScreenCapture`. Preserve both plugins' window levels, permission checks, and process-wide capture session gate.
+
+Display Brightness and Display Volume compile DDC service matching and Apple silicon transport from `Sources/PluginSupport/DisplayDDC`. Each plugin supplies its controller errors. Brightness also retains the Intel I2C transport and its existing fallback chain.
+
+Fan Control, Power Status, and System Status compile the read-only AppleSMC client from `Sources/PluginSupport/AppleSMC`. Each caller serializes access on its sampling actor. Fan writes use the separately authorized helper.
+
+Power Status and System Status compile IOReport symbol loading from `Sources/PluginSupport/IOReport` and own their subscriptions and channel selection.
+
 `deferredWorkspace` lets the host construct a Launcher and Settings entry from a manifest. It declares the workspace's `systemImage` and `order` and is intended for plugins whose only entry opens a workspace window. These plugins must have no background service, permissions, panel items, shortcuts, actions, plugin preferences, or backup provider. The host runs normal package and signature checks when the user opens the entry, then keeps the loaded instance for the session. Storage Explorer is the reference implementation.
 
 Record newly introduced public APIs and their first compatible host in `scripts/tests/test_plugin_minimum_host_compatibility.py`, including optional protocols. When consuming an already listed API, align `plugin.json.minHostVersion`; no duplicate inventory entry is needed. Run `make ci` for shared API/ABI changes; it includes script tests and the frozen v7 binary-client checks. A plugin newly consuming a public API runs `make script-tests`. Preserve historical signed catalogs. Release tooling owns ordinary package-version bumps.

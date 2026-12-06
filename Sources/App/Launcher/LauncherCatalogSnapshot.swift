@@ -1,8 +1,17 @@
 import AppKit
+import Combine
 import MacToolsPluginKit
 
 @MainActor
 enum LauncherCatalogSnapshot {
+    static func pluginChanges(in host: PluginHost) -> AnyPublisher<Void, Never> {
+        Publishers.Merge3(
+            host.$actionCatalogEntries.dropFirst().map { _ in () },
+            host.$pluginSettingsItems.dropFirst().map { _ in () },
+            host.actionInputRegistry.$items.dropFirst().map { _ in () }
+        ).eraseToAnyPublisher()
+    }
+
     static func make(host: PluginHost, category: LauncherCategory? = nil,
                      settings: (() -> [LauncherSystemSetting])? = nil) -> [LauncherResult] {
         var output: [LauncherResult] = []
@@ -36,8 +45,6 @@ enum LauncherCatalogSnapshot {
                              systemImage: item.definition.systemImage, keywords: item.definition.keywords + item.descriptor.aliases + [pluginTitle],
                              category: .pluginFeatures, pluginID: item.id.providerID, target: .input(item))
             }
-        }
-        if category == nil || category == .pluginFeatures {
             output += host.launcherWorkspaces.map(workspace)
             output += host.launcherPreferencePages.map { page in
                 let title = AppL10n.pluginPreferencesTitle(page.title)

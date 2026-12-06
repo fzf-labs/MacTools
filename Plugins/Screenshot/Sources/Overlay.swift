@@ -118,14 +118,6 @@ private enum Tool: Int {
 
 enum Mode: Int { case shot = 0, ocr = 1, scroll = 2 }
 
-private enum Edge { case min, mid, max }
-
-private let handleSpots: [(x: Edge, y: Edge)] = [
-    (.min, .min), (.mid, .min), (.max, .min),
-    (.min, .mid),               (.max, .mid),
-    (.min, .max), (.mid, .max), (.max, .max),
-]
-
 private enum Drag {
     case select
     case move
@@ -133,54 +125,6 @@ private enum Drag {
     case draw
     case moveAnnotation(Int)
     case resizeAnnotation(item: Int, handle: Int)
-}
-
-enum MagnifierColorFormat: Equatable {
-    case rgb
-    case hex
-
-    mutating func toggle() {
-        self = self == .rgb ? .hex : .rgb
-    }
-}
-
-struct MagnifierColorValue: Equatable {
-    let red: Int
-    let green: Int
-    let blue: Int
-
-    var rgb: String { "\(red), \(green), \(blue)" }
-    var hex: String { String(format: "#%02X%02X%02X", red, green, blue) }
-
-    func value(for format: MagnifierColorFormat) -> String {
-        format == .rgb ? rgb : hex
-    }
-}
-
-@MainActor
-final class DragHandle: NSView {
-    var color: NSColor = .tertiaryLabelColor
-    var onDrag: ((NSSize) -> Void)?
-    private var last: NSPoint?
-
-    override var intrinsicContentSize: NSSize { NSSize(width: 18, height: 28) }
-
-    override func draw(_ dirtyRect: NSRect) {
-        NSAttributedString(string: "⋮⋮", attributes: [
-            .font: NSFont.systemFont(ofSize: 14, weight: .bold), .foregroundColor: color,
-        ]).draw(at: NSPoint(x: 2, y: 5))
-    }
-
-    override func mouseDown(with event: NSEvent) { last = event.locationInWindow }
-
-    override func mouseDragged(with event: NSEvent) {
-        guard let last else { return }
-        let p = event.locationInWindow
-        self.last = p
-        onDrag?(NSSize(width: p.x - last.x, height: p.y - last.y))
-    }
-
-    override func mouseUp(with event: NSEvent) { last = nil }
 }
 
 @MainActor
@@ -244,6 +188,19 @@ final class BarButton: NSButton {
             ])
         }
         needsDisplay = true
+    }
+}
+
+/// AppKit owns this view's backing layer. The frozen image is a separate sibling layer.
+@MainActor
+private final class CaptureAnnotationView: NSView {
+    var drawContent: ((NSRect) -> Void)?
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSGraphicsContext.current?.cgContext.clear(dirtyRect)
+        drawContent?(dirtyRect)
     }
 }
 
@@ -374,7 +331,13 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
     init(frame: NSRect, environment: ScreenshotEnvironment) {
         self.environment = environment
         sizeBadge = CaptureSizeBadge(environment: environment)
-        magnifier = CaptureMagnifierView(environment: environment)
+        magnifier = CaptureMagnifierView(showsColorControls: true) {
+            .init(position: environment.string("overlay.magnifier.position", "坐标：%d, %d"),
+                  rgb: environment.string("overlay.magnifier.rgb", "RGB: %d, %d, %d"),
+                  hex: environment.string("overlay.magnifier.hex", "HEX: %@"),
+                  hints: [environment.string("overlay.magnifier.copyHint", "Command + C 复制色值"),
+                          environment.string("overlay.magnifier.formatHint", "Tab 切换 RGB、HEX")])
+        }
         cornerRadius = min(80, max(0, CGFloat((environment.storage.object(forKey: "cornerRadius") as? NSNumber)?.doubleValue ?? 0)))
         shadowSize = min(60, max(0, CGFloat((environment.storage.object(forKey: "shadowSize") as? NSNumber)?.doubleValue ?? 0)))
         shadowColorIndex = environment.storage.object(forKey: "shadowColor") == nil
@@ -407,7 +370,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         sizeBadge.prepare()
         windowRects = windows.map { $0.intersection(bounds) }
         self.quick = quick
-        updateModeAvailability()
         cornerRadius = min(80, max(0, CGFloat((environment.storage.object(forKey: "cornerRadius") as? NSNumber)?.doubleValue ?? 0)))
         shadowSize = min(60, max(0, CGFloat((environment.storage.object(forKey: "shadowSize") as? NSNumber)?.doubleValue ?? 0)))
         shadowColorIndex = environment.storage.object(forKey: "shadowColor") == nil
@@ -450,9 +412,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         textField = nil
         ocrTextView?.string = ""
         ocrStatus.stringValue = ""
-        ocrPanel?.isHidden = true
-        [modeBar, scrollBar, tipView].forEach { $0?.isHidden = true }
-        toolbar.isHidden = true
+        [modeBar, scrollBar, tipView, toolbar, ocrPanel].forEach(CaptureDock.hide)
         styleRow.isHidden = true
         fillButton.isHidden = true
         widthControls.forEach { $0.isHidden = false }
@@ -596,7 +556,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         box.edgeInsets = NSEdgeInsets(top: 4, left: 8, bottom: 4, right: 8)
         tipView = Glass.wrap(box, radius: 6)
         tipView.isHidden = true
-        addSubview(tipView)
     }
 
     private func trackTip(at p: NSPoint) {
@@ -618,7 +577,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
     private func hideTip() {
         tipTimer?.invalidate()
         tipTimer = nil
-        tipView.isHidden = true
+        CaptureDock.hide(tipView)
     }
 
     private func setHover(_ button: BarButton?) {
@@ -630,13 +589,12 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
 
     private func showTip(_ text: String, above button: NSButton) {
         tipLabel.stringValue = text
-        tipView.layoutSubtreeIfNeeded()
         let size = tipView.fittingSize
         let anchor = button.convert(button.bounds, to: self)
         var origin = NSPoint(x: anchor.midX - size.width / 2, y: anchor.maxY + 8)
         if origin.y + size.height > bounds.maxY { origin.y = anchor.minY - 8 - size.height }
         origin.x = min(max(4, origin.x), bounds.maxX - size.width - 4)
-        tipView.frame = NSRect(origin: origin, size: size)
+        CaptureDock.place(tipView, at: NSRect(origin: origin, size: size), in: self)
         tipView.alphaValue = 0
         tipView.isHidden = false
         NSAnimationContext.runAnimationGroup { ctx in
@@ -671,32 +629,12 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         let bars: [NSView] = [modeBar, toolbar, scrollBar] + (ocrPanel.map { [$0] } ?? [])
         if bars.contains(where: { !$0.isHidden && $0.frame.contains(p) }) { return .arrow }
         guard editing, tool == .none else { return .crosshair }
-        if let rect = selectedAnnotationRect, let i = handleIndex(at: p, in: rect) {
-            return resizeCursor(for: handleSpots[i])
+        if let rect = selectedAnnotationRect, let i = CaptureSelectionHandles.index(at: p, in: rect) {
+            return CaptureSelectionHandles.cursor(for: i)
         }
         if editableItemIndex(at: p) != nil { return .openHand }
-        if let i = handleIndex(at: p, in: selection) { return resizeCursor(for: handleSpots[i]) }
+        if let i = CaptureSelectionHandles.index(at: p, in: selection) { return CaptureSelectionHandles.cursor(for: i) }
         return selection.contains(p) ? .openHand : .crosshair
-    }
-
-    private func resizeCursor(for handle: (x: Edge, y: Edge)) -> NSCursor {
-        if #available(macOS 15, *) {
-            let position: NSCursor.FrameResizePosition
-            switch (handle.x, handle.y) {
-            case (.min, .max): position = .topLeft
-            case (.mid, .max): position = .top
-            case (.max, .max): position = .topRight
-            case (.min, .mid): position = .left
-            case (.max, .mid): position = .right
-            case (.min, .min): position = .bottomLeft
-            case (.mid, .min): position = .bottom
-            default:           position = .bottomRight
-            }
-            return .frameResize(position: position, directions: .all)
-        }
-        if handle.x == .mid { return .resizeUpDown }
-        if handle.y == .mid { return .resizeLeftRight }
-        return .crosshair
     }
 
     private func drawAnnotations(in dirtyRect: NSRect) {
@@ -728,7 +666,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         shadow.shadowBlurRadius = 3
         shadow.shadowOffset = NSSize(width: 0, height: -1)
         shadow.shadowColor = NSColor.black.withAlphaComponent(0.4)
-        for p in handlePoints(for: rect) {
+        for p in CaptureSelectionHandles.points(for: rect) {
             let dot = NSBezierPath(ovalIn: NSRect(x: p.x - 5, y: p.y - 5, width: 10, height: 10))
             NSGraphicsContext.saveGraphicsState()
             shadow.set()
@@ -770,47 +708,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         }
     }
 
-    private func handlePoints(for rect: NSRect) -> [NSPoint] {
-        handleSpots.map { NSPoint(x: coord($0.x, rect.minX, rect.maxX),
-                                  y: coord($0.y, rect.minY, rect.maxY)) }
-    }
-
-    private func coord(_ edge: Edge, _ lo: CGFloat, _ hi: CGFloat) -> CGFloat {
-        switch edge {
-        case .min: return lo
-        case .mid: return (lo + hi) / 2
-        case .max: return hi
-        }
-    }
-
-    private func handleIndex(at p: NSPoint, in rect: NSRect) -> Int? {
-        handlePoints(for: rect).firstIndex { hypot($0.x - p.x, $0.y - p.y) <= 8 }
-    }
-
-    private func resized(_ r: NSRect, handle: (x: Edge, y: Edge), dx: CGFloat, dy: CGFloat) -> NSRect {
-        var left = r.minX, right = r.maxX, bottom = r.minY, top = r.maxY
-        switch handle.x {
-        case .min: left += dx
-        case .max: right += dx
-        case .mid: break
-        }
-        switch handle.y {
-        case .min: bottom += dy
-        case .max: top += dy
-        case .mid: break
-        }
-        return NSRect(x: min(left, right), y: min(bottom, top), width: abs(right - left), height: abs(top - bottom))
-    }
-
-    private func clamped(_ r: NSRect, to limits: NSRect) -> NSRect {
-        var r = r
-        r.size.width = min(r.width, limits.width)
-        r.size.height = min(r.height, limits.height)
-        r.origin.x = min(max(limits.minX, r.minX), limits.maxX - r.width)
-        r.origin.y = min(max(limits.minY, r.minY), limits.maxY - r.height)
-        return r
-    }
-
     private func editableItemIndex(at point: NSPoint) -> Int? {
         guard mode == .shot, selection.contains(point) else { return nil }
         return items.indices.reversed().first { items[$0].contains(point) }
@@ -845,12 +742,12 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         switch tool {
         case .none:
             if let index = selectedItemIndex, let rect = selectedAnnotationRect,
-               let handle = handleIndex(at: p, in: rect) {
+               let handle = CaptureSelectionHandles.index(at: p, in: rect) {
                 beginAnnotationDrag(index, mode: .resizeAnnotation(item: index, handle: handle))
             } else if let index = editableItemIndex(at: p) {
                 beginAnnotationDrag(index, mode: .moveAnnotation(index))
                 NSCursor.closedHand.set()
-            } else if let i = handleIndex(at: p, in: selection) {
+            } else if let i = CaptureSelectionHandles.index(at: p, in: selection) {
                 selectedItemIndex = nil
                 dragMode = .resize(i)
             } else if selection.contains(p) {
@@ -891,10 +788,10 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
 
         switch mode {
         case .moveAnnotation(let index):
-            let rect = clamped(origAnnotationRect.offsetBy(dx: dx, dy: dy), to: selection.intersection(bounds))
+            let rect = CaptureSelectionHandles.clamped(origAnnotationRect.offsetBy(dx: dx, dy: dy), to: selection.intersection(bounds))
             if let item = items[index].replacingEditableRect(rect) { items[index] = item }
         case .resizeAnnotation(let index, let handle):
-            let rect = resized(origAnnotationRect, handle: handleSpots[handle], dx: dx, dy: dy)
+            let rect = CaptureSelectionHandles.resized(origAnnotationRect, handle: handle, dx: dx, dy: dy)
                 .intersection(selection).intersection(bounds)
             if rect.width >= 2, rect.height >= 2, let item = items[index].replacingEditableRect(rect) {
                 items[index] = item
@@ -910,19 +807,16 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
                 draft = nil
             }
         case .move:
-            selection = clamped(origSelection.offsetBy(dx: dx, dy: dy), to: bounds)
-            layoutBars()
+            selection = CaptureSelectionHandles.clamped(origSelection.offsetBy(dx: dx, dy: dy), to: bounds)
         case .resize(let i):
-            let r = resized(origSelection, handle: handleSpots[i], dx: dx, dy: dy)
+            let r = CaptureSelectionHandles.resized(origSelection, handle: i, dx: dx, dy: dy)
             if r.width >= 8, r.height >= 8 { selection = r }
-            layoutBars()
         case .select:
             guard hypot(dx, dy) > 4 else { return }
             if editing {
                 editing = false
-                toolbar.isHidden = true
-                scrollBar.isHidden = true
-                        hideOcrPanel()
+                [toolbar, scrollBar].forEach(CaptureDock.hide)
+                hideOcrPanel()
                 items.removeAll()
                 selectedItemIndex = nil
                 undoHistory.removeAll()
@@ -998,22 +892,20 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         editing = true
         invalidateAnnotations()
         if quick { export(.clipboard); return }
-        placeModeBar()
         switch mode {
-        case .ocr: runOCR()
+        case .ocr:
+            placeModeBar()
+            runOCR()
         case .scroll: place(scrollBar)
         case .shot: layoutToolbar()
         }
     }
 
-    private func layoutBars() {
-        placeModeBar()
-        if ocrShowing { return }
-        switch mode {
-        case .scroll: place(scrollBar)
-        case .shot: layoutToolbar()
-        case .ocr: break  // The recognition panel follows the selection; the annotation toolbar stays hidden.
-        }
+    private func placeActiveBar() {
+        if ocrShowing, let ocrPanel { place(ocrPanel) }
+        else if editing, mode == .scroll { place(scrollBar) }
+        else if editing, mode == .shot { layoutToolbar() }
+        else { placeModeBar() }
     }
 
     private func makeShape(from a: NSPoint, to p: NSPoint) -> Shape? {
@@ -1052,7 +944,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
             let delta: [UInt16: (CGFloat, CGFloat)] = [123: (-step, 0), 124: (step, 0), 125: (0, -step), 126: (0, step)]
             let (dx, dy) = delta[event.keyCode]!
             if let index = selectedItemIndex, let rect = selectedAnnotationRect {
-                let moved = clamped(rect.offsetBy(dx: dx, dy: dy), to: selection.intersection(bounds))
+                let moved = CaptureSelectionHandles.clamped(rect.offsetBy(dx: dx, dy: dy), to: selection.intersection(bounds))
                 if moved != rect, let item = items[index].replacingEditableRect(moved) {
                     undoHistory.append(items)
                     items[index] = item
@@ -1060,8 +952,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
                 invalidateAnnotations()
                 return
             }
-            selection = clamped(selection.offsetBy(dx: dx, dy: dy), to: bounds)
-            layoutBars()
+            selection = CaptureSelectionHandles.clamped(selection.offsetBy(dx: dx, dy: dy), to: bounds)
             if ocrShowing { rerunRecognition() }
             invalidateAnnotations()
             return
@@ -1085,12 +976,8 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         if editing, let t = shortcuts[key] { select(tool: t) } else { super.keyDown(with: event) }
     }
 
-    private func updateModeAvailability() {
-        for button in modeButtons { button.isHidden = false }
-    }
-
     private func buildModeBar() {
-        let handle = DragHandle()
+        let handle = CaptureDockDragHandle()
         handle.setAccessibilityLabel(environment.string("overlay.toolbar.move", "移动工具栏"))
         handle.onDrag = { [weak self] delta in self?.moveDock(by: delta) }
         let titles = [environment.string("overlay.mode.screenshot", "截图"),
@@ -1121,14 +1008,13 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         rows.edgeInsets = NSEdgeInsets(top: 4, left: 4, bottom: 4, right: 4)
         modeBar = Glass.wrap(rows, radius: 20)
         modeBar.identifier = NSUserInterfaceItemIdentifier("screenshot.modeBar")
-        addSubview(modeBar)
         placeModeBar()
     }
 
     private var dockAnchor: NSPoint { dockOrigin ?? NSPoint(x: bounds.midX, y: 24) }
 
     private func placeModeBar() {
-        guard !quick, ownsControls, pointerInside || hasSelection else { modeBar.isHidden = true; return }
+        guard !quick, ownsControls, pointerInside || hasSelection else { CaptureDock.hide(modeBar); return }
         let fullWidth = modeButtons.reduce(CGFloat(26)) { $0 + $1.fittingSize.width + 2 }
         let shouldWrap = fullWidth > bounds.width - 16
         if wrapsModes != shouldWrap {
@@ -1145,30 +1031,28 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         }
         let size = modeBar.fittingSize
         let point = dockAnchor
-        modeBar.frame = NSRect(x: min(max(8, point.x - size.width / 2), max(8, bounds.width - size.width - 8)),
-                               y: min(max(8, point.y), max(8, bounds.height - size.height - 8)),
-                               width: size.width, height: size.height)
+        let frame = NSRect(x: min(max(8, point.x - size.width / 2), max(8, bounds.width - size.width - 8)),
+                           y: min(max(8, point.y), max(8, bounds.height - size.height - 8)),
+                           width: size.width, height: size.height)
+        CaptureDock.place(modeBar, at: frame, in: self)
         modeBar.isHidden = false
     }
 
     private func moveDock(by delta: NSSize) {
         dockOrigin = NSPoint(x: min(max(8, dockAnchor.x + delta.width), bounds.width - 8),
                              y: min(max(8, dockAnchor.y + delta.height), bounds.height - 80))
-        placeModeBar()
-        if ocrShowing, let ocrPanel { place(ocrPanel) }
-        else if editing { layoutBars() }
+        placeActiveBar()
     }
 
     func setControlsOwner(_ value: Bool) {
         guard ownsControls != value else { return }
         ownsControls = value
-        placeModeBar()
         guard value else {
-            for bar in [toolbar, scrollBar, ocrPanel] { bar?.isHidden = true }
+            placeModeBar()
+            [toolbar, scrollBar, ocrPanel].forEach(CaptureDock.hide)
             return
         }
-        if ocrShowing, let ocrPanel { place(ocrPanel) }
-        else if editing { layoutBars() }
+        placeActiveBar()
     }
 
     /// Clears the old display's editable state without releasing its frozen desktop or callbacks.
@@ -1191,7 +1075,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         tool = .none
         renderer?.clearCache()
         for button in toolButtons { button.isSelectedLook = false }
-        for bar in [toolbar, scrollBar] { bar?.isHidden = true }
+        [toolbar, scrollBar].forEach(CaptureDock.hide)
         invalidateAnnotations()
     }
 
@@ -1200,7 +1084,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         hideOcrPanel()
         mode = value
         for button in modeButtons { button.isSelectedLook = Self.segmentModes[button.tag] == value }
-        for bar in [toolbar, scrollBar] { bar?.isHidden = true }
+        [toolbar, scrollBar].forEach(CaptureDock.hide)
         updateSelectionPresentation()
         placeModeBar()
     }
@@ -1213,8 +1097,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         updateSelectionPresentation()
         guard editing else { return }
         hideOcrPanel()
-        toolbar.isHidden = true
-        scrollBar.isHidden = true
+        [toolbar, scrollBar].forEach(CaptureDock.hide)
         confirmSelection()
     }
 
@@ -1234,7 +1117,6 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         )
         scrollBar = CaptureActionBar.make([hint, start, cancel])
         scrollBar.isHidden = true
-        addSubview(scrollBar)
     }
 
     @objc private func startScroll() {
@@ -1262,6 +1144,9 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
     }
 
     private func buildToolbar() {
+        // This overlay positions the toolbar itself. A frame-derived constraint
+        // would pin its old height while AppKit measures newly visible rows.
+        toolbar.translatesAutoresizingMaskIntoConstraints = false
         toolbar.orientation = .vertical
         toolbar.alignment = .trailing
         toolbar.spacing = 8
@@ -1273,7 +1158,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
             toolbar.shadow = shadow
         }
 
-        let handle = DragHandle()
+        let handle = CaptureDockDragHandle()
         handle.setAccessibilityLabel(environment.string("overlay.toolbar.move", "移动工具栏"))
         handle.onDrag = { [weak self] delta in self?.moveDock(by: delta) }
         var annotate: [NSView] = [handle]
@@ -1397,8 +1282,8 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         radiusRow.isHidden = cornerRadius == 0 && shadowSize == 0
         toolbar.insertArrangedSubview(radiusRow, at: 0)
 
+        toolbar.setFrameSize(toolbar.fittingSize)
         toolbar.isHidden = true
-        addSubview(toolbar)
     }
 
     private func capsule(
@@ -1487,14 +1372,13 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
 
     /// The current tools grow upward from the shared mode strip; neither follows the crop edges.
     private func place(_ bar: NSView) {
-        guard ownsControls, !quick else { bar.isHidden = true; return }
+        guard ownsControls, !quick else { CaptureDock.hide(bar); return }
         placeModeBar()
-        bar.layoutSubtreeIfNeeded()
         let size = bar.fittingSize
         var origin = NSPoint(x: dockAnchor.x - size.width / 2, y: modeBar.frame.maxY + 6)
         origin.x = max(8, min(origin.x, bounds.width - size.width - 8))
         origin.y = max(8, min(origin.y, bounds.height - size.height - 8))
-        bar.frame = NSRect(origin: origin, size: size)
+        CaptureDock.place(bar, at: NSRect(origin: origin, size: size), in: self)
         reveal(bar)
     }
 
@@ -1674,7 +1558,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         recognition.cancel()
         guard let (sub, r) = cropFrozen(selection) else { return }
         recognitionKind = kind
-        toolbar.isHidden = true
+        CaptureDock.hide(toolbar)
         qrRects = []
         resultURL = nil
         showOcrPanel(title: kind.title(in: environment), text: "",
@@ -1748,6 +1632,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         openButton.isHidden = resultURL == nil
 
         ocrScrollWidth?.constant = min(max(selection.width, 320), 640, bounds.width - 48)
+        panel.setFrameSize(panel.fittingSize)
         panel.layoutSubtreeIfNeeded()
         if let manager = textView.layoutManager, let container = textView.textContainer {
             manager.ensureLayout(for: container)
@@ -1762,7 +1647,7 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
 
     private func hideOcrPanel() {
         cancelRecognition()
-        ocrPanel?.isHidden = true
+        CaptureDock.hide(ocrPanel)
         if window?.firstResponder !== self { window?.makeFirstResponder(self) }
     }
 
@@ -1838,8 +1723,8 @@ final class OverlayView: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         content.spacing = 8
         content.edgeInsets = NSEdgeInsets(top: 12, left: 14, bottom: 12, right: 14)
         let panel = Glass.wrap(content, radius: 16)
+        panel.translatesAutoresizingMaskIntoConstraints = false
         panel.isHidden = true
-        addSubview(panel)
         ocrPanel = panel
     }
 

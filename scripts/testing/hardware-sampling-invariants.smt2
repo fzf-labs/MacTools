@@ -1,0 +1,58 @@
+; Run with z3 scripts/testing/hardware-sampling-invariants.smt2.
+(set-option :produce-models true)
+
+(declare-const payloadSize Int)
+(define-fun canReadPayload () Bool (and (<= 1 payloadSize) (<= payloadSize 32)))
+(echo "The client never requests sensor payloads outside the AppleSMC buffer (unsat)")
+(push)
+(assert (and canReadPayload (or (<= payloadSize 0) (> payloadSize 32))))
+(check-sat)
+(pop)
+
+(declare-const fanCount Int)
+(declare-const fanIndex Int)
+(echo "An accepted fan count produces only single-digit fan key indices (unsat)")
+(push)
+(assert (and (<= 1 fanCount) (<= fanCount 10) (<= 0 fanIndex) (< fanIndex fanCount)))
+(assert (or (< fanIndex 0) (> fanIndex 9)))
+(check-sat)
+(pop)
+
+; A successful payload read need not echo the newly changed metadata. The
+; firmware result and the cache lifetime both limit how long metadata is used.
+(declare-const firmwareAcceptsRead Bool)
+(declare-const cacheExpires Int)
+(declare-const now Int)
+(declare-const cachedTypeMatches Bool)
+(declare-const readsFanKey Bool)
+(define-fun cacheCanDecode () Bool (and readsFanKey (< now cacheExpires) firmwareAcceptsRead))
+(echo "A same-width fan format change can temporarily evade cache invalidation (sat)")
+(push)
+(assert (and (= cacheExpires 60) (= now 5) cacheCanDecode (not cachedTypeMatches)))
+(check-sat)
+(get-value (firmwareAcceptsRead cachedTypeMatches cacheExpires now))
+(pop)
+
+(echo "An expired cache or failed firmware read cannot decode cached bytes (unsat)")
+(push)
+(assert (and cacheCanDecode (or (>= now cacheExpires) (not firmwareAcceptsRead))))
+(check-sat)
+(pop)
+
+(echo "Temperature and power sensor reads cannot decode through cached metadata (unsat)")
+(push)
+(assert (and (not readsFanKey) cacheCanDecode))
+(check-sat)
+(pop)
+
+; The subscription predicate and the reader both select CPU energy channels.
+(declare-const isCPUChannel Bool)
+(declare-const isEnergyModel Bool)
+(declare-const usableUnit Bool)
+(define-fun beforeContributes () Bool (and isCPUChannel isEnergyModel usableUnit))
+(define-fun afterContributes () Bool (and isCPUChannel beforeContributes))
+(echo "Selecting CPU channels before subscription preserves the contributing set (unsat)")
+(push)
+(assert (distinct beforeContributes afterContributes))
+(check-sat)
+(pop)

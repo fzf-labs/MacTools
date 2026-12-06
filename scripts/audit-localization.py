@@ -81,6 +81,7 @@ def references(path: str, source: str):
     source = source_without_comments(source)
     parts = Path(path).parts
     plugin_catalog = str(Path(*parts[:2]) / "Resources/Localizable.xcstrings") if parts[0] == "Plugins" else None
+    plugin_lookup = r'(?:localization|l10n|\w+Localization)\.(?:string|format)\(\s*' + LITERAL
 
     def matches(pattern: str, catalog: str, prefix: str = ""):
         for match in re.finditer(pattern, source):
@@ -121,9 +122,14 @@ def references(path: str, source: str):
     if parts[:2] == ("Sources", "MacToolsAppIntents"):
         yield from matches(r'(?:String\(\s*localized:|LocalizedStringResource\s*=|IntentDescription\(|TypeDisplayRepresentation\(\s*name:|@Parameter\(title:|shortTitle:)\s*' + LITERAL,
                            "Sources/MacToolsAppIntents/Resources/Localizable.xcstrings")
+    if parts[:3] == ("Sources", "PluginSupport", "SelectedTextCapture"):
+        for plugin in ("AIAssistant", "Translator"):
+            yield from matches(plugin_lookup, f"Plugins/{plugin}/Resources/Localizable.xcstrings")
+    if parts[:3] == ("Sources", "PluginSupport", "DisplayShortcuts"):
+        for plugin in ("DisplayBrightness", "DisplayVolume"):
+            yield from matches(plugin_lookup, f"Plugins/{plugin}/Resources/Localizable.xcstrings")
     if plugin_catalog:
-        yield from matches(r'(?:localization|l10n|\w+Localization)\.(?:string|format)\(\s*' + LITERAL,
-                           plugin_catalog)
+        yield from matches(plugin_lookup, plugin_catalog)
         if path != "Plugins/DiskClean/Sources/DiskCleanRuleModels.swift":
             yield from matches(r'\b(?:localized|localizedFormat|localizedKey)\(\s*' + LITERAL, plugin_catalog)
         if parts[1] == "DiskClean":

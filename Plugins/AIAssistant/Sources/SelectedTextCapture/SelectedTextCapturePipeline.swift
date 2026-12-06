@@ -23,7 +23,7 @@ struct SelectedTextCapturePipeline: SelectedTextCaptureProviding {
     ) -> SelectedTextCapturePipeline {
         SelectedTextCapturePipeline(strategies: [
             AccessibilitySelectedTextCapture(localization: localization),
-            BrowserAppleScriptSelectedTextCapture(localization: localization),
+            BrowserAppleScriptSelectedTextCapture(executor: BrowserAppleScriptExecutor(), localization: localization),
             SimulatedCopySelectedTextCapture(localization: localization, allowsSimulatedCopy: allowsSimulatedCopy),
         ], localization: localization, allowsSimulatedCopy: allowsSimulatedCopy)
     }
@@ -93,5 +93,23 @@ struct SelectedTextCapturePipeline: SelectedTextCaptureProviding {
             sourceApplicationBundleID: result.sourceApplicationBundleID,
             failureReason: nil
         )
+    }
+}
+
+/// The serialized runner terminates the script process when the watchdog cancels.
+private struct BrowserAppleScriptExecutor: BrowserAppleScriptExecuting {
+    func execute(_ script: String) async throws -> String? {
+        do {
+            return try await SerializedAppleScriptRunner.shared.execute(script)
+        } catch let error as SerializedAppleScriptRunner.ExecutionError {
+            switch error {
+            case .invalidScript:
+                throw BrowserAppleScriptExecutionError.invalidScript
+            case .executionFailed:
+                throw BrowserAppleScriptExecutionError.executionFailed
+            case .timeout:
+                throw BrowserAppleScriptExecutionError.timeout
+            }
+        }
     }
 }

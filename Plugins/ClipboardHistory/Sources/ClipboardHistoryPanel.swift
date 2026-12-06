@@ -1603,23 +1603,6 @@ final class ClipboardHistoryPanelModel: ObservableObject {
         return (proposedIndex % count + count) % count
     }
 
-    private func lockAvailableFilters(
-        items: [ClipboardHistoryItem],
-        savedItems: [ClipboardSavedItem]
-    ) {
-        if let index = presentationIndex {
-            applyFilterAvailability(index)
-            return
-        }
-        // Snapshot per active interaction. Background changes must not move the toolbar;
-        // opening or returning from another app refreshes these choices.
-        guard let preparation = Self.preparePresentationSnapshot(
-            items: items,
-            savedItems: savedItems
-        ) else { return }
-        applyFilterAvailability(preparation)
-    }
-
     private func applyFilterAvailability(_ index: ClipboardPanelPresentationIndex) {
         availableScopeModes = index.scopeModes
         availableContentFilters = index.contentFilters
@@ -5260,27 +5243,6 @@ struct ClipboardHistoryPanelView: View {
                 ),
                 action: .format(option.format)
             )
-        }
-    }
-
-    private func performExportMenuAction(
-        _ action: ClipboardHistoryExportMenuEntry.Action,
-        for item: ClipboardHistoryItem
-    ) {
-        switch action {
-        case let .format(format):
-            onExport(item.id, format)
-        case .showInFinder:
-            onShowReferencedFiles(item.id)
-        case .copyToFolder:
-            onCopyReferencedFiles(item.id)
-        case .paste, .pastePlainText, .copy, .copyCombined, .pasteCombined,
-             .share, .combinedExport, .startQueue, .requestExport, .saveToLibrary, .delete,
-             .createSnippet, .removeFromHistory, .removeFromSaved,
-             .editSaved, .toggleMultiSelection, .toggleFocusedSelection,
-             .toggleCollection, .ignoreNextCopy,
-             .clearCurrentClipboard, .clearAll:
-            return
         }
     }
 

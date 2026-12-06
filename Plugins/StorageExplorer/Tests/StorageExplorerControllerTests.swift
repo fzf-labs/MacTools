@@ -1,3 +1,4 @@
+import Combine
 import Darwin
 import Foundation
 import MacToolsPluginKit
@@ -74,6 +75,66 @@ final class StorageExplorerControllerTests: XCTestCase {
         XCTAssertEqual(controller.totalSelectedBytes, 600)
         controller.toggleSelection(path: root.path + "/a/one")
         XCTAssertEqual(controller.basket.count, 2)
+    }
+
+    func testBatchReviewKeepsTopLevelPathsAndPublishesTheBasketOnce() async throws {
+        let scanner = ControlledStorageScanner()
+        let controller = StorageExplorerController(scanner: scanner)
+        let root = "/tmp/storage-batch-review"
+        let parent = root + "/a"
+        let regularChild = parent + "/one"
+        let accentedChild = parent + "/\u{0301}note"
+        let sibling = root + "/ab"
+        let symlink = root + "/link"
+        var snapshot = Self.fixture(root: root)
+        snapshot.apply([
+            StorageItem(name: "note", path: accentedChild, url: URL(fileURLWithPath: accentedChild),
+                        isDirectory: false, parentPath: parent),
+            StorageItem(name: "ab", path: sibling, url: URL(fileURLWithPath: sibling),
+                        isDirectory: false, parentPath: root),
+            StorageItem(name: "link", path: symlink, url: URL(fileURLWithPath: symlink),
+                        isDirectory: false, isSymlink: true, parentPath: root)
+        ])
+        controller.startScan(at: URL(fileURLWithPath: root), restoringBasket: [regularChild])
+        try await waitUntil { scanner.hasRequest(root) }
+        scanner.finish(path: root, snapshot: snapshot)
+        try await waitUntil { !controller.isScanning }
+
+        var publications: [Set<String>] = []
+        let subscription = controller.$basket.dropFirst().sink { publications.append($0) }
+        let revision = controller.hierarchyRevision
+        XCTAssertTrue(controller.addPathsToReview([accentedChild, sibling, parent, regularChild, parent,
+                                                  symlink, root, root + "/missing"]))
+        XCTAssertFalse(controller.addPathsToReview([accentedChild, parent, sibling, symlink]))
+        XCTAssertEqual(controller.basket, [parent, sibling])
+        XCTAssertEqual(publications, [[parent, sibling]])
+        try await waitUntil { controller.hierarchyRevision > revision }
+        controller.presentationDidRender(revision: controller.hierarchyRevision)
+        XCTAssertEqual(controller.reviewEligibility(for: try XCTUnwrap(snapshot.items[accentedChild])),
+                       .includedBySelectedParent(name: "a"))
+        withExtendedLifetime(subscription) {}
+    }
+
+    func testReviewNormalizationPreservesCoverageForEverySelectionSubset() {
+        let root = "/fixture"
+        let paths = [root + "/a", root + "/a/one", root + "/a/\u{0301}two", root + "/ab", root + "/ab/one"]
+        let parentByPath = [paths[1]: paths[0], paths[2]: paths[0], paths[4]: paths[3]]
+        for mask in 0..<(1 << paths.count) {
+            let selected = Set(paths.enumerated().compactMap { index, path in
+                mask & (1 << index) == 0 ? nil : path
+            })
+            let normalized = StorageExplorerReviewSelection.topLevelPaths(in: selected)
+            XCTAssertTrue(normalized.isSubset(of: selected))
+            for path in paths {
+                let parent = parentByPath[path]
+                let coveredBefore = selected.contains(path) || parent.map(selected.contains) == true
+                let coveredAfter = normalized.contains(path) || parent.map(normalized.contains) == true
+                XCTAssertEqual(coveredAfter, coveredBefore, "Selection mask \(mask), path \(path)")
+                let expectedAncestor = parent.flatMap { selected.contains($0) ? $0 : nil }
+                XCTAssertEqual(StorageExplorerReviewSelection.selectedAncestor(of: path, in: selected), expectedAncestor)
+                XCTAssertFalse(normalized.contains(path) && parent.map(normalized.contains) == true)
+            }
+        }
     }
 
     func testBackgroundHierarchyTracksLatestSelectionAndNavigation() async throws {

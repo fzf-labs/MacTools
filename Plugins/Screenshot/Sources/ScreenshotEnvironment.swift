@@ -77,7 +77,7 @@ public final class ScreenshotEnvironment: NSObject {
             return string("capture.displayChanged", "显示器配置已变化，请重新截图")
         case CaptureFailure.invalidRegion:
             return string("capture.invalidRegion", "截图区域无效，请重新选择")
-        case is ScreenshotControlError:
+        case is CaptureControlError:
             return string("capture.controlsNotReady", "截图控制窗口尚未就绪，请重试")
         default: return error.localizedDescription
         }

@@ -2,138 +2,87 @@ import AppKit
 import QuartzCore
 
 final class WindowSnapOverlayView: NSView {
-    private struct GuideLayers {
-        let halo: CAShapeLayer
-        let accent: CAShapeLayer
-    }
-
-    private var guideLayers: [String: GuideLayers] = [:]
-    private(set) var renderedGuides: [WindowSnapGuide] = []
-    private(set) var renderInvocationCount = 0
-    var renderedLayerCount: Int { guideLayers.count * 2 }
+    private let halo = CAShapeLayer()
+    private let accent = CAShapeLayer()
+    private var renderedGuide: WindowSnapGuide?
+    private var renderedFrame = CGRect.null
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        wantsLayer = true
-        layer = CALayer()
-        layer?.backgroundColor = NSColor.clear.cgColor
-        autoresizingMask = [.width, .height]
+        configureLayers()
     }
 
     required init?(coder: NSCoder) {
         super.init(coder: coder)
+        configureLayers()
+    }
+
+    private func configureLayers() {
         wantsLayer = true
         layer = CALayer()
         layer?.backgroundColor = NSColor.clear.cgColor
         autoresizingMask = [.width, .height]
+        for guideLayer in [halo, accent] {
+            guideLayer.fillColor = nil
+            guideLayer.lineCap = .round
+            layer?.addSublayer(guideLayer)
+        }
     }
 
-    func render(_ guides: [WindowSnapGuide], screenFrame: CGRect) {
-        renderInvocationCount += 1
-        let previousHighlightState = Dictionary(
-            uniqueKeysWithValues: renderedGuides.map { ($0.id, $0.isHighlighted) }
-        )
-        renderedGuides = localizedGuides(guides, screenFrame: screenFrame)
-
-        let liveIDs = Set(renderedGuides.map(\.id))
-        for id in Array(guideLayers.keys) where !liveIDs.contains(id) {
-            guideLayers[id]?.halo.removeFromSuperlayer()
-            guideLayers[id]?.accent.removeFromSuperlayer()
-            guideLayers[id] = nil
-        }
+    func render(_ guide: WindowSnapGuide, in panelFrame: CGRect) {
+        guard renderedGuide != guide || renderedFrame != panelFrame else { return }
+        let wasHighlighted = renderedGuide?.isHighlighted == true
+        renderedGuide = guide
+        renderedFrame = panelFrame
+        let path = CGMutablePath()
+        path.move(to: localPoint(for: guide.start, panelFrame: panelFrame))
+        path.addLine(to: localPoint(for: guide.end, panelFrame: panelFrame))
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
 
-        for guide in renderedGuides {
-            let layers = guideLayers[guide.id] ?? makeGuideLayers(for: guide.id)
-            let path = CGMutablePath()
-            path.move(to: guide.start)
-            path.addLine(to: guide.end)
+        halo.frame = bounds
+        halo.path = path
+        halo.lineWidth = guide.isHighlighted ? 7 : 1
+        halo.strokeColor = guide.isHighlighted
+            ? NSColor.controlAccentColor.withAlphaComponent(0.24).cgColor
+            : NSColor.clear.cgColor
+        halo.lineDashPattern = guide.isHighlighted ? [3, 4] : nil
 
-            layers.halo.frame = bounds
-            layers.halo.path = path
-            layers.halo.lineWidth = guide.isHighlighted ? 7 : 1
-            layers.halo.strokeColor = guide.isHighlighted
-                ? NSColor.controlAccentColor.withAlphaComponent(0.24).cgColor
-                : NSColor.clear.cgColor
-            layers.halo.lineDashPattern = guide.isHighlighted ? [3, 4] : nil
+        accent.frame = bounds
+        accent.path = path
+        accent.lineWidth = guide.isHighlighted ? 2.5 : 1
+        accent.lineDashPattern = guide.isHighlighted ? [3, 4] : [7, 6]
+        accent.strokeColor = guide.isHighlighted
+            ? NSColor.controlAccentColor.withAlphaComponent(0.96).cgColor
+            : NSColor.separatorColor.withAlphaComponent(0.58).cgColor
+        accent.shadowColor = guide.isHighlighted ? NSColor.controlAccentColor.cgColor : nil
+        accent.shadowOpacity = guide.isHighlighted ? 0.5 : 0
+        accent.shadowRadius = guide.isHighlighted ? 3 : 0
+        accent.shadowOffset = .zero
 
-            layers.accent.frame = bounds
-            layers.accent.path = path
-            layers.accent.lineWidth = guide.isHighlighted ? 2.5 : 1
-            layers.accent.lineDashPattern = guide.isHighlighted ? [3, 4] : [7, 6]
-            layers.accent.strokeColor = guide.isHighlighted
-                ? NSColor.controlAccentColor.withAlphaComponent(0.96).cgColor
-                : NSColor.separatorColor.withAlphaComponent(0.58).cgColor
-            layers.accent.shadowColor = guide.isHighlighted
-                ? NSColor.controlAccentColor.cgColor
-                : nil
-            layers.accent.shadowOpacity = guide.isHighlighted ? 0.5 : 0
-            layers.accent.shadowRadius = guide.isHighlighted ? 3 : 0
-            layers.accent.shadowOffset = .zero
-
-            if guide.isHighlighted, previousHighlightState[guide.id] != true {
-                let emphasis = CABasicAnimation(keyPath: "opacity")
-                emphasis.fromValue = 0.35
-                emphasis.toValue = 1
-                emphasis.duration = 0.14
-                layers.accent.add(emphasis, forKey: "snapEmphasis")
-            }
-        }
-    }
-
-    func matches(_ guides: [WindowSnapGuide], screenFrame: CGRect) -> Bool {
-        renderedGuides == localizedGuides(guides, screenFrame: screenFrame)
-    }
-
-    private func localizedGuides(
-        _ guides: [WindowSnapGuide],
-        screenFrame: CGRect
-    ) -> [WindowSnapGuide] {
-        guides.map { guide in
-            WindowSnapGuide(
-                id: guide.id,
-                role: guide.role,
-                orientation: guide.orientation,
-                start: localPoint(for: guide.start, screenFrame: screenFrame),
-                end: localPoint(for: guide.end, screenFrame: screenFrame),
-                isHighlighted: guide.isHighlighted
-            )
+        if guide.isHighlighted, !wasHighlighted {
+            let emphasis = CABasicAnimation(keyPath: "opacity")
+            emphasis.fromValue = 0.35
+            emphasis.toValue = 1
+            emphasis.duration = 0.14
+            accent.add(emphasis, forKey: "snapEmphasis")
         }
     }
 
     func clear() {
-        renderedGuides = []
-        guideLayers.values.forEach {
-            $0.halo.removeFromSuperlayer()
-            $0.accent.removeFromSuperlayer()
-        }
-        guideLayers.removeAll(keepingCapacity: true)
+        renderedGuide = nil
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        halo.path = nil
+        accent.path = nil
+        accent.removeAllAnimations()
+        CATransaction.commit()
     }
 
-    private func localPoint(for point: CGPoint, screenFrame: CGRect) -> CGPoint {
-        CGPoint(x: point.x - screenFrame.minX, y: point.y - screenFrame.minY)
-    }
-
-    private func makeGuideLayers(for id: String) -> GuideLayers {
-        let halo = CAShapeLayer()
-        halo.name = id + ".halo"
-        halo.fillColor = nil
-        halo.strokeColor = NSColor.black.withAlphaComponent(0.32).cgColor
-        halo.lineCap = .round
-
-        let accent = CAShapeLayer()
-        accent.name = id + ".accent"
-        accent.fillColor = nil
-        accent.lineCap = .round
-
-        layer?.addSublayer(halo)
-        layer?.addSublayer(accent)
-        let layers = GuideLayers(halo: halo, accent: accent)
-        guideLayers[id] = layers
-        return layers
+    private func localPoint(for point: CGPoint, panelFrame: CGRect) -> CGPoint {
+        CGPoint(x: point.x - panelFrame.minX, y: point.y - panelFrame.minY)
     }
 }
 
@@ -144,18 +93,14 @@ final class WindowSnapOverlayPanel: NSPanel {
 
 @MainActor
 public final class WindowSnapOverlayController {
-    private var panelsByGuideID: [String: WindowSnapOverlayPanel] = [:]
-    private(set) var renderedGuidesForTests: [WindowSnapGuide] = []
-
-    var presentedPanelsForTests: [WindowSnapOverlayPanel] {
-        renderedGuidesForTests.compactMap { panelsByGuideID[$0.id] }
+    private struct GuidePanel {
+        let window: WindowSnapOverlayPanel
+        let frame: CGRect
     }
 
-    var renderInvocationCountForTests: Int {
-        panelsByGuideID.values.reduce(0) { count, panel in
-            count + ((panel.contentView as? WindowSnapOverlayView)?.renderInvocationCount ?? 0)
-        }
-    }
+    private var panelsByGuideID: [String: GuidePanel] = [:]
+    private var renderedGuides: [WindowSnapGuide] = []
+    private var renderedScreenFrame = CGRect.null
 
     public init() {}
 
@@ -164,26 +109,29 @@ public final class WindowSnapOverlayController {
         on screen: NSScreen,
         relativeTo window: NSWindow?
     ) {
-        renderedGuidesForTests = guides
+        let screenFrame = screen.frame
+        if renderedGuides == guides, renderedScreenFrame == screenFrame,
+           guides.allSatisfy({ guide in
+               guard let panel = panelsByGuideID[guide.id] else { return false }
+               return panel.window.isVisible && panel.window.frame == panel.frame
+           }) {
+            return
+        }
+        renderedGuides = guides
+        renderedScreenFrame = screenFrame
         let liveIDs = Set(guides.map(\.id))
-
         for id in Array(panelsByGuideID.keys) where !liveIDs.contains(id) {
-            panelsByGuideID[id]?.orderOut(nil)
-            panelsByGuideID[id] = nil
+            panelsByGuideID.removeValue(forKey: id)?.window.orderOut(nil)
         }
 
         for guide in guides {
-            let panel = panelsByGuideID[guide.id] ?? makeOverlayPanel()
-            panelsByGuideID[guide.id] = panel
-            let frame = panelFrame(for: guide, on: screen)
+            let panel = panelsByGuideID[guide.id]?.window ?? makeOverlayPanel()
+            let frame = panelFrame(for: guide, on: screenFrame)
+            panelsByGuideID[guide.id] = GuidePanel(window: panel, frame: frame)
             if panel.frame != frame {
                 panel.setFrame(frame, display: true)
             }
-            let overlayView = panel.contentView as? WindowSnapOverlayView
-            if overlayView?.matches([guide], screenFrame: frame) != true {
-                overlayView?.frame = panel.contentView?.bounds ?? .zero
-                overlayView?.render([guide], screenFrame: frame)
-            }
+            (panel.contentView as? WindowSnapOverlayView)?.render(guide, in: frame)
 
             // A small dedicated window avoids the compositing and coordinate-space failures
             // seen with a transparent full-screen overlay during AppKit's tracking loop.
@@ -200,13 +148,14 @@ public final class WindowSnapOverlayController {
 
     public func hide() {
         panelsByGuideID.values.forEach {
-            $0.orderOut(nil)
-            ($0.contentView as? WindowSnapOverlayView)?.clear()
+            $0.window.orderOut(nil)
+            ($0.window.contentView as? WindowSnapOverlayView)?.clear()
         }
-        renderedGuidesForTests = []
+        renderedGuides = []
+        renderedScreenFrame = .null
     }
 
-    private func panelFrame(for guide: WindowSnapGuide, on screen: NSScreen) -> CGRect {
+    private func panelFrame(for guide: WindowSnapGuide, on screenFrame: CGRect) -> CGRect {
         let haloThickness: CGFloat = guide.isHighlighted ? 9 : 5
         let start = guide.start
         let end = guide.end
@@ -229,7 +178,7 @@ public final class WindowSnapOverlayController {
             )
         }
 
-        return frame.intersection(screen.frame)
+        return frame.intersection(screenFrame)
     }
 
     private func makeOverlayPanel() -> WindowSnapOverlayPanel {

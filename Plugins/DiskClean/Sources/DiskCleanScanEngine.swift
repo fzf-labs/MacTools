@@ -904,12 +904,12 @@ struct DiskCleanCandidateAssembler: Sendable {
         let owners = Self.resolveOwnership(hits: hits)
         let paths = owners.keys.sorted()
         var results: [DiskCleanOwnedPath] = []
-        let pathSet = Set(paths)
+        let pathIndex = DiskCleanPathIndex(paths: paths)
 
         for path in paths {
             guard let hit = owners[path] else { continue }
             // No descendant candidates → keep an independent identity and accept as-is.
-            guard Self.hasStrictDescendant(of: path, in: paths) else {
+            guard pathIndex.hasDescendant(of: path) else {
                 results.append(
                     DiskCleanOwnedPath(
                         target: hit.target,
@@ -926,8 +926,7 @@ struct DiskCleanCandidateAssembler: Sendable {
                 logicalRoots: hit.logicalPaths,
                 physicalRoot: hit.item.path,
                 facts: hit.facts,
-                allPaths: pathSet,
-                sortedPaths: paths,
+                pathIndex: pathIndex,
                 depth: 0
             )
         }
@@ -980,8 +979,7 @@ struct DiskCleanCandidateAssembler: Sendable {
         logicalRoots: [String],
         physicalRoot: String,
         facts: DiskCleanCandidateFacts,
-        allPaths: Set<String>,
-        sortedPaths: [String],
+        pathIndex: DiskCleanPathIndex,
         depth: Int
     ) -> [DiskCleanOwnedPath] {
         guard depth < Self.maximumDecompositionDepth else { return [] }
@@ -990,18 +988,17 @@ struct DiskCleanCandidateAssembler: Sendable {
         var results: [DiskCleanOwnedPath] = []
         for child in children {
             // The child is itself a candidate → it has its own identity; do not absorb it.
-            if allPaths.contains(child.path) {
+            if pathIndex.contains(child.path) {
                 continue
             }
-            if Self.hasStrictDescendant(of: child.path, in: sortedPaths) {
+            if pathIndex.hasDescendant(of: child.path) {
                 results += decompose(
                     path: child.path,
                     target: target,
                     logicalRoots: logicalRoots,
                     physicalRoot: physicalRoot,
                     facts: facts,
-                    allPaths: allPaths,
-                    sortedPaths: sortedPaths,
+                    pathIndex: pathIndex,
                     depth: depth + 1
                 )
                 continue
@@ -1028,17 +1025,9 @@ struct DiskCleanCandidateAssembler: Sendable {
         physicalRoot: String,
         logicalRoots: [String]
     ) -> [String] {
-        guard physicalChild == physicalRoot || physicalChild.hasPrefix(physicalRoot + "/") else {
+        guard let suffix = DiskCleanPathHierarchy.relativeSuffix(of: physicalChild, under: physicalRoot) else {
             return [physicalChild]
         }
-        let suffix = String(physicalChild.dropFirst(physicalRoot.count))
         return DiskCleanPathAlias.unique(logicalRoots.map { $0 + suffix })
-    }
-
-    /// `sortedPaths` is sorted, so strict descendants necessarily appear contiguously afterward.
-    static func hasStrictDescendant(of path: String, in sortedPaths: [String]) -> Bool {
-        let prefix = path.hasSuffix("/") ? path : path + "/"
-        guard let index = sortedPaths.firstIndex(where: { $0 > path }) else { return false }
-        return sortedPaths[index].hasPrefix(prefix)
     }
 }

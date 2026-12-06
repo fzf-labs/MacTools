@@ -108,7 +108,24 @@ public enum WindowSnapGeometry {
         currentlySnappingX: Bool = false,
         currentlySnappingY: Bool = false
     ) -> WindowSnapResult {
-        let target = defaultFrame(contentSize: contentSize, visibleFrame: visibleFrame)
+        calculate(proposedFrame: proposedFrame, contentSize: contentSize, visibleFrame: visibleFrame,
+                  referenceInsets: referenceInsets, threshold: threshold, hysteresis: hysteresis,
+                  currentlySnappingX: currentlySnappingX, currentlySnappingY: currentlySnappingY, previousResult: nil)
+    }
+
+    // previousResult belongs to the same display, content size, and reference insets.
+    static func calculate(
+        proposedFrame: CGRect,
+        contentSize: CGSize,
+        visibleFrame: CGRect,
+        referenceInsets: NSEdgeInsets,
+        threshold: CGFloat = defaultThreshold,
+        hysteresis: CGFloat = defaultHysteresis,
+        currentlySnappingX: Bool,
+        currentlySnappingY: Bool,
+        previousResult: WindowSnapResult?
+    ) -> WindowSnapResult {
+        let target = previousResult?.defaultFrame ?? defaultFrame(contentSize: contentSize, visibleFrame: visibleFrame)
 
         let thresholdX = currentlySnappingX ? (threshold + hysteresis) : threshold
         let thresholdY = currentlySnappingY ? (threshold + hysteresis) : threshold
@@ -131,6 +148,11 @@ public enum WindowSnapGeometry {
             size: unsnappedSize
         )
         let snappedFrame = clampedFrame(rawSnappedFrame, in: visibleFrame)
+
+        if let previousResult, previousResult.isSnappingX == isSnappingX, previousResult.isSnappingY == isSnappingY {
+            return WindowSnapResult(defaultFrame: target, snappedFrame: snappedFrame, isSnappingX: isSnappingX,
+                                    isSnappingY: isSnappingY, guides: previousResult.guides)
+        }
 
         let referenceFrame = CGRect(
             x: target.minX + referenceInsets.left,

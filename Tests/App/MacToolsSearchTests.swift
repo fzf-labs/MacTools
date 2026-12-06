@@ -284,22 +284,25 @@ final class MacToolsSearchTests: XCTestCase {
             transitions.append((oldQuery, newQuery))
         }
 
-        binding.wrappedValue = "快捷键目标"
+        let edits = ["快捷键目标", "快捷键 目标", "", "外接 屏幕", " \t ", "unmatched-fixture-query", "快捷键目标", ""]
+        for query in edits {
+            let previousQuery = model.query
+            let transitionCount = transitions.count
+            binding.wrappedValue = query
+            binding.wrappedValue = query
 
-        XCTAssertEqual(model.query, "快捷键目标")
-        XCTAssertEqual(model.sections.map(\.kind), [.results])
-        XCTAssertEqual(model.results.map(\.title), ["快捷键目标"])
-        XCTAssertEqual(transitions.count, 1)
-        XCTAssertEqual(transitions.first?.0, "")
-        XCTAssertEqual(transitions.first?.1, "快捷键目标")
-
-        binding.wrappedValue = "快捷键目标"
-        XCTAssertEqual(transitions.count, 1)
-
-        binding.wrappedValue = ""
-        XCTAssertEqual(model.query, "")
-        XCTAssertFalse(model.sections.contains { $0.kind == .results })
-        XCTAssertEqual(transitions.count, 2)
+            XCTAssertEqual(binding.wrappedValue, query)
+            XCTAssertEqual(model.query, query)
+            XCTAssertEqual(transitions.count, transitionCount + 1)
+            XCTAssertEqual(transitions.last?.0, previousQuery)
+            XCTAssertEqual(transitions.last?.1, query)
+            if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || query == "unmatched-fixture-query" {
+                XCTAssertFalse(model.sections.contains { $0.kind == .results })
+            } else {
+                XCTAssertEqual(model.sections.map(\.kind), [.results])
+                XCTAssertTrue(model.results.contains { $0.title == "快捷键目标" })
+            }
+        }
     }
 
     func testSearchUsesTitleDescriptionAndKeywordsWithAllTokenMatching() {
@@ -381,6 +384,20 @@ final class MacToolsSearchTests: XCTestCase {
         )
 
         XCTAssertEqual(Set(index.items.map(\.id)).count, index.items.count)
+    }
+
+    func testActionResultIDsDoNotCollideWhenActionNamesEndInCatalogIndices() throws {
+        let parameterized = ActionReference(
+            key: ActionKey(providerID: "fixture", actionID: "open"),
+            parameters: try ActionParameterSet(["value": .boolean(true)])
+        )
+        for index in [0, 1, 11, 101] {
+            let plain = ActionReference(key: ActionKey(providerID: "fixture", actionID: "open.\(index)"))
+            let plainID = MacToolsSearchResultID.action(reference: plain, catalogIndex: index)
+            let parameterizedID = MacToolsSearchResultID.action(reference: parameterized, catalogIndex: index)
+            XCTAssertNotEqual(plainID, parameterizedID)
+            XCTAssertEqual(plainID, MacToolsSearchResultID.action(reference: plain, catalogIndex: index + 1))
+        }
     }
 
     func testPluginHostPerformsOnlyDeclaredCommands() {

@@ -19,8 +19,8 @@ final class DiskCleanTempDirectory {
 
     var path: String { url.path }
 
-    init(name: String) throws {
-        let created = FileManager.default.temporaryDirectory
+    init(name: String, parent: URL = FileManager.default.temporaryDirectory) throws {
+        let created = parent
             .appendingPathComponent("\(name)-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: created, withIntermediateDirectories: true)
         self.url = URL(fileURLWithPath: Self.physicalPath(of: created.path), isDirectory: true)

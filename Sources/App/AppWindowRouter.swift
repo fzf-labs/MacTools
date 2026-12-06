@@ -2,7 +2,7 @@ import AppKit
 import Carbon
 import Combine
 import SwiftUI
-import MacToolsPluginKit
+@_spi(MacToolsHost) import MacToolsPluginKit
 
 enum MacToolsLocalKeyboardCommand: Equatable {
     case showSettings
@@ -332,7 +332,7 @@ struct StandaloneCommandPaletteRootView: View {
     let commandPaletteRecentStore: CommandPaletteRecentStore
     @ObservedObject var state: StandaloneCommandPaletteState
     let actions: UnifiedSearchPaletteActions
-    let dragCoordinator: WindowSnapCoordinator?
+    let dragCoordinator: PluginWindowSnapCoordinator?
 
     var body: some View {
         GeometryReader { geometry in
@@ -395,7 +395,7 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
     private let appearanceUserDefaults: UserDefaults
     let commandPaletteRecentStore: CommandPaletteRecentStore
     let windowPositionStore: WindowPositionStore
-    private(set) var commandPaletteSnapCoordinator: WindowSnapCoordinator?
+    private(set) var commandPaletteSnapCoordinator: PluginWindowSnapCoordinator?
     private let settingsSidebarPreferences: SettingsSidebarPreferencesStore
     private let commandPaletteFocusRestoration: PluginPanelFocusRestoration
     private(set) var settingsWindow: NSWindow?
@@ -771,13 +771,21 @@ final class AppWindowRouter: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        let coordinator = WindowSnapCoordinator(
-            role: .commandPalette,
-            positionStore: windowPositionStore,
+        let coordinator = PluginWindowSnapCoordinator(
+            pressedMouseButtonsProvider: { NSEvent.pressedMouseButtons },
             referenceInsets: StandaloneCommandPaletteLayout.surfaceInsets
         )
         commandPaletteSnapCoordinator = coordinator
-        coordinator.attach(to: panel)
+        coordinator.attachForExplicitDragging(to: panel) { [windowPositionStore] result, visibleFrame in
+            let position: WindowPosition
+            if result.isFullySnapped {
+                position = .defaultAnchor
+            } else {
+                let point = WindowSnapGeometry.normalizedPoint(for: result.snappedFrame, in: visibleFrame)
+                position = .custom(normalizedPoint: point)
+            }
+            windowPositionStore.savePosition(position, for: .commandPalette)
+        }
 
         let actions = UnifiedSearchPaletteActions(
             dismiss: { [weak self] in

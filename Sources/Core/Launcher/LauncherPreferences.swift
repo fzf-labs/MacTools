@@ -153,25 +153,41 @@ struct LauncherSearchProfile: Sendable {
 }
 
 enum LauncherSearch {
+    struct Query {
+        let text: String
+        let tokens: [Substring]
+        let allowsSubsequence: Bool
+
+        init(_ query: String) {
+            text = LauncherSearch.normalize(query)
+            tokens = text.split(whereSeparator: \.isWhitespace)
+            allowsSubsequence = !text.dropFirst().isEmpty
+        }
+    }
+
+    private static let locale = Locale(identifier: "en_US_POSIX")
+
     static func normalize(_ value: String) -> String {
-        value.folding(options: [.caseInsensitive, .widthInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+        value.folding(options: [.caseInsensitive, .widthInsensitive, .diacriticInsensitive], locale: locale)
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
-    static func tier(query: String, profile: LauncherSearchProfile, alias: String?) -> Int? {
-        let query = normalize(query)
-        if query.isEmpty { return 0 }
-        if let alias, normalize(alias) == query { return 6 }
-        if profile.title == query || profile.alternateTitles.contains(query) { return 5 }
-        if profile.title.hasPrefix(query) || profile.latin.hasPrefix(query) || profile.initials.hasPrefix(query) || profile.alternateTitles.contains(where: { $0.hasPrefix(query) }) { return 4 }
-        if profile.title.contains(query) || profile.latin.contains(query) || profile.alternateTitles.contains(where: { $0.contains(query) }) { return 3 }
-        if isSubsequence(query, of: profile.title) || isSubsequence(query, of: profile.latin) { return 2 }
-        if query.split(whereSeparator: \.isWhitespace).allSatisfy({ profile.keywords.contains($0) }) { return 1 }
+    static func tier(query: Query, profile: LauncherSearchProfile, alias: String?) -> Int? {
+        let text = query.text
+        if text.isEmpty { return 0 }
+        if let alias, normalize(alias) == text { return 6 }
+        if profile.title == text || profile.alternateTitles.contains(text) { return 5 }
+        if profile.title.hasPrefix(text) || profile.latin.hasPrefix(text) || profile.initials.hasPrefix(text) || profile.alternateTitles.contains(where: { $0.hasPrefix(text) }) { return 4 }
+        if profile.title.contains(text) || profile.latin.contains(text) || profile.alternateTitles.contains(where: { $0.contains(text) }) { return 3 }
+        if query.allowsSubsequence, isSubsequence(text, of: profile.title) || isSubsequence(text, of: profile.latin) { return 2 }
+        if query.tokens.allSatisfy({ profile.keywords.contains($0) }) { return 1 }
         return nil
     }
     private static func isSubsequence(_ needle: String, of haystack: String) -> Bool {
-        guard needle.count >= 2 else { return false }
         var remaining = needle[...]
-        for character in haystack where remaining.first == character { remaining = remaining.dropFirst() }
-        return remaining.isEmpty
+        for character in haystack where remaining.first == character {
+            remaining = remaining.dropFirst()
+            if remaining.isEmpty { return true }
+        }
+        return false
     }
 }

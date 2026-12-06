@@ -344,7 +344,7 @@ struct UnifiedSearchPaletteView: View {
     let quickSelectionRequest: UnifiedSearchQuickSelectionRequest?
     let showsCustomShadow: Bool
     let actions: UnifiedSearchPaletteActions
-    let dragCoordinator: WindowSnapCoordinator?
+    let dragCoordinator: PluginWindowSnapCoordinator?
     @Environment(\.accessibilityReduceTransparency) private var accessibilityReduceTransparency
     @Environment(\.colorSchemeContrast) private var searchContrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -375,7 +375,7 @@ struct UnifiedSearchPaletteView: View {
         showsCustomShadow: Bool,
         actions: UnifiedSearchPaletteActions,
         initialInputItem: ActionInputItem? = nil,
-        dragCoordinator: WindowSnapCoordinator? = nil
+        dragCoordinator: PluginWindowSnapCoordinator? = nil
     ) {
         self.initialInputItem = initialInputItem
         self.pluginHost = pluginHost

@@ -14,7 +14,7 @@ final class FanControlSMCWriterTests: XCTestCase {
         )
     }
 
-    func testHelperPrivilegesRequireRootWheelAndSetuidExecutableMode() {
+    func testHelperPrivilegesRejectEverySingleBitChangeAndMissingAttribute() {
         let valid: [FileAttributeKey: Any] = [
             .ownerAccountID: NSNumber(value: 0),
             .groupOwnerAccountID: NSNumber(value: 0),
@@ -23,12 +23,22 @@ final class FanControlSMCWriterTests: XCTestCase {
 
         XCTAssertTrue(FanControlSMCWriter.helperHasExpectedPrivileges(attributes: valid))
 
-        for invalidAttributes in [
-            attributes(from: valid, replacing: .ownerAccountID, with: 501),
-            attributes(from: valid, replacing: .groupOwnerAccountID, with: 20),
-            attributes(from: valid, replacing: .posixPermissions, with: 0o0755)
-        ] {
+        for key: FileAttributeKey in [.ownerAccountID, .groupOwnerAccountID] {
+            for invalidID in [1, 20, 501, 65_534] {
+                XCTAssertFalse(FanControlSMCWriter.helperHasExpectedPrivileges(
+                    attributes: attributes(from: valid, replacing: key, with: invalidID)
+                ))
+            }
+        }
+        for bit in 0..<12 {
+            let invalidMode = 0o4755 ^ (1 << bit)
+            let invalidAttributes = attributes(from: valid, replacing: .posixPermissions, with: invalidMode)
             XCTAssertFalse(FanControlSMCWriter.helperHasExpectedPrivileges(attributes: invalidAttributes))
+        }
+        for key in valid.keys {
+            var missing = valid
+            missing.removeValue(forKey: key)
+            XCTAssertFalse(FanControlSMCWriter.helperHasExpectedPrivileges(attributes: missing))
         }
     }
 

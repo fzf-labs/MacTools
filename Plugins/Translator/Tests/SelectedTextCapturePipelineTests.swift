@@ -108,6 +108,19 @@ final class SelectedTextCapturePipelineTests: XCTestCase {
         XCTAssertEqual(result.strategyID, .browserAppleScript)
     }
 
+    func testBrowserCaptureOnlyExecutesForSupportedApplications() async {
+        let capture = BrowserAppleScriptSelectedTextCapture(executor: StubBrowserAppleScriptExecutor())
+        for bundleID in ["com.apple.Safari", "com.google.Chrome"] {
+            let result = await capture.capture(context: .init(frontmostApplicationBundleID: bundleID))
+            XCTAssertEqual(result.text, "browser selection")
+            XCTAssertEqual(result.sourceApplicationBundleID, bundleID)
+        }
+        for bundleID in ["com.apple.Safari.preview", "com.example.editor", nil] {
+            let result = await capture.capture(context: .init(frontmostApplicationBundleID: bundleID))
+            XCTAssertNil(result.text)
+        }
+    }
+
     func testBrowserContextFallsBackToAccessibilityWhenAppleScriptFails() async {
         let pipeline = SelectedTextCapturePipeline(strategies: [
             StubSelectedTextCapture(
@@ -221,6 +234,12 @@ final class SelectedTextCapturePipelineTests: XCTestCase {
         XCTAssertEqual(result.strategyID, .simulatedCopy)
         XCTAssertEqual(result.sourceApplicationBundleID, "com.example.app")
         XCTAssertNil(result.failureReason)
+    }
+}
+
+private struct StubBrowserAppleScriptExecutor: BrowserAppleScriptExecuting {
+    func execute(_ script: String) async throws -> String? {
+        "browser selection"
     }
 }
 

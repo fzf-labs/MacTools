@@ -775,19 +775,17 @@ final class PowerStatusPluginTests: XCTestCase {
         XCTAssertNil(watts[.gpu])
     }
 
-    func testSensorMemoryPowerTreatsZeroAsUnavailable() {
-        XCTAssertEqual(
-            PowerStatusSensorMath.memoryPowerWatts(energyModel: 1.2, smcFallback: 0.8) ?? -1,
-            1.2,
-            accuracy: 0.001
-        )
-        XCTAssertEqual(
-            PowerStatusSensorMath.memoryPowerWatts(energyModel: 0, smcFallback: 0.8) ?? -1,
-            0.8,
-            accuracy: 0.001
-        )
-        XCTAssertNil(PowerStatusSensorMath.memoryPowerWatts(energyModel: 0, smcFallback: nil))
-        XCTAssertNil(PowerStatusSensorMath.memoryPowerWatts(energyModel: nil, smcFallback: 0))
+    func testSensorMemoryPowerPrefersTheFirstUsableSource() {
+        let unavailable: [Double?] = [nil, 0, -1, .nan, -.infinity, .infinity]
+        for energyModel in unavailable {
+            for fallback in unavailable {
+                XCTAssertNil(PowerStatusSensorMath.memoryPowerWatts(energyModel: energyModel, smcFallback: fallback))
+            }
+            XCTAssertEqual(PowerStatusSensorMath.memoryPowerWatts(energyModel: energyModel, smcFallback: 0.8), 0.8)
+        }
+        for fallback in unavailable + [0.8, 3.6] {
+            XCTAssertEqual(PowerStatusSensorMath.memoryPowerWatts(energyModel: 1.2, smcFallback: fallback), 1.2)
+        }
     }
 
     func testSensorLayoutHeightGrowsWithExpandedRows() {

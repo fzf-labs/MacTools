@@ -71,6 +71,85 @@ final class LauncherLifecycleTests: XCTestCase {
         model.reset()
     }
 
+    func testCatalogRefreshReplacesProfilesWhenSearchableFieldsChange() throws {
+        func page(_ title: String, keywords: [String]) -> LauncherSystemSetting {
+            .init(id: "fixture", title: title, systemImage: "gearshape", extensionName: "Fixture",
+                  bundleID: "test.launcher", keywords: keywords, minimumMajorVersion: 14)
+        }
+        let defaults = try defaults()
+        let host = host([], defaults: defaults)
+        var setting = page("abc", keywords: ["d"])
+        let model = LauncherModel(host: host, defaults: defaults, systemSettings: { [setting] })
+        model.present()
+        defer { model.reset() }
+        model.preferences.update { $0.disabledSources = ["applications", "system-operations", "plugin-features"] }
+
+        model.query = "cd"
+        XCTAssertTrue(model.results.isEmpty)
+        for (title, keywords) in [("ab", ["cd"]), ("a", ["bcd"])] {
+            setting = page(title, keywords: keywords)
+            model.rebuild()
+            XCTAssertEqual(model.results.map(\.id), ["system-setting.fixture"])
+            XCTAssertEqual(model.results.first?.title, title)
+        }
+    }
+
+    func testHomeKeepsFavoriteOrderAndSortsRecentsByLastUse() throws {
+        let defaults = try defaults()
+        let pages = (0..<12).map { index in
+            LauncherSystemSetting(id: "\(index)", title: "Display \(index)", systemImage: "display",
+                                  extensionName: "Fixture", bundleID: "test.launcher", keywords: [], minimumMajorVersion: 14)
+        }
+        let host = host([], defaults: defaults)
+        let model = LauncherModel(host: host, defaults: defaults, systemSettings: { pages })
+        model.present()
+        defer { model.reset() }
+
+        let ids = pages.map { "system-setting." + $0.id }
+        model.preferences.update {
+            $0.disabledSources.remove("system-settings")
+            $0.favorites = [ids[2], ids[1], ids[2]]
+            $0.hidden.insert(ids[11])
+        }
+        for (index, id) in ids.enumerated() {
+            model.preferences.record(id, now: Date(timeIntervalSince1970: Double(index)))
+        }
+        model.preferences.record(ids[0], now: Date(timeIntervalSince1970: 0))
+        model.rebuild()
+
+        let expected = [ids[2], ids[1]] + (3...10).reversed().map { ids[$0] }
+        XCTAssertEqual(model.results.map(\.id), expected)
+        model.query = " "
+        XCTAssertEqual(Set(model.results.map(\.id)).intersection(ids), Set(ids.dropLast()))
+    }
+
+    func testInputDescriptorChangesRefreshLauncherAndSettingsWithoutActionCatalogChanges() async throws {
+        let defaults = try defaults()
+        let provider = LauncherInputTestPlugin()
+        let host = host([provider], defaults: defaults)
+        let launcher = LauncherModel(host: host, defaults: defaults, systemSettings: { [] })
+        let settings = LauncherSettingsModel(host: host, defaults: defaults)
+        launcher.present()
+        defer { launcher.reset() }
+        let actions = host.actionCatalogEntries
+        let id = "input.launcher-input/compose"
+
+        for alias in ["qzx", "jkv", "ywb"] {
+            launcher.query = alias
+            XCTAssertTrue(launcher.results.isEmpty)
+            XCTAssertTrue(settings.filteredResults(for: .pluginFeatures, query: alias).isEmpty)
+
+            provider.alias = alias
+            host.actionInputRegistry.synchronize([provider])
+            await settings.waitForScheduledRefreshForTests()
+            for _ in 0..<16 where launcher.results.isEmpty { await Task.yield() }
+
+            XCTAssertEqual(host.actionCatalogEntries, actions)
+            XCTAssertEqual(launcher.results.map(\.id), [id])
+            XCTAssertEqual(settings.filteredResults(for: .pluginFeatures, query: alias).map(\.id), [id])
+        }
+    }
+
     func testOnlyDeclaredFunctionsAppearAndEmptyHomeHasNoPromotions() throws {
         let defaults = try defaults()
         let provider = DeclaredLauncherTestPlugin()
@@ -488,4 +567,27 @@ private class DeclaredLauncherTestPlugin: LegacyLauncherTestPlugin, PluginLaunch
     func launcherRole(for reference: ActionReference) -> LauncherActionRole? {
         !isExposed || reference.key.actionID == "configure" ? nil : .pluginFeature
     }
+}
+
+@MainActor
+private final class LauncherInputTestPlugin: LegacyLauncherTestPlugin, PluginLauncherActionProviding, PluginActionInputProviding {
+    var alias = "initial"
+    private var key: ActionKey { .init(providerID: id, actionID: actionID) }
+
+    init() { super.init(id: "launcher-input", actionID: "compose") }
+
+    override var actionCatalogEntries: [ActionCatalogEntry] { [] }
+    override var actionDefinitions: [ActionDefinition] {
+        [.init(key: key, title: "Compose", description: "Test", systemImage: "command",
+               parameters: [.init(id: "text", title: "Text", kind: .string, privacy: .sensitive, portability: .localOnly)],
+               capabilities: [.foregroundInteractive])]
+    }
+    var actionInputDescriptors: [ActionInputDescriptor] {
+        [.init(key: key, parameterID: "text", placeholder: "Text", destination: "Fixture", submitTitle: "Send", aliases: [alias])]
+    }
+    func launcherRole(for reference: ActionReference) -> LauncherActionRole? { .pluginFeature }
+    func prepareActionInput(_ descriptor: ActionInputDescriptor) async throws -> ActionInputSession {
+        .init(destination: descriptor.destination)
+    }
+    func releaseActionInput(_ session: ActionInputSession) {}
 }

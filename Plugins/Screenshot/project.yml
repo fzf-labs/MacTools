@@ -6,3 +6,4 @@ core:
   sources:
     - ../../Sources/PluginSupport/PortablePreferencesStore.swift
     - ../../Sources/PluginSupport/SaveFolderSettingsRow.swift
+    - ../../Sources/PluginSupport/ScreenCapture

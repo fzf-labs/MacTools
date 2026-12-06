@@ -152,9 +152,11 @@ final class MenuBarPanelStore {
     @discardableResult
     func reconcile(_ items: [(key: PluginPanelItemKey, initialPlacement: PluginPanelInitialPlacement?)],
                    discoveredPluginIDs: Set<String> = []) -> Bool {
+        guard loadError == nil else { return false }
         var next = configuration
         let suppressed = Set(userDefaults.stringArray(forKey: Self.initialPlacementSuppressionsKey) ?? [])
-        for item in items where next.initializedItems.insert(item.key).inserted {
+        for item in items where !configuration.initializedItems.contains(item.key)
+            && next.initializedItems.insert(item.key).inserted {
             guard !suppressed.contains(item.key.pluginID) else { continue }
             if let seed = next.legacySeed, seed.pluginIDs.contains(item.key.pluginID),
                !seed.resolvedPluginIDs.contains(item.key.pluginID),
@@ -176,14 +178,13 @@ final class MenuBarPanelStore {
         }
         next.legacySeed?.resolvedPluginIDs.formUnion(discoveredPluginIDs.union(items.map(\.key.pluginID)))
         if let seed = next.legacySeed, seed.pluginIDs.isSubset(of: seed.resolvedPluginIDs) { next.legacySeed = nil }
-        let changed = replace(next)
-        if loadError == nil {
+        let changed = next != configuration && replace(next)
+        if !suppressed.isDisjoint(with: discoveredPluginIDs) {
             // Keep suppression across failed loads and restarts until the complete
             // first snapshot has been durably acknowledged without seeding it.
-            let acknowledged = discoveredPluginIDs.filter { id in
-                items.filter { $0.key.pluginID == id }.allSatisfy { configuration.initializedItems.contains($0.key) }
-            }
-            let remaining = suppressed.subtracting(acknowledged)
+            let unresolved = Set(items.lazy.filter { !self.configuration.initializedItems.contains($0.key) }
+                .map(\.key.pluginID))
+            let remaining = suppressed.subtracting(discoveredPluginIDs.subtracting(unresolved))
             if remaining != suppressed {
                 userDefaults.set(remaining.sorted(), forKey: Self.initialPlacementSuppressionsKey)
             }

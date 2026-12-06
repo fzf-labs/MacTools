@@ -116,6 +116,14 @@ final class IncrementalEncryptedClipboardHistoryStoreTests: XCTestCase {
         try savedStore.save(snippet, payloadChanged: true)
         let mutation = ClipboardHistoryMutation.between([historyItem], [])
 
+        for _ in 0..<2 {
+            try execute("CREATE TRIGGER block_saved_delete BEFORE DELETE ON saved_items "
+                            + "BEGIN SELECT RAISE(ABORT, 'Rollback fixture'); END", at: fixture.databaseURL)
+            XCTAssertThrowsError(try historyStore.saveChanges([], applying: mutation, deletingSavedItemIDs: [snippet.id]))
+            XCTAssertEqual(try historyStore.load().map(\.id), [historyItem.id])
+            XCTAssertEqual(try savedStore.load().map(\.id), [snippet.id])
+            try execute("DROP TRIGGER block_saved_delete", at: fixture.databaseURL)
+        }
         try historyStore.saveChanges(
             [],
             applying: mutation,
@@ -124,6 +132,50 @@ final class IncrementalEncryptedClipboardHistoryStoreTests: XCTestCase {
 
         XCTAssertTrue(try historyStore.load().isEmpty)
         XCTAssertTrue(try savedStore.load().isEmpty)
+    }
+
+    func testSamePayloadRecaptureKeepsBothSavePathsEvictable() throws {
+        for targeted in [false, true] {
+            let fixture = try makeFixture()
+            let item = sampleItem(index: 1)
+            try fixture.store.save([item])
+            let recaptured = ClipboardHistoryItem(
+                id: item.id, text: item.text, capturedAt: item.capturedAt.addingTimeInterval(1),
+                sourceApplication: item.sourceApplication, isPinned: item.isPinned, lastUsedAt: item.lastUsedAt
+            )
+            XCTAssertNotNil(recaptured.payload)
+            if targeted {
+                try fixture.store.saveChanges([recaptured], applying: .between([item], [recaptured]))
+            } else {
+                try fixture.store.save([recaptured])
+            }
+            XCTAssertNil(recaptured.payload)
+            XCTAssertEqual(try recaptured.loadPayload().plainText, item.text)
+        }
+    }
+
+    func testMaintenanceFailureKeepsCommittedRemovalOnBothSavePaths() throws {
+        for targeted in [false, true] {
+            let fixture = try makeFixture(postCommitMaintenance: { throw TestError.maintenanceFailed })
+            let items = (0..<3).map(sampleItem)
+            try fixture.store.save(items)
+            let retained = Array(items.dropFirst())
+            if targeted {
+                try fixture.store.saveChanges(retained, applying: .between(items, retained))
+            } else {
+                try fixture.store.save(retained)
+            }
+            XCTAssertEqual(Set(try fixture.store.load().map(\.id)), Set(retained.map(\.id)))
+        }
+    }
+
+    private func execute(_ sql: String, at url: URL) throws {
+        var connection: OpaquePointer?
+        let open = sqlite3_open_v2(url.path, &connection, SQLITE_OPEN_READWRITE, nil)
+        defer { if let connection { sqlite3_close(connection) } }
+        guard open == SQLITE_OK else { throw TestError.sqlite(open) }
+        let result = sqlite3_exec(try XCTUnwrap(connection), sql, nil, nil, nil)
+        guard result == SQLITE_OK else { throw TestError.sqlite(result) }
     }
 
     func testRoundTripPreservesUnifiedHistoryAndSavedRolesOnOneItem() throws {
