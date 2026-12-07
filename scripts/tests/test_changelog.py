@@ -70,6 +70,32 @@ class ChangelogValidationCommandTests(unittest.TestCase):
                             self.assertIn("entry is too long (221 chars, max 220)", result.stderr)
                             self.assertNotIn("Ran 1 test", result.stderr)
 
+    def test_rejects_internal_symbols_and_allows_user_product_names(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fragment = root / "entry.md"
+            original_root = changelog.ROOT_DIR
+            changelog.ROOT_DIR = root
+            try:
+                bad_entries = [
+                    "Updated PluginHost cache invalidation for preferences.",
+                    "Updated derivedStateReadCache invalidation in Settings.",
+                    "Updated SettingsView.swift for faster panel switching.",
+                    "Fixed `excludeNetworkVolumes` persistence.",
+                ]
+                for bad in bad_entries:
+                    with self.subTest(bad=bad):
+                        fragment.write_text(f"---\nrelease: app\ntype: changed\n---\n\n{bad}\n", encoding="utf-8")
+                        with self.assertRaises(changelog.ChangelogError):
+                            changelog.parse_fragment(fragment)
+
+                good = "Improved Settings preference loading and macOS Window Layouts integration with GitHub and OpenAI."
+                fragment.write_text(f"---\nrelease: app\ntype: changed\n---\n\n{good}\n", encoding="utf-8")
+                parsed = changelog.parse_fragment(fragment)
+                self.assertEqual(parsed.entries, [good])
+            finally:
+                changelog.ROOT_DIR = original_root
+
 
 class ComposeSparkleNotesTests(unittest.TestCase):
     def test_includes_plugin_releases_since_previous_app_release(self) -> None:

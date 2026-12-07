@@ -25,7 +25,7 @@ Typed parameters, `--parameter`, `--input-json`, standard-input values, saved pr
 3. Enable **Command-Line Integration** in **MacTools Nightly > Settings > General** and approve its background item if macOS requests it.
 4. Managed installation creates `~/.local/bin/mactools-nightly`. For manual installation, verify the executable by absolute path first, then use the same Nightly-specific name on `PATH`; preserve any existing command.
 
-The examples use `mactools-nightly`. Substitute its verified absolute path if the command is not on `PATH`. Stable installer support is separately gated by the [release workflow](../plugins/cli-release.md#stable-publication); these examples use the published Nightly channel.
+The examples use `mactools-nightly`. Substitute its verified absolute path if the command is not on `PATH`. These examples use the published Nightly channel.
 
 ## Safe request sequence
 
@@ -161,4 +161,4 @@ Choose recovery from both `outcome` and `rejection.category`, not from the exit 
 | `protocolIncompatible` | Install the app and CLI artifacts from the same Nightly release, then repeat compatibility checks before discovery. |
 | `invalidPeerResponse` | Stop and report the malformed authenticated response with its `requestID`; do not treat it as an ordinary version mismatch or bypass validation. |
 
-Use the [Phase 2 test guide](../testing/cli-phase-2.md) for the full negative-case matrix. Report reproducible protocol, validation, or execution problems in [RFC #309](https://github.com/ggbond268/MacTools/issues/309) while the interface remains experimental.
+Report reproducible protocol, validation, or execution problems in [RFC #309](https://github.com/ggbond268/MacTools/issues/309) while the interface remains experimental.

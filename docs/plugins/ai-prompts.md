@@ -21,9 +21,6 @@ Frequently used prompts move up when you reopen the window. Each successful
 insertion or copy adds to the score, and older uses count half as much every
 30 days. Favorites take priority among equally matching prompts.
 
-The [cross-application insertion contract](global-panel-presentation.md#cross-application-text-insertion)
-records the focus handoff, the Codex report, and the regression checks.
-
 Choose **New** from the **More** menu or press Command-N to create a prompt.
 Placeholders such as `{{name}}` can be filled in after pasting. You can edit,
 duplicate, or delete the starter prompts.

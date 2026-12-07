@@ -141,7 +141,7 @@ Use `actions describe <id>` and `actions availability <id>` to inspect an ID ret
 
 ## Contribute
 
-Bug reports, translations, plugin ideas, and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) for the Swift 6 / SwiftUI / AppKit development setup, or the [plugin development guide](docs/plugins/local-native-plugins.md) to build a plugin.
+Bug reports, translations, plugin ideas, and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) for the Swift 6 / SwiftUI / AppKit development setup, to build and test changes locally.
 
 <a href="https://github.com/ggbond268/MacTools/graphs/contributors"><img src="https://contrib.rocks/image?repo=ggbond268/MacTools&max=120&columns=12" width="480" alt="MacTools contributors"></a>
 

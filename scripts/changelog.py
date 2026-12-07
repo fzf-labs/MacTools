@@ -44,6 +44,27 @@ RELEASE_TARGETS = {"app", "plugin"}
 MAX_ENTRY_CHARS = 220
 MAX_ENTRY_SENTENCES = 2
 NEAR_DUPLICATE_THRESHOLD = 0.96
+ALLOWED_LOWER_CAMEL_TOKENS = {
+    "macOS",
+    "iOS",
+    "iPadOS",
+    "watchOS",
+    "tvOS",
+    "visionOS",
+    "iPhone",
+    "iPad",
+    "iCloud",
+    "eGPU",
+}
+LOWER_CAMEL_RE = re.compile(r"\b[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*\b")
+CODE_FILE_EXTENSION_RE = re.compile(
+    r"\b[A-Za-z0-9_-]+\.(?:swift|py|rb|sh|json|ya?ml|xcstrings|xcconfig|md)\b",
+    re.IGNORECASE,
+)
+INTERNAL_SYMBOL_RE = re.compile(
+    r"\b(?:PluginHost|PluginHostTests|SettingsView|XCTest|XCTestCase|UserDefaults|DerivedData|AppLog|PluginStorage|NSWindow|NSPanel)\b"
+    r"|\b[A-Z][A-Za-z0-9]*(?:Tests|PluginKit|ViewController|Coordinator|Presenter|Provider|Providing)\b"
+)
 
 
 class ChangelogError(RuntimeError):
@@ -164,6 +185,20 @@ def validate_entry(entry: str, path: Path) -> None:
         fail(f"{relative(path)} entry should stay concise: {entry}")
     if entry.endswith((".", "!", "?")) is False:
         fail(f"{relative(path)} entry must end with punctuation: {entry}")
+    if "`" in entry:
+        fail(f"{relative(path)} entry must stay user-facing without inline code backticks: {entry}")
+    if CODE_FILE_EXTENSION_RE.search(entry):
+        fail(f"{relative(path)} entry must not reference source or config filenames: {entry}")
+    bad_camel = [tok for tok in LOWER_CAMEL_RE.findall(entry) if tok not in ALLOWED_LOWER_CAMEL_TOKENS]
+    if bad_camel:
+        fail(
+            f"{relative(path)} entry must not reference internal camelCase identifiers ({', '.join(bad_camel)}): {entry}"
+        )
+    bad_symbol = INTERNAL_SYMBOL_RE.search(entry)
+    if bad_symbol:
+        fail(
+            f"{relative(path)} entry must not reference internal symbols ({bad_symbol.group(0)}): {entry}"
+        )
 
 
 def parse_fragment(path: Path) -> Fragment:

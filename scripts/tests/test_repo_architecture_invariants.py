@@ -182,8 +182,6 @@ class RepoArchitectureInvariantsTests(unittest.TestCase):
                     "site/node_modules/",
                     ".build/",
                     "changes/unreleased/",
-                    "docs/pr-assets/",
-                    "docs/superpowers/",
                 )
             ):
                 continue

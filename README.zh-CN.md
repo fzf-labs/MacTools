@@ -119,7 +119,7 @@ mactools-nightly actions list --json
 
 ## 参与贡献
 
-欢迎反馈问题、改进翻译、提出插件想法或提交 PR。Swift 6 / SwiftUI / AppKit 开发环境与流程见 [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)，插件开发见[本地插件指南](docs/plugins/local-native-plugins.md)。
+欢迎反馈问题、改进翻译、提出插件想法或提交 PR。Swift 6 / SwiftUI / AppKit 开发环境与流程见 [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)。
 
 <a href="https://github.com/ggbond268/MacTools/graphs/contributors"><img src="https://contrib.rocks/image?repo=ggbond268/MacTools&max=120&columns=12" width="480" alt="MacTools 贡献者"></a>
 

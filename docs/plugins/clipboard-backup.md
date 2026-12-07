@@ -50,7 +50,7 @@ The archive reader enforces limits before decoding:
 | Encoded frame | Absolute ceiling of 160 MiB |
 | Password derivation input | 1,024 UTF-8 bytes |
 
-The encrypted manifest is last, allowing counts to be discovered without a second pass. Counts and category membership are checked against staged rows. Temporary directories use mode 0700 and files use 0600; interrupted-process leftovers contain destination-encrypted data. See the [format and security design](../superpowers/specs/2026-09-07-clipboard-backup-security.md) for the rationale.
+The encrypted manifest is last, allowing counts to be discovered without a second pass. Counts and category membership are checked against staged rows. Temporary directories use mode 0700 and files use 0600; interrupted-process leftovers contain destination-encrypted data.
 
 ## Verification
 

@@ -48,7 +48,7 @@ Full Disk Access improves coverage of protected user data; it does not grant adm
 
 ## Mole reference
 
-The automatic inventory and five-category refinement was researched against [Mole commit 08c229bc5935610f81e43a33fc9a3d6dda72139e](https://github.com/tw93/Mole/tree/08c229bc5935610f81e43a33fc9a3d6dda72139e). Its scope and upstream source mapping are recorded in the [final uninstall specification](../superpowers/specs/2026-10-30-app-uninstall-final.md). Shared App Groups and common runtime/updater identities stay review-only, and MacTools does not execute Homebrew zap scripts; only selected services with verified app attribution and matching loaded-job metadata can be stopped.
+The automatic inventory and five-category refinement was researched against [Mole commit 08c229bc5935610f81e43a33fc9a3d6dda72139e](https://github.com/tw93/Mole/tree/08c229bc5935610f81e43a33fc9a3d6dda72139e). Shared App Groups and common runtime/updater identities stay review-only, and MacTools does not execute Homebrew zap scripts; only selected services with verified app attribution and matching loaded-job metadata can be stopped.
 
 This native Swift implementation was researched against [Mole commit 27ac801360d2fe61dd964d041cde71b9dac3c188](https://github.com/tw93/Mole/tree/27ac801360d2fe61dd964d041cde71b9dac3c188), including its CLI uninstall workflow. Mole is not bundled or executed as a backend, and the proprietary Mole native application is not part of this work.
 

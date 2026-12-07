@@ -50,4 +50,4 @@ If library metadata cannot be decoded, the original file is preserved and action
 
 Source and tests live in `Plugins/Wallpaper/`. Plugin ID `wallpaper` and action IDs `next`, `previous`, `toggle-rotation`, `set-rotation-enabled`, and `apply-asset` are stable. The asset action accepts an existing library ID and optional validated scope, never an arbitrary file path or URL.
 
-Use `make build-plugin PLUGIN=Wallpaper` for packaging and `make test TEST_FILTER="WallpaperControllerTests WallhavenWallpaperSourceTests"` for focused behavior checks. Tests use temporary files and a fake desktop adapter; they do not replace the developer's actual wallpaper. Follow the [design contract](../superpowers/specs/2026-10-29-wallpaper-plugin.md) for integration boundaries and hardware acceptance.
+Use `make build-plugin PLUGIN=Wallpaper` for packaging and `make test TEST_FILTER="WallpaperControllerTests WallhavenWallpaperSourceTests"` for focused behavior checks. Tests use temporary files and a fake desktop adapter; they do not replace the developer's actual wallpaper.

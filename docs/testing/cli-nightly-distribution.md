@@ -128,4 +128,4 @@ Disable Command-Line Integration before removing MacTools Nightly. The CLI and a
 - A parameterized action, a parameter value, or `--timeout 0` exits 2 without executing an action.
 - A CLI from another signing team or release channel is rejected by the broker.
 
-See the [Phase 2 guide](cli-phase-2.md) for the complete command and exit-code matrix. Do not test destructive, privileged, privacy-sensitive, or disruptive actions merely to expand smoke coverage.
+Do not test destructive, privileged, privacy-sensitive, or disruptive actions merely to expand smoke coverage.

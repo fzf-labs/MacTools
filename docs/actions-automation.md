@@ -74,4 +74,4 @@ xcodebuild -project MacTools.xcodeproj -scheme MacTools -configuration Debug \
   -only-testing:MacToolsTests/ActionExecutorTests
 ```
 
-Use `make ci` before pushing cross-module or PluginKit changes. For native interactions, select the affected scenarios from the [end-to-end guide](testing/actions-automation-e2e.md); a copy or layout change does not require replaying the entire matrix. See [Contributing](../CONTRIBUTING.md#validation) for the shared validation policy.
+Use `make ci` before pushing cross-module or PluginKit changes. See [Contributing](../CONTRIBUTING.md) for local build and test setup.

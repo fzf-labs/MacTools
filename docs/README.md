@@ -16,29 +16,10 @@ Start with the [English README](../README.md) or [Chinese README](../README.zh-C
 | Screen recording | [Screen Recording](plugins/screen-recording.md) |
 | Clipboard backup and restore | [Encrypted clipboard backup](plugins/clipboard-backup.md) |
 | Window arrangement | [Window Layouts](plugins/window-layouts.md) |
-| Keyboard, mouse, and gesture mappings | [Input remapping](plugins/input-remapping.md) |
-| Input sources for applications and websites | [Auto Input](plugins/auto-input.md) |
-| Menu bar customization | [Hide Menu Bar Icons](plugins/menu-bar-hidden.md) · [Custom icons](plugins/menu-bar-icons.md) |
+| Menu bar customization | [Hide Menu Bar Icons](plugins/menu-bar-hidden.md) |
 | Audio controls | [App Volume](plugins/app-volume.md) · [Display Volume](plugins/display-volume.md) |
 | Monitoring | [Device Battery](plugins/device-battery.md) · [Duo Status](plugins/duo-status.md) |
 
-## Development
+## Contributing
 
-- [Contributing](../CONTRIBUTING.md) / [Chinese](../CONTRIBUTING.zh-CN.md): environment, build, test, and contribution workflow.
-- [Plugin development standards](plugins/development-guidelines.md): protocols, widgets, design consistency, performance, and review requirements.
-- [Plugin surfaces](plugins/plugin-surfaces.md): choose a menu-bar item, settings page, or plugin window.
-- [Plugin settings](plugins/plugin-settings.md): the settings page contract for permissions, functions, and general options.
-- [Plugin settings layout](plugins/plugin-settings-layout.md): the preferences page used by new plugins.
-- [Local native plugins](plugins/local-native-plugins.md): develop and debug a plugin.
-- [Panel items](plugins/panel-items.md): declare widgets and controls for custom panels.
-- [Plugin catalog](plugins/plugin-catalog.md): package discovery and distribution.
-- [Presentation and background work](plugins/presentation-performance.md): visibility, observation, and refresh lifetimes.
-- [Global panels](plugins/global-panel-presentation.md) and [palette appearance](plugins/palette-appearance.md): focus, dismissal, and shared surfaces.
-- [Panel layout validation](testing/panel-layout-editing.md) and [actions/automation verification](testing/actions-automation-e2e.md): focused native checks.
-
-## Releases
-
-- [Build and release workflows](github-actions.md): CI, signing, publication, and channel isolation.
-- [Managed CLI installation](plugins/managed-cli-distribution.md) and [CLI release gates](plugins/cli-release.md): ownership, recovery, and signed acceptance.
-
-Detailed design decisions live in [specifications](superpowers/specs/) and [implementation plans](superpowers/plans/). They record design history and are not a substitute for current feature guides.
+- [Contributing](../CONTRIBUTING.md) / [Chinese](../CONTRIBUTING.zh-CN.md): setup, build, and contribution workflow.
