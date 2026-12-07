@@ -4,5 +4,6 @@ settings:
 
 core:
   sources:
+    - ../../Sources/PluginSupport/CommandRunner
     - ../../Sources/PluginSupport/AppleSMC
     - ../../Sources/PluginSupport/IOReport

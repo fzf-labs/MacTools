@@ -149,6 +149,27 @@ final class AppleShortcutsCommandRunnerTests: XCTestCase {
         }
     }
 
+    func testCancellationBeforeProcessLaunchNeverInvokesTheExecutable() async throws {
+        let executable = try makeExecutable("""
+        #!/bin/sh
+        touch "${0}.launched"
+        """)
+        defer { try? FileManager.default.removeItem(at: executable.deletingLastPathComponent()) }
+        let runner = ProcessAppleShortcutsCommandRunner(
+            commandURL: executable,
+            beforeProcessLaunch: { withUnsafeCurrentTask { $0?.cancel() } }
+        )
+        let task = Task { try await runner.runShortcut(id: UUID()) }
+
+        do {
+            _ = try await task.value
+            XCTFail("Expected cancellation before launch")
+        } catch {
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: executable.path + ".launched"))
+    }
+
     func testUnavailableExecutableFailsBeforeLaunch() async {
         let runner = ProcessAppleShortcutsCommandRunner(
             commandURL: URL(fileURLWithPath: "/private/mactools-missing-shortcuts")

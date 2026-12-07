@@ -1,4 +1,5 @@
 import XCTest
+import Darwin
 import IOKit.ps
 @testable import MacTools
 @testable import SystemStatusPlugin
@@ -40,6 +41,29 @@ final class SystemStatusSamplerTests: XCTestCase {
         task.cancel()
         let result = await task.value
         XCTAssertNil(result)
+    }
+
+    func testCommandRunnerKeepsUnrelatedOpenDescriptorsInTheParent() async throws {
+        let input = open("/dev/null", O_RDONLY)
+        XCTAssertGreaterThanOrEqual(input, 0)
+        guard input >= 0 else { return }
+        defer { close(input) }
+
+        let descriptor = fcntl(input, F_DUPFD, 128)
+        XCTAssertGreaterThanOrEqual(descriptor, 128)
+        guard descriptor >= 128 else { return }
+        defer { close(descriptor) }
+        XCTAssertEqual(fcntl(descriptor, F_GETFD), 0)
+
+        let commandResult = await SystemStatusCommandRunner.run(
+            path: "/bin/sh",
+            arguments: ["-c", "test ! -e /dev/fd/$1", "check-descriptor", String(descriptor)],
+            timeout: 2
+        )
+        let result = try XCTUnwrap(commandResult)
+        XCTAssertEqual(result.completion, .completed)
+        XCTAssertEqual(result.terminationStatus, 0)
+        XCTAssertEqual(fcntl(descriptor, F_GETFD), 0)
     }
 
     func testBatteryTemperatureUsesNestedAndVirtualRegistryFallbacks() throws {

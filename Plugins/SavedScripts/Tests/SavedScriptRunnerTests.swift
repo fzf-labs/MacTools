@@ -96,6 +96,30 @@ final class SavedScriptRunnerTests: XCTestCase {
         XCTAssertEqual(errno, ESRCH)
     }
 
+    func testNormalExitCleansUpDescendantsThatCloseOutput() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let runner = ProcessSavedScriptRunner(temporaryDirectory: root)
+        let script = SavedScript(
+            name: "Background command",
+            kind: .sh,
+            source: "trap '' TERM; /bin/sleep 4 </dev/null >/dev/null 2>&1 & echo $!",
+            workingDirectory: root.path
+        )
+
+        let result = try await runner.run(script)
+
+        XCTAssertEqual(result.exitCode, 0)
+        let pid = try XCTUnwrap(pid_t(result.standardOutput.trimmingCharacters(in: .whitespacesAndNewlines)))
+        for _ in 0..<50 where kill(pid, 0) == 0 {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(kill(pid, 0), -1)
+        XCTAssertEqual(errno, ESRCH)
+    }
+
     func testInitializationRemovesOnlyAbandonedOwnedRunDirectories() throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)

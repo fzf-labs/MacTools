@@ -4,6 +4,8 @@ settings:
     SWIFT_INCLUDE_PATHS: $(BUILD_DIR)/../../SourcePackages/checkouts/Yams/Sources/CYaml/include
     OTHER_LDFLAGS: -framework Charts
 core:
+  sources:
+    - ../../Sources/PluginSupport/CommandRunner
   dependencies:
     - package: Yams
     - target: MacToolsFileSystem
