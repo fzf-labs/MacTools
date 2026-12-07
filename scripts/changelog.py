@@ -53,8 +53,13 @@ ALLOWED_LOWER_CAMEL_TOKENS = {
     "visionOS",
     "iPhone",
     "iPad",
+    "iPod",
+    "iMac",
     "iCloud",
+    "iTerm",
+    "iTerm2",
     "eGPU",
+    "ePub",
 }
 LOWER_CAMEL_RE = re.compile(r"\b[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*\b")
 CODE_FILE_EXTENSION_RE = re.compile(

@@ -89,7 +89,7 @@ class ChangelogValidationCommandTests(unittest.TestCase):
                         with self.assertRaises(changelog.ChangelogError):
                             changelog.parse_fragment(fragment)
 
-                good = "Improved Settings preference loading and macOS Window Layouts integration with GitHub and OpenAI."
+                good = "Improved Settings preference loading, iTerm2 themes, and macOS iPod/iMac support with GitHub and OpenAI."
                 fragment.write_text(f"---\nrelease: app\ntype: changed\n---\n\n{good}\n", encoding="utf-8")
                 parsed = changelog.parse_fragment(fragment)
                 self.assertEqual(parsed.entries, [good])
