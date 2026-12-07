@@ -165,7 +165,7 @@ final class TranslatorCoordinator {
         guard let sourceText = result.text?.trimmingCharacters(in: .whitespacesAndNewlines),
               !sourceText.isEmpty
         else {
-            if result.failureReason == TranslatorPanelError.permissionRequired.message(localization: localization) {
+            if result.requiresAccessibilityPermission {
                 setError(
                     .permissionRequired,
                     sourceText: nil,

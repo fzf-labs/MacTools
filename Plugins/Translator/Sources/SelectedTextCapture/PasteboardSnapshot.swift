@@ -18,21 +18,18 @@ struct PasteboardSnapshot {
         return PasteboardSnapshot(items: capturedItems)
     }
 
-    @discardableResult
-    func restore(to pasteboard: NSPasteboard) -> Bool {
-        pasteboard.clearContents()
-        guard !items.isEmpty else { return true }
-
-        var didRestoreAllData = true
-        let restoredItems = items.map { capturedTypes in
+    func restore(to pasteboard: NSPasteboard, ifUnchangedSince version: Int) -> Bool {
+        var restoredItems: [NSPasteboardItem] = []
+        for capturedTypes in items {
             let item = NSPasteboardItem()
             for (type, data) in capturedTypes {
-                if !item.setData(data, forType: type) {
-                    didRestoreAllData = false
-                }
+                guard item.setData(data, forType: type) else { return false }
             }
-            return item
+            restoredItems.append(item)
         }
-        return didRestoreAllData && pasteboard.writeObjects(restoredItems)
+
+        guard !Task.isCancelled, pasteboard.changeCount == version else { return false }
+        pasteboard.clearContents()
+        return restoredItems.isEmpty || pasteboard.writeObjects(restoredItems)
     }
 }

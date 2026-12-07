@@ -36,6 +36,36 @@ struct SelectedTextCaptureResult: Equatable, Sendable {
     let isEditable: Bool
     let sourceApplicationBundleID: String?
     let failureReason: String?
+    var requiresAccessibilityPermission = false
+
+    static func failure(
+        strategyID: SelectedTextCaptureStrategyID,
+        context: SelectedTextCaptureContext,
+        reason: String,
+        requiresAccessibilityPermission: Bool = false
+    ) -> SelectedTextCaptureResult {
+        SelectedTextCaptureResult(
+            text: nil,
+            strategyID: strategyID,
+            isEditable: false,
+            sourceApplicationBundleID: context.frontmostApplicationBundleID,
+            failureReason: reason,
+            requiresAccessibilityPermission: requiresAccessibilityPermission
+        )
+    }
+
+    static func permissionRequired(
+        strategyID: SelectedTextCaptureStrategyID,
+        context: SelectedTextCaptureContext,
+        localization: PluginLocalization
+    ) -> SelectedTextCaptureResult {
+        failure(
+            strategyID: strategyID,
+            context: context,
+            reason: localization.string("capture.error.permissionRequired", defaultValue: "需要辅助功能授权"),
+            requiresAccessibilityPermission: true
+        )
+    }
 
     static let missing = missing()
 
@@ -53,8 +83,11 @@ struct SelectedTextCaptureResult: Equatable, Sendable {
 }
 
 @MainActor
-protocol SelectedTextCapturing {
-    var strategyID: SelectedTextCaptureStrategyID { get }
-
+protocol SelectedTextCaptureProviding {
     func capture(context: SelectedTextCaptureContext) async -> SelectedTextCaptureResult
+}
+
+@MainActor
+protocol SelectedTextCapturing: SelectedTextCaptureProviding {
+    var strategyID: SelectedTextCaptureStrategyID { get }
 }

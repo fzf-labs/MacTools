@@ -558,8 +558,10 @@ final class AIAssistantPluginTests: XCTestCase {
         let reloaded = makePlugin(storage: storage, secretStore: secret, panelController: panel,
                                   modelHTTPClient: client, strategies: [StaticSelectionCapture(text: "sample")])
         reloaded.handleShortcutAction(id: "translate")
-        for _ in 0..<50 where panel.snapshot?.phase != .success {
-            await Task.yield()
+        let deadline = ContinuousClock.now + .seconds(5)
+        while panel.snapshot?.phase != .success, ContinuousClock.now < deadline {
+            if case .error = panel.snapshot?.phase { break }
+            try await Task.sleep(for: .milliseconds(10))
         }
 
         let recorded = await client.lastRequest()
@@ -895,7 +897,7 @@ final class AIAssistantPluginTests: XCTestCase {
 
     private func makePlugin(
         storage: AIAssistantInMemoryPluginStorage? = nil,
-        accessibilityTrustProvider: @escaping () -> Bool = { true },
+        accessibilityTrustProvider: @escaping @MainActor @Sendable () -> Bool = { true },
         secretStore: (any AIAssistantSecretStoring)? = nil,
         panelController: RecordingAIAssistantPanelController? = nil,
         clipboardTextProvider: @escaping () -> String? = { nil },

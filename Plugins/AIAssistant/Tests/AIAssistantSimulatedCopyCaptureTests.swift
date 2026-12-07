@@ -70,11 +70,35 @@ final class AIAssistantSimulatedCopyCaptureTests: XCTestCase {
             copyEventSender: sender,
             pasteboardProvider: { box.pasteboard },
             pasteboardChangeTimeout: pasteboardChangeTimeout,
+            waitForModifiers: { true },
             allowsSimulatedCopy: { true }
         )
     }
 
     // MARK: - Success path
+
+    func testPasteboardWritesWhileWaitingForModifiersAreNotCaptured() async {
+        let pasteboard = makePrivatePasteboard(content: "original")
+        let box = PasteboardBox(pasteboard)
+        let recorder = CallRecorder()
+        let capture = SimulatedCopySelectedTextCapture(
+            copyEventSender: { recorder.record($0) },
+            pasteboardProvider: { box.pasteboard },
+            pasteboardChangeTimeout: 0.02,
+            waitForModifiers: {
+                box.pasteboard.clearContents()
+                box.pasteboard.setString("copied before the event", forType: .string)
+                return true
+            },
+            allowsSimulatedCopy: { true }
+        )
+
+        let result = await capture.capture(context: .init(frontmostApplicationProcessIdentifier: 4242))
+
+        XCTAssertEqual(recorder.recordedCalls, [4242])
+        XCTAssertNil(result.text)
+        XCTAssertEqual(pasteboard.string(forType: .string), "copied before the event")
+    }
 
     func testConsentIsRecheckedBeforePostingCopy() async {
         let pasteboard = makePrivatePasteboard(content: "original")

@@ -20,7 +20,7 @@ final class SerializedAppleScriptRunner: @unchecked Sendable {
 
     static let defaultTimeout: TimeInterval = 1.0
 
-    private let gate = AppleScriptExecutionGate()
+    private let gate = SelectedTextSerialTurns()
     private let defaultTimeout: TimeInterval
 
     init(timeout: TimeInterval = SerializedAppleScriptRunner.defaultTimeout) {
@@ -114,70 +114,6 @@ final class SerializedAppleScriptRunner: @unchecked Sendable {
             guard let process, process.isRunning else { return }
             box.timeOutRun()
         }
-    }
-}
-
-/// Cancel-aware serialization for script runs: one run in flight at a time.
-///
-/// Mirrors `CaptureSerializationGate`: waiters are granted the turn in FIFO
-/// order, and a waiter whose task is cancelled while queued is dequeued and
-/// never granted the turn, so cancellation cannot wedge the gate.
-private actor AppleScriptExecutionGate {
-    private struct Waiter {
-        let id: UInt64
-        let continuation: CheckedContinuation<Bool, Never>
-    }
-
-    private var isBusy = false
-    private var waiters: [Waiter] = []
-    /// Markers for cancellations that raced ahead of continuation registration.
-    private var cancelledBeforeQueued: Set<UInt64> = []
-    private var nextWaiterID: UInt64 = 0
-
-    /// Returns true when the caller acquired this round's turn, false when the
-    /// caller was cancelled while waiting (it then owns no turn).
-    func waitTurn() async -> Bool {
-        if !isBusy {
-            isBusy = true
-            return true
-        }
-
-        let id = nextWaiterID
-        nextWaiterID += 1
-
-        return await withTaskCancellationHandler {
-            await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
-                if cancelledBeforeQueued.remove(id) != nil {
-                    continuation.resume(returning: false)
-                    return
-                }
-                waiters.append(Waiter(id: id, continuation: continuation))
-            }
-        } onCancel: {
-            Task { await self.cancelWaiter(id) }
-        }
-    }
-
-    func finishTurn() {
-        guard isBusy else { return }
-        guard let next = waiters.first else {
-            isBusy = false
-            return
-        }
-        waiters.removeFirst()
-        isBusy = true
-        next.continuation.resume(returning: true)
-    }
-
-    private func cancelWaiter(_ id: UInt64) {
-        guard let index = waiters.firstIndex(where: { $0.id == id }) else {
-            // Not queued yet: remember the cancellation so registration can
-            // resolve it immediately.
-            cancelledBeforeQueued.insert(id)
-            return
-        }
-        let waiter = waiters.remove(at: index)
-        waiter.continuation.resume(returning: false)
     }
 }
 

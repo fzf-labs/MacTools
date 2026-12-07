@@ -2,12 +2,6 @@ import AppKit
 import Foundation
 import MacToolsPluginKit
 
-/// Abstraction over text capture so the coordinator can be tested with a fake.
-@MainActor
-protocol SelectedTextCaptureProviding {
-    func capture(context: SelectedTextCaptureContext) async -> SelectedTextCaptureResult
-}
-
 /// Resolves a configured provider into a concrete completion handler.
 struct ResolvedAIProvider: Sendable {
     var title: String
@@ -230,7 +224,7 @@ final class AIAssistantCoordinator {
                 return
             }
             AIAssistantLog.capture.error("Capture failed, reason: \(result.failureReason ?? "missingSelection", privacy: .public)")
-            if result.failureReason == AIAssistantPanelError.permissionRequired.message(localization: localization) {
+            if result.requiresAccessibilityPermission {
                 setError(.permissionRequired, sourceText: nil)
             } else {
                 setError(.missingSelection, sourceText: nil)

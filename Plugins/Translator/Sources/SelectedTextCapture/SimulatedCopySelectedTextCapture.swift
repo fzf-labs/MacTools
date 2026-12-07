@@ -1,62 +1,78 @@
 import AppKit
-import ApplicationServices
-import Carbon
-import Foundation
 import MacToolsPluginKit
 
 struct SimulatedCopySelectedTextCapture: SelectedTextCapturing {
     let strategyID: SelectedTextCaptureStrategyID = .simulatedCopy
-    private let localization: PluginLocalization
 
-    init(localization: PluginLocalization = PluginLocalization(bundle: .main)) {
+    private static let gate = SelectedTextSerialTurns()
+    private let localization: PluginLocalization
+    private let pasteboardProvider: @MainActor () -> NSPasteboard
+    private let waitForModifiers: @MainActor () async -> Bool
+    private let copyEventSender: @MainActor (pid_t) -> Bool
+
+    init(
+        localization: PluginLocalization = PluginLocalization(bundle: .main),
+        pasteboardProvider: @escaping @MainActor () -> NSPasteboard = { .general },
+        waitForModifiers: @escaping @MainActor () async -> Bool = {
+            await SelectedTextCopy.waitForModifiersToClear(timeout: .milliseconds(300))
+        },
+        copyEventSender: @escaping @MainActor (pid_t) -> Bool = SelectedTextCopy.postCommandC(to:)
+    ) {
         self.localization = localization
+        self.pasteboardProvider = pasteboardProvider
+        self.waitForModifiers = waitForModifiers
+        self.copyEventSender = copyEventSender
     }
 
     func capture(context: SelectedTextCaptureContext) async -> SelectedTextCaptureResult {
+        guard !Task.isCancelled else { return .missing(localization: localization) }
         guard AccessibilityCheck.isTrusted() else {
-            return failure(
-                context: context,
-                reason: localization.string("capture.error.permissionRequired", defaultValue: "需要辅助功能授权")
-            )
+            return .permissionRequired(strategyID: strategyID, context: context, localization: localization)
         }
 
-        // When a shortcut such as Option-D triggers capture, the user may still be holding modifiers.
-        // Injecting Command-C immediately would combine physical and synthetic modifiers (for example,
-        // Command-Option-C) and fail to copy, so wait until the modifiers are released.
-        await waitForModifierKeysToClear()
+        guard let targetPID = context.frontmostApplicationProcessIdentifier,
+              targetPID > 0,
+              await Self.gate.waitTurn()
+        else { return .missing(localization: localization) }
+        defer { Task { await Self.gate.finishTurn() } }
 
-        let pasteboard = NSPasteboard.general
+        guard await waitForModifiers(), !Task.isCancelled else {
+            return .missing(localization: localization)
+        }
+
+        let pasteboard = pasteboardProvider()
+        let baseline = pasteboard.changeCount
         let snapshot = PasteboardSnapshot.capture(from: pasteboard)
-
-        pasteboard.clearContents()
-        let clearedChangeCount = pasteboard.changeCount
-        guard sendCommandC() else {
-            guard snapshot.restore(to: pasteboard) else {
-                return failure(
-                    context: context,
-                    reason: localization.string("capture.error.restorePasteboardFailed", defaultValue: "无法恢复剪贴板")
-                )
-            }
-            return failure(
+        guard !Task.isCancelled, pasteboard.changeCount == baseline else {
+            return .missing(localization: localization)
+        }
+        guard copyEventSender(targetPID) else {
+            return .failure(
+                strategyID: strategyID,
                 context: context,
                 reason: localization.string("capture.error.simulatedCopyFailed", defaultValue: "模拟复制失败")
             )
         }
 
-        await waitForPasteboardChange(from: clearedChangeCount, in: pasteboard)
-        let text = pasteboard.string(forType: .string)
-        guard snapshot.restore(to: pasteboard) else {
-            return failure(
+        guard let version = await SelectedTextCopy.firstChange(
+            after: baseline,
+            on: pasteboard,
+            timeout: .milliseconds(800),
+            settle: .milliseconds(30)
+        ), !Task.isCancelled else {
+            return .missing(localization: localization)
+        }
+
+        let text = SelectedTextCopy.text(on: pasteboard, at: version)
+        guard snapshot.restore(to: pasteboard, ifUnchangedSince: version) else {
+            return .failure(
+                strategyID: strategyID,
                 context: context,
                 reason: localization.string("capture.error.restorePasteboardFailed", defaultValue: "无法恢复剪贴板")
             )
         }
-
         guard let text, !text.isEmpty else {
-            return failure(
-                context: context,
-                reason: localization.string("capture.error.missingSelection", defaultValue: "未找到选中文本")
-            )
+            return .missing(localization: localization)
         }
 
         return SelectedTextCaptureResult(
@@ -65,63 +81,6 @@ struct SimulatedCopySelectedTextCapture: SelectedTextCapturing {
             isEditable: false,
             sourceApplicationBundleID: context.frontmostApplicationBundleID,
             failureReason: nil
-        )
-    }
-
-    private func waitForPasteboardChange(from clearedChangeCount: Int, in pasteboard: NSPasteboard) async {
-        let deadline = Date().addingTimeInterval(0.8)
-        while pasteboard.changeCount == clearedChangeCount && Date() < deadline {
-            try? await Task.sleep(nanoseconds: 25_000_000)
-        }
-
-        if pasteboard.changeCount != clearedChangeCount {
-            try? await Task.sleep(nanoseconds: 30_000_000)
-        }
-    }
-
-    private func waitForModifierKeysToClear() async {
-        let trackedModifiers: CGEventFlags = [.maskCommand, .maskAlternate, .maskControl, .maskShift]
-        let deadline = Date().addingTimeInterval(0.3)
-
-        while Date() < deadline {
-            let current = CGEventSource.flagsState(.combinedSessionState)
-            if current.intersection(trackedModifiers).isEmpty {
-                return
-            }
-
-            try? await Task.sleep(nanoseconds: 15_000_000)
-        }
-    }
-
-    private func sendCommandC() -> Bool {
-        guard let source = CGEventSource(stateID: .combinedSessionState),
-              let keyDown = CGEvent(
-                keyboardEventSource: source,
-                virtualKey: CGKeyCode(kVK_ANSI_C),
-                keyDown: true
-              ),
-              let keyUp = CGEvent(
-                keyboardEventSource: source,
-                virtualKey: CGKeyCode(kVK_ANSI_C),
-                keyDown: false
-              ) else {
-            return false
-        }
-
-        keyDown.flags = .maskCommand
-        keyUp.flags = .maskCommand
-        keyDown.post(tap: .cghidEventTap)
-        keyUp.post(tap: .cghidEventTap)
-        return true
-    }
-
-    private func failure(context: SelectedTextCaptureContext, reason: String) -> SelectedTextCaptureResult {
-        SelectedTextCaptureResult(
-            text: nil,
-            strategyID: strategyID,
-            isEditable: false,
-            sourceApplicationBundleID: context.frontmostApplicationBundleID,
-            failureReason: reason
         )
     }
 }

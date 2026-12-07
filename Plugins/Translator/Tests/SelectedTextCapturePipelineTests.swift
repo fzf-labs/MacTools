@@ -36,7 +36,7 @@ final class SelectedTextCapturePipelineTests: XCTestCase {
                     failureReason: nil
                 )
             ),
-        ])
+        ], allowsSimulatedCopy: { true })
 
         let result = await pipeline.capture(context: SelectedTextCaptureContext())
 
@@ -190,7 +190,8 @@ final class SelectedTextCapturePipelineTests: XCTestCase {
                     strategyID: .accessibility,
                     isEditable: false,
                     sourceApplicationBundleID: "com.example.secure",
-                    failureReason: "需要辅助功能授权"
+                    failureReason: "Please grant Accessibility access.",
+                    requiresAccessibilityPermission: true
                 )
             ),
             StubSelectedTextCapture(
@@ -211,7 +212,8 @@ final class SelectedTextCapturePipelineTests: XCTestCase {
         XCTAssertEqual(result.strategyID, .accessibility)
         XCTAssertFalse(result.isEditable)
         XCTAssertEqual(result.sourceApplicationBundleID, "com.example.secure")
-        XCTAssertEqual(result.failureReason, "需要辅助功能授权")
+        XCTAssertTrue(result.requiresAccessibilityPermission)
+        XCTAssertEqual(result.failureReason, "Please grant Accessibility access.")
     }
 
     func testReturnedTextIsTrimmed() async {
@@ -226,7 +228,7 @@ final class SelectedTextCapturePipelineTests: XCTestCase {
                     failureReason: nil
                 )
             ),
-        ])
+        ], allowsSimulatedCopy: { true })
 
         let result = await pipeline.capture(context: SelectedTextCaptureContext())
 
@@ -235,11 +237,48 @@ final class SelectedTextCapturePipelineTests: XCTestCase {
         XCTAssertEqual(result.sourceApplicationBundleID, "com.example.app")
         XCTAssertNil(result.failureReason)
     }
+
+    func testCancellingBrowserCaptureCancelsItsWorker() async {
+        let (started, startSignal) = AsyncStream<Void>.makeStream()
+        let (finished, finishSignal) = AsyncStream<Bool>.makeStream()
+        let capture = BrowserAppleScriptSelectedTextCapture(
+            executor: SuspendedBrowserAppleScriptExecutor(started: startSignal, finished: finishSignal),
+            timeout: 5
+        )
+        let task = Task { await capture.capture(context: .init(frontmostApplicationBundleID: "com.apple.Safari")) }
+        var starts = started.makeAsyncIterator()
+        _ = await starts.next()
+
+        task.cancel()
+
+        let result = await task.value
+        var completions = finished.makeAsyncIterator()
+        let workerWasCancelled = await completions.next()
+        XCTAssertNil(result.text)
+        XCTAssertNil(result.strategyID)
+        XCTAssertEqual(workerWasCancelled, true)
+    }
 }
 
 private struct StubBrowserAppleScriptExecutor: BrowserAppleScriptExecuting {
     func execute(_ script: String) async throws -> String? {
         "browser selection"
+    }
+}
+
+private struct SuspendedBrowserAppleScriptExecutor: BrowserAppleScriptExecuting {
+    let started: AsyncStream<Void>.Continuation
+    let finished: AsyncStream<Bool>.Continuation
+
+    func execute(_ script: String) async throws -> String? {
+        started.yield()
+        started.finish()
+        defer {
+            finished.yield(Task.isCancelled)
+            finished.finish()
+        }
+        try await Task.sleep(for: .seconds(5))
+        return "late selection"
     }
 }
 

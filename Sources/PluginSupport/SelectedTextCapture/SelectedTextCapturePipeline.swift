@@ -18,66 +18,46 @@ struct SelectedTextCapturePipeline: SelectedTextCaptureProviding {
     }
 
     static func live(
-        localization: PluginLocalization = PluginLocalization(bundle: .main),
-        allowsSimulatedCopy: @escaping @MainActor @Sendable () -> Bool = { false }
+        localization: PluginLocalization,
+        allowsSimulatedCopy: @escaping @MainActor @Sendable () -> Bool,
+        simulatedCopy: any SelectedTextCapturing
     ) -> SelectedTextCapturePipeline {
         SelectedTextCapturePipeline(strategies: [
             AccessibilitySelectedTextCapture(localization: localization),
             BrowserAppleScriptSelectedTextCapture(executor: BrowserAppleScriptExecutor(), localization: localization),
-            SimulatedCopySelectedTextCapture(localization: localization, allowsSimulatedCopy: allowsSimulatedCopy),
+            simulatedCopy,
         ], localization: localization, allowsSimulatedCopy: allowsSimulatedCopy)
     }
 
     func capture(context: SelectedTextCaptureContext) async -> SelectedTextCaptureResult {
-        if AppCaptureCompatibility.supportsAppleScriptSelection(context.frontmostApplicationBundleID) {
-            return await captureBrowserSelection(context: context)
-        }
+        guard !Task.isCancelled else { return .missing(localization: localization) }
+        let prefersBrowser = AppCaptureCompatibility.supportsAppleScriptSelection(context.frontmostApplicationBundleID)
 
-        return await captureInOrder(strategies: strategies, context: context)
-    }
-
-    private func captureBrowserSelection(context: SelectedTextCaptureContext) async -> SelectedTextCaptureResult {
-        let browserStrategy = strategies.first { $0.strategyID == .browserAppleScript }
-        let fallbackStrategies = strategies.filter { $0.strategyID != .browserAppleScript }
-
-        if let browserStrategy {
-            let result = await browserStrategy.capture(context: context)
+        if prefersBrowser, let browser = strategies.first(where: { $0.strategyID == .browserAppleScript }) {
+            let result = await browser.capture(context: context)
+            guard !Task.isCancelled else { return .missing(localization: localization) }
             if let success = successfulResult(from: result) {
                 return success
             }
         }
 
-        return await captureInOrder(strategies: fallbackStrategies, context: context)
-    }
-
-    private func captureInOrder(
-        strategies: [any SelectedTextCapturing],
-        context: SelectedTextCaptureContext
-    ) async -> SelectedTextCaptureResult {
         var permissionRequiredResult: SelectedTextCaptureResult?
-        let permissionRequiredMessage = AIAssistantPanelError.permissionRequired.message(localization: localization)
-
         for strategy in strategies {
             guard !Task.isCancelled else { return .missing(localization: localization) }
+            if prefersBrowser && strategy.strategyID == .browserAppleScript { continue }
             if strategy.strategyID == .simulatedCopy && !allowsSimulatedCopy() { continue }
+
             let result = await strategy.capture(context: context)
-            guard let success = successfulResult(from: result) else {
-                if permissionRequiredResult == nil,
-                   result.failureReason == permissionRequiredMessage {
-                    permissionRequiredResult = result
-                }
-
-                continue
+            guard !Task.isCancelled else { return .missing(localization: localization) }
+            if let success = successfulResult(from: result) {
+                return success
             }
-
-            return success
+            if permissionRequiredResult == nil && result.requiresAccessibilityPermission {
+                permissionRequiredResult = result
+            }
         }
 
-        if let permissionRequiredResult {
-            return permissionRequiredResult
-        }
-
-        return .missing(localization: localization)
+        return permissionRequiredResult ?? .missing(localization: localization)
     }
 
     private func successfulResult(from result: SelectedTextCaptureResult) -> SelectedTextCaptureResult? {

@@ -66,8 +66,8 @@ final class AIAssistantPlugin:
     private var providerEditorRevision = 0
     private var promptEditorRevision = 0
     private var credentialAuthorization: PortableCredentialAuthorization { .init(storage: storage) }
-    private let accessibilityTrustProvider: () -> Bool
-    private let accessibilityTrustRequester: (Bool) -> Bool
+    private let accessibilityTrustProvider: @MainActor () -> Bool
+    private let accessibilityTrustRequester: @MainActor (Bool) -> Bool
     private let secretStore: any AIAssistantSecretStoring
     private let panelController: any AIAssistantPanelControlling
     private let selectedTextCapturePipeline: SelectedTextCapturePipeline
@@ -86,8 +86,8 @@ final class AIAssistantPlugin:
 
     init(
         context: PluginRuntimeContext = PluginRuntimeContext(pluginID: AIAssistantConstants.pluginID),
-        accessibilityTrustProvider: @escaping () -> Bool = AccessibilityCheck.isTrusted,
-        accessibilityTrustRequester: @escaping (Bool) -> Bool = AccessibilityCheck.requestTrust,
+        accessibilityTrustProvider: @escaping @MainActor () -> Bool = AccessibilityCheck.isTrusted,
+        accessibilityTrustRequester: @escaping @MainActor (Bool) -> Bool = AccessibilityCheck.requestTrust,
         secretStore: any AIAssistantSecretStoring = AIAssistantSecretStore(),
         panelController: (any AIAssistantPanelControlling)? = nil,
         selectedTextCapturePipeline: SelectedTextCapturePipeline? = nil,
@@ -104,9 +104,16 @@ final class AIAssistantPlugin:
         self.accessibilityTrustRequester = accessibilityTrustRequester
         self.secretStore = secretStore
         self.panelController = panelController ?? AIAssistantPanelController(localization: localization)
+        let allowsSimulatedCopy: @MainActor @Sendable () -> Bool = {
+            context.storage.bool(forKey: AIAssistantConstants.StorageKey.allowsSimulatedCopy)
+        }
         self.selectedTextCapturePipeline = selectedTextCapturePipeline ?? .live(
             localization: localization,
-            allowsSimulatedCopy: { context.storage.bool(forKey: AIAssistantConstants.StorageKey.allowsSimulatedCopy) }
+            allowsSimulatedCopy: allowsSimulatedCopy,
+            simulatedCopy: SimulatedCopySelectedTextCapture(
+                localization: localization,
+                allowsSimulatedCopy: allowsSimulatedCopy
+            )
         )
         self.providerFactoryOverride = providerFactoryOverride
         self.modelClient = OpenAICompatibleClient(httpClient: modelHTTPClient, localization: localization)

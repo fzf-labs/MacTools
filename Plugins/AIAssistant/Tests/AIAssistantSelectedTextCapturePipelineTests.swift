@@ -3,6 +3,29 @@ import XCTest
 
 @MainActor
 final class AIAssistantSelectedTextCapturePipelineTests: XCTestCase {
+    func testCancelledCaptureDiscardsResultAndSkipsCopy() async {
+        let cases: [(String, SelectedTextCaptureStrategyID)] = [
+            ("com.apple.Safari", .browserAppleScript),
+            ("com.example.editor", .accessibility),
+        ]
+        for (bundleID, strategyID) in cases {
+            for text in [nil, "late selection"] as [String?] {
+                let copy = CountingSimulatedCopy()
+                let capture = CancellingCapture(strategyID: strategyID, text: text)
+                let strategies: [any SelectedTextCapturing] = strategyID == .browserAppleScript
+                    ? [copy, capture] : [capture, copy]
+                let pipeline = SelectedTextCapturePipeline(
+                    strategies: strategies,
+                    allowsSimulatedCopy: { true }
+                )
+                let context = SelectedTextCaptureContext(frontmostApplicationBundleID: bundleID)
+                let result = await Task { await pipeline.capture(context: context) }.value
+                XCTAssertNil(result.text)
+                XCTAssertEqual(copy.callCount, 0)
+            }
+        }
+    }
+
     func testConsentRevokedDuringEarlierCapturePreventsSimulatedCopy() async {
         let copy = CountingSimulatedCopy()
         var enabled = true
@@ -31,6 +54,22 @@ final class AIAssistantSelectedTextCapturePipelineTests: XCTestCase {
         let enabledResult = await pipeline.capture(context: context)
         XCTAssertEqual(enabledResult.text, "copied")
         XCTAssertEqual(copy.callCount, 1)
+    }
+}
+
+private struct CancellingCapture: SelectedTextCapturing {
+    let strategyID: SelectedTextCaptureStrategyID
+    let text: String?
+
+    func capture(context: SelectedTextCaptureContext) async -> SelectedTextCaptureResult {
+        withUnsafeCurrentTask { $0?.cancel() }
+        return SelectedTextCaptureResult(
+            text: text,
+            strategyID: strategyID,
+            isEditable: false,
+            sourceApplicationBundleID: context.frontmostApplicationBundleID,
+            failureReason: nil
+        )
     }
 }
 

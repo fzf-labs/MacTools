@@ -715,7 +715,7 @@ final class TranslatorPluginTests: XCTestCase {
 
     private func makePlugin(
         storage: TranslatorInMemoryPluginStorage? = nil,
-        accessibilityTrustProvider: @escaping () -> Bool = { true },
+        accessibilityTrustProvider: @escaping @MainActor @Sendable () -> Bool = { true },
         secretStore: (any TranslatorSecretStoring)? = nil,
         selectTranslationStarter: (() -> Void)? = nil
     ) -> TranslatorPlugin {

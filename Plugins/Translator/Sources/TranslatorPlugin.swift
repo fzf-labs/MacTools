@@ -83,8 +83,8 @@ final class TranslatorPlugin:
     private var appleLanguagePacksTask: Task<Void, Never>?
     private var appleLanguagePacksStatus: AppleTranslationLanguagePackStatus?
     private var credentialAuthorization: PortableCredentialAuthorization { .init(storage: storage) }
-    private let accessibilityTrustProvider: () -> Bool
-    private let accessibilityTrustRequester: (Bool) -> Bool
+    private let accessibilityTrustProvider: @MainActor () -> Bool
+    private let accessibilityTrustRequester: @MainActor (Bool) -> Bool
     private let screenRecordingPermissionProvider: () -> Bool
     private let selectTranslationStarter: (() -> Void)?
     private let screenshotTranslationStarter: (() -> Void)?
@@ -109,8 +109,8 @@ final class TranslatorPlugin:
 
     init(
         context: PluginRuntimeContext = PluginRuntimeContext(pluginID: TranslatorConstants.pluginID),
-        accessibilityTrustProvider: @escaping () -> Bool = AccessibilityCheck.isTrusted,
-        accessibilityTrustRequester: @escaping (Bool) -> Bool = AccessibilityCheck.requestTrust,
+        accessibilityTrustProvider: @escaping @MainActor () -> Bool = AccessibilityCheck.isTrusted,
+        accessibilityTrustRequester: @escaping @MainActor (Bool) -> Bool = AccessibilityCheck.requestTrust,
         screenRecordingPermissionProvider: @escaping () -> Bool = { CGPreflightScreenCaptureAccess() },
         selectTranslationStarter: (() -> Void)? = nil,
         screenshotTranslationStarter: (() -> Void)? = nil,
@@ -134,7 +134,11 @@ final class TranslatorPlugin:
         self.screenshotTranslationStarter = screenshotTranslationStarter
         self.secretStore = secretStore
         self.panelController = panelController ?? TranslatorPanelController(localization: localization)
-        self.selectedTextCapturePipeline = selectedTextCapturePipeline ?? .live(localization: localization)
+        self.selectedTextCapturePipeline = selectedTextCapturePipeline ?? .live(
+            localization: localization,
+            allowsSimulatedCopy: { true },
+            simulatedCopy: SimulatedCopySelectedTextCapture(localization: localization)
+        )
         self.screenshotRegionCapturer = screenshotRegionCapturer
         self.screenshotRegionCapturerFactory = screenshotRegionCapturerFactory ?? { permissionProvider in
             ScreenshotRegionCapturer(screenRecordingPermissionProvider: permissionProvider)

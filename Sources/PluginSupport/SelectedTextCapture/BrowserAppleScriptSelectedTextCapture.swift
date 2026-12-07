@@ -51,7 +51,15 @@ struct BrowserAppleScriptSelectedTextCapture: SelectedTextCapturing {
 
         let selectedText: String?
         do {
-            selectedText = try await executeWithTimeout(script)
+            let executor = executor
+            selectedText = try await SelectedTextDeadline.run(
+                timeout: .seconds(timeout.isFinite ? max(0, timeout) : 0.2),
+                timeoutError: BrowserAppleScriptExecutionError.timeout
+            ) {
+                try await executor.execute(script)
+            }
+        } catch is CancellationError {
+            return .missing(localization: localization)
         } catch BrowserAppleScriptExecutionError.timeout {
             return failure(
                 context: context,
@@ -80,33 +88,6 @@ struct BrowserAppleScriptSelectedTextCapture: SelectedTextCapturing {
         )
     }
 
-    private func executeWithTimeout(_ script: String) async throws -> String? {
-        let executor = executor
-        let timeoutNanoseconds = Self.timeoutNanoseconds(for: timeout)
-
-        return try await withCheckedThrowingContinuation { continuation in
-            let box = BrowserAppleScriptContinuationBox()
-            let operation = Task {
-                do {
-                    let result = try await executor.execute(script)
-                    box.resume(continuation, returning: result)
-                } catch {
-                    box.resume(continuation, throwing: error)
-                }
-            }
-
-            Task {
-                try? await Task.sleep(nanoseconds: timeoutNanoseconds)
-                operation.cancel()
-                box.resume(continuation, throwing: BrowserAppleScriptExecutionError.timeout)
-            }
-        }
-    }
-
-    private static func timeoutNanoseconds(for timeout: TimeInterval) -> UInt64 {
-        UInt64(max(timeout, 0) * 1_000_000_000)
-    }
-
     private func script(bundleID: String) -> String? {
         if AppCaptureCompatibility.isSafari(bundleID) {
             return """
@@ -130,41 +111,6 @@ struct BrowserAppleScriptSelectedTextCapture: SelectedTextCapturing {
     }
 
     private func failure(context: SelectedTextCaptureContext, reason: String) -> SelectedTextCaptureResult {
-        SelectedTextCaptureResult(
-            text: nil,
-            strategyID: strategyID,
-            isEditable: false,
-            sourceApplicationBundleID: context.frontmostApplicationBundleID,
-            failureReason: reason
-        )
-    }
-}
-
-private final class BrowserAppleScriptContinuationBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var didResume = false
-
-    func resume(
-        _ continuation: CheckedContinuation<String?, any Error>,
-        returning value: String?
-    ) {
-        lock.lock()
-        defer { lock.unlock() }
-
-        guard !didResume else { return }
-        didResume = true
-        continuation.resume(returning: value)
-    }
-
-    func resume(
-        _ continuation: CheckedContinuation<String?, any Error>,
-        throwing error: any Error
-    ) {
-        lock.lock()
-        defer { lock.unlock() }
-
-        guard !didResume else { return }
-        didResume = true
-        continuation.resume(throwing: error)
+        .failure(strategyID: strategyID, context: context, reason: reason)
     }
 }

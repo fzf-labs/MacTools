@@ -12,7 +12,7 @@ final class PasteboardSnapshotTests: XCTestCase {
 
         pasteboard.clearContents()
         pasteboard.setString("changed", forType: .string)
-        let didRestore = snapshot.restore(to: pasteboard)
+        let didRestore = snapshot.restore(to: pasteboard, ifUnchangedSince: pasteboard.changeCount)
 
         XCTAssertTrue(didRestore)
         XCTAssertEqual(pasteboard.string(forType: .string), "original")
@@ -25,7 +25,7 @@ final class PasteboardSnapshotTests: XCTestCase {
         let snapshot = PasteboardSnapshot.capture(from: pasteboard)
 
         pasteboard.setString("changed", forType: .string)
-        let didRestore = snapshot.restore(to: pasteboard)
+        let didRestore = snapshot.restore(to: pasteboard, ifUnchangedSince: pasteboard.changeCount)
 
         XCTAssertTrue(didRestore)
         XCTAssertTrue(pasteboard.pasteboardItems?.isEmpty ?? true)
@@ -47,7 +47,7 @@ final class PasteboardSnapshotTests: XCTestCase {
 
         pasteboard.clearContents()
         pasteboard.setString("changed", forType: .string)
-        let didRestore = snapshot.restore(to: pasteboard)
+        let didRestore = snapshot.restore(to: pasteboard, ifUnchangedSince: pasteboard.changeCount)
 
         XCTAssertTrue(didRestore)
         let items = pasteboard.pasteboardItems ?? []
@@ -55,6 +55,26 @@ final class PasteboardSnapshotTests: XCTestCase {
         XCTAssertEqual(items[0].string(forType: .string), "plain")
         XCTAssertEqual(items[0].data(forType: .html), Data("html".utf8))
         XCTAssertEqual(items[1].string(forType: .fileURL), "file")
+    }
+
+    func testRestorationPreservesNewerPasteboardWrites() {
+        let pasteboard = NSPasteboard(name: uniquePasteboardName())
+        pasteboard.clearContents()
+        pasteboard.setString("original", forType: .string)
+        let snapshot = PasteboardSnapshot.capture(from: pasteboard)
+
+        pasteboard.clearContents()
+        pasteboard.setString("captured", forType: .string)
+        let capturedVersion = pasteboard.changeCount
+        for replacement in ["first new copy", "second new copy", "captured"] {
+            pasteboard.clearContents()
+            pasteboard.setString(replacement, forType: .string)
+            let newerVersion = pasteboard.changeCount
+
+            XCTAssertFalse(snapshot.restore(to: pasteboard, ifUnchangedSince: capturedVersion))
+            XCTAssertEqual(pasteboard.changeCount, newerVersion)
+            XCTAssertEqual(pasteboard.string(forType: .string), replacement)
+        }
     }
 
     private func uniquePasteboardName() -> NSPasteboard.Name {
