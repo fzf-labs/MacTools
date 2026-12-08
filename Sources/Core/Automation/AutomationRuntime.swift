@@ -147,8 +147,14 @@ final class AutomationRuntime {
            eventDate.timeIntervalSince(previous) < deduplicationInterval {
             return
         }
-        lastDelivery[key] = eventDate
-        pruneDeliveries(referenceDate: eventDate)
+        let watermark: Date
+        if let previous = lastDelivery[key], previous > eventDate {
+            watermark = previous
+        } else {
+            watermark = eventDate
+        }
+        lastDelivery[key] = watermark
+        pruneDeliveries(referenceDate: watermark)
 
         guard let workflow = workflowStore.workflow(id: rule.workflowID) else {
             recordSkipped(

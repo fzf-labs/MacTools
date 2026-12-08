@@ -1825,27 +1825,7 @@ private struct CloudPreferencesSyncSettingsRow: View {
     }
 
     private func preferencesBackupErrorMessage(_ error: Error) -> String {
-        switch error as? PreferencesBackupError {
-        case let .unsupportedFormatVersion(version):
-            AppL10n.preferencesBackupFormat(
-                "preferencesBackup.error.unsupportedFormat",
-                defaultValue: "不支持的偏好设置备份版本（%d）。",
-                version
-            )
-        case .invalidApplicationPreferences:
-            AppL10n.preferencesBackup(
-                "preferencesBackup.error.invalidApplicationPreferences",
-                defaultValue: "备份中的应用偏好设置无效。"
-            )
-        case let .fileTooLarge(maximumBytes):
-            AppL10n.preferencesBackupFormat(
-                "preferencesBackup.error.fileTooLarge",
-                defaultValue: "偏好设置备份不能超过 %d MB。",
-                maximumBytes / (1024 * 1024)
-            )
-        case nil:
-            error.localizedDescription
-        }
+        PreferencesImportController.errorMessage(error)
     }
 }
 

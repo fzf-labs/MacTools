@@ -129,8 +129,8 @@ final class CLIActionDiscovery {
             guard parameters.count == definition.parameters.count else { continue }
             let id = try identifier(entry.reference)
             // Definition-level copy, not preset titles/subtitles that may contain saved values.
-            let record = CLIActionDescription(id: id, title: sanitized(definition.title),
-                                              description: sanitized(definition.description),
+            let record = CLIActionDescription(id: id, title: Self.sanitized(definition.title),
+                                              description: Self.sanitized(definition.description),
                                               parameterSchemaVersion: definition.parameterSchemaVersion,
                                               parameters: parameters,
                                               executionSupported: executionEligible(
@@ -209,7 +209,7 @@ final class CLIActionDiscovery {
         return "\(reference.key.id)@\(digest)"
     }
 
-    private func sanitized(_ value: String) -> String {
+    static func sanitized(_ value: String) -> String {
         var result = ""
         var bytes = 0
         for scalar in value.unicodeScalars.prefix(CLIDiscoveryLimits.maximumTextBytes * 2) {

@@ -196,9 +196,24 @@ final class MenuBarPanelContainerController<Content: View>: NSViewController {
 }
 
 private final class MenuBarPanelBackgroundView: NSView {
+    private struct ShellCacheKey: Equatable {
+        let themeRevision: UInt64
+        let variant: MenuBarPanelPresentationVariant
+        let isDark: Bool
+        let reducesTransparency: Bool
+    }
+
+    private struct PanelColorCacheKey: Equatable {
+        let themeRevision: UInt64
+        let isDark: Bool
+        let increasesContrast: Bool
+    }
+
     private let themeStore: MenuBarPanelThemeStore
     private var effectView: NSView?
     private var appliedShell: MenuBarPanelShell?
+    private var cachedShellKey: ShellCacheKey?
+    private var cachedPanelColor: (key: PanelColorCacheKey, color: NSColor)?
 
     init(themeStore: MenuBarPanelThemeStore) {
         self.themeStore = themeStore
@@ -258,26 +273,45 @@ private final class MenuBarPanelBackgroundView: NSView {
 
     private func resolvedShell() -> MenuBarPanelShell {
         let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        let key = ShellCacheKey(
+            themeRevision: themeStore.revision,
+            variant: .stored(),
+            isDark: isDark,
+            reducesTransparency: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        )
+        if cachedShellKey == key, let appliedShell {
+            return appliedShell
+        }
+        cachedShellKey = key
         let appearance: MenuBarPanelThemeAppearance = isDark ? .dark : .light
         return MenuBarPanelChromeResolver.shell(
-            variant: .stored(),
+            variant: key.variant,
             usesCustomTheme: themeStore.selectedDefinition(for: appearance) != nil,
-            reducesTransparency: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency,
+            reducesTransparency: key.reducesTransparency,
             supportsNativeGlass: MenuBarPanelChromeResolver.supportsNativeGlass
         )
     }
 
     private func panelColor() -> NSColor {
         let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        let increasesContrast = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+        let key = PanelColorCacheKey(
+            themeRevision: themeStore.revision,
+            isDark: isDark,
+            increasesContrast: increasesContrast
+        )
+        if let cachedPanelColor, cachedPanelColor.key == key {
+            return cachedPanelColor.color
+        }
         let appearance: MenuBarPanelThemeAppearance = isDark ? .dark : .light
         let style = MenuBarPanelThemeResolver.resolve(
             definition: themeStore.selectedDefinition(for: appearance),
             colorScheme: isDark ? .dark : .light,
-            contrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
-                ? .increased
-                : .standard
+            contrast: increasesContrast ? .increased : .standard
         )
-        return NSColor(style.surfaces.panel)
+        let color = NSColor(style.surfaces.panel)
+        cachedPanelColor = (key, color)
+        return color
     }
 
     private func makeEffectView(for shell: MenuBarPanelShell) -> NSView? {
@@ -346,8 +380,6 @@ enum MenuBarPopoverGeometry {
 final class MenuBarPanelPresenter: NSObject {
     static let popoverBehavior: NSPopover.Behavior = .applicationDefined
 
-    private typealias PanelKind = MenuBarPanelTab
-
     private let pluginHost: PluginHost
     private let appUpdater: AppUpdater
     private let menuBarPanelThemeStore: MenuBarPanelThemeStore
@@ -371,7 +403,7 @@ final class MenuBarPanelPresenter: NSObject {
     private var runtimeLocaleCancellable: AnyCancellable?
     private var heightRefreshCancellables: Set<AnyCancellable> = []
     private var keyboardShortcutMonitor: Any?
-    private var selectedPanel: PanelKind = .components
+    private var selectedPanel: MenuBarPanelTab = .components
     private var panelContentSize = NSSize(
         width: MenuBarPanelLayout.baseWidth,
         height: MenuBarPanelLayout.minimumPanelHeight
@@ -505,7 +537,7 @@ final class MenuBarPanelPresenter: NSObject {
             onPresentDiskCleanConfiguration: onPresentDiskCleanConfiguration,
             onPresentLaunchControlConfiguration: onPresentLaunchControlConfiguration
         )
-        scheduleHeightRefresh(for: tab(for: selectedPanel))
+        scheduleHeightRefresh(for: selectedPanel)
     }
 
     #if DEBUG
@@ -518,7 +550,7 @@ final class MenuBarPanelPresenter: NSObject {
     }
 
     var debugSelectedTabForTests: MenuBarPanelTab {
-        tab(for: selectedPanel)
+        selectedPanel
     }
 
     var debugPanelModelForTests: MenuBarUnifiedPanelModel { panelModel }
@@ -570,7 +602,7 @@ final class MenuBarPanelPresenter: NSObject {
         let panel = MenuBarPanelTab(id: id)
         if shouldToggle,
            popover.isShown,
-           tab(for: selectedPanel).id == id {
+           selectedPanel.id == id {
             if panelModel.preventDismissalWhileEditing() {
                 focus(popover)
             } else {
@@ -675,11 +707,11 @@ final class MenuBarPanelPresenter: NSObject {
             || MenuBarPanelWindowRegistry.containsAuxiliaryPanelWindow(window)
     }
 
-    private func toggle(_ panel: PanelKind, relativeTo anchorView: NSView) {
+    private func toggle(_ panel: MenuBarPanelTab, relativeTo anchorView: NSView) {
         let action = MenuBarPanelToggleAction.resolve(
             isPanelShown: popover.isShown,
-            selectedTab: tab(for: selectedPanel),
-            requestedTab: tab(for: panel)
+            selectedTab: selectedPanel,
+            requestedTab: panel
         )
 
         if action == .close {
@@ -694,33 +726,33 @@ final class MenuBarPanelPresenter: NSObject {
         present(panel, relativeTo: anchorView)
     }
 
-    private func present(_ panel: PanelKind, relativeTo anchorView: NSView, animates: Bool = false) {
+    private func present(_ panel: MenuBarPanelTab, relativeTo anchorView: NSView, animates: Bool = false) {
         let presentation = AppLog.performance.beginInterval(
             "Panel presentation", id: AppLog.performance.makeSignpostID()
         )
         defer { AppLog.performance.endInterval("Panel presentation", presentation) }
         let action = MenuBarPanelPresentationAction.resolve(
             isPanelShown: popover.isShown,
-            selectedTab: tab(for: selectedPanel),
-            requestedTab: tab(for: panel)
+            selectedTab: selectedPanel,
+            requestedTab: panel
         )
         selectedPanel = panel
         updateContent(
-            selectedTab: tab(for: panel),
+            selectedTab: panel,
             screen: anchorView.window?.screen ?? NSScreen.main,
             isPanelVisible: true
         )
-        updatePanelSurfaceVisibility(for: tab(for: panel), isPanelVisible: true)
+        updatePanelSurfaceVisibility(for: panel, isPanelVisible: true)
 
         if action != .open {
             focus(popover)
-            scheduleHeightRefresh(for: tab(for: panel))
+            scheduleHeightRefresh(for: panel)
             return
         }
 
         isHoverPanelPresentation = animates
         show(popover, relativeTo: anchorView, animates: animates)
-        scheduleHeightRefresh(for: tab(for: panel))
+        scheduleHeightRefresh(for: panel)
     }
 
     private func configure(_ popover: NSPopover) {
@@ -1120,7 +1152,7 @@ final class MenuBarPanelPresenter: NSObject {
             return
         }
 
-        selectedPanel = panelKind(for: tab)
+        selectedPanel = tab
         pluginHost.rememberMenuBarPanelSelection(id: tab.id)
         updateContent(
             selectedTab: tab,
@@ -1173,7 +1205,7 @@ final class MenuBarPanelPresenter: NSObject {
     }
 
     private func refreshHeight(for tab: MenuBarPanelTab) {
-        guard tab == self.tab(for: selectedPanel) else {
+        guard tab == selectedPanel else {
             return
         }
 
@@ -1201,7 +1233,7 @@ final class MenuBarPanelPresenter: NSObject {
             return
         }
 
-        refreshHeight(for: tab(for: selectedPanel))
+        refreshHeight(for: selectedPanel)
     }
 
     private func resolveContentHeight(
@@ -1237,9 +1269,6 @@ final class MenuBarPanelPresenter: NSObject {
         }
         return MenuBarPanelHeightResolution(contentHeight: height, maximumFeatureListHeight: maximumFeatureListHeight)
     }
-
-    private func tab(for panel: PanelKind) -> MenuBarPanelTab { panel }
-    private func panelKind(for tab: MenuBarPanelTab) -> PanelKind { tab }
 
     private func updatePanelSurfaceVisibility(for tab: MenuBarPanelTab, isPanelVisible: Bool) {
         contentPresentation.setVisible(isPanelVisible)
@@ -1277,12 +1306,12 @@ extension MenuBarPanelPresenter: NSPopoverDelegate {
             removeKeyboardShortcutMonitorIfNeeded()
             cleanupHoverAnchor()
             updateContent(
-                selectedTab: tab(for: selectedPanel),
+                selectedTab: selectedPanel,
                 screen: NSScreen.main,
                 isPanelVisible: false
             )
             updatePanelSurfaceVisibility(
-                for: tab(for: selectedPanel),
+                for: selectedPanel,
                 isPanelVisible: false
             )
             onAllPanelsClosed()

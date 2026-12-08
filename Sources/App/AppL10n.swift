@@ -117,9 +117,24 @@ enum FeatureL10n {
         )
     }
 
+    private static let joinedFormatterLock = NSLock()
+    nonisolated(unsafe) private static var cachedJoinedFormatters: [String: ListFormatter] = [:]
+
     static func joined(_ values: [String]) -> String {
-        let formatter = ListFormatter()
-        formatter.locale = PluginRuntimeLocalization.locale
+        guard values.count > 1 else {
+            return values.first ?? ""
+        }
+        let locale = PluginRuntimeLocalization.locale
+        let key = locale.identifier
+        let formatter: ListFormatter = joinedFormatterLock.withLock {
+            if let existing = cachedJoinedFormatters[key] {
+                return existing
+            }
+            let created = ListFormatter()
+            created.locale = locale
+            cachedJoinedFormatters[key] = created
+            return created
+        }
         return formatter.string(from: values) ?? values.joined(separator: ", ")
     }
 }

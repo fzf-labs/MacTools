@@ -34,6 +34,9 @@ final class CommandPaletteRecentStore: ObservableObject {
     private(set) var loadError: String?
 
     private let defaults: any CommandPaletteRecentPersisting
+    private var cachedPayload: (data: Data, references: [ActionReference], error: String?)?
+    private static let decoder = JSONDecoder()
+    private static let encoder = JSONEncoder()
 
     convenience init(userDefaults: UserDefaults = .standard) {
         self.init(defaults: userDefaults)
@@ -44,9 +47,13 @@ final class CommandPaletteRecentStore: ObservableObject {
         let enabled = Self.loadEnabledState(defaults: defaults)
         isEnabled = enabled
         let loaded = Self.loadReferences(defaults: defaults)
+        if let data = defaults.object(forKey: DefaultsKey.references) as? Data {
+            cachedPayload = (data, loaded.references, loaded.error)
+        }
         references = enabled ? loaded.references : []
         loadError = enabled ? loaded.error : nil
         if !enabled {
+            cachedPayload = nil
             defaults.removeObject(forKey: DefaultsKey.references)
         }
     }
@@ -68,7 +75,7 @@ final class CommandPaletteRecentStore: ObservableObject {
             return false
         }
 
-        let loaded = Self.loadReferences(defaults: defaults)
+        let loaded = loadCurrentReferences()
         guard loaded.error == nil else {
             references = []
             loadError = loaded.error
@@ -112,7 +119,7 @@ final class CommandPaletteRecentStore: ObservableObject {
             return []
         }
 
-        let loaded = Self.loadReferences(defaults: defaults)
+        let loaded = loadCurrentReferences()
         guard loaded.error == nil else {
             if !references.isEmpty {
                 references = []
@@ -160,8 +167,10 @@ final class CommandPaletteRecentStore: ObservableObject {
         defaults.removeObject(forKey: DefaultsKey.references)
         guard defaults.object(forKey: DefaultsKey.references) == nil else {
             restore(previousValue, forKey: DefaultsKey.references)
+            cachedPayload = nil
             return false
         }
+        cachedPayload = nil
         references.removeAll()
         loadError = nil
         return true
@@ -188,10 +197,11 @@ final class CommandPaletteRecentStore: ObservableObject {
 
         isEnabled = enabled
         if enabled {
-            let loaded = Self.loadReferences(defaults: defaults)
+            let loaded = loadCurrentReferences()
             references = loaded.references
             loadError = loaded.error
         } else {
+            cachedPayload = nil
             references.removeAll()
             loadError = nil
         }
@@ -210,7 +220,7 @@ final class CommandPaletteRecentStore: ObservableObject {
         }
 
         do {
-            let data = try JSONEncoder().encode(
+            let data = try Self.encoder.encode(
                 Envelope(
                     formatVersion: Self.currentFormatVersion,
                     references: updated
@@ -221,14 +231,33 @@ final class CommandPaletteRecentStore: ObservableObject {
             defaults.set(data, forKey: DefaultsKey.references)
             guard defaults.data(forKey: DefaultsKey.references) == data else {
                 restore(previousValue, forKey: DefaultsKey.references)
+                cachedPayload = nil
                 return false
             }
+            cachedPayload = (data, updated, nil)
             references = updated
             loadError = nil
             return true
         } catch {
             return false
         }
+    }
+
+    private func loadCurrentReferences() -> (references: [ActionReference], error: String?) {
+        guard let storedValue = defaults.object(forKey: DefaultsKey.references) else {
+            cachedPayload = nil
+            return ([], nil)
+        }
+        guard let data = storedValue as? Data else {
+            cachedPayload = nil
+            return ([], "invalid-recent-actions-payload")
+        }
+        if let cachedPayload, cachedPayload.data == data {
+            return (cachedPayload.references, cachedPayload.error)
+        }
+        let loaded = Self.decodeReferences(from: data)
+        cachedPayload = (data, loaded.references, loaded.error)
+        return loaded
     }
 
     private func restore(_ value: Any?, forKey key: String) {
@@ -257,12 +286,18 @@ final class CommandPaletteRecentStore: ObservableObject {
         guard let data = storedValue as? Data else {
             return ([], "invalid-recent-actions-payload")
         }
+        return decodeReferences(from: data)
+    }
+
+    private static func decodeReferences(
+        from data: Data
+    ) -> (references: [ActionReference], error: String?) {
         guard data.count <= maximumPayloadByteCount else {
             return ([], "recent-actions-payload-too-large")
         }
 
         do {
-            let envelope = try JSONDecoder().decode(Envelope.self, from: data)
+            let envelope = try decoder.decode(Envelope.self, from: data)
             guard envelope.formatVersion == currentFormatVersion,
                   envelope.references.count <= maximumReferenceCount,
                   Set(envelope.references).count == envelope.references.count,

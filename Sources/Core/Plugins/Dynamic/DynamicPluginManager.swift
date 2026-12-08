@@ -683,16 +683,7 @@ final class DynamicPluginManager: ObservableObject {
         plugins: [any MacToolsPlugin],
         pluginID: String
     ) throws {
-        guard plugins.allSatisfy({ $0 is any PluginFeatureExtractionReadinessProviding }) else {
-            throw DynamicPluginManagerOperationError.pluginRuntimeValidationFailed(
-                pluginID,
-                AppL10n.plugins(
-                    "plugin.error.dynamic.runtimeValidationReadinessUnsupported",
-                    defaultValue: "插件不支持功能迁移就绪检查。"
-                )
-            )
-        }
-        for plugin in plugins {
+        let providers = try plugins.map { plugin -> any PluginFeatureExtractionReadinessProviding in
             guard let readinessProvider = plugin as? any PluginFeatureExtractionReadinessProviding else {
                 throw DynamicPluginManagerOperationError.pluginRuntimeValidationFailed(
                     pluginID,
@@ -702,7 +693,10 @@ final class DynamicPluginManager: ObservableObject {
                     )
                 )
             }
-            try readinessProvider.validateFeatureExtractionReadiness()
+            return readinessProvider
+        }
+        for provider in providers {
+            try provider.validateFeatureExtractionReadiness()
         }
     }
 

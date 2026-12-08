@@ -99,6 +99,7 @@ final class ShortcutAssignmentService {
     private var referencesByShortcutID: [String: ActionReference] = [:]
 
     private(set) var settingsItems: [ActionShortcutSettingsItem] = []
+    private var settingsItemsByReference: [ActionReference: [ActionShortcutSettingsItem]] = [:]
     private(set) var revision: UInt64 = 0
 
     init(
@@ -120,11 +121,11 @@ final class ShortcutAssignmentService {
     }
 
     func settingsItem(for reference: ActionReference) -> ActionShortcutSettingsItem? {
-        settingsItems.first { $0.assignment.reference == reference }
+        settingsItemsByReference[reference]?.first
     }
 
     func settingsItems(for reference: ActionReference) -> [ActionShortcutSettingsItem] {
-        settingsItems.filter { $0.assignment.reference == reference }
+        settingsItemsByReference[reference] ?? []
     }
 
     func reference(forShortcutID shortcutID: String) -> ActionReference? {
@@ -138,14 +139,8 @@ final class ShortcutAssignmentService {
         assignmentID: UUID? = nil,
         replacingConflictingActionAssignments: Bool = false
     ) -> ActionShortcutMutationResult {
-        guard binding.hasRequiredModifiers else {
-            return .failure(.invalidBinding(.missingModifier))
-        }
-        guard !ShortcutKeyCode.isModifier(binding.keyCode) else {
-            return .failure(.invalidBinding(.modifierOnly))
-        }
-        if let error = MacToolsReservedShortcutBindings.validationError(for: binding) {
-            return .failure(.invalidBinding(error))
+        if let validationError = MacToolsReservedShortcutBindings.bindingValidationError(for: binding) {
+            return .failure(.invalidBinding(validationError))
         }
 
         guard case let .success(action) = registry.registeredAction(for: reference),
@@ -154,13 +149,12 @@ final class ShortcutAssignmentService {
             return .failure(.unavailableAction)
         }
 
-        if let reserved = reservedRegistrations.first(where: { $0.binding == binding }) {
-            return .failure(
-                .conflict(
-                    ownerDescription: reservedOwnerDescriptions[reserved.shortcutID]
-                        ?? reserved.shortcutID
-                )
-            )
+        if let ownerDescription = reservedConflictDescription(
+            for: binding,
+            reservedRegistrations: reservedRegistrations,
+            reservedOwnerDescriptions: reservedOwnerDescriptions
+        ) {
+            return .failure(.conflict(ownerDescription: ownerDescription))
         }
 
         var records = store.assignments()
@@ -200,22 +194,7 @@ final class ShortcutAssignmentService {
             )
         }
 
-        switch store.replaceAll(records) {
-        case .committed:
-            synchronize(
-                reservedRegistrations: reservedRegistrations,
-                reservedOwnerDescriptions: reservedOwnerDescriptions
-            )
-            return .success
-        case .rejected(rollbackSucceeded: true):
-            return .failure(.persistenceFailed)
-        case .rejected(rollbackSucceeded: false):
-            synchronize(
-                reservedRegistrations: reservedRegistrations,
-                reservedOwnerDescriptions: reservedOwnerDescriptions
-            )
-            return .failure(.persistenceRollbackFailed)
-        }
+        return commitStoreReplacement(records)
     }
 
     /// Previews the assignments managed by a plugin shortcut preset without mutating them.
@@ -241,10 +220,20 @@ final class ShortcutAssignmentService {
                 errorMessage: ActionShortcutAssignmentError.recoveryRequired.localizedDescription
             )
         }
-        let retainedRecords = records.filter { record in
-            record.reference.key.providerID != providerID
-                || !managedActionIDs.contains(record.reference.key.actionID)
-        }
+        let reservedByBinding = reservedOwnersByBinding(
+            reservedRegistrations: reservedRegistrations,
+            reservedOwnerDescriptions: reservedOwnerDescriptions
+        )
+        let retainedReferenceByBinding = Dictionary(
+            records.compactMap { record -> (ShortcutBinding, ActionReference)? in
+                guard record.reference.key.providerID != providerID
+                    || !managedActionIDs.contains(record.reference.key.actionID) else {
+                    return nil
+                }
+                return (record.binding, record.reference)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
 
         var items: [PluginActionShortcutPresetPreviewItem] = []
         var proposedBindingOwners: [ShortcutBinding: ActionReference] = [:]
@@ -279,41 +268,24 @@ final class ShortcutAssignmentService {
             }
 
             let conflictOwnerDescription: String?
-            if let proposedBinding, !proposedBinding.hasRequiredModifiers {
+            if let proposedBinding,
+               let validationError = MacToolsReservedShortcutBindings.bindingValidationError(
+                   for: proposedBinding
+               ) {
                 return PluginActionShortcutPresetPreview(
                     items: items,
                     errorMessage: ActionShortcutAssignmentError
-                        .invalidBinding(.missingModifier).localizedDescription
-                )
-            } else if let proposedBinding, ShortcutKeyCode.isModifier(proposedBinding.keyCode) {
-                return PluginActionShortcutPresetPreview(
-                    items: items,
-                    errorMessage: ActionShortcutAssignmentError
-                        .invalidBinding(.modifierOnly).localizedDescription
-                )
-            } else if let proposedBinding,
-                      let error = MacToolsReservedShortcutBindings.validationError(
-                          for: proposedBinding
-                      ) {
-                return PluginActionShortcutPresetPreview(
-                    items: items,
-                    errorMessage: ActionShortcutAssignmentError
-                        .invalidBinding(error).localizedDescription
+                        .invalidBinding(validationError).localizedDescription
                 )
             } else if let proposedBinding,
                       let existingOwner = proposedBindingOwners[proposedBinding] {
                 conflictOwnerDescription = title(for: existingOwner)
             } else if let proposedBinding,
-               let reserved = reservedRegistrations.first(where: {
-                   $0.binding == proposedBinding
-               }) {
-                conflictOwnerDescription = reservedOwnerDescriptions[reserved.shortcutID]
-                    ?? reserved.shortcutID
+                      let reservedOwner = reservedByBinding[proposedBinding] {
+                conflictOwnerDescription = reservedOwner
             } else if let proposedBinding,
-                      let conflict = retainedRecords.first(where: {
-                          $0.binding == proposedBinding
-                      }) {
-                conflictOwnerDescription = title(for: conflict.reference)
+                      let conflictReference = retainedReferenceByBinding[proposedBinding] {
+                conflictOwnerDescription = title(for: conflictReference)
             } else {
                 conflictOwnerDescription = nil
             }
@@ -376,14 +348,8 @@ final class ShortcutAssignmentService {
         var requestedBindingOwners: [ShortcutBinding: ActionReference] = [:]
         for actionID in bindingsByActionID.keys.sorted() {
             guard let binding = bindingsByActionID[actionID] else { continue }
-            guard binding.hasRequiredModifiers else {
-                return .failure(.invalidBinding(.missingModifier))
-            }
-            guard !ShortcutKeyCode.isModifier(binding.keyCode) else {
-                return .failure(.invalidBinding(.modifierOnly))
-            }
-            if let error = MacToolsReservedShortcutBindings.validationError(for: binding) {
-                return .failure(.invalidBinding(error))
+            if let validationError = MacToolsReservedShortcutBindings.bindingValidationError(for: binding) {
+                return .failure(.invalidBinding(validationError))
             }
 
             let reference = ActionReference(
@@ -413,39 +379,28 @@ final class ShortcutAssignmentService {
                 && managedActionIDs.contains(record.reference.key.actionID)
         }
 
+        let reservedByBinding = reservedOwnersByBinding(
+            reservedRegistrations: reservedRegistrations,
+            reservedOwnerDescriptions: reservedOwnerDescriptions
+        )
+        let retainedReferenceByBinding = Dictionary(
+            records.map { ($0.binding, $0.reference) },
+            uniquingKeysWith: { first, _ in first }
+        )
         for requested in requestedRecords {
-            if let reserved = reservedRegistrations.first(where: {
-                $0.binding == requested.binding
-            }) {
-                return .failure(
-                    .conflict(
-                        ownerDescription: reservedOwnerDescriptions[reserved.shortcutID]
-                            ?? reserved.shortcutID
-                    )
-                )
+            if let reservedOwner = reservedByBinding[requested.binding] {
+                return .failure(.conflict(ownerDescription: reservedOwner))
             }
-            if let conflict = records.first(where: { $0.binding == requested.binding }) {
-                return .failure(.conflict(ownerDescription: title(for: conflict.reference)))
+            if let conflictReference = retainedReferenceByBinding[requested.binding] {
+                return .failure(.conflict(ownerDescription: title(for: conflictReference)))
             }
         }
         records.append(contentsOf: requestedRecords)
 
-        switch store.replaceAll(records, reportsCommittedChange: reportsCommittedChange) {
-        case .committed:
-            synchronize(
-                reservedRegistrations: reservedRegistrations,
-                reservedOwnerDescriptions: reservedOwnerDescriptions
-            )
-            return .success
-        case .rejected(rollbackSucceeded: true):
-            return .failure(.persistenceFailed)
-        case .rejected(rollbackSucceeded: false):
-            synchronize(
-                reservedRegistrations: reservedRegistrations,
-                reservedOwnerDescriptions: reservedOwnerDescriptions
-            )
-            return .failure(.persistenceRollbackFailed)
-        }
+        return commitStoreReplacement(
+            records,
+            reportsCommittedChange: reportsCommittedChange
+        )
     }
 
     /// Replaces managed assignments and rolls their exact records back if the paired mutation fails.
@@ -484,13 +439,15 @@ final class ShortcutAssignmentService {
         case .committed:
             synchronize(
                 reservedRegistrations: reservedRegistrations,
-                reservedOwnerDescriptions: reservedOwnerDescriptions
+                reservedOwnerDescriptions: reservedOwnerDescriptions,
+                reportsCommittedChange: false
             )
             return mutationError
         case .rejected:
             synchronize(
                 reservedRegistrations: reservedRegistrations,
-                reservedOwnerDescriptions: reservedOwnerDescriptions
+                reservedOwnerDescriptions: reservedOwnerDescriptions,
+                reportsCommittedChange: false
             )
             return mutationError + " "
                 + ActionShortcutAssignmentError.persistenceRollbackFailed.localizedDescription
@@ -517,22 +474,7 @@ final class ShortcutAssignmentService {
         }
         guard records.count != previousCount else { return .success }
 
-        switch store.replaceAll(records) {
-        case .committed:
-            synchronize(
-                reservedRegistrations: reservedRegistrations,
-                reservedOwnerDescriptions: reservedOwnerDescriptions
-            )
-            return .success
-        case .rejected(rollbackSucceeded: true):
-            return .failure(.persistenceFailed)
-        case .rejected(rollbackSucceeded: false):
-            synchronize(
-                reservedRegistrations: reservedRegistrations,
-                reservedOwnerDescriptions: reservedOwnerDescriptions
-            )
-            return .failure(.persistenceRollbackFailed)
-        }
+        return commitStoreReplacement(records)
     }
 
     @discardableResult
@@ -550,22 +492,7 @@ final class ShortcutAssignmentService {
         guard records.count != originalCount else {
             return .success
         }
-        switch store.replaceAll(records) {
-        case .committed:
-            synchronize(
-                reservedRegistrations: reservedRegistrations,
-                reservedOwnerDescriptions: reservedOwnerDescriptions
-            )
-            return .success
-        case .rejected(rollbackSucceeded: true):
-            return .failure(.persistenceFailed)
-        case .rejected(rollbackSucceeded: false):
-            synchronize(
-                reservedRegistrations: reservedRegistrations,
-                reservedOwnerDescriptions: reservedOwnerDescriptions
-            )
-            return .failure(.persistenceRollbackFailed)
-        }
+        return commitStoreReplacement(records)
     }
 
     @discardableResult
@@ -584,22 +511,12 @@ final class ShortcutAssignmentService {
         ) {
             return .failure(error)
         }
-        switch store.replaceAllForRecovery(records) {
-        case .committed:
-            synchronize(
-                reservedRegistrations: reservations,
-                reservedOwnerDescriptions: ownerDescriptions
-            )
-            return .success
-        case .rejected(rollbackSucceeded: true):
-            return .failure(.persistenceFailed)
-        case .rejected(rollbackSucceeded: false):
-            synchronize(
-                reservedRegistrations: reservedRegistrations,
-                reservedOwnerDescriptions: reservedOwnerDescriptions
-            )
-            return .failure(.persistenceRollbackFailed)
-        }
+        return commitStoreReplacement(
+            records,
+            reservedRegistrations: reservations,
+            reservedOwnerDescriptions: ownerDescriptions,
+            useRecoveryWrite: true
+        )
     }
 
     func validateImport(
@@ -618,24 +535,80 @@ final class ShortcutAssignmentService {
         return .success
     }
 
+    private func commitStoreReplacement(
+        _ records: [ActionShortcutAssignmentRecord],
+        reservedRegistrations targetReservedRegistrations: [GlobalShortcutManager.Registration]? = nil,
+        reservedOwnerDescriptions targetOwnerDescriptions: [String: String]? = nil,
+        reportsCommittedChange: Bool = true,
+        useRecoveryWrite: Bool = false
+    ) -> ActionShortcutMutationResult {
+        let writeResult = useRecoveryWrite
+            ? store.replaceAllForRecovery(records)
+            : store.replaceAll(records, reportsCommittedChange: reportsCommittedChange)
+        switch writeResult {
+        case .committed:
+            synchronize(
+                reservedRegistrations: targetReservedRegistrations ?? reservedRegistrations,
+                reservedOwnerDescriptions: targetOwnerDescriptions ?? reservedOwnerDescriptions,
+                reportsCommittedChange: reportsCommittedChange
+            )
+            return .success
+        case .rejected(rollbackSucceeded: true):
+            return .failure(.persistenceFailed)
+        case .rejected(rollbackSucceeded: false):
+            synchronize(
+                reservedRegistrations: reservedRegistrations,
+                reservedOwnerDescriptions: reservedOwnerDescriptions,
+                reportsCommittedChange: reportsCommittedChange
+            )
+            return .failure(.persistenceRollbackFailed)
+        }
+    }
+
+    private func reservedOwnersByBinding(
+        reservedRegistrations: [GlobalShortcutManager.Registration],
+        reservedOwnerDescriptions: [String: String]
+    ) -> [ShortcutBinding: String] {
+        Dictionary(
+            reservedRegistrations.map { registration in
+                (
+                    registration.binding,
+                    reservedOwnerDescriptions[registration.shortcutID] ?? registration.shortcutID
+                )
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+    }
+
+    private func reservedConflictDescription(
+        for binding: ShortcutBinding,
+        reservedRegistrations: [GlobalShortcutManager.Registration],
+        reservedOwnerDescriptions: [String: String]
+    ) -> String? {
+        guard let reserved = reservedRegistrations.first(where: { $0.binding == binding }) else {
+            return nil
+        }
+        return reservedOwnerDescriptions[reserved.shortcutID] ?? reserved.shortcutID
+    }
+
     private func importValidationError(
         _ records: [ActionShortcutAssignmentRecord],
         reservedRegistrations: [GlobalShortcutManager.Registration],
         reservedOwnerDescriptions: [String: String]
     ) -> ActionShortcutAssignmentError? {
+        let reservedByBinding = reservedOwnersByBinding(
+            reservedRegistrations: reservedRegistrations,
+            reservedOwnerDescriptions: reservedOwnerDescriptions
+        )
         var seenBindings: [ShortcutBinding: ActionShortcutAssignmentRecord] = [:]
         for record in records {
-            guard record.binding.isValid,
-                  MacToolsReservedShortcutBindings.validationError(for: record.binding) == nil else {
-                return .invalidBinding(.missingModifier)
+            if let validationError = MacToolsReservedShortcutBindings.bindingValidationError(
+                for: record.binding
+            ) {
+                return .invalidBinding(validationError)
             }
-            if let reserved = reservedRegistrations.first(where: {
-                $0.binding == record.binding
-            }) {
-                return .conflict(
-                        ownerDescription: reservedOwnerDescriptions[reserved.shortcutID]
-                            ?? reserved.shortcutID
-                )
+            if let reservedOwner = reservedByBinding[record.binding] {
+                return .conflict(ownerDescription: reservedOwner)
             }
             if let conflict = seenBindings[record.binding] {
                 return .conflict(ownerDescription: title(for: conflict.reference))
@@ -649,13 +622,29 @@ final class ShortcutAssignmentService {
         reservedRegistrations: [GlobalShortcutManager.Registration],
         reservedOwnerDescriptions: [String: String]
     ) {
+        synchronize(
+            reservedRegistrations: reservedRegistrations,
+            reservedOwnerDescriptions: reservedOwnerDescriptions,
+            reportsCommittedChange: true
+        )
+    }
+
+    private func synchronize(
+        reservedRegistrations: [GlobalShortcutManager.Registration],
+        reservedOwnerDescriptions: [String: String],
+        reportsCommittedChange: Bool
+    ) {
         self.reservedRegistrations = reservedRegistrations
         self.reservedOwnerDescriptions = reservedOwnerDescriptions
 
-        let records = migrateStoredAssignmentsIfPossible()
+        let records = migrateStoredAssignmentsIfPossible(
+            reportsCommittedChange: reportsCommittedChange
+        )
         var registrations = reservedRegistrations
         var references: [String: ActionReference] = [:]
         var states: [UUID: ActionShortcutRegistrationState] = [:]
+        var actionsByRecordID: [UUID: RegisteredAction] = [:]
+        var titlesByShortcutID: [String: String] = [:]
         var claimedBindings = Dictionary(
             reservedRegistrations.map { ($0.binding, $0.shortcutID) },
             uniquingKeysWith: { first, _ in first }
@@ -672,6 +661,7 @@ final class ShortcutAssignmentService {
                 states[record.id] = .unavailable(reason: FeatureL10n.string("操作不可用。"))
                 continue
             }
+            actionsByRecordID[record.id] = action
             guard action.definition.capabilities.contains(.foregroundInteractive) else {
                 states[record.id] = .unavailable(reason: FeatureL10n.string("操作不可用。"))
                 continue
@@ -684,9 +674,7 @@ final class ShortcutAssignmentService {
             if let ownerID = claimedBindings[record.binding] {
                 states[record.id] = .conflict(
                     ownerDescription: reservedOwnerDescriptions[ownerID]
-                        ?? records.first(where: {
-                            Self.shortcutID(for: $0.id) == ownerID
-                        }).map { title(for: $0.reference) }
+                        ?? titlesByShortcutID[ownerID]
                         ?? ownerID
                 )
                 continue
@@ -700,6 +688,7 @@ final class ShortcutAssignmentService {
                 )
             )
             references[shortcutID] = record.reference
+            titlesByShortcutID[shortcutID] = action.catalogEntry?.title ?? action.definition.title
             claimedBindings[record.binding] = shortcutID
         }
 
@@ -718,7 +707,8 @@ final class ShortcutAssignmentService {
 
         referencesByShortcutID = references
         let nextSettingsItems = records.map { record in
-            let entry = try? registry.registeredAction(for: record.reference).get()
+            let entry = actionsByRecordID[record.id]
+                ?? (try? registry.registeredAction(for: record.reference).get())
             return ActionShortcutSettingsItem(
                 assignment: record,
                 title: entry?.catalogEntry?.title ?? entry?.definition.title ?? record.reference.key.id,
@@ -728,17 +718,20 @@ final class ShortcutAssignmentService {
         }
         if settingsItems != nextSettingsItems {
             settingsItems = nextSettingsItems
+            settingsItemsByReference = Dictionary(grouping: nextSettingsItems, by: \.assignment.reference)
             revision &+= 1
         }
     }
 
-    private func migrateStoredAssignmentsIfPossible() -> [ActionShortcutAssignmentRecord] {
+    private func migrateStoredAssignmentsIfPossible(
+        reportsCommittedChange: Bool
+    ) -> [ActionShortcutAssignmentRecord] {
         let stored = store.assignments()
         let migrated = migratedAssignments(stored)
         guard migrated != stored else {
             return stored
         }
-        switch store.replaceAll(migrated) {
+        switch store.replaceAll(migrated, reportsCommittedChange: reportsCommittedChange) {
         case .committed:
             return migrated
         case .rejected(rollbackSucceeded: true):

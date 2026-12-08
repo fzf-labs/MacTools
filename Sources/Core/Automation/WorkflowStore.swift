@@ -46,6 +46,7 @@ final class AutomationDefinitionStore {
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
     private let setCombinedValue: (Any?) -> Void
+    private var cachedCombinedPayload: (data: Data, result: LoadResult)?
 
     init(
         userDefaults: UserDefaults,
@@ -68,9 +69,19 @@ final class AutomationDefinitionStore {
     }
 
     func load() -> LoadResult {
-        if userDefaults.object(forKey: DefaultsKey.combined) != nil {
-            return loadCombined()
+        if let rawCombined = userDefaults.object(forKey: DefaultsKey.combined) {
+            guard let data = rawCombined as? Data else {
+                cachedCombinedPayload = nil
+                return invalidCombined("definition-payload-too-large-or-invalid")
+            }
+            if let cachedCombinedPayload, cachedCombinedPayload.data == data {
+                return cachedCombinedPayload.result
+            }
+            let result = decodeCombined(from: data)
+            cachedCombinedPayload = (data, result)
+            return result
         }
+        cachedCombinedPayload = nil
         return loadLegacy()
     }
 
@@ -128,9 +139,14 @@ final class AutomationDefinitionStore {
             let previousValue = userDefaults.object(forKey: DefaultsKey.combined)
             setCombinedValue(data)
             guard userDefaults.data(forKey: DefaultsKey.combined) == data else {
+                cachedCombinedPayload = nil
                 _ = restore(previousValue, forKey: DefaultsKey.combined)
                 return false
             }
+            cachedCombinedPayload = (
+                data,
+                LoadResult(snapshot: snapshot, workflowError: nil, ruleError: nil)
+            )
             if !previous.isValid || previous.snapshot != snapshot {
                 preferencesBackupChangeReporter?.didPersist(.automationDefinitions)
             }
@@ -140,9 +156,8 @@ final class AutomationDefinitionStore {
         }
     }
 
-    private func loadCombined() -> LoadResult {
-        guard let data = userDefaults.data(forKey: DefaultsKey.combined),
-              data.count <= Self.maximumCombinedPayloadByteCount else {
+    private func decodeCombined(from data: Data) -> LoadResult {
+        guard data.count <= Self.maximumCombinedPayloadByteCount else {
             return invalidCombined("definition-payload-too-large-or-invalid")
         }
         do {
@@ -634,12 +649,24 @@ final class WorkflowStore {
         if runs.count > Self.maximumHistoryCount {
             runs.removeLast(runs.count - Self.maximumHistoryCount)
         }
-        while runs.count > 1, !historyPayloadFits(runs) {
-            runs.removeLast()
-        }
-        guard historyPayloadFits(runs) else {
-            historyLoadError = "history-payload-too-large"
-            return nil
+        if !historyPayloadFits(runs) {
+            var low = 1
+            var high = runs.count
+            var best = 0
+            while low <= high {
+                let mid = low + (high - low) / 2
+                if historyPayloadFits(Array(runs.prefix(mid))) {
+                    best = mid
+                    low = mid + 1
+                } else {
+                    high = mid - 1
+                }
+            }
+            guard best >= 1 else {
+                historyLoadError = "history-payload-too-large"
+                return nil
+            }
+            runs = Array(runs.prefix(best))
         }
         return (runs, previousRuns)
     }

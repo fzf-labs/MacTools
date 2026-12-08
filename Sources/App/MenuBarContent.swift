@@ -505,7 +505,7 @@ final class HoverSecondaryPanelCoordinator: ObservableObject {
             rowFrames.removeValue(forKey: activation)
         }
 
-        guard activeActivation == activation else {
+        guard activeActivation == activation, selectedRowFrame != frame else {
             return
         }
 

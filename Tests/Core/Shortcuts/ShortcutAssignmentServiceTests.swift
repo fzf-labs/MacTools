@@ -478,6 +478,126 @@ final class ShortcutAssignmentServiceTests: XCTestCase {
         XCTAssertNotNil(store.loadError)
     }
 
+    func testImportValidationErrorPreservesExactBindingFailureReasonsAcrossBindings() throws {
+        let harness = try makeHarness()
+        let reference = try XCTUnwrap(harness.references.first)
+        let invalidBindings: [(ShortcutBinding, ShortcutValidationError)] = [
+            (ShortcutBinding(keyCode: UInt16(kVK_ANSI_A), modifiers: []), .missingModifier),
+            (ShortcutBinding(keyCode: UInt16(kVK_Command), modifiers: [.command]), .modifierOnly),
+            (
+                ShortcutBinding(keyCode: UInt16(kVK_UpArrow), modifiers: [.control, .command]),
+                .duplicate(ownerDescription: AppMetadata.appName)
+            ),
+            (
+                ShortcutBinding(keyCode: UInt16(kVK_DownArrow), modifiers: [.control, .command]),
+                .duplicate(ownerDescription: AppMetadata.appName)
+            ),
+        ]
+
+        for (binding, expectedReason) in invalidBindings {
+            let record = ActionShortcutAssignmentRecord(reference: reference, binding: binding)
+            XCTAssertEqual(
+                harness.service.assign(binding, to: reference),
+                .failure(.invalidBinding(expectedReason))
+            )
+            XCTAssertEqual(
+                harness.service.validateImport(
+                    [record],
+                    reservedRegistrations: [],
+                    reservedOwnerDescriptions: [:]
+                ),
+                .failure(.invalidBinding(expectedReason))
+            )
+            XCTAssertEqual(
+                harness.service.replaceAllForImport(
+                    [record],
+                    reservedRegistrations: [],
+                    reservedOwnerDescriptions: [:]
+                ),
+                .failure(.invalidBinding(expectedReason))
+            )
+        }
+    }
+
+    func testReplacementTransactionNeverNotifiesBackupWhenLegacyMigrationRunsAndMutationFails() throws {
+        let userDefaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        userDefaults.removePersistentDomain(forName: suiteName)
+        let reporter = PreferencesBackupChangeReporter()
+        var reported: [PreferencesBackupChangeSource] = []
+        reporter.onCommittedChange = { reported.append($0) }
+
+        let legacyReference = ActionReference(
+            key: ActionKey(providerID: "shortcut-tests", actionID: "legacy-action")
+        )
+        let migratedReference = ActionReference(
+            key: ActionKey(providerID: "shortcut-tests", actionID: "action-1")
+        )
+        let seededStore = ActionShortcutAssignmentStore(
+            defaults: userDefaults,
+            preferencesBackupChangeReporter: reporter
+        )
+        let initialBinding = ShortcutBinding(keyCode: UInt16(kVK_ANSI_K), modifiers: [.command, .option])
+        let initialRecord = ActionShortcutAssignmentRecord(
+            reference: legacyReference,
+            binding: initialBinding
+        )
+        _ = seededStore.replaceAll([initialRecord], reportsCommittedChange: false)
+
+        let registry = ActionRegistry()
+        let provider = ShortcutActionTestProvider()
+        let definition = ActionDefinition(
+            key: migratedReference.key,
+            title: "操作 1",
+            description: "测试操作",
+            systemImage: "bolt",
+            externalInvocationPolicy: .allowed,
+            capabilities: [.background, .foregroundInteractive]
+        )
+        registry.synchronize([
+            ActionProviderRegistration(
+                providerID: "shortcut-tests",
+                identity: ObjectIdentifier(provider),
+                definitions: [definition],
+                catalogEntries: [ActionCatalogEntry(reference: migratedReference, title: definition.title)],
+                availability: { _ in .available },
+                migrate: { reference, _ in
+                    reference == legacyReference ? migratedReference : nil
+                },
+                begin: { _ in .success(ActionExecutionHandle(operation: { .succeeded() })) }
+            ),
+        ])
+
+        let service = ShortcutAssignmentService(
+            registry: registry,
+            store: seededStore,
+            shortcutManager: GlobalShortcutManager(registrar: FakeCarbonHotKeyRegistrar())
+        )
+        let replacementBinding = ShortcutBinding(keyCode: UInt16(kVK_ANSI_L), modifiers: [.command, .shift])
+
+        let failureMessage = service.performReplacementTransaction(
+            providerID: "shortcut-tests",
+            managedActionIDs: ["action-1"],
+            bindingsByActionID: ["action-1": replacementBinding],
+            mutation: { "provider mutation failed" }
+        )
+        XCTAssertEqual(failureMessage, "provider mutation failed")
+        XCTAssertTrue(
+            reported.isEmpty,
+            "Failed replacement transaction must not leak backup notifications via pre-mutation migration"
+        )
+        XCTAssertEqual(seededStore.assignments(), [initialRecord])
+
+        let successError = service.performReplacementTransaction(
+            providerID: "shortcut-tests",
+            managedActionIDs: ["action-1"],
+            bindingsByActionID: ["action-1": replacementBinding],
+            mutation: { nil }
+        )
+        XCTAssertNil(successError)
+        XCTAssertEqual(reported, [.actionShortcutAssignments])
+        XCTAssertEqual(seededStore.assignment(for: migratedReference)?.binding, replacementBinding)
+    }
+
     private func makeHarness(
         defaults suppliedDefaults: (any ActionShortcutAssignmentPersisting)? = nil,
         preferencesBackupChangeReporter: PreferencesBackupChangeReporter? = nil

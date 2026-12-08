@@ -43,7 +43,7 @@ final class CLIActionRunner {
         case let .completed(.succeeded(message)):
             return CLIActionRunResult(
                 id: request.id,
-                message: message.map(Self.sanitized)
+                message: message.map(CLIActionDiscovery.sanitized)
             )
         case .completed(.cancelled):
             throw CancellationError()
@@ -65,18 +65,5 @@ final class CLIActionRunner {
                 throw CLIActionRunError.eligibilityChanged
             }
         }
-    }
-
-    private static func sanitized(_ value: String) -> String {
-        var result = ""
-        var bytes = 0
-        for scalar in value.unicodeScalars.prefix(CLIDiscoveryLimits.maximumTextBytes * 2) {
-            guard !CharacterSet.controlCharacters.contains(scalar) else { continue }
-            let count = scalar.utf8.count
-            guard bytes + count <= CLIDiscoveryLimits.maximumTextBytes else { break }
-            result.unicodeScalars.append(scalar)
-            bytes += count
-        }
-        return result
     }
 }

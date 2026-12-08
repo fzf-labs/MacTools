@@ -494,7 +494,11 @@ struct MenuBarIconRemoteAssetStore {
         )
         let extractionDirectory = stagingDirectory.appendingPathComponent("Expanded", isDirectory: true)
         try fileManager.createDirectory(at: extractionDirectory, withIntermediateDirectories: true)
-        try await MenuBarIconGalleryArchiveExtractor.extract(zipURL: archiveFileURL, destinationURL: extractionDirectory)
+        try await ZipArchiveExtractor.extract(
+            zipURL: archiveFileURL,
+            destinationURL: extractionDirectory,
+            makeError: MenuBarIconGalleryError.unzipFailed
+        )
 
         let pattern = asset.archiveFramePathPattern ?? "frames/frame-%03d.png"
         for index in 0..<asset.frameCount {
@@ -898,34 +902,5 @@ enum MenuBarIconGalleryError: LocalizedError, Equatable {
         case let .unzipFailed(reason):
             return AppL10n.settingsFormat("menuBarIcon.gallery.error.unzipFailedFormat", defaultValue: "图标压缩包解压失败：%@", reason)
         }
-    }
-}
-
-private enum MenuBarIconGalleryArchiveExtractor {
-    static func extract(zipURL: URL, destinationURL: URL) async throws {
-        try await Task.detached(priority: .userInitiated) {
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-            process.arguments = [
-                "-x",
-                "-k",
-                "--sequesterRsrc",
-                "--rsrc",
-                zipURL.path,
-                destinationURL.path
-            ]
-
-            let pipe = Pipe()
-            process.standardError = pipe
-
-            try process.run()
-            process.waitUntilExit()
-
-            guard process.terminationStatus == 0 else {
-                let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                let message = String(data: data, encoding: .utf8) ?? "ditto \(process.terminationStatus)"
-                throw MenuBarIconGalleryError.unzipFailed(message)
-            }
-        }.value
     }
 }

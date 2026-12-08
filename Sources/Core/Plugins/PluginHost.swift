@@ -1246,11 +1246,10 @@ final class PluginHost: ObservableObject {
         preferencesBackupExportActionReferences = [:]
         let exported = portablePluginPreferences(selectedIDs: proposedSelection.pluginPreferenceIDs)
         let proposedPortablePreferences = exported.preferences
-        var selection = proposedSelection
-        selection.pluginPreferenceIDs.formIntersection(proposedPortablePreferences.keys)
-        var dependencySelection = selection
-        dependencySelection.pluginPreferenceIDs.formIntersection(proposedPortablePreferences.keys)
-        preferencesBackupExportSelection = dependencySelection
+        var mutableSelection = proposedSelection
+        mutableSelection.pluginPreferenceIDs.formIntersection(proposedPortablePreferences.keys)
+        let selection = mutableSelection
+        preferencesBackupExportSelection = selection
 
         for descriptor in shortcutDescriptors {
             guard let provider = descriptor.plugin as? any PluginActionReferenceBackupProviding else { continue }
@@ -1261,7 +1260,7 @@ final class PluginHost: ObservableObject {
             case .selfContained: included = true
             case .excluded: included = false
             case .requiresPluginPreferences:
-                included = dependencySelection.pluginPreferenceIDs.contains(descriptor.pluginID)
+                included = selection.pluginPreferenceIDs.contains(descriptor.pluginID)
                     && (!(descriptor.plugin is any PluginPortablePreferencesActionReferencesProviding)
                         || (exported.references[descriptor.pluginID] ?? []).contains(reference))
             }
@@ -1273,7 +1272,7 @@ final class PluginHost: ObservableObject {
             referencePortability: { reference in
                 self.leafActionReferenceBackupPortability(
                     reference,
-                    selection: dependencySelection
+                    selection: selection
                 )
             }
         )
@@ -1290,7 +1289,7 @@ final class PluginHost: ObservableObject {
                 reference,
                 workflows: automationSnapshot.workflows,
                 portableWorkflowIDs: portableWorkflowIDs,
-                selection: dependencySelection
+                selection: selection
             ) == .portable
         }
         let backup = PreferencesBackup(
@@ -1565,13 +1564,16 @@ final class PluginHost: ObservableObject {
         defer {
             preferencesBackupRestoreContext = nil
         }
+        let installedDynamicPluginIDs = dynamicPluginManager.map {
+            Set($0.installedPackageVersionsByID().keys)
+        } ?? []
         var shortcutErrors: [String: String] = [:]
         if selection.includesApplicationPreferences {
             preferencesBackupStore.apply(backup.application)
             // Enable requested providers before restoring their portable settings and actions.
             // Apply requested stops only after their settings have been restored below.
             for (id, enabled) in backup.pluginEnabledStates ?? [:]
-                where enabled && dynamicPluginManager?.isInstalledPlugin(id) == true
+                where enabled && installedDynamicPluginIDs.contains(id)
                     && !(local?.protectedPluginIDs.contains(id) ?? false) {
                 do {
                     try applyPluginEnabled(true, pluginID: id)
@@ -1596,7 +1598,7 @@ final class PluginHost: ObservableObject {
             plugin is any TrackpadActionHostContextConsuming ? plugin.metadata.id : nil
         })
         var deferredPluginPreferenceIDs = Set<String>()
-        for (id, data) in restoredPluginPreferences where dynamicPluginManager?.isInstalledPlugin(id) == true
+        for (id, data) in restoredPluginPreferences where installedDynamicPluginIDs.contains(id)
             && dynamicPluginManager?.isPluginEnabled(id) == false {
             var snapshot = disabledPreferences.snapshots[id] ?? .init(
                 preferences: nil, preferenceReferences: [], shortcutIDs: [], portableActions: [])
@@ -1783,7 +1785,7 @@ final class PluginHost: ObservableObject {
         }
         if selection.includesApplicationPreferences, let states = backup.pluginEnabledStates {
             for (id, enabled) in states.sorted(by: { $0.key < $1.key })
-                where !enabled && dynamicPluginManager?.isInstalledPlugin(id) == true
+                where !enabled && installedDynamicPluginIDs.contains(id)
                     && !(local?.protectedPluginIDs.contains(id) ?? false) {
                 do {
                     try applyPluginEnabled(enabled, pluginID: id)
@@ -3578,9 +3580,15 @@ final class PluginHost: ObservableObject {
     ) {
         // Capture intention before guarded calls can isolate an exporter.
         let candidates = preferencesBackupCoverage
+        let declarationsByID = Dictionary(
+            candidates.map { ($0.pluginID, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let portableIDs = portablePluginPreferenceIDs
         let active = Dictionary(activePlugins.map { ($0.metadata.id, $0) }, uniquingKeysWith: { first, _ in first })
         var preferences: [String: Data] = [:]
         var references: [String: [ActionReference]] = [:]
+        var exportReferenceSets: [String: Set<ActionReference>] = [:]
         var outcomes: [PreferencesPluginBackupDiagnostic] = []
         func usesActionContext(_ id: String) -> Bool {
             active[id] is any TrackpadActionHostContextConsuming
@@ -3590,18 +3598,20 @@ final class PluginHost: ObservableObject {
             return $0 < $1
         }
         for id in allIDs {
-            let declaration = candidates.first { $0.pluginID == id }
+            let declaration = declarationsByID[id]
             let exclusions = declaration?.exclusions ?? []
             guard selectedIDs.contains(id) else {
                 outcomes.append(.init(pluginID: id,
-                    status: portablePluginPreferenceIDs.contains(id) ? "notSelected" : (declaration?.status ?? "unknown"), exclusions: exclusions))
+                    status: portableIDs.contains(id) ? "notSelected" : (declaration?.status ?? "unknown"), exclusions: exclusions))
                 continue
             }
             if let snapshot = disabledPluginSnapshots[id], let data = snapshot.preferences,
                data.count <= PreferencesBackup.maximumFileSize {
                 preferences[id] = data
-                references[id] = snapshot.pendingRestore ? [] : snapshot.preferenceReferences
-                preferencesBackupExportActionReferences = references.mapValues(Set.init)
+                let snapshotReferences = snapshot.pendingRestore ? [] : snapshot.preferenceReferences
+                references[id] = snapshotReferences
+                exportReferenceSets[id] = Set(snapshotReferences)
+                preferencesBackupExportActionReferences = exportReferenceSets
                 if var selection = preferencesBackupExportSelection {
                     selection.pluginPreferenceIDs = Set(preferences.keys)
                     preferencesBackupExportSelection = selection
@@ -3624,10 +3634,12 @@ final class PluginHost: ObservableObject {
                     outcomes.append(.init(pluginID: id, status: "failed", exclusions: exclusions))
                     continue
                 }
-                references[id] = uniqueActionReferences(indexed)
+                let unique = uniqueActionReferences(indexed)
+                references[id] = unique
+                exportReferenceSets[id] = Set(unique)
+                preferencesBackupExportActionReferences = exportReferenceSets
             }
             preferences[id] = data
-            preferencesBackupExportActionReferences = references.mapValues(Set.init)
             if var selection = preferencesBackupExportSelection {
                 selection.pluginPreferenceIDs = Set(preferences.keys)
                 preferencesBackupExportSelection = selection
@@ -4151,11 +4163,13 @@ final class PluginHost: ObservableObject {
         var missingPermissionCardIDs = Set<String>()
         permissionCards = descriptors.flatMap { descriptor -> [PluginPermissionCard] in
             let plugin = descriptor.plugin
-            let requirements = guardedValue(
-                for: plugin,
-                operation: "read permission requirements",
-                plugin.permissionRequirements
-            ) ?? []
+            let requirements = derivedStateReadCache.value(for: plugin, projection: .permissionRequirements) {
+                guardedValue(
+                    for: plugin,
+                    operation: "read permission requirements",
+                    plugin.permissionRequirements
+                )
+            } ?? []
 
             return requirements.compactMap { requirement -> PluginPermissionCard? in
                 guard let state = guardedValue(
@@ -4352,11 +4366,13 @@ final class PluginHost: ObservableObject {
         }
         self.shortcutMutationMetadataByRowID = shortcutMutationMetadataByRowID
 
+        let assignmentsByReference = Dictionary(
+            grouping: shortcutAssignmentService.assignments,
+            by: \.reference
+        )
         appShortcutItems = AppShortcutAction.allCases.flatMap { action -> [AppShortcutSettingsItem] in
             let reference = actionReference(for: action)
-            let records = shortcutAssignmentService.assignments.filter {
-                $0.reference == reference
-            }
+            let records = assignmentsByReference[reference] ?? []
             let assignments: [ActionShortcutAssignmentRecord?] = records.isEmpty
                 ? [nil]
                 : records.map(Optional.some)
@@ -4678,8 +4694,10 @@ final class PluginHost: ObservableObject {
         let issues = actionRegistry.synchronize(registrations)
         actionInputRegistry.synchronize(activePlugins, readDescriptors: { plugin in
             guard let provider = plugin as? any PluginActionInputProviding else { return [] }
-            return self.guardedValue(for: plugin, operation: "read action input descriptors",
-                                     provider.actionInputDescriptors) ?? []
+            return self.derivedStateReadCache.value(for: plugin, projection: .actionInputDescriptors) {
+                self.guardedValue(for: plugin, operation: "read action input descriptors",
+                                  provider.actionInputDescriptors)
+            } ?? []
         }, definitionLookup: { self.actionRegistry.definition(for: $0) })
         if actionRegistryIssues != issues {
             actionRegistryIssues = issues
@@ -4703,12 +4721,12 @@ final class PluginHost: ObservableObject {
             actionCatalogEntries = actionRegistry.catalogEntries
         }
         for plugin in activePlugins {
+            (plugin as? any TrackpadActionHostContextConsuming)?.trackpadActionCatalogDidChange()
+            (plugin as? any PluginActionExecutionHostContextConsuming)?.actionExecutionCatalogDidChange()
             if plugin is any TrackpadActionHostContextConsuming
                 || plugin is any PluginActionExecutionHostContextConsuming {
                 derivedStateReadCache.invalidate(plugin)
             }
-            (plugin as? any TrackpadActionHostContextConsuming)?.trackpadActionCatalogDidChange()
-            (plugin as? any PluginActionExecutionHostContextConsuming)?.actionExecutionCatalogDidChange()
         }
     }
 
@@ -4975,6 +4993,7 @@ final class PluginHost: ObservableObject {
     }
 
     private func migrateScreenshotRecordingShortcutIfNeeded() {
+        guard !actionShortcutStore.hasMigratedScreenshotRecordingShortcut else { return }
         let legacyBinding = shortcutStore.resolvedBinding(
             for: "screenshot.shortcut.record",
             default: nil
@@ -6198,16 +6217,9 @@ final class PluginHost: ObservableObject {
             )
             appBindings[action] = binding
 
-            if let binding {
-                if !binding.hasRequiredModifiers {
-                    errors[action.rawValue] = ShortcutValidationError.missingModifier.localizedDescription
-                } else if ShortcutKeyCode.isModifier(binding.keyCode) {
-                    errors[action.rawValue] = ShortcutValidationError.modifierOnly.localizedDescription
-                } else if let error = MacToolsReservedShortcutBindings.validationError(
-                    for: binding
-                ) {
-                    errors[action.rawValue] = error.localizedDescription
-                }
+            if let binding,
+               let error = MacToolsReservedShortcutBindings.bindingValidationError(for: binding) {
+                errors[action.rawValue] = error.localizedDescription
             }
         }
 
@@ -6219,80 +6231,62 @@ final class PluginHost: ObservableObject {
             )
             bindingsByID[descriptor.itemID] = binding
 
-            do {
-                if descriptor.definition.isRequired && binding == nil {
-                    throw ShortcutValidationError.requiredShortcut
-                }
-
-                if let binding {
-                    guard binding.hasRequiredModifiers else {
-                        throw ShortcutValidationError.missingModifier
-                    }
-
-                    guard !ShortcutKeyCode.isModifier(binding.keyCode) else {
-                        throw ShortcutValidationError.modifierOnly
-                    }
-
-                    if let error = MacToolsReservedShortcutBindings.validationError(
-                        for: binding
-                    ) {
-                        throw error
-                    }
-                }
-            } catch {
+            if descriptor.definition.isRequired && binding == nil {
+                errors[descriptor.itemID] = ShortcutValidationError.requiredShortcut.localizedDescription
+            } else if let binding,
+                      let error = MacToolsReservedShortcutBindings.bindingValidationError(for: binding) {
                 errors[descriptor.itemID] = error.localizedDescription
             }
         }
 
-        for (index, descriptor) in descriptors.enumerated() {
-            guard let binding = bindingsByID[descriptor.itemID] ?? nil else {
-                continue
-            }
-
-            for otherDescriptor in descriptors.dropFirst(index + 1) {
-                guard let otherBinding = bindingsByID[otherDescriptor.itemID] ?? nil,
-                      binding == otherBinding,
-                      !canShareShortcutBinding(descriptor, with: otherDescriptor)
-                else {
-                    continue
+        let descriptorsByBinding = Dictionary(
+            grouping: descriptors.compactMap { descriptor -> (ShortcutBinding, ShortcutDescriptor)? in
+                guard let binding = bindingsByID[descriptor.itemID] ?? nil else { return nil }
+                return (binding, descriptor)
+            },
+            by: \.0
+        )
+        for (_, group) in descriptorsByBinding where group.count > 1 {
+            let entries = group.map(\.1)
+            for (index, descriptor) in entries.enumerated() {
+                for otherDescriptor in entries.dropFirst(index + 1)
+                    where !canShareShortcutBinding(descriptor, with: otherDescriptor) {
+                    errors[descriptor.itemID] = ShortcutValidationError.duplicate(
+                        ownerDescription: "\(otherDescriptor.pluginTitle) · \(otherDescriptor.definition.title)"
+                    ).localizedDescription
+                    errors[otherDescriptor.itemID] = ShortcutValidationError.duplicate(
+                        ownerDescription: "\(descriptor.pluginTitle) · \(descriptor.definition.title)"
+                    ).localizedDescription
                 }
-
-                errors[descriptor.itemID] = ShortcutValidationError.duplicate(
-                    ownerDescription: "\(otherDescriptor.pluginTitle) · \(otherDescriptor.definition.title)"
-                ).localizedDescription
-                errors[otherDescriptor.itemID] = ShortcutValidationError.duplicate(
-                    ownerDescription: "\(descriptor.pluginTitle) · \(descriptor.definition.title)"
-                ).localizedDescription
             }
         }
 
-        for (index, action) in AppShortcutAction.allCases.enumerated() {
-            guard let appBinding = appBindings[action] ?? nil else {
+        let appActionsByBinding = Dictionary(
+            grouping: AppShortcutAction.allCases.compactMap { action -> (ShortcutBinding, AppShortcutAction)? in
+                guard let binding = appBindings[action] ?? nil else { return nil }
+                return (binding, action)
+            },
+            by: \.0
+        )
+        for (_, group) in appActionsByBinding where group.count > 1 {
+            let actions = group.map(\.1)
+            for (index, action) in actions.enumerated() {
+                for otherAction in actions.dropFirst(index + 1) {
+                    errors[action.rawValue] = ShortcutValidationError.duplicate(
+                        ownerDescription: otherAction.title
+                    ).localizedDescription
+                    errors[otherAction.rawValue] = ShortcutValidationError.duplicate(
+                        ownerDescription: action.title
+                    ).localizedDescription
+                }
+            }
+        }
+        for action in AppShortcutAction.allCases {
+            guard let appBinding = appBindings[action] ?? nil,
+                  let conflicts = descriptorsByBinding[appBinding] else {
                 continue
             }
-
-            for otherAction in AppShortcutAction.allCases.dropFirst(index + 1) {
-                guard let otherBinding = appBindings[otherAction] ?? nil,
-                      otherBinding == appBinding
-                else {
-                    continue
-                }
-
-                errors[action.rawValue] = ShortcutValidationError.duplicate(
-                    ownerDescription: otherAction.title
-                ).localizedDescription
-                errors[otherAction.rawValue] = ShortcutValidationError.duplicate(
-                    ownerDescription: action.title
-                ).localizedDescription
-            }
-
-            for descriptor in descriptors {
-                guard let binding = bindingsByID[descriptor.itemID] ?? nil,
-                      binding == appBinding
-                else {
-                    continue
-                }
-
+            for (_, descriptor) in conflicts {
                 errors[action.rawValue] = ShortcutValidationError.duplicate(
                     ownerDescription: "\(descriptor.pluginTitle) · \(descriptor.definition.title)"
                 ).localizedDescription
@@ -6428,11 +6422,11 @@ final class PluginHost: ObservableObject {
                 $0.binding == candidate
             }) {
                 let reference = conflict.reference
-                let title = actionRegistry.catalogEntries.first(where: { $0.reference == reference })?.title
+                let title = actionRegistry.catalogEntry(for: reference)?.title
                     ?? actionRegistry.definition(for: reference.key)?.title
                     ?? reference.key.actionID
                 throw ShortcutValidationError.duplicate(
-                    ownerDescription: "\(actionOwnerTitle(providerID: reference.key.providerID)) · \(title)"
+                    ownerDescription: "\(actionSurfaceOwnerTitle(providerID: reference.key.providerID)) · \(title)"
                 )
             }
         }
@@ -6686,7 +6680,7 @@ final class PluginHost: ObservableObject {
                                  uniquingKeysWith: { first, _ in first })
         func ownerTitle(_ providerID: String) -> String {
             if let title = ownerTitles[providerID] { return title }
-            let title = actionOwnerTitle(providerID: providerID)
+            let title = actionSurfaceOwnerTitle(providerID: providerID)
             ownerTitles[providerID] = title
             return title
         }
@@ -6785,20 +6779,6 @@ final class PluginHost: ObservableObject {
             .conflicted(FeatureL10n.format("系统注册失败（%d）。", code))
         case .invalidBinding:
             .conflicted(FeatureL10n.string("快捷键无效。"))
-        }
-    }
-
-    private func actionOwnerTitle(providerID: String) -> String {
-        switch providerID {
-        case "mactools":
-            return "MacTools"
-        case AutomationController.providerID:
-            return FeatureL10n.string("自动化")
-        default:
-            guard let metadata = corePlugin(for: providerID)?.metadata else {
-                return providerID
-            }
-            return localizedMetadata(for: metadata).title
         }
     }
 

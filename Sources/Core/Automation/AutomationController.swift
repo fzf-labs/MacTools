@@ -5,7 +5,6 @@ import MacToolsPluginKit
 @MainActor
 final class AutomationController: ObservableObject {
     private enum ErrorState: Equatable {
-        case cannotDeleteRelatedRules
         case cannotDeleteWorkflow
         case cannotMoveWorkflow
         case workflowNotFound
@@ -600,8 +599,6 @@ final class AutomationController: ObservableObject {
 
     private func localizedMessage(for state: ErrorState) -> String {
         switch state {
-        case .cannotDeleteRelatedRules:
-            FeatureL10n.string("无法删除相关自动规则。")
         case .cannotDeleteWorkflow:
             FeatureL10n.string("无法删除工作流。")
         case .cannotMoveWorkflow:

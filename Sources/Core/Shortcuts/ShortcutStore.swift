@@ -11,6 +11,7 @@ final class ShortcutStore {
     var preferencesBackupChangeReporter: PreferencesBackupChangeReporter?
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
+    private var cachedCustomizations: [String: (data: Data, customization: ShortcutCustomization)] = [:]
 
     init(
         userDefaults: UserDefaults = .standard,
@@ -24,12 +25,20 @@ final class ShortcutStore {
         let key = storageKey(for: shortcutID)
 
         guard let data = userDefaults.data(forKey: key) else {
+            cachedCustomizations.removeValue(forKey: shortcutID)
             return .inheritDefault
         }
 
+        if let cached = cachedCustomizations[shortcutID], cached.data == data {
+            return cached.customization
+        }
+
         do {
-            return try decoder.decode(ShortcutCustomization.self, from: data)
+            let decoded = try decoder.decode(ShortcutCustomization.self, from: data)
+            cachedCustomizations[shortcutID] = (data, decoded)
+            return decoded
         } catch {
+            cachedCustomizations.removeValue(forKey: shortcutID)
             userDefaults.removeObject(forKey: key)
             return .inheritDefault
         }
@@ -41,6 +50,7 @@ final class ShortcutStore {
 
         switch customization {
         case .inheritDefault:
+            cachedCustomizations.removeValue(forKey: shortcutID)
             userDefaults.removeObject(forKey: key)
         case .custom, .cleared:
             guard let data = try? encoder.encode(customization) else {
@@ -48,6 +58,11 @@ final class ShortcutStore {
             }
 
             userDefaults.set(data, forKey: key)
+            if userDefaults.data(forKey: key) == data {
+                cachedCustomizations[shortcutID] = (data, customization)
+            } else {
+                cachedCustomizations.removeValue(forKey: shortcutID)
+            }
         }
         guard self.customization(for: shortcutID) == customization else { return }
         preferencesBackupChangeReporter?.didPersist(.shortcuts)
@@ -66,6 +81,10 @@ final class ShortcutStore {
 
     func removeCustomizations(forPluginID pluginID: String) {
         let prefix = DefaultsKey.prefix + pluginID + ".shortcut."
+        let shortcutPrefix = pluginID + ".shortcut."
+        for shortcutID in cachedCustomizations.keys where shortcutID.hasPrefix(shortcutPrefix) {
+            cachedCustomizations.removeValue(forKey: shortcutID)
+        }
         let matchingKeys = userDefaults.dictionaryRepresentation().keys.filter {
             $0.hasPrefix(prefix)
         }

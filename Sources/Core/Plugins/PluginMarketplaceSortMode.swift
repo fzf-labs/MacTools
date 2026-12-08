@@ -69,9 +69,19 @@ enum PluginMarketplaceSortMode: String, CaseIterable, Identifiable {
         by mode: PluginMarketplaceSortMode,
         locale: Locale = PluginRuntimeLocalization.locale
     ) -> [PluginManagementItem] {
-        items.sorted { lhs, rhs in
-            compare(lhs, rhs, mode: mode, locale: locale) == .orderedAscending
+        guard items.count > 1 else { return items }
+        let includesRank = mode == .notInstalledFirst || mode == .installedFirst
+        let ascending = mode != .nameDescending
+        let entries = items.map { item in
+            SortEntry(
+                item: item,
+                rank: includesRank ? effectiveStatusRank(for: item, mode: mode) : 0,
+                foldedTitle: foldedTitle(item.title, locale: locale)
+            )
         }
+        return entries.sorted { lhs, rhs in
+            compareEntries(lhs, rhs, ascending: ascending, locale: locale) == .orderedAscending
+        }.map(\.item)
     }
 
     static func compare(
@@ -80,19 +90,22 @@ enum PluginMarketplaceSortMode: String, CaseIterable, Identifiable {
         mode: PluginMarketplaceSortMode,
         locale: Locale = PluginRuntimeLocalization.locale
     ) -> ComparisonResult {
-        switch mode {
-        case .notInstalledFirst, .installedFirst:
-            let leftRank = effectiveStatusRank(for: lhs, mode: mode)
-            let rightRank = effectiveStatusRank(for: rhs, mode: mode)
-            if leftRank != rightRank {
-                return leftRank < rightRank ? .orderedAscending : .orderedDescending
-            }
-            return compareByName(lhs, rhs, ascending: true, locale: locale)
-        case .nameAscending:
-            return compareByName(lhs, rhs, ascending: true, locale: locale)
-        case .nameDescending:
-            return compareByName(lhs, rhs, ascending: false, locale: locale)
-        }
+        let includesRank = mode == .notInstalledFirst || mode == .installedFirst
+        let ascending = mode != .nameDescending
+        return compareEntries(
+            SortEntry(
+                item: lhs,
+                rank: includesRank ? effectiveStatusRank(for: lhs, mode: mode) : 0,
+                foldedTitle: foldedTitle(lhs.title, locale: locale)
+            ),
+            SortEntry(
+                item: rhs,
+                rank: includesRank ? effectiveStatusRank(for: rhs, mode: mode) : 0,
+                foldedTitle: foldedTitle(rhs.title, locale: locale)
+            ),
+            ascending: ascending,
+            locale: locale
+        )
     }
 
     /// Rank used by status-based modes after applying mode-specific grouping.
@@ -110,15 +123,33 @@ enum PluginMarketplaceSortMode: String, CaseIterable, Identifiable {
         }
     }
 
-    private static func compareByName(
-        _ lhs: PluginManagementItem,
-        _ rhs: PluginManagementItem,
+    private struct SortEntry {
+        let item: PluginManagementItem
+        let rank: Int
+        let foldedTitle: String
+    }
+
+    private static func foldedTitle(_ title: String, locale: Locale) -> String {
+        // Fold case/diacritics/width explicitly before comparing so POSIX/C locales
+        // do not violate strict weak ordering when String.compare partially folds case.
+        title.folding(
+            options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
+            locale: locale
+        )
+    }
+
+    private static func compareEntries(
+        _ lhs: SortEntry,
+        _ rhs: SortEntry,
         ascending: Bool,
         locale: Locale
     ) -> ComparisonResult {
-        let titleOrder = lhs.title.compare(
-            rhs.title,
-            options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive, .numeric],
+        if lhs.rank != rhs.rank {
+            return lhs.rank < rhs.rank ? .orderedAscending : .orderedDescending
+        }
+        let titleOrder = lhs.foldedTitle.compare(
+            rhs.foldedTitle,
+            options: .numeric,
             range: nil,
             locale: locale
         )
@@ -128,7 +159,7 @@ enum PluginMarketplaceSortMode: String, CaseIterable, Identifiable {
 
         // IDs are stable, non-localized identifiers. A literal comparison ensures the
         // list has a deterministic order when localized titles compare as equal.
-        let idOrder = lhs.id.compare(rhs.id, options: .literal)
+        let idOrder = lhs.item.id.compare(rhs.item.id, options: .literal)
         return ascending ? idOrder : inverted(idOrder)
     }
 

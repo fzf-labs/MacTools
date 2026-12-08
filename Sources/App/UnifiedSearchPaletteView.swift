@@ -242,17 +242,20 @@ final class UnifiedSearchPaletteModel: ObservableObject {
     }
 
     private func updateResults() {
+        let effectiveQuery = searchSuppressed ? "" : query
         let recentReferences = Self.resolvedRecentReferences(
             from: recentStore,
             registry: commandContext.pluginHost.actionRegistry
         )
         let matchingResults = index.results(
-            matching: searchSuppressed ? "" : query,
+            matching: effectiveQuery,
             recentReferences: recentReferences
         )
-        let recentResults = recentReferences.compactMap { index.result(for: $0) }
+        let recentResults = MacToolsSearchResult.normalize(effectiveQuery).isEmpty
+            ? recentReferences.compactMap { index.result(for: $0) }
+            : []
         sections = MacToolsSearchPresentation.sections(
-            query: searchSuppressed ? "" : query,
+            query: effectiveQuery,
             results: matchingResults,
             recentResults: recentResults
         )

@@ -5,8 +5,8 @@ import MacToolsPluginKit
 @MainActor
 final class PluginDerivedStateReadCache {
     enum Projection: Hashable {
-        case actionDefinitions, actionCatalog, commands, settingsSearch, settingsPage
-        case shortcutSettingsGroups, actionShortcutSettings
+        case actionDefinitions, actionCatalog, actionInputDescriptors, commands, settingsSearch, settingsPage
+        case shortcutSettingsGroups, actionShortcutSettings, permissionRequirements
     }
 
     private struct Entry {

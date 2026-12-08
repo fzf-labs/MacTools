@@ -165,6 +165,51 @@ struct MacToolsSearchIndex {
                     return nil
                 }
 
+                let titleContainsQuery = item.normalizedTitle.contains(normalizedQuery)
+                let titleContainsAllTokens = titleContainsQuery || tokens.allSatisfy(item.normalizedTitle.contains)
+                let isExactTitle = item.normalizedTitle == normalizedQuery
+                let isTitlePrefix = !isExactTitle && item.normalizedTitle.hasPrefix(normalizedQuery)
+
+                let tier: MatchTier
+                if item.result.role == .marketplaceCapability, titleContainsAllTokens {
+                    // Informational capabilities must not outrank ordinary title matches.
+                    tier = .keyword
+                } else if isExactTitle {
+                    tier = .exactTitle
+                } else if isTitlePrefix {
+                    tier = .titlePrefix
+                } else if titleContainsAllTokens {
+                    tier = .title
+                } else if item.normalizedKeywords.contains(normalizedQuery)
+                    || tokens.allSatisfy(item.normalizedKeywords.contains) {
+                    tier = .keyword
+                } else {
+                    tier = .supportingText
+                }
+
+                var score = 0
+                if isExactTitle {
+                    score += 1_000
+                } else if isTitlePrefix {
+                    score += 700
+                } else if titleContainsQuery {
+                    score += 500
+                }
+                for token in tokens {
+                    if item.normalizedTitle.contains(token) {
+                        score += 180
+                    }
+                    if item.normalizedSubtitle.contains(token) {
+                        score += 90
+                    }
+                    if item.normalizedDetail.contains(token) {
+                        score += 50
+                    }
+                    if item.normalizedKeywords.contains(token) {
+                        score += 30
+                    }
+                }
+
                 let recency: Int
                 if case let .executeAction(reference) = item.result.action {
                     recency = recencyByReference[reference] ?? 0
@@ -173,8 +218,8 @@ struct MacToolsSearchIndex {
                 }
                 return RankedItem(
                     item: item,
-                    tier: matchTier(item, query: normalizedQuery, tokens: tokens),
-                    score: score(item, query: normalizedQuery, tokens: tokens),
+                    tier: tier,
+                    score: score,
                     recency: recency
                 )
             }
@@ -193,9 +238,13 @@ struct MacToolsSearchIndex {
                     return kindOrder(lhs.item.result.kind) < kindOrder(rhs.item.result.kind)
                 }
 
-                let titleOrder = lhs.item.result.title.localizedStandardCompare(rhs.item.result.title)
-                if titleOrder != .orderedSame {
-                    return titleOrder == .orderedAscending
+                let lhsTitle = lhs.item.result.title
+                let rhsTitle = rhs.item.result.title
+                if lhsTitle != rhsTitle {
+                    let titleOrder = lhsTitle.localizedStandardCompare(rhsTitle)
+                    if titleOrder != .orderedSame {
+                        return titleOrder == .orderedAscending
+                    }
                 }
                 return lhs.item.result.id < rhs.item.result.id
             }
@@ -219,67 +268,6 @@ struct MacToolsSearchIndex {
                 return false
             }
         }
-    }
-
-    private func matchTier(
-        _ item: IndexedItem,
-        query: String,
-        tokens: [String]
-    ) -> MatchTier {
-        if item.result.role == .marketplaceCapability,
-           item.normalizedTitle.contains(query)
-            || tokens.allSatisfy(item.normalizedTitle.contains) {
-            // Informational capabilities must not outrank ordinary title matches.
-            return .keyword
-        }
-        if item.normalizedTitle == query {
-            return .exactTitle
-        }
-        if item.normalizedTitle.hasPrefix(query) {
-            return .titlePrefix
-        }
-        if item.normalizedTitle.contains(query)
-            || tokens.allSatisfy(item.normalizedTitle.contains) {
-            return .title
-        }
-        if item.normalizedKeywords.contains(query)
-            || tokens.allSatisfy(item.normalizedKeywords.contains) {
-            return .keyword
-        }
-        return .supportingText
-    }
-
-    private func score(
-        _ item: IndexedItem,
-        query: String,
-        tokens: [String]
-    ) -> Int {
-        var score = 0
-
-        if item.normalizedTitle == query {
-            score += 1_000
-        } else if item.normalizedTitle.hasPrefix(query) {
-            score += 700
-        } else if item.normalizedTitle.contains(query) {
-            score += 500
-        }
-
-        for token in tokens {
-            if item.normalizedTitle.contains(token) {
-                score += 180
-            }
-            if item.normalizedSubtitle.contains(token) {
-                score += 90
-            }
-            if item.normalizedDetail.contains(token) {
-                score += 50
-            }
-            if item.normalizedKeywords.contains(token) {
-                score += 30
-            }
-        }
-
-        return score
     }
 
     private func suggestionOrder(

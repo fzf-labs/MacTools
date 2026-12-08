@@ -162,6 +162,44 @@ final class AutomationRuntimeTests: XCTestCase {
         )
     }
 
+    func testOutOfOrderOlderEventDoesNotResetDeduplicationWindow() async throws {
+        let fixture = try makeFixture(completesImmediately: true)
+        _ = try fixture.ruleStore.upsert(
+            AutomationRule(
+                workflowID: fixture.workflow.id,
+                trigger: .network(NetworkAutomationTrigger(status: .available))
+            )
+        ).get()
+        var changeCount = 0
+        fixture.runtime.onChange = { changeCount += 1 }
+        fixture.runtime.start()
+        let baseDate = fixture.date
+
+        fixture.providers[.network]?.emit(
+            .network(status: .available, interface: .any, date: baseDate)
+        )
+        // onChange fires on start (1) and again once the execution Task clears activeRuleIDs (2).
+        for _ in 0 ..< 200 where changeCount < 2 {
+            await Task.yield()
+        }
+        // Older out-of-order timestamp must not overwrite the forward watermark.
+        fixture.providers[.network]?.emit(
+            .network(status: .available, interface: .any, date: baseDate.addingTimeInterval(-10))
+        )
+        for _ in 0 ..< 200 where changeCount < 4 {
+            await Task.yield()
+        }
+        // Duplicate still inside baseDate + deduplicationInterval must stay suppressed.
+        fixture.providers[.network]?.emit(
+            .network(status: .available, interface: .any, date: baseDate.addingTimeInterval(0.5))
+        )
+        for _ in 0 ..< 200 where changeCount < 5 {
+            await Task.yield()
+        }
+
+        XCTAssertEqual(fixture.starter.starts.count, 2)
+    }
+
     func testStoppedRunCompletionDoesNotClearNewerRunForTheSameRule() async throws {
         let fixture = try makeFixture(completesImmediately: false)
         let rule = try fixture.ruleStore.upsert(

@@ -42,7 +42,13 @@ private struct KeepAwakePluginProvider: PluginProvider {
 
 @MainActor
 final class KeepAwakePlugin:
-    MacToolsPlugin, PluginSettingsSearchProviding, DisplayTopologyRefreshing, PluginActionProviding {
+    MacToolsPlugin,
+    PluginSettingsSearchProviding,
+    DisplayTopologyRefreshing,
+    PluginActionProviding,
+    PluginSettingsPresenting,
+    PluginWorkspaceWindowPresenting,
+    PluginRuntimeLocalizationRefreshing {
     var panelItems: [PluginPanelItem] {
         var state = rowState
         state.compactIndicator = rowCompactIndicator
@@ -117,7 +123,7 @@ final class KeepAwakePlugin:
         static let vendorNumber: UInt32 = 505
     }
 
-    private enum DurationPreset: String {
+    private enum DurationPreset: String, CaseIterable {
         case forever
         case thirtyMinutes
         case oneHour
@@ -170,11 +176,14 @@ final class KeepAwakePlugin:
     var onStateChange: (() -> Void)?
     var onPersistentPreferencesChange: (() -> Void)?
     var requestPermissionGuidance: ((String) -> Void)?
+    var requestSettingsPresentation: (() -> Void)?
     var shortcutBindingResolver: ((String) -> ShortcutBinding?)?
 
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "cc.ggbond.mactools", category: "KeepAwakePlugin")
     private let localization: PluginLocalization
     private let sessionFactory: SessionFactory
+    private let workspaceModel = KeepAwakeWorkspaceModel()
+    private var workspaceWindowPresenter: PluginWorkspaceWindowPresenter?
     private let powerSourceMonitor: any KeepAwakePowerSourceMonitoring
     private let virtualDisplayManager: any KeepAwakeVirtualDisplayManaging
     private let userActivityMaintainer: any KeepAwakeUserActivityMaintaining
@@ -242,6 +251,17 @@ final class KeepAwakePlugin:
         self.userActivityMaintainer.onFailure = { [weak self] error in
             self?.handleUserActivityFailure(error)
         }
+
+        self.workspaceModel.setEnabled = { [weak self] isEnabled in
+            self?.setKeepAwakeEnabled(isEnabled)
+        }
+        self.workspaceModel.setDuration = { [weak self] optionID in
+            self?.updateDurationPreset(using: optionID)
+        }
+        self.workspaceModel.setBehavior = { [weak self] optionID in
+            guard let behavior = KeepAwakeBehavior(rawValue: optionID) else { return }
+            self?.setBehavior(behavior)
+        }
     }
 
     var rowState: PluginPanelRowState {
@@ -250,7 +270,7 @@ final class KeepAwakePlugin:
             isOn: session != nil,
             isEnabled: true,
             isAvailable: true,
-            detail: panelDetail,
+            detail: nil,
             errorMessage: lastErrorMessage
         )
     }
@@ -388,72 +408,13 @@ final class KeepAwakePlugin:
     }
 
     var settingsSearchEntries: [PluginSettingsSearchEntry] {
-        [
-            PluginSettingsSearchEntry(
-                id: KeepAwakeSettingsSearchEntryID.behavior,
-                title: localization.string(
-                    "settings.mode.section",
-                    defaultValue: "行为"
-                ),
-                description: localization.string(
-                    "settings.mode.search.description",
-                    defaultValue: "选择“阻止休眠”运行期间要保持可用的功能。"
-                ),
-                keywords: [
-                    localization.string(
-                        "settings.mode.keepMacAwake.title",
-                        defaultValue: "允许屏幕关闭"
-                    ),
-                    localization.string(
-                        "settings.display.keepOn",
-                        defaultValue: "保持常亮"
-                    ),
-                    localization.string(
-                        "settings.virtualDisplay.keepDesktopAvailable",
-                        defaultValue: "让屏幕相关工具继续工作"
-                    ),
-                    localization.string(
-                        "settings.lidClose.keepAwake",
-                        defaultValue: "合盖保持唤醒"
-                    ),
-                ],
-                systemImage: "slider.horizontal.3"
-            )
-        ]
+        []
     }
 
     var settingsPage: PluginSettingsPage? {
-        .form(
-            description: metadata.defaultDescription,
-            sections: [
-                PluginSettingsSection(
-                    id: "behavior",
-                    title: localization.string("settings.mode.section", defaultValue: "行为"),
-                    systemImage: "slider.horizontal.3",
-                    rows: [
-                        PluginSettingsRow(
-                            id: KeepAwakeSettingsSearchEntryID.behavior,
-                            title: localization.string("settings.mode.section", defaultValue: "行为"),
-                            systemImage: "moon.zzz",
-                            helpItems: settingsBehaviorWarnings,
-                            helpTone: .caution,
-                            control: .choiceGroup(
-                                selectionID: preferences.behavior.rawValue,
-                                options: KeepAwakeBehavior.allCases.map {
-                                    PluginSettingsOption(
-                                        id: $0.rawValue,
-                                        title: settingsBehaviorTitle($0),
-                                        description: settingsBehaviorDescription($0),
-                                        descriptionTone: $0 == .keepScreenBasedToolsWorking
-                                            ? .caution
-                                            : .neutral
-                                    )
-                                }
-                            )
-                        )
-                    ]
-                )
-            ]
+        PluginWorkspaceWindowControl.settingsPage(
+            localization: localization,
+            description: metadata.defaultDescription
         )
     }
 
@@ -466,6 +427,7 @@ final class KeepAwakePlugin:
         let preferenceLoadResult = Self.loadPreferences(from: storage)
         preferences = preferenceLoadResult.preferences
         preservesFuturePreferencePayload = preferenceLoadResult.preservesFuturePayload
+        refreshWorkspaceModel()
 
         guard storage.bool(forKey: StorageKey.persistentEnabled) else {
             return
@@ -489,6 +451,7 @@ final class KeepAwakePlugin:
     }
 
     func deactivate(reason: PluginDeactivationReason) {
+        workspaceWindowPresenter?.close()
         powerSourceMonitor.stop()
         do {
             try userActivityMaintainer.stop()
@@ -547,11 +510,70 @@ final class KeepAwakePlugin:
     func handlePermissionAction(id: String) {}
 
     func handleSettingsAction(_ action: PluginSettingsAction) {
-        guard case let .setSelection(controlID, optionID) = action,
-              controlID == KeepAwakeSettingsSearchEntryID.behavior,
-              let behavior = KeepAwakeBehavior(rawValue: optionID)
-        else { return }
-        setBehavior(behavior)
+        guard case .invoke(PluginWorkspaceWindowControl.openID) = action else { return }
+        presentPluginWorkspaceWindow()
+    }
+
+    func presentPluginWorkspaceWindow() {
+        workspacePresenter().present()
+    }
+
+    func closePluginWorkspaceWindow() {
+        workspaceWindowPresenter?.close()
+    }
+
+    func refreshLocalization() {
+        notifyChange()
+    }
+
+    private func workspacePresenter() -> PluginWorkspaceWindowPresenter {
+        if let workspaceWindowPresenter { return workspaceWindowPresenter }
+
+        let created = PluginWorkspaceWindowPresenter(
+            title: metadata.title,
+            contentSize: NSSize(width: 560, height: 640),
+            minimumSize: NSSize(width: 460, height: 440),
+            content: { [weak self] in
+                guard let self else { return AnyView(EmptyView()) }
+                return AnyView(
+                    KeepAwakeWorkspaceView(
+                        model: self.workspaceModel,
+                        localization: self.localization
+                    )
+                )
+            }
+        )
+        workspaceWindowPresenter = created
+        return created
+    }
+
+    private func refreshWorkspaceModel() {
+        workspaceModel.apply(
+            KeepAwakeWorkspaceModel.Snapshot(
+                isRunning: session != nil,
+                statusText: session != nil
+                    ? panelSubtitle
+                    : localization.string("workspace.status.stopped", defaultValue: "已停止"),
+                errorMessage: lastErrorMessage,
+                warnings: settingsBehaviorWarnings,
+                durationChoices: DurationPreset.allCases.map { preset in
+                    KeepAwakeWorkspaceModel.Choice(
+                        id: preset.rawValue,
+                        title: durationTitle(preset)
+                    )
+                },
+                selectedDurationID: selectedDurationPreset.rawValue,
+                behaviorChoices: KeepAwakeBehavior.allCases.map { behavior in
+                    KeepAwakeWorkspaceModel.Choice(
+                        id: behavior.rawValue,
+                        title: settingsBehaviorTitle(behavior),
+                        description: settingsBehaviorDescription(behavior),
+                        isCaution: behavior == .keepScreenBasedToolsWorking
+                    )
+                },
+                selectedBehaviorID: preferences.behavior.rawValue
+            )
+        )
     }
 
     func handleShortcutAction(id: String) {}
@@ -668,61 +690,6 @@ final class KeepAwakePlugin:
         return localization.string(
             "panel.duration.noAutomaticStop",
             defaultValue: "不会自动停止"
-        )
-    }
-
-    private var panelDetail: PluginPanelDetail? {
-        guard session != nil else {
-            return nil
-        }
-
-        return PluginPanelDetail(
-            primaryControls: [
-                PluginPanelControl(
-                    id: ControlID.duration,
-                    kind: .segmented,
-                    options: [
-                        PluginPanelControlOption(
-                            id: DurationOptionID.forever,
-                            title: localization.string("panel.duration.forever", defaultValue: "永不")
-                        ),
-                        PluginPanelControlOption(id: DurationOptionID.thirtyMinutes, title: "30min"),
-                        PluginPanelControlOption(id: DurationOptionID.oneHour, title: "1h"),
-                        PluginPanelControlOption(id: DurationOptionID.twoHours, title: "2h"),
-                        PluginPanelControlOption(id: DurationOptionID.fiveHours, title: "5h")
-                    ],
-                    selectedOptionID: selectedDurationPreset.rawValue,
-                    dateValue: nil,
-                    minimumDate: nil,
-                    displayedComponents: nil,
-                    datePickerStyle: nil,
-                    sectionTitle: nil,
-                    isEnabled: true
-                ),
-                PluginPanelControl(
-                    id: ControlID.behavior,
-                    kind: .segmented,
-                    options: KeepAwakeBehavior.allCases.map {
-                        PluginPanelControlOption(
-                            id: $0.rawValue,
-                            title: panelBehaviorTitle($0),
-                            subtitle: panelBehaviorDescription($0)
-                        )
-                    },
-                    selectedOptionID: preferences.behavior.rawValue,
-                    dateValue: nil,
-                    minimumDate: nil,
-                    displayedComponents: nil,
-                    datePickerStyle: nil,
-                    sectionTitle: localization.string(
-                        "settings.mode.section",
-                        defaultValue: "行为"
-                    ),
-                    showsLeadingDivider: true,
-                    isEnabled: true
-                )
-            ],
-            secondaryPanel: nil
         )
     }
 
@@ -1546,6 +1513,7 @@ final class KeepAwakePlugin:
     }
 
     private func notifyChange() {
+        refreshWorkspaceModel()
         onStateChange?()
     }
 }

@@ -67,6 +67,18 @@ enum MacToolsReservedShortcutBindings {
 
         return .duplicate(ownerDescription: AppMetadata.appName)
     }
+
+    static func bindingValidationError(
+        for binding: ShortcutBinding
+    ) -> ShortcutValidationError? {
+        guard binding.hasRequiredModifiers else {
+            return .missingModifier
+        }
+        guard !ShortcutKeyCode.isModifier(binding.keyCode) else {
+            return .modifierOnly
+        }
+        return validationError(for: binding)
+    }
 }
 
 @MainActor

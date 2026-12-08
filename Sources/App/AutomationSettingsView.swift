@@ -1185,17 +1185,6 @@ private struct AutomationRuleEditor: View {
         )
     }
 
-    private func binding<Value>(_ keyPath: WritableKeyPath<AutomationRule, Value>) -> Binding<Value> {
-        Binding(
-            get: { rule[keyPath: keyPath] },
-            set: { value in
-                var updated = rule
-                updated[keyPath: keyPath] = value
-                automation.saveRule(updated)
-            }
-        )
-    }
-
     private var triggerKindBinding: Binding<AutomationTriggerKind> {
         Binding(
             get: { rule.trigger.kind },

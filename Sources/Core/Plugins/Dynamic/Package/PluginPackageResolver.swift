@@ -119,7 +119,11 @@ final class PluginPackageResolver: PluginPackageResolving {
         let extractionDirectory = workingDirectory.appendingPathComponent("Expanded", isDirectory: true)
         try fileManager.createDirectory(at: extractionDirectory, withIntermediateDirectories: true)
 
-        try await PluginZipExtractor.extract(zipURL: url, destinationURL: extractionDirectory)
+        try await ZipArchiveExtractor.extract(
+            zipURL: url,
+            destinationURL: extractionDirectory,
+            makeError: PluginPackageResolverError.unzipFailed
+        )
 
         let packageURLs = try fileManager.contentsOfDirectory(
             at: extractionDirectory,
@@ -294,34 +298,5 @@ enum PluginPackageResolverError: LocalizedError, Equatable {
         case let .unzipFailed(reason):
             return AppL10n.pluginsFormat("plugin.error.package.unzipFailedFormat", defaultValue: "插件压缩包解压失败：%@", reason)
         }
-    }
-}
-
-private enum PluginZipExtractor {
-    static func extract(zipURL: URL, destinationURL: URL) async throws {
-        try await Task.detached(priority: .userInitiated) {
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-            process.arguments = [
-                "-x",
-                "-k",
-                "--sequesterRsrc",
-                "--rsrc",
-                zipURL.path,
-                destinationURL.path
-            ]
-
-            let pipe = Pipe()
-            process.standardError = pipe
-
-            try process.run()
-            process.waitUntilExit()
-
-            guard process.terminationStatus == 0 else {
-                let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                let message = String(data: data, encoding: .utf8) ?? "ditto \(process.terminationStatus)"
-                throw PluginPackageResolverError.unzipFailed(message)
-            }
-        }.value
     }
 }

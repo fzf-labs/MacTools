@@ -55,17 +55,17 @@ private struct LauncherSettingsContent: View {
     }
 
     var body: some View {
-        let snapshot = model.results(for: category)
         let query = filter.trimmingCharacters(in: .whitespacesAndNewlines)
         let entries = model.filteredResults(for: category, query: query)
-        let groups = Dictionary(grouping: entries, by: { $0.pluginID ?? "" }).map { id, values in
-            LauncherSettingsEntryGroup(id: id, title: values.first.map { $0.subtitle.isEmpty ? $0.title : $0.subtitle } ?? id, entries: values)
-        }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-        let byID = Dictionary(uniqueKeysWithValues: snapshot.map { ($0.id, $0) })
-
-        let tableRows: [LauncherSettingsRow] = category == .pluginFeatures || category == .systemOperations
-            ? groups.flatMap { [.heading($0)] + $0.entries.map(LauncherSettingsRow.entry) }
-            : entries.map(LauncherSettingsRow.entry)
+        let usesGroupedRows = category == .pluginFeatures || category == .systemOperations
+        let tableRows: [LauncherSettingsRow] = if usesGroupedRows {
+            Dictionary(grouping: entries, by: { $0.pluginID ?? "" }).map { id, values in
+                LauncherSettingsEntryGroup(id: id, title: values.first.map { $0.subtitle.isEmpty ? $0.title : $0.subtitle } ?? id, entries: values)
+            }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+             .flatMap { [.heading($0)] + $0.entries.map(LauncherSettingsRow.entry) }
+        } else {
+            entries.map(LauncherSettingsRow.entry)
+        }
 
         return SettingsGroupedFormLayout(widthPolicy: .general) { widths in
             if let category {
@@ -122,6 +122,7 @@ private struct LauncherSettingsContent: View {
                     }
                 }
             } else {
+                let byID = Dictionary(uniqueKeysWithValues: model.results(for: nil).map { ($0.id, $0) })
                 generalSections(entries: entries, byID: byID, width: widths.sectionLayout)
             }
         }

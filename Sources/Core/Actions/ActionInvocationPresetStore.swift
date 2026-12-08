@@ -276,22 +276,12 @@ final class ActionInvocationPresetStore {
     }
 
     private func restore(_ value: Any?, forKey key: String) -> Bool {
-        if let value {
-            defaults.set(value, forKey: key)
-        } else {
-            defaults.removeObject(forKey: key)
-        }
-        return valuesMatch(defaults.object(forKey: key), value)
-    }
-
-    private func valuesMatch(_ lhs: Any?, _ rhs: Any?) -> Bool {
-        switch (lhs, rhs) {
-        case (nil, nil):
-            true
-        case let (lhs as NSObject, rhs as NSObject):
-            lhs.isEqual(rhs)
-        default:
-            false
-        }
+        UserDefaultsRestoration.restore(
+            value,
+            forKey: key,
+            set: { defaults.set($0, forKey: $1) },
+            removeObject: { defaults.removeObject(forKey: $0) },
+            object: { defaults.object(forKey: $0) }
+        )
     }
 }

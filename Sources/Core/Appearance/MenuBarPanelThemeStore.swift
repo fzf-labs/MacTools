@@ -13,6 +13,7 @@ final class MenuBarPanelThemeStore: ObservableObject {
     @Published private(set) var lightThemeID: String
     @Published private(set) var darkThemeID: String
     @Published private(set) var importedThemes: [MenuBarPanelThemeDefinition]
+    private(set) var revision: UInt64 = 0
 
     private let userDefaults: UserDefaults
 
@@ -145,6 +146,7 @@ final class MenuBarPanelThemeStore: ObservableObject {
     }
 
     private func notifyChange() {
+        revision &+= 1
         NotificationCenter.default.post(name: Self.didChangeNotification, object: self)
     }
 }
